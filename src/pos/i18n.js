@@ -479,6 +479,7 @@ const ENGLISH = Object.freeze({
   "settings.groupShop": "Shop",
   "settings.groupPreferences": "Preferences",
   "settings.colours": "Colours",
+  "settings.coloursHint": "For every phone of this shop.",
   // The names of the palettes (src/theme/palettes.js), one per key.
   "palette.default": "Green",
   "palette.slate": "Slate",
@@ -489,6 +490,7 @@ const ENGLISH = Object.freeze({
   "palette.charcoal": "Charcoal",
   "palette.moss": "Moss",
   "settings.excelLook": "Excel look",
+  "settings.excelLookHint": "The colours of the Excel files you download.",
   // The names of the looks of an Excel file (src/export/looks.js), one per key.
   "exportLook.green": "Green",
   "exportLook.ocean": "Ocean",

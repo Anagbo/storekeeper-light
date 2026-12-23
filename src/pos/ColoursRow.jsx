@@ -10,5 +10,5 @@ const OPTIONS = Object.entries(PALETTES).map(([key, { primary, accent, light }])
 // The shop's palette on 47. The entry shown is the palette that is drawn, without the ?palette= preview.
 export default function ColoursRow(props) {
   const shown = useShopPaletteKey();
-  return <LookRow kind="palette" capability="choose_palette" id="colours" name="palette" label={t("settings.colours")} options={OPTIONS} shown={shown} {...props} />;
+  return <LookRow kind="palette" capability="choose_palette" id="colours" name="palette" label={t("settings.colours")} hint={t("settings.coloursHint")} options={OPTIONS} shown={shown} {...props} />;
 }

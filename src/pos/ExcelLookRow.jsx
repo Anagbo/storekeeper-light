@@ -10,5 +10,5 @@ const OPTIONS = Object.entries(EXPORT_LOOKS).map(([key, look]) => ({ value: key,
 // How the shop's Excel files are drawn, on 47 under Colours (docs/handoff/export-standard.md, Setting).
 export default function ExcelLookRow(props) {
   const shown = useExportLook();
-  return <LookRow kind="export" capability="choose_export_look" id="export-look" name="export-look" label={t("settings.excelLook")} options={OPTIONS} shown={shown} {...props} />;
+  return <LookRow kind="export" capability="choose_export_look" id="export-look" name="export-look" label={t("settings.excelLook")} hint={t("settings.excelLookHint")} options={OPTIONS} shown={shown} {...props} />;
 }

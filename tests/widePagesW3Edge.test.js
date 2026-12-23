@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+
+// rules_global.wide_v2, run W3 (23 Dec 2026), in real Edge: the Settings hints.
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
+const SIZES = { 340: 667, 360: 740, 1024: 768, 1280: 720 };
+
+const START = `localStorage.clear(); sessionStorage.clear();
+  const shopId = await openFreshShop();
+  await (await import("./src/db/shops.js")).saveShopName("Kejetia shop");
+  const { appDb } = await import("./src/db/appDb.js");
+  const plan = { capabilities: ${JSON.stringify(ALL)}, limits: {}, planCapabilities: ${JSON.stringify(ALL)}, planId: "any" };
+  await appDb.meta.put({ key: "auth", refreshToken: "r-1", refreshExpiresAt: Date.now() + 9e8, userId: "u-1", role: "owner", shopIds: [shopId], phone: "+233244123456", name: "Ama", ...plan });
+  await rememberShopAccounts([shopId], { userId: "u-1", role: "owner", ...plan }, { replace: true });
+  await (await import("./src/sync/auth.js")).loadAuth();`;
+
+const seeds = { empty: START };
+
+const settle = async (app) => {
+  await sleep(300);
+  await app.evaluate(`(document.getAnimations().forEach((a) => { try { a.finish(); } catch {} }), true)`);
+};
+async function settings(app, width) {
+  if (width < 768) await app.menuRow("Settings");
+  else await app.click("^Settings$");
+  await waitFor(() => app.evaluate(`document.querySelectorAll("[data-look-hint]").length === 2`), "the two hints");
+  await settle(app);
+}
+
+// A hint in its real place with these words: the lines it takes, the width of its words and of its place.
+const HINT = (id, words) => `(() => {
+  const el = document.getElementById("settings-${id}-hint");
+  const own = el.textContent;
+  ${words ? `el.textContent = ${JSON.stringify(words)};` : ""}
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+  const row = el.parentElement.parentElement;
+  const result = { text: el.textContent, size: getComputedStyle(el).fontSize, lines: tops.size, words: Math.round(range.getBoundingClientRect().width), place: Math.round(el.getBoundingClientRect().width), row: Math.round(row.clientWidth), sideBySide: row.lastElementChild.getBoundingClientRect().top < el.getBoundingClientRect().bottom };
+  el.textContent = own;
+  return result;
+})()`;
+const WORDS = { colours: "For every phone of this shop.", "export-look": "The colours of the Excel files you download." };
+
+test("the two hints on Settings are 13px and one line", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    for (const width of [340, 360, 1280]) {
+      await app.open("empty", width, SIZES[width]);
+      await settings(app, width);
+      for (const id of Object.keys(WORDS)) {
+        const hint = await app.evaluate(HINT(id));
+        assert.deepEqual([hint.text, hint.size, hint.lines], [WORDS[id], "13px", 1], `${width}px`);
+        console.log(`${width} ${id}: ${hint.words}px of words in ${hint.place}px`);
+        if (width >= 768) assert.equal(hint.sideBySide, true, `${width}px ${id}: the choice stays beside its label`);
+      }
+      // Why Colours has its short words: the long ones take two lines on a phone.
+      if (width < 768) {
+        const long = await app.evaluate(HINT("colours", "The colours of the app, on every phone of this shop."));
+        assert.equal(long.lines, 2, `${width}px: the long words of Colours`);
+      }
+    }
+  });
+});

@@ -48,6 +48,7 @@ for (const width of [undefined, 1280]) {
     assert.equal(textOf(button(app)), "Green", "nothing chosen: the build's palette");
     assert.equal(button(app).props.disabled, false);
     assert.equal(button(app).props["aria-labelledby"], "settings-colours-label settings-colours");
+    assert.equal(textOf(nodes(app).find((node) => node.props?.id === "settings-colours-hint")), "For every phone of this shop.");
     assert.doesNotMatch(app.text(), new RegExp(LOCKED_WORDS));
     button(app).props.onClick();
     await app.settle();
@@ -69,7 +70,7 @@ for (const width of [undefined, 1280]) {
     await m.db.shop.update(shopId, { appPalette: "teal" });
     const app = await openSettings({ capabilities: NO_LOOKS, planCapabilities: NO_LOOKS, width });
     assert.deepEqual([textOf(button(app)), button(app).props.disabled], ["Green", true], "the build's palette, not the kept choice");
-    assert.equal(button(app).props["aria-describedby"], "settings-colours-why");
+    assert.equal(button(app).props["aria-describedby"], "settings-colours-hint settings-colours-why", "the hint (wide_v2, 23 Dec 2026), then the reason");
     assert.equal(textOf(nodes(app).find((node) => node.type === "p" && node.props.id === "settings-colours-why")), LOCKED_WORDS);
     assert.equal(marked(app, "data-colours-plan").length, 0, "no My plan button");
     assert.doesNotMatch(app.text(), /My plan/);

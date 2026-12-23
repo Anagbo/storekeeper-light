@@ -50,6 +50,7 @@ for (const width of [undefined, 1280]) {
     const app = await openSettings({ planCapabilities: ALL, width });
     assert.match(app.text(), /Colours.*Excel look/s);
     assert.deepEqual([textOf(button(app)), button(app).props.disabled], ["Plain", false], "nothing chosen");
+    assert.equal(textOf(nodes(app).find((node) => node.props?.id === "settings-export-look-hint")), "The colours of the Excel files you download.");
     assert.equal(button(app).props["aria-labelledby"], "settings-export-look-label settings-export-look");
     button(app).props.onClick();
     await app.settle();
@@ -65,7 +66,7 @@ for (const width of [undefined, 1280]) {
   test(`${where}: a plan without it, subscriptions off: locked on Plain, with the words and no My plan; the choice is kept`, async () => {
     await m.db.shop.update(shopId, { exportLook: "ocean" });
     const app = await openSettings({ capabilities: NO_LOOKS, planCapabilities: NO_LOOKS, width });
-    assert.deepEqual([textOf(button(app)), button(app).props.disabled, button(app).props["aria-describedby"]], ["Plain", true, "settings-export-look-why"]);
+    assert.deepEqual([textOf(button(app)), button(app).props.disabled, button(app).props["aria-describedby"]], ["Plain", true, "settings-export-look-hint settings-export-look-why"], "the hint (wide_v2, 23 Dec 2026), then the reason");
     assert.equal(why(app), LOCKED_WORDS);
     assert.equal(marked(app, "data-export-look-plan").length, 0);
     assert.deepEqual(await chosen(), ["ocean", null]);

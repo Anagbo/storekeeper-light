@@ -147,7 +147,7 @@ test("a build with Mint: the owner's choice, a locked row, a salesperson and a l
       await waitFor(() => app.evaluate(ROW), `${at}: the locked row`);
       await sleep(300);
       await drawn(app, "mint", `${at}, locked`);
-      assert.deepEqual(await app.evaluate(LOCKED), { text: "Colours Mint Your plan does not include this.", disabled: true, plan: false }, at);
+      assert.deepEqual(await app.evaluate(LOCKED), { text: "Colours For every phone of this shop. Mint Your plan does not include this.", disabled: true, plan: false }, at);
       assert.deepEqual(await app.evaluate(FIT), GOOD, `${at}: locked`);
       await picture(app, `colours-locked-${width}`);
     }
@@ -194,7 +194,7 @@ test("subscriptions on: the locked row has the My plan button, and it opens My p
       await app.open("locked", width, height);
       await settings(app, width);
       await waitFor(() => app.evaluate(ROW), `${at}: the locked row`);
-      assert.deepEqual(await app.evaluate(LOCKED), { text: "Colours Green Your plan does not include this. My plan", disabled: true, plan: true }, at);
+      assert.deepEqual(await app.evaluate(LOCKED), { text: "Colours For every phone of this shop. Green Your plan does not include this. My plan", disabled: true, plan: true }, at);
       assert.deepEqual(await app.evaluate(FIT), GOOD, `${at}: locked, with My plan`);
       await app.evaluate(`(document.querySelector("[data-colours-plan]").click(), true)`);
       await waitFor(() => app.evaluate(`!document.querySelector("[data-colours-row]") && [...document.querySelectorAll("h1, h2")].some((el) => el.offsetParent && el.textContent.trim() === "My plan")`), `${at}: My plan`);

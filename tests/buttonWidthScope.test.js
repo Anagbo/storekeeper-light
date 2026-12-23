@@ -9,7 +9,7 @@ const sourceRoot = fileURLToPath(new URL("../src/", import.meta.url));
 // Each entry identifies one cap or fixed-width equivalent and where it is allowed.
 const allowed = {
   "LookRow.jsx": [
-    ['wide ? "w-full max-w-[240px]"', "max-w-[240px]", "wide Settings Colours and Excel look dropdowns and their My plan"]
+    ['wide ? "w-[208px]"', "w-[208px]", "wide Settings Colours and Excel look dropdowns and their My plan (beside the hint, wide_v2)"]
   ],
   "ConnectNotice.jsx": [
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home connect notice"]
