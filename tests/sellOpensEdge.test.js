@@ -73,6 +73,9 @@ const WATCH = `
   window.__settled = () => ((now === "items" || now === "amount") && performance.now() - changed > 400 ? { states, settled: now } : null);
   window.__mode = () => now;
   window.__choice = async () => (await db.shop.toArray()).map((record) => record.sellMode ?? null);
+  // Every sale saved: its total, then its lines.
+  window.__sales = async () => (await db.transactions.toArray()).filter((record) => record.type === "sale")
+    .map((sale) => [sale.amountPesewas, ...JSON.parse(sale.items_json).map((line) => line.name + " " + line.unitPricePesewas)]);
   window.__ownerLock = await import("./src/sync/ownerLock.js");
   // Every choice the Settings row was drawn with since the page was loaded: the chips that are pressed.
   window.__rows = [];
@@ -117,11 +120,15 @@ function steps(app, width, rows) {
       await app.click("^Add 1");
       await is(`!!document.querySelector('[data-item-tile="Rice"] [data-count-badge]')`, "Rice in the sale");
     },
-    async cashSale() {
-      await self.addRice();
-      if (!wide) await app.click("^Next · ");
+    // From Sell on Items; amount: what Next says on the phone (a regex source).
+    async pay(amount = "") {
+      if (!wide) await app.click(`^Next · .*${amount}$`);
       await app.click("^Cash$");
       await app.click("^Done$");
+    },
+    async cashSale() {
+      await self.addRice();
+      await self.pay();
     },
     async choose(value) {
       await self.page("SettingsProfitTools");
@@ -179,6 +186,43 @@ sellTest("nothing saved: the Settings row shows where Sell opens, and saves only
     await on.is(`window.__choice().then((saved) => saved.includes("${shown}"))`, `${seed}: saved by the tap`);
     assert.deepEqual(await app.evaluate("window.__rows"), [shown], `${seed}: the same choice after the tap`);
   }
+});
+
+// sell_items_first 7 and wide_v2 “AFTER THE SELL CHECK”: an amount typed on the keypad is in the sale when Sell opens on
+// Items again, as the Other amount line, counted once. Read from the sale the phone saved.
+sellTest("an amount typed on the keypad, another page, then Sell on Items: the sale records it once", async (app, on) => {
+  const sales = () => app.evaluate("window.__sales()");
+  async function typeAndLeave() {
+    await on.start("noChoice", "items");
+    await on.press('[role="radio"][aria-label="Sell by amount"]');
+    await app.click("^2$");
+    await app.click("^5$");
+    await on.page("MyItems");
+    await on.slot("Sell");
+    await on.opens("Sell from Items, 25.00 typed before", "first", "items");
+  }
+  // With an item added after it.
+  await typeAndLeave();
+  await on.cashSale();
+  await on.is("window.__sales().then((sales) => sales.length === 1)", "the sale saved");
+  assert.deepEqual(await sales(), [[3000, "Other amount 2500", "Rice 500"]], "25.00 and the Rice");
+  // Alone, after two trips away: still once.
+  await typeAndLeave();
+  await on.page("PeopleWhoOweYou");
+  await on.slot("Sell");
+  await on.opens("Sell from Owed, 25.00 typed before", "again", "items");
+  await on.pay("25\\.00");
+  await on.is("window.__sales().then((sales) => sales.length === 1)", "the sale saved");
+  // An amount with no item is saved without lines, as from the keypad (useItemsSaleSave.js).
+  assert.deepEqual(await sales(), [[2500]], "25.00 alone");
+  // Back on the keypad from Items: the same 25.00, not added to itself.
+  await typeAndLeave();
+  await on.press('[role="radio"][aria-label="Sell by amount"]');
+  await app.click("^Next · .*[^0-9]25\\.00$");
+  await app.click("^Cash$");
+  await app.click("^Done$");
+  await on.is("window.__sales().then((sales) => sales.length === 1)", "the sale saved");
+  assert.deepEqual(await sales(), [[2500]], "25.00 from the keypad");
 });
 
 // The pages with a Sell row or slot to tap.

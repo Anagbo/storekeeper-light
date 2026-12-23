@@ -68,6 +68,40 @@ test("Just numbers: the keypad opens with the items of the sale in progress; non
   }
 });
 
+test("phone: an amount typed on the keypad is the Other amount line when Sell opens on Items again, by a tab or by Back", async (t) => {
+  const app = await open(t, 360);
+  await app.tap("Sell by amount");
+  await app.keys(["7"]);
+  await app.tab("Items");
+  await app.tab("Sell");
+  assert.equal(app.route, "SellWithItems");
+  assert.deepEqual(lines(app), ["Other amount 700"]);
+  // Left on Items and opened again: as it was left, not added a second time.
+  await addRice(app);
+  await app.tab("Items");
+  await app.tab("Sell");
+  assert.deepEqual(lines(app), ["Other amount 700", "Rice 400"]);
+  // Changed on the keypad with an item kept: the amount as it is now. The phone's Back from a tab opens Sell too.
+  await app.tap("Sell by amount");
+  await app.keys(["5"]);
+  await app.tab("Items");
+  await app.phoneBack();
+  assert.equal(app.route, "SellWithItems");
+  assert.deepEqual(lines(app), ["Other amount 7500", "Rice 400"]);
+  // Cleared on the keypad: gone from the sale, the item stays.
+  await app.tap("Sell by amount");
+  await app.keys(["Delete last digit", "Delete last digit"]);
+  await app.tab("Items");
+  await app.tab("Sell");
+  assert.deepEqual(lines(app), ["Rice 400"]);
+  // Taken out on Items: it does not come back on Items.
+  await app.tap("Show this sale");
+  await app.tap("Remove Rice");
+  await app.tab("Items");
+  await app.tab("Sell");
+  assert.deepEqual(lines(app), []);
+});
+
 test("wide: an amount typed on the keypad is the Other amount line when the sidebar opens Sell on Items again", async (t) => {
   const app = await open(t, 1280);
   assert.equal(app.route, "SellWithItems");

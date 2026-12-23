@@ -1,5 +1,5 @@
 import { clearSaleDraft, getSaleDraft, keptDraftsOf, patchSaleDraft, saleDraftFor, SALE_DRAFT_KEYS, setKeptDrafts } from "./saleDraft.js";
-import { amountFromItems, isSidebarPageShowing, POS_ROUTES, withKeptDraft } from "./routes.js";
+import { amountFromItems, POS_ROUTES, START_ROOT, withKeptDraft } from "./routes.js";
 
 // The seam between the route state (routes.js, the stack of screens) and the sale-draft store (saleDraft.js).
 // The route functions keep working on params as before; PosApp puts the draft in before a change is computed
@@ -32,8 +32,16 @@ export function withStoredKept(state) {
   return { current: state.current, params, history };
 }
 
+// The page of Sell the sale in progress was last on: 15 or 20, which each keep their own amount and lines in the store.
+// The history cannot say it: a tab of the phone starts a fresh one. The start (startRoot) is neither yet.
+let lastSellPage = null;
+function noteSellPage({ current, params }) {
+  if ((current === POS_ROUTES.Sell && params?.[START_ROOT] !== true) || current === POS_ROUTES.SellWithItems) lastSellPage = current;
+}
+
 // Takes every draft value out of the route state into the store. A saved sale ends the draft.
 export function absorbSaleDraft(state) {
+  noteSellPage(state);
   // 30 in view mode (V2-4, viewSaleId) shows a sale saved earlier: nothing ends here (the strip stays).
   if (SALE_RESULT_ROUTES.has(state.current) && !state.params?.viewSaleId) clearSaleDraft();
   let changed = false;
@@ -75,19 +83,21 @@ export function withSaleDraft(state) {
 }
 
 // Sell opened (PosApp): `entry` is the Sell entry as it is pushed or started, onItems the answer of sellOpening.js.
-// The sale in progress comes along. Items over a keypad (15) left behind in the history (the wide sidebar) gets what
-// 15's own Items segment hands over: the typed amount as the Other amount line, and the items kept from 20. The keypad
-// gets what the Amount segment of 20 hands over: the items of the cart, kept, so 15 is the pay step with all of them.
+// The sale in progress comes along, on the phone and on wide (sell_items_first 7). Opened in the mode it was left in, it
+// is as it was left. Items after the keypad (15) gets what 15's own Items segment hands over: the typed amount as the
+// Other amount line, and the items kept from 20. The keypad after Items gets what the Amount segment of 20 hands over:
+// the items of the cart, kept, so 15 is the pay step with all of them.
 export function openedSell(entry, onItems) {
   if (!onItems) {
     const cart = saleDraftFor(POS_ROUTES.SellWithItems);
-    if (!cart.saleItems) return entry;
+    if (lastSellPage !== POS_ROUTES.SellWithItems || !cart.saleItems) return entry;
     const keypad = amountFromItems({ ...entry, current: POS_ROUTES.SellWithItems, params: { ...entry.params, ...cart, keptDrafts: keptDraftsOf() } });
     return { ...keypad, params: { ...entry.params, ...keypad.params } };
   }
-  const left = entry.history.findLast((below) => isSidebarPageShowing(below, POS_ROUTES.Sell));
-  if (left?.current !== POS_ROUTES.Sell) return { ...entry, current: POS_ROUTES.SellWithItems };
-  const { amountPesewas = 0, saleItems = [] } = saleDraftFor(POS_ROUTES.Sell);
+  const typed = saleDraftFor(POS_ROUTES.Sell);
+  // No keypad values: that sale has ended (saved, dropped, another shop or person).
+  if (lastSellPage !== POS_ROUTES.Sell || !Object.keys(typed).length) return { ...entry, current: POS_ROUTES.SellWithItems };
+  const { amountPesewas = 0, saleItems = [] } = typed;
   const params = withKeptDraft(POS_ROUTES.SellWithItems, { ...entry.params, amountPesewas, saleItems }, { keptDrafts: keptDraftsOf() });
   return { ...entry, current: POS_ROUTES.SellWithItems, params };
 }
