@@ -351,6 +351,7 @@ button {
 [data-action-reason] > * {
   margin: 0;
   text-align: right;
+  text-wrap: balance;
 }
 /* A field reached with Tab is brought above the bar, never behind it. */
 [data-task-column]:has([data-action-bar="panel"]) :is(input, textarea, select, button) {

@@ -7,7 +7,7 @@ import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searc
 import { SECONDARY_TINT } from "./softTile.js";
 import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
-import { LeaveButton, TickBadge, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
+import { LeaveButton, TickBadge, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
@@ -20,6 +20,7 @@ const MODE_CHOSEN = "border-primary bg-light-strong";
 const MODE_REST = `border-transparent ${SECONDARY_TINT}`;
 
 export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
+  const taskColumn = useTaskColumn();
   const [sellMode, setSellMode] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -59,8 +60,8 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
     }
   }
 
-  return (
-    <main className="mx-auto flex flex-[1_0_auto] w-full max-w-[28rem] flex-col gap-3 px-5 py-4">
+  const body = (
+    <>
       <ScreenHeader title={t("setup.sellTitle")} />
       <button
         type="button"
@@ -93,19 +94,28 @@ export function HowDoYouWantToSell({ onNavigate, onCompleteSetup }) {
       <p className="text-[17px] text-slate-800">{t("setup.laterHint")}</p>
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {loading && <p role="status">{t("app.loadingScreen")}</p>}
-      <PosPrimaryButton type="button" disabled={saving || loading || !sellMode || Boolean(error)} onClick={() => void continueSetup()} className="mt-auto h-[68px] rounded-[20px] text-2xl">
-        {saving ? t("sell.saving") : t("setup.continue")}
-      </PosPrimaryButton>
-      {/* Wiring 21 (30 Nov 2026), B1 fresh phone (5 Dec 2026): an outlined button under Continue, so a
-          salesperson an owner added finds Sign in at once, with one grey line under it. 21 shows only on
-          first run with the local shop untouched; after a sign-in that shop is replaced by the server shop. */}
-      <PosSecondaryButton type="button" data-setup-sign-in="" aria-describedby="setup-sign-in-helper" disabled={saving} onClick={() => onNavigate("SignIn")} className="w-full shrink-0">
-        {/* A non-breaking space before the last word: "in" never wraps onto a line by itself. */}
-        {t("setup.alreadyUseSignIn").replace(/ (?=\S+$)/, "\u00a0")}
-      </PosSecondaryButton>
-      <p id="setup-sign-in-helper" data-setup-sign-in-helper="" className="text-center text-[17px] font-body text-[#475569]">{t("setup.addedByOwnerHelper")}</p>
-    </main>
+      {/* Wiring 21 (30 Nov 2026), B1 fresh phone (5 Dec 2026): an outlined button under Continue (on wide at its
+          left, in the action bar), so a salesperson an owner added finds Sign in at once, with one grey line
+          under it. 21 shows only on first run with the local shop untouched; after a sign-in that shop is
+          replaced by the server shop. */}
+      <PosActionBar
+        secondary={(
+          <PosSecondaryButton type="button" data-setup-sign-in="" aria-describedby="setup-sign-in-helper" disabled={saving} onClick={() => onNavigate("SignIn")} className="w-full shrink-0">
+            {/* A non-breaking space before the last word: "in" never wraps onto a line by itself. */}
+            {t("setup.alreadyUseSignIn").replace(/ (?=\S+$)/, "\u00a0")}
+          </PosSecondaryButton>
+        )}
+        reason={<p id="setup-sign-in-helper" data-setup-sign-in-helper="" className="text-center text-[17px] font-body text-[#475569]">{t("setup.addedByOwnerHelper")}</p>}
+      >
+        <PosPrimaryButton type="button" disabled={saving || loading || !sellMode || Boolean(error)} onClick={() => void continueSetup()} className="mt-auto h-[68px] rounded-[20px] text-2xl">
+          {saving ? t("sell.saving") : t("setup.continue")}
+        </PosPrimaryButton>
+      </PosActionBar>
+    </>
   );
+  // Wide: the task column's panel (rules_global.wide_v2 D). The phone keeps its own narrow page.
+  if (taskColumn) return <PosPage className="flex flex-col gap-4">{body}</PosPage>;
+  return <main className="mx-auto flex flex-[1_0_auto] w-full max-w-[28rem] flex-col gap-3 px-5 py-4">{body}</main>;
 }
 
 function CategoryTile({ category, checked, disabled, onToggle }) {
@@ -161,6 +171,10 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
     else onNavigate(shouldGroupStarterList(selected) ? "YourStarterListGrouped" : "YourStarterList", { setupFlow: true, starterCategories: [...selected] });
   }
 
+  // rules_global.button_system.leave: Skip for now is the grey leave look, in its place beside Continue.
+  const taskColumn = useTaskColumn();
+  const skipButton = <LeaveButton disabled={saving} onClick={() => void skipSetup()}>{t("setup.skip")}</LeaveButton>;
+  const continueButton = <PosPrimaryButton type="button" disabled={saving || selected.length === 0} onClick={continueToItems}>{t("setup.continueItems")}</PosPrimaryButton>;
   return (
     <PosPage className="flex flex-col gap-3">
       <ScreenHeader title={t("setup.itemsTitle")} onBack={onBack} />
@@ -177,18 +191,18 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2">{getPopularCategories().map(tile)}</div>
-          <PosSecondaryButton type="button" disabled={saving} onClick={() => onNavigate("MoreCategories")}>{t("setup.moreCategoriesLink")}</PosSecondaryButton>
-          {tile(STARTER_CATEGORIES.at(-1))}
+          <PosActionBar pane={Boolean(taskColumn)}><PosSecondaryButton type="button" disabled={saving} onClick={() => onNavigate("MoreCategories")}>{t("setup.moreCategoriesLink")}</PosSecondaryButton></PosActionBar>
+          {/* Wide: the size of the tiles above it, never as wide as the panel. */}
+          {taskColumn ? <div className="grid grid-cols-2 gap-2">{tile(STARTER_CATEGORIES.at(-1))}</div> : tile(STARTER_CATEGORIES.at(-1))}
         </>
       )}
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
-      <div className="mt-auto grid grid-cols-2 gap-2">
-        {/* rules_global.button_system.leave: Skip for now is the grey leave look, in its place beside Continue. */}
-        <LeaveButton disabled={saving} onClick={() => void skipSetup()}>{t("setup.skip")}</LeaveButton>
-        <PosPrimaryButton type="button" disabled={saving || selected.length === 0} onClick={continueToItems}>
-          {t("setup.continueItems")}
-        </PosPrimaryButton>
-      </div>
+      {taskColumn ? <PosActionBar secondary={skipButton}>{continueButton}</PosActionBar> : (
+        <div className="mt-auto grid grid-cols-2 gap-2">
+          {skipButton}
+          {continueButton}
+        </div>
+      )}
     </PosPage>
   );
 }
@@ -196,9 +210,9 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
 export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
   // rules_global.back_button.bottom_rule: on the phone Back is in the bottom row beside Done; wide as before.
   const { wide } = useLayoutContext();
-  const doneButton = <PosPrimaryButton type="button" onClick={onDone} className={wide ? "mt-auto" : "h-14 min-h-0"}>{t("setup.done")}</PosPrimaryButton>;
+  const doneButton = <PosPrimaryButton type="button" onClick={onDone} className={wide ? "" : "h-14 min-h-0"}>{t("setup.done")}</PosPrimaryButton>;
   return (
-    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+    <PosPage taskWidth={WIDE_LIST_PANEL_PX} className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       <ScreenHeader title={t("setup.moreCategories")} onBack={wide ? onBack : undefined} />
       <p className="text-[17px] text-slate-700">{t("setup.tapAll")}</p>
       {getMoreCategoryGroups().map(({ group, categories }) => (
@@ -217,7 +231,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
           </div>
         </section>
       ))}
-      {wide ? doneButton : <PosBottomRow onBack={onBack}>{doneButton}</PosBottomRow>}
+      {wide ? <PosActionBar>{doneButton}</PosActionBar> : <PosBottomRow onBack={onBack}>{doneButton}</PosBottomRow>}
     </PosPage>
   );
 }

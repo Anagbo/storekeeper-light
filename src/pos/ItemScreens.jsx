@@ -16,7 +16,7 @@ import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
 import { LimitedList } from "./LimitedList.jsx";
 import { shortSaveName } from "./saveLabel.js";
-import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
+import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, TickBadge, VIEW_SELECTED_LOOK, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
@@ -244,6 +244,7 @@ function itemValues(item) {
 // onDirtyChange(dirty) tells the page whether the values differ from the saved ones; savedNotice starts
 // the pane with the quiet Saved line (a New item just saved, now shown as its Edit item).
 function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCompleteSetup, pane = false, onSaved, onDelete, onDeliveries, onDirtyChange, savedNotice = false }) {
+  const taskColumn = useTaskColumn();
   // Delete is delete_records.
   const deletes = useCan("delete_records");
   // What you paid for one is set_costs: without it (the Free plan) the field is not drawn and the save
@@ -346,6 +347,12 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     </>
   );
 
+  const saveButton = (
+    <PosPrimaryButton type="submit" disabled={saving}>
+      <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
+    </PosPrimaryButton>
+  );
+
   // Wide D8 pane: title, then the phone's fields (Price full width: the wide form has exactly the phone's
   // fields), the fields scroll by themselves and the buttons stay at the bottom of the pane, in the shared action
   // bar: Save at the right, Delete item outlined red to its left (not on New item).
@@ -363,9 +370,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
               <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
             </PosSecondaryButton>
           ) : null}>
-            <PosPrimaryButton type="submit" disabled={saving}>
-              <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
-            </PosPrimaryButton>
+            {saveButton}
           </PosActionBar>
           {/* The quiet Saved line (no toast); its space is kept so the buttons never move. */}
           <p role="status" data-items-saved="" className="min-h-[26px] text-right text-[17px] font-button text-slate-600">{showSaved && !dirty ? t("items.saved") : ""}</p>
@@ -379,16 +384,15 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       <ScreenHeader title={item ? item.name : t("items.new")} onBack={onBack} />
       <form onSubmit={(event) => void submit(event)} className="flex flex-1 flex-col gap-3">
         {fields}
-        <div className="mt-auto flex flex-col gap-4">
-          <PosPrimaryButton type="submit" disabled={saving}>
-            <Check size={24} aria-hidden="true" />{saving ? t("items.saving") : t("items.save")}
-          </PosPrimaryButton>
+        {/* Wide (first-run 41): Save alone in the panel's action bar. */}
+        {taskColumn ? <PosActionBar>{saveButton}</PosActionBar> : <div className="mt-auto flex flex-col gap-4">
+          {saveButton}
           {item && deletes && (
             <PosSecondaryButton type="button" disabled={saving} onClick={() => onNavigate("DeleteItem", { itemId: item.id, itemName: item.name })} tone="danger">
               <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
             </PosSecondaryButton>
           )}
-        </div>
+        </div>}
       </form>
     </PosPage>
   );
@@ -453,6 +457,7 @@ const GROUP_PREVIEW_COUNT = 3;
 function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }) {
   const result = useActiveProducts();
   const { wide } = useLayoutContext();
+  const taskColumn = Boolean(useTaskColumn());
   const isSetup = params.setupFlow === true && params.starterCategories?.length > 0;
   const merged = useMemo(() => (isSetup
     ? mergeStarterItems(params.starterCategories)
@@ -530,8 +535,19 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
     }
   }
 
+  // Wide (rules_global.wide_v2 D): the rows two or three beside each other in a wider panel, never as wide as the page.
+  const rows = (items) => (taskColumn ? <div data-starter-rows="" className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">{items}</div> : items);
+  const nothingTicked = !saving && result !== undefined && selectedCount === 0;
+  const continueButton = (
+    <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={nothingTicked ? "starter-continue-why" : undefined} onClick={() => void addSelected()} className="mt-auto">
+      {saving ? t("items.saving") : t("setup.continueCount", { count: selectedCount })}
+    </PosPrimaryButton>
+  );
+  const reasonLine = nothingTicked && <p id="starter-continue-why" data-field-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("items.tickToAdd")}</p>;
+  const finishButton = params.setupFlow && <LeaveButton disabled={saving} onClick={() => void finishSetup()}>{t("setup.finish")}</LeaveButton>;
+
   return (
-    <PosPage className="flex flex-col gap-3">
+    <PosPage taskWidth={WIDE_LIST_PANEL_PX} className="flex flex-col gap-3">
       <ScreenHeader title={t("items.starterTitle")} onBack={onBack} wide={wide} />
       <p className="text-[17px] text-slate-800">{t("items.starterHint")}</p>
       {result === undefined ? <p role="status">{t("items.loading")}</p> : (
@@ -551,8 +567,8 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
                   <SectionHeading className="min-w-0">{category}</SectionHeading>
                   <span className="text-[17px] text-slate-700">{t("items.groupCount", { count: items.length })}</span>
                 </div>
-                {(expanded ? items : items.slice(0, GROUP_PREVIEW_COUNT)).map(renderItem)}
-                {items.length > GROUP_PREVIEW_COUNT && (expanded ? (
+                {rows((expanded ? items : items.slice(0, GROUP_PREVIEW_COUNT)).map(renderItem))}
+                {items.length > GROUP_PREVIEW_COUNT && <PosActionBar pane={taskColumn}>{expanded ? (
                   <PosSecondaryButton
                     type="button"
                     aria-expanded
@@ -573,15 +589,14 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
                   >
                     {t("items.showAll", { count: items.length })}
                   </PosSecondaryButton>
-                ))}
+                )}</PosActionBar>}
               </section>
             );
           }) : (
             <>
-              {visibleCore.map(renderItem)}
-              {visibleMore.map(renderItem)}
+              {rows([...visibleCore, ...visibleMore].map(renderItem))}
               {isSetup && !showMore && hiddenMore.length > 0 && (
-                <PosSecondaryButton type="button" onClick={() => setShowMore(true)}>{t("items.showMore", { count: hiddenMore.length })}</PosSecondaryButton>
+                <PosActionBar pane={taskColumn}><PosSecondaryButton type="button" onClick={() => setShowMore(true)}>{t("items.showMore", { count: hiddenMore.length })}</PosSecondaryButton></PosActionBar>
               )}
             </>
           )}
@@ -593,15 +608,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
       )}
       <p className="text-[17px] text-slate-700">{t("items.priceLater")}</p>
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
-      <PosPrimaryButton type="button" disabled={saving || result === undefined || selectedCount === 0} aria-describedby={!saving && result !== undefined && selectedCount === 0 ? "starter-continue-why" : undefined} onClick={() => void addSelected()} className="mt-auto">
-        {saving ? t("items.saving") : t("setup.continueCount", { count: selectedCount })}
-      </PosPrimaryButton>
-      {!saving && result !== undefined && selectedCount === 0 && <p id="starter-continue-why" data-field-reason="" className="text-center text-[17px] font-body text-[#475569]">{t("items.tickToAdd")}</p>}
-      {params.setupFlow && (
-        <LeaveButton disabled={saving} onClick={() => void finishSetup()}>
-          {t("setup.finish")}
-        </LeaveButton>
-      )}
+      {taskColumn ? <PosActionBar secondary={finishButton} reason={reasonLine}>{continueButton}</PosActionBar> : <>{continueButton}{reasonLine}{finishButton}</>}
     </PosPage>
   );
 }

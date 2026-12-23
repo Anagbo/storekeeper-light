@@ -962,7 +962,8 @@ export default function PosApp() {
     (route === POS_ROUTES.YourStarterList && routeState.params.setupFlow === true) ||
     (route === POS_ROUTES.NewItem && routeState.params.setupFlow === true);
   const isCollectSheet = route === POS_ROUTES.CollectPayment;
-  const taskColumn = layout.wide && TASK_COLUMN_ROUTES.has(route);
+  // wide_v2 D: the first-run screens are in the panel too.
+  const taskColumn = layout.wide && (TASK_COLUMN_ROUTES.has(route) || isSetupFlow);
   // 72 and 73: the phone is in the customer's hand. No Menu button; the header keeps its Home tile,
   // as on 29 and in the prototype. The side menu stays on wide screens.
   const isCustomerScreen = route === POS_ROUTES.CustomerSignature || route === POS_ROUTES.CustomerRecordView;
