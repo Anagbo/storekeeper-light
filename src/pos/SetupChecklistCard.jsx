@@ -8,7 +8,7 @@ import { skipSetupChecklist } from "./setupChecklist.js";
 
 const LABELS = {
   items: () => t("sell.addItems"),
-  prices: ({ n }) => t("setupCard.setPrices", { n }),
+  prices: ({ n }) => (n === 1 ? t("setupCard.setPriceOne") : t("setupCard.setPrices", { n })),
   momo: () => t("setupCard.receiveMomo"),
   connect: () => t("auth.connect"),
   staff: () => t("staff.add")

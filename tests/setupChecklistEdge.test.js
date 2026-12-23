@@ -120,6 +120,7 @@ for (const [width, height] of WIDTHS) {
       assert.deepEqual(ticked.rows.map((row) => row.button), [false, true, true, true], `${at}: a done row opens nothing`);
       assert.ok(ticked.rows.every((row) => row.height >= 48));
       await app.evaluate(`__do.item("Milo", null)`);
+      await until(app, "1 of 4 done | Add items (Done) | Set a price for 1 item | Receive MoMo payments | Connect my shop | Add a salesperson", `${at}: one item with no price`);
       await app.evaluate(`__do.item("Sugar", null)`);
       const TWO_PRICES = "1 of 4 done | Add items (Done) | Set a price for 2 items | Receive MoMo payments | Connect my shop | Add a salesperson";
       await until(app, TWO_PRICES, `${at}: two items with no price`);

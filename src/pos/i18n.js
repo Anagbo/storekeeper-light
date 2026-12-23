@@ -76,6 +76,7 @@ const ENGLISH = Object.freeze({
   // sell.addItems, auth.connect, staff.add, setup.done and setup.skip.
   "setupCard.title": "Set up your shop",
   "setupCard.progress": "{done} of {total} done",
+  "setupCard.setPriceOne": "Set a price for 1 item",
   "setupCard.setPrices": "Set a price for {n} items",
   "setupCard.receiveMomo": "Receive MoMo payments",
   "home.signedInAs": "Signed in as {name}.",

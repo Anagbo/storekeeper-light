@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { setupChecklist } from "../src/pos/setupChecklist.js";
 import { becomeRole, freshShop, goTo, openAs, reloadQueries } from "./helpers/roleApp.js";
-import { render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // rules_global.setup_checklist, the check that comes with the first load: the rows from facts, the facts read together,
 // “not known” until every one is read, and “Skip for now” kept on this phone only.
@@ -45,6 +45,15 @@ test("the words' own cases: a new shop, an item without a price, Just numbers, o
   assert.equal(counted({ itemCount: 1, unpricedCount: 1 }), "1 of 4", "the price row is counted while it shows");
   assert.deepEqual(ids({ sellMode: "numbers", itemCount: 2, unpricedCount: 2 }), ["momo", "connect", "staff"]);
   assert.equal(counted({ itemCount: 1, momoNumberSaved: true, connected: true }), "3 of 3", "the optional row does not keep it open");
+});
+
+test("the price row on the card: 1 item, and from 2 on {n} items", async () => {
+  const { default: SetupChecklistCard } = await loadJsx("src/pos/SetupChecklistCard.jsx");
+  for (const [n, words] of [[1, "Set a price for 1 item"], [2, "Set a price for 2 items"], [11, "Set a price for 11 items"]]) {
+    const view = render({ type: SetupChecklistCard, props: { checklist: setupChecklist({ ...FACTS, itemCount: 12, unpricedCount: n }), onNavigate() {} } });
+    const row = [...walk(view.tree)].find((node) => typeof node.type === "string" && node.props?.["data-setup-row"] === "prices");
+    assert.equal(textOf(row), words);
+  }
 });
 
 const newShop = async (role = null, env = {}) => {
