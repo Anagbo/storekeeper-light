@@ -264,8 +264,8 @@ export default function PosApp() {
   const layout = useLayout();
   // layout_v2 point 2: a start on Sell (startRoot) becomes 20 when the shop has a sellable item, else 15.
   // 'Who is selling' stays where it is: entering Sell with items asks first on a shared phone.
-  // On wide 20 opens and 87 asks over it (wide_v2 I: the page is behind the dialog, never the loading line). Closed
-  // with nobody chosen, every save on 20 asks again.
+  // 20 opens and 87 asks over it, on the phone and on wide (wide_v2 I: the page is behind 87 and 88, never the
+  // loading line). Closed with nobody chosen, every save on 20 asks again.
   useEffect(() => {
     if (storedRouteState.current !== POS_ROUTES.Sell || storedRouteState.params[START_ROOT] !== true) return undefined;
     let active = true;
@@ -278,16 +278,11 @@ export default function PosApp() {
     }
     hasSellableProduct().then((withItems) => {
       if (!active || routeRef.current !== origin) return;
-      if (withItems && layout.wide) {
-        enter(true);
-        askSellerFirst(null);
-        return;
-      }
-      if (withItems && askSellerFirst(() => enter(true))) return;
       enter(withItems);
+      if (withItems) askSellerFirst(null);
     }, () => enter(false));
     return () => { active = false; };
-  }, [storedRouteState, layout.wide]);
+  }, [storedRouteState]);
   // Every module a save loads on demand is requested once the shop opens, so no save, sale or
   // payment starts the first network request for its writer.
   useEffect(() => {

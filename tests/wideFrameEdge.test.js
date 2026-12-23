@@ -190,6 +190,32 @@ test("(c) Collect keeps Owed behind it, as it was, and closing goes back to it",
   });
 });
 
+// W2 ITEM 5: the phone too. Behind the sheet is Sell with the shop's items, never the loading line, also after Close.
+test("(c) phone: Who is selling (87) and Seller PIN (88) at the start have Sell behind them, never the loading line (340, 360)", { skip, timeout: 300_000 }, async () => {
+  await run(async (app) => {
+    for (const [width, height] of [[340, 640], [360, 740]]) {
+      await app.open("shared", width, height);
+      const never = async (at) => {
+        await sleep(300);
+        assert.equal(await app.evaluate(`[...document.querySelectorAll("[data-item-tile]")].some((tile) => /Bread/.test(tile.textContent) && tile.getClientRects().length > 0)`), true, `${width} ${at}: Sell with its items is behind`);
+        assert.equal(await app.evaluate("window.__loadingBehind"), 0, `${width} ${at}: no loading line behind`);
+        assert.equal(await app.evaluate(`/Loading this screen/.test(document.body.textContent)`), false, `${width} ${at}: no loading line`);
+        assert.ok(await app.evaluate("document.documentElement.scrollWidth <= innerWidth"), `${width} ${at}: no sideways scroll`);
+      };
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-who-selling-sheet] [data-who-is-selling]")`), `${width}: 87`);
+      await never("87");
+      await app.click("^Kofi Boateng$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-seller-pin-sheet] [data-seller-pin-use]")`), `${width}: 88`);
+      await never("88");
+      await app.click("^Back$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-who-is-selling]")`), `${width}: 87 again`);
+      await app.click("^Close$");
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-who-is-selling]")`), `${width}: closed`);
+      await never("after Close");
+    }
+  });
+});
+
 test("(c) Who is selling (87) and Seller PIN (88) at the start have Sell behind them, never the loading line", { skip, timeout: 300_000 }, async () => {
   await run(async (app) => {
     for (const [width, height] of [[1280, 800], [1024, 768]]) {
