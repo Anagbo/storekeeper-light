@@ -17,6 +17,8 @@ const FINISHED = `${shop("items")}
   ${CONNECT}`;
 const seeds = {
   newItems: shop("items"),
+  // One item more without a price than the price row is shown for.
+  manyUnpriced: `${shop("items")}\nfor (let n = 1; n <= 21; n += 1) await createProduct({ name: "Item " + n });`,
   // Connected, with nobody but the owner on the staff list.
   connected: `${shop("items")}\nawait becomeRole(shopId, "owner");\n${CONNECT}\n${STAFF([])}`,
   numbers: shop("numbers"),

@@ -20,6 +20,10 @@ import { readSellChoice } from "./sellOpening.js";
 import { refreshStaffNamesIfDue, STAFF_NAMES_KEY } from "./staffNames.js";
 import { useOnline } from "./useOnline.js";
 
+// PRICE ROW LIMIT (owner 23 Dec 2026): with more items than this without a price, for example after a starter list, the
+// price row is not there and not counted; each price is asked at the item's first sale. At this many or fewer it is back.
+const PRICE_ROW_LIMIT = 20;
+
 // Pure. The rows in their order, from facts that are all known:
 // sellMode ("items" With items, "numbers" Just numbers), itemCount, unpricedCount (items with “No price yet”),
 // offersMomo (the app offers the owner 60), momoNumberSaved, connected, managesStaff, salespersonCount.
@@ -29,7 +33,7 @@ export function setupChecklist({ sellMode, itemCount, unpricedCount, offersMomo,
   const withItems = sellMode === "items";
   const rows = [
     withItems && { id: "items", route: "MyItems", done: itemCount > 0 },
-    withItems && unpricedCount > 0 && { id: "prices", route: "MyItems", done: false, n: unpricedCount },
+    withItems && unpricedCount > 0 && unpricedCount <= PRICE_ROW_LIMIT && { id: "prices", route: "MyItems", done: false, n: unpricedCount },
     offersMomo && { id: "momo", route: "MoMoSetup", done: momoNumberSaved },
     { id: "connect", route: "ConnectShop", done: connected },
     managesStaff && connected && { id: "staff", route: "AddSalesperson", done: salespersonCount > 0, optional: true }

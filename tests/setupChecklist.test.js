@@ -49,6 +49,16 @@ test("the words' own cases: a new shop, an item without a price, Just numbers, o
   assert.equal(counted({ itemCount: 1, momoNumberSaved: true, connected: true }), "3 of 3", "the optional row does not keep it open");
 });
 
+test("the price row shows and is counted for 1 to 20 items without a price, not for 21 or 180 (PRICE ROW LIMIT)", () => {
+  for (const [n, shows] of [[1, true], [20, true], [21, false], [180, false]]) {
+    const facts = { itemCount: 200, unpricedCount: n };
+    assert.deepEqual(ids(facts), shows ? ["items", "prices", "momo", "connect"] : ["items", "momo", "connect"], `${n} items`);
+    assert.equal(counted(facts), shows ? "1 of 4" : "1 of 3", `${n} items`);
+    // With the rest done, only a price row that shows keeps the card open.
+    assert.equal(counted({ ...facts, momoNumberSaved: true, connected: true }), shows ? "3 of 4" : "3 of 3", `${n} items, the rest done`);
+  }
+});
+
 test("the price row on the card: 1 item, and from 2 on {n} items", async () => {
   const { default: SetupChecklistCard } = await loadJsx("src/pos/SetupChecklistCard.jsx");
   for (const [n, words] of [[1, "Set a price for 1 item"], [2, "Set a price for 2 items"], [11, "Set a price for 11 items"]]) {

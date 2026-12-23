@@ -97,6 +97,22 @@ const ITEMS_TITLE = "Items";
 const openRows = () => [["^Add items$", ITEMS_TITLE], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"]];
 
 for (const [width, height] of WIDTHS) {
+  test(`${width}px: 21 items without a price: no price row and not counted; at 20 it is there, at 21 gone again`, { skip, timeout: 240_000 }, async () => {
+    await withSetupShops(async (app) => {
+      const at = `${width}px`;
+      const NO_PRICE_ROW = "1 of 3 done | Add items (Done) | Receive MoMo payments | Connect my shop";
+      await app.open("manyUnpriced", width, height);
+      await toHome(app);
+      await until(app, NO_PRICE_ROW, `${at}: 21 items without a price`);
+      await sleep(400);
+      assert.deepEqual([...new Set(await cardsDrawn(app))], [NO_PRICE_ROW], `${at}: the price row is never drawn`);
+      await app.evaluate(`__do.price("Item 1", 500)`);
+      await until(app, "1 of 4 done | Add items (Done) | Set a price for 20 items | Receive MoMo payments | Connect my shop", `${at}: 20 items without a price`);
+      await app.evaluate(`__do.item("Item 22", null)`);
+      await until(app, NO_PRICE_ROW, `${at}: 21 again`);
+    });
+  });
+
   test(`${width}px: the card, its rows and Back, what ticks and changes them, the selling choice, Skip for now and a reload`, { skip, timeout: 240_000 }, async () => {
     await withSetupShops(async (app) => {
       const at = `${width}px`;
