@@ -1,25 +1,18 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { getPreference, saveSellMode } from "../db/preferences.js";
+import { saveSellMode } from "../db/preferences.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { ChoiceChip } from "./PosComponents.jsx";
-import { sellOpensOnItems } from "./sellOpening.js";
+import { readSellChoice } from "./sellOpening.js";
 
 const CHOICES = [["numbers", "setup.amountMode"], ["items", "setup.itemsMode"]];
 
-// stored: what is saved, or null (a shop from before the choice). shown: the same, or with nothing saved what Sell really
-// does (sellOpening.js decides). Showing it saves nothing.
-async function readChoice() {
-  const stored = await getPreference("sellMode");
-  return { stored, shown: stored ?? (await sellOpensOnItems() ? "items" : "numbers") };
-}
-
 // 47 Settings, Preferences: the choice of screen 21, with its words, saved where 21 saves it (a field of the shop record).
 // Read live and not drawn until it is known, so the other choice is never drawn as the chosen one. The setup card on Home
-// reads the same field, so its rows follow.
+// has the same answer (readSellChoice), so its rows follow.
 export default function SellChoiceRow({ wide = false, onError }) {
   const allowed = useCan("change_shop_settings");
-  const choice = useLiveQuery(readChoice, []);
+  const choice = useLiveQuery(readSellChoice, []);
   if (!allowed || !choice) return null;
   const { stored, shown } = choice;
   // With nothing saved a tap on either saves it, on the one shown too.

@@ -79,11 +79,16 @@ const WATCH = `
   window.__ownerLock = await import("./src/sync/ownerLock.js");
   // Every choice the Settings row was drawn with since the page was loaded: the chips that are pressed.
   window.__rows = [];
+  // The rows of every setup card drawn on Home since then.
+  window.__cards = [];
   document.addEventListener("click", window.__mark, true);
   new MutationObserver(() => {
     const row = document.querySelector("[data-sell-choice]");
     const chosen = row && [...row.querySelectorAll('[aria-pressed="true"]')].map((chip) => chip.dataset.sellChoiceValue).join("+");
     if (row && window.__rows.at(-1) !== chosen) window.__rows.push(chosen);
+    const card = document.querySelector("[data-setup-card]");
+    const inCard = card && [...card.querySelectorAll("[data-setup-row]")].map((line) => line.dataset.setupRow).join(", ");
+    if (card && window.__cards.at(-1) !== inCard) window.__cards.push(inCard);
     const next = mode();
     if (next === now || next === null) return;
     now = next;
@@ -223,6 +228,21 @@ sellTest("an amount typed on the keypad, another page, then Sell on Items: the s
   await app.click("^Done$");
   await on.is("window.__sales().then((sales) => sales.length === 1)", "the sale saved");
   assert.deepEqual(await sales(), [[2500]], "25.00 from the keypad");
+});
+
+// The setup card on Home has the same answer as Sell and the Settings row, in every state drawn.
+sellTest("nothing saved: the setup card on Home has its item rows when Sell opens on Items", async (app, on) => {
+  for (const [seed, opens, rows] of [["noChoice", "items", "items, momo, connect"], ["unpriced", "items", "items, prices, momo, connect"], ["noItem", "amount", "momo, connect"]]) {
+    await on.start(seed, opens);
+    for (const visit of ["first", "again"]) {
+      await on.page("Home");
+      await on.is(`!!document.querySelector("[data-setup-card]")`, `${seed}: the card`);
+      await sleep(400);
+      assert.deepEqual(await app.evaluate("window.__cards"), [rows], `${seed}, ${visit}: every card drawn`);
+      await on.page("MyItems");
+    }
+    assert.deepEqual(await app.evaluate("window.__choice()"), [null], `${seed}: nothing saved`);
+  }
 });
 
 // Other amount taken out on Items is gone from the keypad too: it never comes back into the sale.

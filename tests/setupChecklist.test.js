@@ -97,6 +97,23 @@ test("the facts are the shop's own: choice, items, prices, MoMo number, connecti
   assert.equal((await read()).salespersonCount, 1);
 });
 
+test("nothing saved: the item rows follow where Sell opens; a saved choice stays as it is", async () => {
+  const { m, shopId } = await newShop("owner");
+  const rows = async () => ids(await m.setup.readSetupFacts(shopId));
+  assert.deepEqual(await rows(), ["momo", "connect"], "no item: the keypad, no item rows");
+  await m.products.createProduct({ name: "Milo" });
+  assert.deepEqual(await rows(), ["items", "prices", "momo", "connect"], "an item to sell: With items");
+  assert.equal((await m.shops.getShopRecord()).sellMode, undefined, "reading saves nothing");
+  await m.preferences.saveSellMode("numbers");
+  assert.deepEqual(await rows(), ["momo", "connect"], "Just numbers saved, with an item");
+});
+
+test("With items saved and no item yet: Add items shows", async () => {
+  const { m, shopId } = await newShop("owner");
+  await m.preferences.saveSellMode("items");
+  assert.deepEqual(ids(await m.setup.readSetupFacts(shopId)), ["items", "momo", "connect"]);
+});
+
 test("47, Preferences: How do you want to sell? is the choice of 21, saved on the shop record; a salesperson has no row", async () => {
   const { m, shopId } = await newShop();
   const nodes = (app, name) => [...walk(app.view.tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
@@ -106,7 +123,7 @@ test("47, Preferences: How do you want to sell? is the choice of 21, saved on th
   try {
     await goTo(owner, "SettingsProfitTools");
     assert.match(textOf(row(owner)), /^How do you want to sell\?/);
-    assert.deepEqual(chips(owner), [["Just numbers", true], ["With items", false]], "nothing saved: as 21 and the setup card read it");
+    assert.deepEqual(chips(owner), [["Just numbers", true], ["With items", false]], "nothing saved and no item: the keypad, as Sell opens");
     await m.db.outbox.clear();
     nodes(owner, "data-sell-choice-value")[1].props.onClick();
     await owner.settle();

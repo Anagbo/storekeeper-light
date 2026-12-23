@@ -1,3 +1,4 @@
+import { getPreference } from "../db/preferences.js";
 import { hasSellableProduct } from "../db/products.js";
 import { getShopRecord } from "../db/shops.js";
 import { isLocked } from "../sync/ownerLock.js";
@@ -21,4 +22,11 @@ export async function sellOpensOnItems() {
     console.error("Could not read where Sell opens.", error);
     return false;
   }
+}
+
+// The selling choice as the Settings row and the setup card on Home show it. stored: what is saved, or null (a shop from
+// before the choice). shown: the same ("items" or "numbers"), or with nothing saved what Sell really does. Saves nothing.
+export async function readSellChoice() {
+  const stored = await getPreference("sellMode");
+  return { stored, shown: stored ?? (await sellOpensOnItems() ? "items" : "numbers") };
 }

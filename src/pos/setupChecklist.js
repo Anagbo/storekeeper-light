@@ -16,6 +16,7 @@ import { isShopConnected } from "../sync/connection.js";
 import { useIsLocked } from "../sync/ownerLock.js";
 import { useCan, useIsOwner } from "../sync/role.js";
 import { PHONE_REQUEST_ENABLED } from "./momoConfig.js";
+import { readSellChoice } from "./sellOpening.js";
 import { refreshStaffNamesIfDue, STAFF_NAMES_KEY } from "./staffNames.js";
 import { useOnline } from "./useOnline.js";
 
@@ -51,17 +52,19 @@ async function countKnownSalespersons(shopId, auth, connected) {
 
 // Every stored fact, read together in one go.
 export async function readSetupFacts(shopId, auth = getAuthState()) {
-  const [skipped, record, products, connected] = await Promise.all([
+  const [skipped, record, products, connected, sellChoice] = await Promise.all([
     appDb.settings.get(SETUP_CHECKLIST_SKIPPED),
     getShopRecord(),
     db.products.toArray(),
-    isShopConnected(shopId, auth)
+    isShopConnected(shopId, auth),
+    readSellChoice()
   ]);
   const items = products.filter(isSellableProduct);
   return {
     shopId,
     skipped: skipped?.value === true,
-    sellMode: record?.sellMode ?? "numbers",
+    // The answer the Settings row shows, also with nothing saved (sellOpening.js).
+    sellMode: sellChoice.shown,
     itemCount: items.length,
     unpricedCount: items.filter((item) => itemPricePesewas(item) === null).length,
     // Either number: the one customers send to (63) or the one phone requests are paid out to (60).
