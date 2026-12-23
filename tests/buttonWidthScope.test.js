@@ -18,10 +18,6 @@ const allowed = {
     ["<MoneyField label=", "w-[184px]", "Correct this delivery cost field, not a button"],
     ['staff.cancel")', "max-w-[240px]", "wide Correct this delivery dialog Cancel"]
   ],
-  "Home.jsx": [
-    ['wide ? "max-w-60 rounded-2xl', "max-w-60", "wide Home Sell"],
-    ['wide ? "max-w-60" : ""', "max-w-60", "wide Home Money spent"]
-  ],
   "ItemDeliveries.jsx": [
     ["data-correct-delivery=", "max-w-[200px]", "wide Deliveries card Correct"]
   ],

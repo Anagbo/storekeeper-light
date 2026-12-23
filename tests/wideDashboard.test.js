@@ -112,7 +112,8 @@ test("Home D1 at 1280px: title, Money left with Sell and Money spent on row 1; O
   const home = homeNode(app);
   assert.equal(textOf(within(home, (node) => node.type === "h1")[0]), "Home");
   const row1 = byData(home, "data-home-row-1")[0];
-  assert.match(row1.props.className, /grid-cols-\[minmax\(0,1fr\)_240px\]/, "Money left, then Sell and Money spent in a column beside it");
+  assert.match(row1.props.className, /\bflex-col\b/, "Money left, then Sell and Money spent under it (wide_v2 L, 23 Dec 2026)");
+  assert.match(byData(row1, "data-home-actions")[0].props.className, /grid-cols-\[minmax\(0,2fr\)_minmax\(0,1fr\)\]/, "Sell two thirds, Money spent one third");
   assert.equal(byData(row1, "data-block").length, 1, "Money left is on row 1");
   assert.ok(byData(row1, "data-home-sell").length === 1 && byData(row1, "data-home-spent").filter((n) => n.type === "button").length === 1);
   const row2 = byData(home, "data-home-row-2")[0];
@@ -282,8 +283,8 @@ test("Home on the rail (768 to 1279, D6): the date beside the title, Money left 
   const home = homeNode(app);
   assert.ok(byData(home, "data-home-date").length === 1, "the date beside the title");
   assert.match(byData(home, "data-home-row-1")[0].props.className, /\bflex-col\b/);
-  // Audit FAIL 1 (21 Nov 2026): at 768px a 2fr/1fr split wrapped "Money spent"; the two share the row.
-  assert.match(byData(home, "data-home-actions")[0].props.className, /(^|\s)grid-cols-2(\s|$)/);
+  // wide_v2 L (23 Dec 2026): two thirds and one third here too; the words stay on one line (wideHomeWidths).
+  assert.match(byData(home, "data-home-actions")[0].props.className, /grid-cols-\[minmax\(0,2fr\)_minmax\(0,1fr\)\]/);
   assert.match(byData(home, "data-home-row-2")[0].props.className, /\bflex-col\b/);
   assert.equal(personRows(home).length, 2);
 });

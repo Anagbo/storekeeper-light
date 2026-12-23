@@ -131,7 +131,7 @@ function TransactionsRow({ onNavigate }) {
 
 function SellButton({ onNavigate, className = "", wide = false }) {
   return (
-    <button type="button" data-home-sell="" onClick={() => onNavigate("Sell")} className={`flex w-full items-center justify-center gap-3 ${wide ? "max-w-60 rounded-2xl text-[28px] font-button" : "rounded-[20px] text-[30px] font-button"} bg-primary px-4 text-on-primary ${FOCUS} focus-visible:outline-primary-ring ${className}`}>
+    <button type="button" data-home-sell="" onClick={() => onNavigate("Sell")} className={`flex w-full items-center justify-center gap-3 ${wide ? "rounded-2xl text-[28px] font-button" : "rounded-[20px] text-[30px] font-button"} bg-primary px-4 text-on-primary ${FOCUS} focus-visible:outline-primary-ring ${className}`}>
       <ShoppingCart size={28} aria-hidden="true" /> {t("app.sell")}
     </button>
   );
@@ -139,7 +139,7 @@ function SellButton({ onNavigate, className = "", wide = false }) {
 
 function SpentButton({ onNavigate, className = "", wide = false, icon = true }) {
   return (
-    <PosSecondaryButton type="button" data-home-spent="" onClick={() => onNavigate("SpentMoney")} className={`flex w-full items-center justify-center ${wide ? "gap-3" : "gap-2"} ${wide ? "max-w-60" : ""} ${className}`}>
+    <PosSecondaryButton type="button" data-home-spent="" onClick={() => onNavigate("SpentMoney")} className={`flex w-full items-center justify-center ${wide ? "gap-3" : "gap-2"} ${className}`}>
       {icon && <CirclePlus size={wide ? 24 : 22} aria-hidden="true" />} {t("home.spentMoneyAction")}
     </PosSecondaryButton>
   );
@@ -476,12 +476,13 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       {setupCard}
       {!data ? loading : (
         <>
-          <div data-home-row-1="" className={sidebar ? "grid grid-cols-[minmax(0,1fr)_240px] gap-4" : "flex flex-col gap-5"}>
+          <div data-home-row-1="" className="flex flex-col gap-4">
             <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} wide />
-            {/* The rail: Sell and Spent money share the row equally, so "Spent money" never wraps (768px). */}
-            <div data-home-actions="" className={sidebar ? "flex flex-col gap-4" : recordsSpent ? "grid grid-cols-2 gap-4" : "flex"}>
-              <SellButton wide onNavigate={onNavigate} className={sidebar ? "min-h-24 max-h-40 flex-1 self-end" : recordsSpent ? "h-24 max-w-none!" : "h-24"} />
-              {recordsSpent && <SpentButton wide onNavigate={onNavigate} className={sidebar ? "min-h-16 self-end" : "h-24 max-w-none!"} />}
+            {/* rules_global.wide_v2 L: Sell two thirds and Money spent one third, one row, the same height, at every wide
+                width. Without record_expenses Sell keeps its two thirds. */}
+            <div data-home-actions="" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
+              <SellButton wide onNavigate={onNavigate} className="h-24" />
+              {recordsSpent && <SpentButton wide onNavigate={onNavigate} className="h-24 whitespace-nowrap" />}
             </div>
           </div>
           <StockNotice wide slim attention={data.stock} onNavigate={onNavigate} />

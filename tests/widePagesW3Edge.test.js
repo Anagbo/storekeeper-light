@@ -6,7 +6,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // rules_global.wide_v2, run W3 (23 Dec 2026), in real Edge: the Settings hints.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
-const SIZES = { 340: 667, 360: 740, 1024: 768, 1280: 720 };
+const SIZES = { 340: 667, 360: 740, 768: 1024, 1024: 768, 1280: 720, 1920: 1080 };
 
 const START = `localStorage.clear(); sessionStorage.clear();
   const shopId = await openFreshShop();
@@ -66,6 +66,26 @@ test("the two hints on Settings are 13px and one line", { skip, timeout: 300_000
         const long = await app.evaluate(HINT("colours", "The colours of the app, on every phone of this shop."));
         assert.equal(long.lines, 2, `${width}px: the long words of Colours`);
       }
+    }
+  });
+});
+
+test("Home at 768, 1024, 1280 and 1920: Sell two thirds and Money spent one third, one row under the money card", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds, startUp: true }, async (app) => {
+    await open(app, "item", 1280);
+    await app.toHome();
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-home-actions]")`), "Home");
+    for (const width of [768, 1024, 1280, 1920]) {
+      await app.send("Emulation.setDeviceMetricsOverride", { width, height: SIZES[width], deviceScaleFactor: 1, mobile: false });
+      await settle(app);
+      const { card, sell, spent } = await app.evaluate(`(() => {
+        const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+        return { card: box("[data-block]"), sell: box("[data-home-sell]"), spent: box("button[data-home-spent]") };
+      })()`);
+      const near = (a, b) => Math.abs(a - b) < 1;
+      assert.ok(near(sell.top, spent.top) && near(sell.height, spent.height), `${width}: the same top and height`);
+      assert.ok(near(sell.width, 2 * spent.width), `${width}: two thirds and one third (${sell.width}, ${spent.width})`);
+      assert.ok(near(sell.top - card.bottom, 16) && near(sell.left, card.left) && near(spent.right, card.right), `${width}: directly under the money card, as wide as it`);
     }
   });
 });

@@ -44,15 +44,15 @@ test("wide Home: fits at 768 to 1440, amounts whole, labels on one line, buttons
       const edge = twoCol ? m.rights.tx : m.rights.owed;
       assert.ok(Math.abs(m.actions.r - edge) <= 1 && Math.abs(m.rights.spent - edge) <= 1 && Math.abs(m.rights.tx - edge) <= 1, `${at}: right edges aligned (${JSON.stringify(m.rights)})`);
       if (width >= 1440) assert.ok(twoCol, `${at}: Owed and Today’s transactions side by side`);
-      assert.ok(m.actions.l < m.card.r || Math.abs(m.card.b - m.stackB) <= 1, `${at}: top-row bottoms aligned`);
-      assert.ok(m.actions.l < m.card.r || (Math.abs(m.actions.l - m.card.r - 16) <= 1 && Math.abs(m.actions.r - m.actions.l - 240) <= 1), `${at}: 16px gap, 240px Sell column (${m.actions.l - m.card.r}, ${m.actions.r - m.actions.l})`);
+      // wide_v2 L (23 Dec 2026): under the money card at every width, no column beside it.
+      assert.ok(Math.abs(m.actions.t - m.card.b - 16) <= 1 && Math.abs(m.actions.l - m.card.l) <= 1, `${at}: Sell and Money spent 16px under the money card`);
       assert.ok(m.amounts.some((a) => a.text === `${screenMoney(1234500)}`), `${at}: the long amount is shown`);
       for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped && a.l >= 0 && a.r <= m.innerWidth && [roleWeight("amount"), roleWeight("amountBig")].includes(Number(a.weight)), `${at}: amount ${a.text} whole, one line, an amount weight (${a.lines}, ${a.clipped}, ${a.weight})`);
       for (const c of m.controls) {
         assert.ok(!c.overflow && c.r <= m.innerWidth + 0.5, `${at}: "${c.label}" not clipped`);
         assert.ok(c.lines <= 1, `${at}: "${c.label}" label on one line (${c.lines})`);
-        const railPair = m.innerWidth < 1280 && /^(Sell|Money spent)$/.test(c.label); // rail: Sell and Money spent share the row (22 Nov 2026)
-        assert.ok(railPair || c.w <= 240.5, `${at}: "${c.label}" at most 240px wide (${c.w})`);
+        const pair = /^(Sell|Money spent)$/.test(c.label); // Sell and Money spent share the row (wide_v2 L)
+        assert.ok(pair || c.w <= 240.5, `${at}: "${c.label}" at most 240px wide (${c.w})`);
       }
       for (const p of m.people) assert.ok(p.h <= 100, `${at}: a Collect-first person is one compact line (${p.h}px)`);
       assert.deepEqual(m.small, [], `${at}: no text under 15px but the 13px helper lines (wide_v2, 23 Dec 2026)`);
