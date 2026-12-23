@@ -37,7 +37,7 @@ test("the sign-in family (AuthPage): shared header, Back only when there is one,
 });
 
 test("the Setup screens use the shared header; the group names are section headings", async () => {
-  const module = await loadJsx("src/pos/SetupScreens.jsx");
+  const module = await loadJsx("src/pos/FirstRunScreens.jsx");
   const what = headerOf(render({ type: module.WhatDoYouSell, props: { selected: [], onSelectedChange: noop, onBack: noop, onNavigate: noop, onCompleteSetup: noop } }).tree);
   assert.equal(what.title, "What do you sell?");
   assert.ok(findBack(what.bar), "Back found by its accessible name");
@@ -47,7 +47,7 @@ test("the Setup screens use the shared header; the group names are section headi
 });
 
 test("the source: no Setup, sign-in or start screen draws its own Back or title", () => {
-  for (const file of ["pos/SetupScreens.jsx", "pos/AuthForm.jsx", "App.jsx"]) {
+  for (const file of ["pos/SetupScreens.jsx", "pos/FirstRunScreens.jsx","pos/AuthForm.jsx", "App.jsx"]) {
     const source = read(file).replace(/\/\/.*$/gm, "");
     assert.doesNotMatch(source, /<PosBackButton\b/, `${file}: no own Back button`);
     assert.doesNotMatch(source, /<h1\b/, `${file}: no own h1`);

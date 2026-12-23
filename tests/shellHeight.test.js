@@ -253,7 +253,7 @@ async function withBrowser(run) {
 
 test("shell_height: no header number in the shell or the screens", () => {
   const read = (path) => readFileSync(join(root, path), "utf8");
-  for (const file of ["src/pos/PosApp.jsx", "src/pos/PosComponents.jsx", "src/pos/Sell.jsx", "src/pos/CreditScreens.jsx", "src/pos/DebtCollection.jsx", "src/pos/SetupScreens.jsx"]) {
+  for (const file of ["src/pos/PosApp.jsx", "src/pos/PosComponents.jsx", "src/pos/Sell.jsx", "src/pos/CreditScreens.jsx", "src/pos/DebtCollection.jsx", "src/pos/SetupScreens.jsx", "src/pos/FirstRunScreens.jsx"]) {
     assert.doesNotMatch(read(file), /calc\(100d?vh\s*-|min-h-screen/, `${file}: no height made from the screen minus a header`);
   }
   assert.match(read("src/pos/theme.css"), /\.pos-app\s*\{[^}]*height:\s*100dvh/, ".pos-app is 100dvh high");

@@ -132,7 +132,7 @@ const ACTIONS = [
   // rules_global.button_system.danger: the shared variant, never a screen's own red outline.
   ["28 Undo (danger)", "DebtCollection.jsx", "PosSecondaryButton", /tone="danger"/, /t\("collect\.undo"\)/],
   ["40 Delete (danger)", "ItemScreens.jsx", "PosSecondaryButton", /tone="danger"/, /t\("items\.delete"\)/],
-  ["35 Skip for now", "SetupScreens.jsx", "LeaveButton", /skipSetup/, /t\("setup\.skip"\)/],
+  ["35 Skip for now", "FirstRunScreens.jsx", "LeaveButton", /skipSetup/, /t\("setup\.skip"\)/],
   ["36/52 Skip, I’ll add items later", "ItemScreens.jsx", "LeaveButton", /finishSetup/, /t\("setup\.finish"\)/],
   ["72 Skip for now", "CustomerSignature.jsx", "LeaveButton", /onClick=\{skip\}/, /t\("signature\.skip"\)/],
   ["Reminder sheet Not now", "ReminderCheck.jsx", "LeaveButton", /onNotNow/, /t\("reminderAgain\.notNow"\)/]

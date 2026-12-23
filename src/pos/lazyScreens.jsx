@@ -10,6 +10,7 @@ export const screenLoaders = {
   analysis: () => import("./analysisScreens.js"),
   money: () => import("./MyMoney.jsx"),
   settings: () => import("./settingsGroup.js"),
+  items: () => import("./itemsGroup.js"),
   collect: () => import("./DebtCollection.jsx")
 };
 

@@ -19,6 +19,6 @@ export { default as ResendProgressLine } from "../../src/pos/ResendProgressLine.
 export { headerSyncKind, syncChipLabel } from "../../src/pos/syncStatusView.js";
 export { getMeta, setShopIdentity } from "../../src/db/meta.js";
 export { SettingsProfitTools } from "../../src/pos/SettingsScreens.jsx";
-export { HowDoYouWantToSell } from "../../src/pos/SetupScreens.jsx";
+export { HowDoYouWantToSell } from "../../src/pos/FirstRunScreens.jsx";
 export { default as ConnectNotice } from "../../src/pos/ConnectNotice.jsx";
 export { connectNoticeDue, isShopConnected, rememberConnectedShops } from "../../src/sync/connection.js";
