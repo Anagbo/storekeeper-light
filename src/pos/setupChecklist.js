@@ -30,7 +30,7 @@ export function setupChecklist({ sellMode, itemCount, unpricedCount, offersMomo,
     withItems && unpricedCount > 0 && { id: "prices", route: "MyItems", done: false, n: unpricedCount },
     offersMomo && { id: "momo", route: "MoMoSetup", done: momoNumberSaved },
     { id: "connect", route: "ConnectShop", done: connected },
-    managesStaff && { id: "salesperson", route: "AddSalesperson", done: salespersonCount > 0, optional: true }
+    managesStaff && { id: "staff", route: "AddSalesperson", done: salespersonCount > 0, optional: true }
   ].filter(Boolean);
   const required = rows.filter((row) => !row.optional);
   return { rows, done: required.filter((row) => row.done).length, total: required.length };

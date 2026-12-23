@@ -11,7 +11,7 @@ const LABELS = {
   prices: ({ n }) => t("setupCard.setPrices", { n }),
   momo: () => t("setupCard.receiveMomo"),
   connect: () => t("auth.connect"),
-  salesperson: () => t("staff.add")
+  staff: () => t("staff.add")
 };
 
 const ROW = "flex min-h-12 w-full min-w-0 items-center justify-between gap-3 py-2 text-left text-[18px] leading-tight";

@@ -24,12 +24,12 @@ test("the rows, their order, the screen each opens and what is done, for every c
         ...(items && unpricedCount > 0 ? [["prices", "MyItems", false]] : []),
         ...(offersMomo ? [["momo", "MoMoSetup", momoNumberSaved]] : []),
         ["connect", "ConnectShop", connected],
-        ...(managesStaff ? [["salesperson", "AddSalesperson", salespersonCount > 0]] : [])
+        ...(managesStaff ? [["staff", "AddSalesperson", salespersonCount > 0]] : [])
       ];
       const list = setupChecklist(facts);
       const at = JSON.stringify(facts);
       assert.deepEqual(list.rows.map((row) => [row.id, row.route, row.done]), expected, at);
-      const required = expected.filter(([id]) => id !== "salesperson");
+      const required = expected.filter(([id]) => id !== "staff");
       assert.equal(list.total, required.length, `${at}: the salesperson row is not counted in {total}`);
       assert.equal(list.done, required.filter(([, , done]) => done).length, `${at}: nor in {done}`);
       assert.equal(list.rows.find((row) => row.id === "prices")?.n, items && unpricedCount > 0 ? unpricedCount : undefined, at);
@@ -40,10 +40,10 @@ test("the rows, their order, the screen each opens and what is done, for every c
 
 test("the words' own cases: a new shop, an item without a price, Just numbers, only the salesperson left", () => {
   assert.equal(counted(), "0 of 3");
-  assert.deepEqual(ids(), ["items", "momo", "connect", "salesperson"]);
+  assert.deepEqual(ids(), ["items", "momo", "connect", "staff"]);
   assert.equal(counted({ itemCount: 1 }), "1 of 3", "a priced item ticks its row");
   assert.equal(counted({ itemCount: 1, unpricedCount: 1 }), "1 of 4", "the price row is counted while it shows");
-  assert.deepEqual(ids({ sellMode: "numbers", itemCount: 2, unpricedCount: 2 }), ["momo", "connect", "salesperson"]);
+  assert.deepEqual(ids({ sellMode: "numbers", itemCount: 2, unpricedCount: 2 }), ["momo", "connect", "staff"]);
   assert.equal(counted({ itemCount: 1, momoNumberSaved: true, connected: true }), "3 of 3", "the optional row does not keep it open");
 });
 
@@ -107,7 +107,7 @@ test("not known until every answer is read, then the rows; a finished or skipped
   answer.facts = known(shopId, { connected: true, salespersonCount: null });
   assert.equal(now(), undefined, "connected, and the staff list is not known");
   answer.facts = known(shopId);
-  assert.deepEqual([now().done, now().total, now().rows.map((row) => row.id)], [0, 2, ["items", "connect", "salesperson"]], "no MoMo row: the app does not offer 60 in this build");
+  assert.deepEqual([now().done, now().total, now().rows.map((row) => row.id)], [0, 2, ["items", "connect", "staff"]], "no MoMo row: the app does not offer 60 in this build");
   answer.facts = known(shopId, { itemCount: 1, connected: true, salespersonCount: null });
   assert.equal(now(), null, "finished: the staff list is not waited for");
   answer.facts = known(shopId, { skipped: true });
@@ -117,7 +117,7 @@ test("not known until every answer is read, then the rows; a finished or skipped
 test("the MoMo row shows where the app offers 60", async () => {
   const { m, shopId } = await newShop("owner", { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" });
   const now = hookIn(m, { facts: known(shopId) });
-  assert.deepEqual(now().rows.map((row) => row.id), ["items", "momo", "connect", "salesperson"]);
+  assert.deepEqual(now().rows.map((row) => row.id), ["items", "momo", "connect", "staff"]);
 });
 
 test("a salesperson has no checklist, whatever the facts say, and the facts are not even read", async () => {
