@@ -20,7 +20,7 @@ function stepLine(line, steps) {
 }
 import { SearchInput } from "./fields.jsx";
 import StockChip, { stockText } from "./StockChip.jsx";
-import { AVATAR_TINT, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
+import { AVATAR_TINT, DISABLED_ROW, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
 import { patchSaleDraft } from "./saleDraft.js";
 import { overStockLine } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
@@ -31,7 +31,7 @@ import { useCan } from "../sync/role.js";
 
 // The − + keys are the secondary look (white, 1px #94A3B8 line); the bin keeps its red icon on the
 // same white and hairline. No dark outline, same 48px.
-const STEP_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;
+const STEP_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_TINT} ${SECONDARY_DISABLED} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;
 const BIN_CLASS = `grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${SECONDARY_FILL} text-status-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;
 
 export function useSellableProducts() {
@@ -295,7 +295,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       // Soft look (rules_global.visual_system point 7, 17 Dec 2026): a 1px #E2E8F0 hairline, about 62px high, a
       // 34px tinted avatar (not on the phone Sell grid). In the sale: the existing selected fill, a 2px dark-green border and the x-N badge.
       // The padding is one px larger unselected so the 1px/2px border never changes the tile's size.
-      className={`relative ${off ? "cursor-not-allowed opacity-50 " : ""} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
+      className={`relative ${DISABLED_ROW} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
     >
       {!tight && (
         <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-[17px] font-button ${AVATAR_TINT}`}>
@@ -443,7 +443,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
                 aria-label={t("sellItems.less", { name: line.name })}
                 disabled={line.quantityMilli <= QUANTITY_SCALE}
                 onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? stepLine(item, -1) : item))}
-                className={STEP_CLASS + " sm:order-2 disabled:cursor-not-allowed disabled:opacity-40"}
+                className={STEP_CLASS + " sm:order-2"}
               >
                 −
               </button>
@@ -524,7 +524,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
                 aria-label={t("sellItems.less", { name: line.name })}
                 disabled={line.quantityMilli <= QUANTITY_SCALE}
                 onClick={() => onUpdateCart(cart.map((item) => item.productId === line.productId ? stepLine(item, -1) : item))}
-                className={STEP_CLASS + " disabled:cursor-not-allowed disabled:opacity-40"}
+                className={STEP_CLASS}
               >
                 −
               </button>

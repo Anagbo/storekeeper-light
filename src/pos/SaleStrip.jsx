@@ -29,7 +29,7 @@ export const STRIP_BUTTON =`flex h-12 min-w-0 shrink-0 items-center justify-cent
 
 // The strip's looks, in the FIXED status done colours (never palette roles: done is green in every palette).
 // bottom: a solid block, white text and tick circle; Send receipt white, Undo and Details outlined in white.
-const BUTTON = "flex h-12 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-2 text-[17px] font-button disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
+const BUTTON = `flex h-12 min-w-0 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-2 text-[17px] font-button ${SECONDARY_DISABLED} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2`;
 const LOOKS = {
   bottom: {
     block: "bg-status-green-900 py-2 text-white [&_p]:text-white",

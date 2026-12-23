@@ -80,7 +80,7 @@ function Row({ title, line, note, tag, onClick, label, chevron = true }) {
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {title && <span className="min-w-0 break-words text-[17px] font-name text-[#0F172A]">{title}</span>}
-          {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-50 px-2 text-[17px] font-button text-status-green-950">{tag}</span>}
+          {tag && <span data-staff-tag="" data-status-tag="staff" className="shrink-0 rounded-lg border border-status-green-900 bg-status-green-50 px-2 text-[17px] font-button text-status-green-950">{tag}</span>}
         </span>
         {line && <span className="block min-w-0 break-words text-helper font-body text-[#475569]">{line}</span>}
         {note && <span data-staff-row-note="" className="block min-w-0 break-words text-helper font-body text-[#475569]">{note}</span>}

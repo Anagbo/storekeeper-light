@@ -2,9 +2,9 @@ import { Delete } from "lucide-react";
 import { AMOUNT_KEYPAD_DIGIT_KEYS, AMOUNT_KEYPAD_LAST_ROW } from "./amountKeypad.js";
 import { posText as t } from "./i18n.js";
 import { TYPE_WEIGHTS } from "./theme.js";
-import { SECONDARY_TINT } from "./softTile.js";
+import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 
-const keyShape = "min-w-0 rounded-2xl disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring";
+const keyShape = `min-w-0 rounded-2xl ${SECONDARY_DISABLED} focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring`;
 const keyClass = `h-[var(--key-h,62px)] ${keyShape} lg:h-[76px]`;
 // fill (wide 15, D2/D15): the keys share the height the pad is given, never under 56px.
 const fillKeyClass = `min-h-14 h-[var(--key-max,100%)] ${keyShape} hover:brightness-95`;

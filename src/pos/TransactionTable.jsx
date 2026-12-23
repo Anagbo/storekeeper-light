@@ -38,7 +38,7 @@ export function Chip({ chip, nowrap = false, wordWrap = false, masked = null }) 
 // No name (SELLER TAG ON EVERY PHONE, the owner's phone): "Sold by a salesperson", never an id.
 export function SoldByTag({ name }) {
   return (
-    <span data-sold-by="" className="inline-flex max-w-full items-center rounded-[10px] border-2 border-edge-strong bg-white px-2 text-[17px] font-body text-[#0F172A] [overflow-wrap:anywhere]">
+    <span data-sold-by="" className="inline-flex max-w-full items-center rounded-[10px] border border-edge-strong bg-white px-2 text-[17px] font-body text-[#0F172A] [overflow-wrap:anywhere]">
       {name ? t("transactions.row.soldBy", { name }) : t("transactions.row.soldBySalesperson")}
     </span>
   );

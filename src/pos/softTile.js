@@ -25,7 +25,13 @@ export const SECONDARY_TINT = `${SECONDARY_FILL} text-primary-ink`;
 export const AVATAR_TINT = "bg-light-avatar text-on-light";
 // A disabled tinted control: the disabled grey with its muted text, clearly not the tint. Its reason line
 // (rules_global.disabled_control_reason) stays beside it. No hairline when disabled (the grey as before).
+// sweep_30b point 6 (23 Dec 2026): the ONE disabled look, filled grey, on every control (buttons, chips, tiles, keys,
+// rows, switches); nothing is faded any more. DISABLED_LOOK is the same look for a component that knows it is off;
+// DISABLED_ROW also greys the words inside a row or tile that have a colour of their own.
 export const SECONDARY_DISABLED = "disabled:cursor-not-allowed disabled:border-transparent! disabled:bg-[#E2E8F0] disabled:text-[#64748B]";
+export const DISABLED_LOOK = "border-transparent bg-[#E2E8F0] text-[#64748B]";
+export const DISABLED_ROW = `${SECONDARY_DISABLED} disabled:[&_*]:text-[#64748B]`;
+export const DISABLED_FILL = "bg-[#E2E8F0]";
 // The soft hero (rules_global.soft_tiles, Home hero, 24 Nov 2026): Money left today on Home (22) and
 // My money (33). Fill #F1F5F9, 24px radius, dark text; label #334155; chips inside are white;
 // the eye button is white with a 2px #94A3B8 border. 16b b: on the grey page it has the 1px #E2E8F0 hairline.

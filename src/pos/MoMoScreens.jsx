@@ -266,7 +266,7 @@ export function MoMoWaiting({ params = {}, onCancel }) {
       <div className="mx-auto mb-2 grid h-24 w-24 place-items-center rounded-full border-[3px] border-status-amber-700 bg-status-amber-100 text-status-amber-800"><Clock3 size={56} aria-hidden="true" /></div>
       <p className="mt-1 text-lg text-slate-700">We sent a request to {formatPhoneForDisplay(phone) || "the customer’s number"} ({network}). Ask the customer to approve it on their phone.</p>
       <p className="mt-2 text-4xl font-amount-big">{formatGhs(paymentAmountPesewas)}</p>
-      <span className="mt-1 inline-block rounded-xl border-2 border-status-amber-700 bg-status-amber-100 px-3 py-1 text-lg font-button text-status-amber-800">Expires in {minutes}:{seconds}</span>
+      <span className="mt-1 inline-block rounded-xl border border-status-amber-700 bg-status-amber-100 px-3 py-1 text-lg font-button text-status-amber-800">Expires in {minutes}:{seconds}</span>
     </div>
     <div className="grid grid-cols-2 gap-2">
       {/* E11: looks disabled only while disabled. Restarting the wait is all it can do until a

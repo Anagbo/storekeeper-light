@@ -234,7 +234,7 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpdatePar
       {lines.length > 0 && (
         <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
-          <input data-field-exempt="arrivedOn" type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className="h-12 min-w-0 max-w-full rounded-2xl border border-slate-500 bg-white px-3 text-[17px] font-input disabled:opacity-40" />
+          <input data-field-exempt="arrivedOn" type="date" value={arrivedOn} {...dateLimits()} disabled={saving} onChange={(event) => setArrivedOn(clampDay(event.target.value))} className={`h-12 min-w-0 max-w-full rounded-2xl border border-slate-500 bg-white px-3 text-[17px] font-input ${SECONDARY_DISABLED}`} />
         </label>
       )}
       {wide ? <PosActionBar reason={reason}>{saveButton}</PosActionBar> : <PosBottomRow onBack={onBack} backProps={{ disabled: saving }} reason={reason || null}>{saveButton}</PosBottomRow>}

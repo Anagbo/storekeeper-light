@@ -72,10 +72,10 @@ async function assertBlocked(app, where) {
   for (const [name, label] of [["MoMo", MOMO], ["Split payment", SPLIT]]) {
     const button = hostButton(app, label);
     assert.equal(button.props.disabled, true, `${where}: ${name} is disabled`);
-    // MoMo is a choice chip: disabled is the light #CBD5E1 border and #94A3B8 label; Split payment and Received are the disabled grey.
+    // sweep_30b point 6 (23 Dec 2026): one disabled look, filled grey, on MoMo as on Split payment and Received.
     if (name === "MoMo") {
       const classes = new Set(String(button.props.className).split(/\s+/));
-      assert.ok(classes.has("border-[#CBD5E1]") && classes.has("text-[#94A3B8]"), `${where}: ${name} has the disabled chip look`);
+      assert.ok(classes.has("bg-[#E2E8F0]") && classes.has("text-[#64748B]"), `${where}: ${name} is the disabled grey`);
     } else if (name === "Split payment") {
       // Point 13 / button system (17 Dec 2026): Split payment is an add button, so disabled is the grey #E2E8F0 with a #64748B label (never dashed, never faded); Received too since run 3 (point 15b).
       assert.match(String(button.props.className), /disabled:bg-\[#E2E8F0\]/, `${where}: ${name} is the disabled grey`);
@@ -189,7 +189,7 @@ test("25 Pay part in the real app at 340, 360 and 393px at GH₵0.00", { skip: b
       for (const name of ["momo", "split", "received"]) {
         assert.equal(s[name].disabled, true, `${where}: ${name} disabled`);
         if (name === "momo") {
-          assert.deepEqual([s[name].border, s[name].color, s[name].opacity], ["rgb(203, 213, 225)", "rgb(148, 163, 184)", "1"], `${where}: ${name} has the disabled chip look`);
+          assert.deepEqual([s[name].bg, s[name].color, s[name].opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], `${where}: ${name} is the disabled grey (sweep_30b point 6)`);
         } else if (name === "split") {
           assert.deepEqual([s[name].bg, s[name].color, s[name].opacity], ["rgb(226, 232, 240)", "rgb(100, 116, 139)", "1"], `${where}: split is the disabled grey`);
         } else {

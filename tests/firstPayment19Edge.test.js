@@ -19,7 +19,7 @@ const STATE = `(() => {
   const next = chips.find((b) => /^Next cycle/.test(b.textContent.trim()));
   if (!today || !next) return null;
   const why = document.querySelector("[data-first-payment-why]");
-  const look = (b) => { const cs = getComputedStyle(b); return { disabled: b.disabled, ariaDisabled: b.getAttribute("aria-disabled"), pressed: b.getAttribute("aria-pressed"), border: cs.borderTopColor, color: cs.color }; };
+  const look = (b) => { const cs = getComputedStyle(b); return { disabled: b.disabled, ariaDisabled: b.getAttribute("aria-disabled"), pressed: b.getAttribute("aria-pressed"), fill: cs.backgroundColor, color: cs.color }; };
   return { today: look(today), next: look(next), why: why ? why.textContent.trim() : null, describedBy: today.getAttribute("aria-describedby") };
 })()`;
 
@@ -39,7 +39,7 @@ test("19 First payment: paid today on the Sell split, Today is disabled with Alr
       await app.steps(["sell:amount", "^8$", "^0$", "^Split$", "^Edit Cash amount$", "type:30", "^Save$", "^Owe$", "^[AK]?Amoto", "^Next", "A little at a time"]);
       const paid = await read19(app);
       assert.deepEqual([paid.today.disabled, paid.today.ariaDisabled, paid.today.pressed], [true, "true", "false"], `${width}: Today is disabled`);
-      assert.deepEqual([paid.today.border, paid.today.color], ["rgb(203, 213, 225)", "rgb(148, 163, 184)"], `${width}: Today has the disabled chip look`);
+      assert.deepEqual([paid.today.fill, paid.today.color], ["rgb(226, 232, 240)", "rgb(100, 116, 139)"], `${width}: Today is the disabled grey (sweep_30b point 6)`);
       assert.equal(paid.next.pressed, "true", `${width}: Next cycle is the first payment`);
       assert.equal(paid.why, `Already paid ${screenMoney(3000)} today`, `${width}: the reason line`);
       assert.equal(paid.describedBy, "first-payment-today-why", `${width}: Today is described by the reason line`);

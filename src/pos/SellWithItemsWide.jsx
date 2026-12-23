@@ -40,7 +40,7 @@ function totalFontSize(text) {
   return Math.max(28, Math.min(40, Math.floor(360 / (text.length * 0.62))));
 }
 
-const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight disabled:cursor-not-allowed disabled:opacity-50";
+const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight";
 
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the

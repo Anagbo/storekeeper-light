@@ -24,7 +24,7 @@ import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
 import StockUndoStrip from "./StockUndoStrip.jsx";
-import { SECONDARY_FILL, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
+import { SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
 import { DeliveriesRow } from "./ItemDeliveries.jsx";
 import ItemStockFields, { itemStockInput, itemStockProblems, itemStockValues, sameStockValues } from "./ItemStockFields.jsx";
@@ -424,7 +424,7 @@ function DeleteItem({ itemId, itemName, onBack, onReturnToItems, onDelete, dialo
         <CardTitle as="h2" id="delete-item-title" className="[overflow-wrap:anywhere]">{t("items.deleteConfirm", { name: itemName })}</CardTitle>
         <p className="text-[17px] text-slate-800">{t("items.deleteExplanation")}</p>
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
-        <button type="button" disabled={busy} onClick={() => void confirmDelete()} className="min-h-14 rounded-2xl border-[3px] border-status-red-900 bg-white px-4 text-lg font-button text-status-red-900 disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => void confirmDelete()} className={`min-h-14 rounded-2xl border-[3px] border-status-red-900 bg-white px-4 text-lg font-button text-status-red-900 ${SECONDARY_DISABLED}`}>
           {busy ? t("items.deleting") : t("items.confirmDelete")}
         </button>
         <PosPrimaryButton type="button" disabled={busy} onClick={onBack} className="min-h-20 text-xl">{t("items.keep", { name: shortSaveName(itemName) })}</PosPrimaryButton>

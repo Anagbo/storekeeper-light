@@ -14,7 +14,7 @@ import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
-import { SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+import { DISABLED_ROW, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
 import WideDialog from "./WideDialog.jsx";
 
 const NETWORKS = ["MTN", "Telecel", "AirtelTigo"];
@@ -116,8 +116,9 @@ export function MyPlan({
   </PosPage>;
 }
 
+// A way to pay for the plan: the tile of 61 (the secondary look, no dark frame), sweep_30b points 6 and 43.
 function MethodTile({ icon: Icon, title, detail, disabled = false, onClick, children }) {
-  return <button type="button" disabled={disabled} onClick={onClick} className="flex min-h-[92px] items-center gap-3 rounded-[20px] border-[3px] border-slate-900 bg-white p-3 text-left disabled:cursor-not-allowed disabled:opacity-60"><Icon size={30} className="shrink-0 text-primary" aria-hidden="true" /><span className="min-w-0 flex-1"><b className="block text-xl font-button">{title}</b><span className="text-[17px] font-body">{detail}</span>{children && <span className="mt-1 flex flex-wrap gap-1">{children}</span>}</span></button>;
+  return <button type="button" disabled={disabled} onClick={onClick} className={`flex min-h-[92px] items-center gap-3 rounded-[20px] border-[3px] border-transparent p-3 text-left ${SECONDARY_TINT} ${DISABLED_ROW}`}><Icon size={30} className="shrink-0 text-primary" aria-hidden="true" /><span className="min-w-0 flex-1"><b className="block text-xl font-button">{title}</b><span className="text-[17px] font-body">{detail}</span>{children && <span className="mt-1 flex flex-wrap gap-1">{children}</span>}</span></button>;
 }
 
 // 65: helper and tag text from the wiring file (K15). Last used shows only on the

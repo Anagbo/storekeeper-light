@@ -12,7 +12,7 @@ import { displayName } from "../lib/displayName.js";
 import MenuAccount, { accountName } from "./MenuAccount.jsx";
 import { useSellerList } from "./sellingAsHooks.js";
 import { switchSeller } from "../sync/sellingAs.js";
-import { AVATAR_TINT, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
+import { AVATAR_TINT, DISABLED_LOOK, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { LOCK_ROWS } from "./useLockRow.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
@@ -562,7 +562,7 @@ export function PosPrimaryButton({ children, className = "", ...props }) {
 // The danger tone keeps its red outline (red means danger).
 const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
-const DANGER_BUTTON_CLASS = `${OTHER_SHAPE} border-2 border-status-red-900 bg-white text-status-red-900 disabled:cursor-not-allowed disabled:opacity-50`;
+const DANGER_BUTTON_CLASS = `${OTHER_SHAPE} border-2 border-status-red-900 bg-white text-status-red-900 ${SECONDARY_DISABLED}`;
 // tone="danger" (rules_global.button_system.danger, 17 Nov 2026): the same shape with a red border and
 // red bold text, only for actions that remove or reverse something (Delete on 40, Undo on 28).
 const SECONDARY_TONES = { other: OTHER_BUTTON_CLASS, danger: DANGER_BUTTON_CLASS };
@@ -615,7 +615,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
 
 // The shared payment tile (Sell keypad and Review and pay; rules_global.selected_states, payment tiles).
 // Selected: mint #D1FAE5, 2px #03543F border, icon and label #03543F and a 16px tick badge top-right
-// (never dropped). Not selected: white, 2px #64748B border, #0F172A label. Disabled: #CBD5E1 border, #94A3B8 label.
+// (never dropped). Not selected: white, 2px #64748B border, #0F172A label. Disabled: the one disabled grey (DISABLED_LOOK).
 // The one selected tick (rules_global.selected_states, ONE TICK MARK): a 16px #03543F filled circle with a
 // white tick. Used by the tiles and the chips, in the top-right corner of both.
 export function TickBadge({ className = "", ...props }) {
@@ -624,7 +624,7 @@ export function TickBadge({ className = "", ...props }) {
 
 export function PaymentTile({ icon: Icon, label, selected = false, disabled = false, iconSize = 24, className = "", children, ...props }) {
   const look = disabled
-    ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
+    ? DISABLED_LOOK
     : selected
       ? "border-primary-alt bg-light text-on-light-alt"
       : `border-transparent ${SECONDARY_TINT}`;
@@ -653,7 +653,7 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
 // disabled grey. `media` is the icon (or the joined Split icons) before the label.
 export function OptionCard({ media = null, label, selected = false, disabled = false, className = "", ...props }) {
   const look = disabled
-    ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
+    ? DISABLED_LOOK
     : selected
       ? "border-primary-alt bg-light text-on-light-alt"
       : `border-transparent ${SECONDARY_TINT}`;
@@ -743,7 +743,7 @@ export function PosActionBar({ children, secondary = null, secondaryNote = null,
 // #0F172A with white text when selected. kind="choice" sets a value in a form: mint #D1FAE5, 2px #03543F
 // border, dark text and a 16px tick in the corner (so it is never colour only). Unselected is white with a
 // 2px #64748B border. Solid green stays only on the one action of a screen.
-// Disabled: the payment tiles' disabled look (#CBD5E1 border, #94A3B8 label, white), not a half fade.
+// Disabled: the one disabled grey (DISABLED_LOOK, sweep_30b point 6), as every button.
 // dimmed (39, 2 Dec 2026): a filter with nothing in it; it stays tappable (data-dimmed marks it). Since run 3
 // (17 Dec 2026) it is the secondary tint like any unselected chip, and once selected it looks like any selected chip.
 // The selected look of a view chip and the chip frame, shared with the My money range chip (wiring 33
@@ -761,7 +761,7 @@ const PILL_TICK = "absolute right-2.5 top-0.5";
 // pill: a round chip (the categories, the reasons of a balance correction).
 export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, pill = false, children, className = "", ...props }) {
   const look = disabled
-    ? "border-[#CBD5E1] bg-white text-[#94A3B8]"
+    ? `border! ${DISABLED_LOOK}`
     : selected
       ? VIEW_SELECTED_LOOK
       : `border-transparent ${SECONDARY_TINT}`; // dimmed too (run 3): the tint like any unselected chip; data-dimmed stays
@@ -823,5 +823,5 @@ export function PosStatusTag({ children, tone = "neutral", compact = false, larg
     amber: "border-status-amber-800 bg-status-amber-100 text-status-amber-950",
     red: "border-status-red-900 bg-status-red-100 text-status-red-950"
   };
-  return <span data-status-tag={tone} className={`inline-flex min-h-8 max-w-full items-center rounded-lg border-2 py-0.5 text-[17px] font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
+  return <span data-status-tag={tone} className={`inline-flex min-h-8 max-w-full items-center rounded-lg border py-0.5 text-[17px] font-button ${compact ? "px-2" : "px-2.5"} ${styles[tone]}`}>{children}</span>;
 }

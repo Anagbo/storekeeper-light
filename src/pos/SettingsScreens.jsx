@@ -378,7 +378,7 @@ export function SettingsProfitTools({
     const rows = {
       shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit || owner ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
       momo: { icon: Smartphone, title: t("settings.momoPayments"), detail: momoSetUp ? t("settings.momoSetUp") : t("settings.momoNotSetUp") },
-      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-[17px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> },
+      plan: { icon: CreditCard, title: t("settings.myPlan"), detail: planDetail, tag: hasActiveSubscription && <span data-status-tag="plan-active" className="shrink-0 rounded-lg border border-status-green-900 bg-status-green-100 px-2 text-[17px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> },
       backup: { icon: Database, title: t("settings.backup"), detail: t("settings.backupDetail") },
       staff: { icon: Users, title: t("settings.staff"), detail: t("settings.staffDetail") },
       "add-shop": { icon: Store, title: t("settings.addShop"), detail: t("settings.addShopDetail") }
@@ -489,7 +489,7 @@ export function SettingsProfitTools({
             icon={CreditCard}
             title={t("settings.myPlan")}
             detail={planDetail}
-            tag={hasActiveSubscription ? <span data-status-tag="plan-active" className="shrink-0 rounded-lg border-2 border-status-green-900 bg-status-green-100 px-2 text-[17px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> : null}
+            tag={hasActiveSubscription ? <span data-status-tag="plan-active" className="shrink-0 rounded-lg border border-status-green-900 bg-status-green-100 px-2 text-[17px] font-button text-status-green-950">{t("settings.planActiveTag")}</span> : null}
             onClick={onOpenPlan}
           />
         )}

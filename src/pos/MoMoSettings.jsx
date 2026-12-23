@@ -10,6 +10,7 @@ import { ChoiceChip, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecond
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { PhoneInput } from "./fields.jsx";
+import { DISABLED_LOOK } from "./softTile.js";
 import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
 import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
@@ -144,7 +145,7 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
         {tapOptions.map(([value, label]) => {
           const chosen = settings.defaultMethod === value;
           const blocked = value === "phone" && !settings.phoneRequestAvailable;
-          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex ${boxed ? "min-h-12 rounded-none" : "min-h-20 rounded-[14px]"} w-full items-center gap-3 px-4 py-3 text-left text-lg font-button ${boxed && value !== tapOptions[0][0] ? "border-t border-edge" : ""} ${blocked ? "cursor-not-allowed bg-slate-100 text-slate-500" : chosen ? "bg-light-tab text-slate-950" : "bg-white text-slate-950"}`}>
+          return <button key={value} type="button" role="radio" aria-checked={chosen} aria-disabled={blocked ? true : undefined} onClick={blocked ? undefined : () => { setTapChoiceChanged(true); setSettings((current) => ({ ...current, defaultMethod: value })); keepDraft({ defaultMethod: value, tapChoiceChanged: true }); }} className={`flex ${boxed ? "min-h-12 rounded-none" : "min-h-20 rounded-[14px]"} w-full items-center gap-3 px-4 py-3 text-left text-lg font-button ${boxed && value !== tapOptions[0][0] ? "border-t border-edge" : ""} ${blocked ? `cursor-not-allowed ${DISABLED_LOOK}` : chosen ? "bg-light-tab text-slate-950" : "bg-white text-slate-950"}`}>
             <span aria-hidden="true" data-radio-dot="" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${chosen ? "border-primary bg-primary" : "border-slate-500 bg-white"}`}>{chosen && <span className="h-2 w-2 rounded-full bg-on-primary" />}</span>
             <span className="min-w-0"><span className="block">{label}</span>{blocked && <span className="block text-helper font-body text-[#475569]">Set up phone request first</span>}</span>
           </button>;

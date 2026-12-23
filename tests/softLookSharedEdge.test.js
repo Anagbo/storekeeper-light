@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 import {
-  READ_ONLY_TILE_BG, SECONDARY_LINE, TINT_BG, TINT_TEXT, assertFocusRing, assertNoDarkBorderAtRest, assertSecondaryTint, assertSelectedLook,
+  READ_ONLY_TILE_BG, SECONDARY_LINE, TINT_BG, TINT_TEXT, assertDisabledGrey, assertFocusRing, assertNoDarkBorderAtRest, assertSecondaryTint, assertSelectedLook,
   assertTintIsNotReadOnlyTile, looksOf, lookOf, readFocusRing
 } from "./helpers/softLook.js";
 
@@ -76,11 +76,9 @@ test("tint buttons, chips and tiles: tint, no dark outline at rest, focus ring; 
       assertSelectedLook(week[0], at("the selected chip"));
       assert.equal(await app.evaluate(`!!document.querySelector("[data-chip=choice][data-selected=true] [data-chip-tick]")`), true, at("the selected chip keeps its tick"));
       const today = chips.find((chip) => chip.text === "Today");
-      // 16b a: the unselected chip is now white too, so the disabled chip differs by its muted text and 2px frame.
+      // sweep_30b point 6 (23 Dec 2026): a disabled chip is the one disabled grey, as every button.
       assert.notEqual(today.color, TINT_TEXT, at("a disabled chip is not the secondary look (muted text)"));
-      assert.equal(today.color, "rgb(148, 163, 184)", at("the disabled chip keeps its #94A3B8 label"));
-      assert.equal(today.top.width, 2, at("the disabled chip keeps its 2px frame"));
-      assert.equal(today.top.color, "rgb(203, 213, 225)", at("the disabled chip keeps its disabled look"));
+      assertDisabledGrey(today, at("the disabled chip"));
     }
   });
 });

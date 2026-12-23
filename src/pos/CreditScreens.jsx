@@ -16,7 +16,7 @@ import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
 import { AddButton, ChoiceChip, TickBadge, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
-import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
+import { AMBER_NOTICE, AMBER_NOTICE_TEXT, DISABLED_LOOK, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
@@ -969,8 +969,8 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
           <span className="mb-1 block text-lg font-name">{t("credit.amountPaidToday")}</span>
             <MoneyField
               label={t("credit.amountPaidToday")}
-              boxClassName={`min-h-14 rounded-2xl border px-4 ${todayAmountError ? "border-status-red-800" : "border-slate-500"}`}
-              textClassName="text-xl font-input disabled:cursor-not-allowed disabled:opacity-70"
+              boxClassName={`min-h-14 rounded-2xl border px-4 ${recordedParts.length > 0 ? DISABLED_LOOK : todayAmountError ? "border-status-red-800" : "border-slate-500"}`}
+              textClassName="text-xl font-input disabled:cursor-not-allowed"
               {...fieldErrorProps(Boolean(todayAmountError), "today-payment-error", "today-payment-limit")}
               value={todayPaymentInput}
               disabled={recordedParts.length > 0}

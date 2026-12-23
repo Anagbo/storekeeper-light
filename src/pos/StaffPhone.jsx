@@ -19,7 +19,7 @@ import { reachProblem } from "./serverReach.js";
 import { phoneSeenText } from "./staff.js";
 import { loadPhone, phoneChangeFailure, phoneLoadFailure, phonePlanNotice } from "./staffPhone.js";
 import { ServerUnreachable, StaffCard, StaffColumns, StaffLine, StaffList, StaffNotice, StaffPage, useWide } from "./StaffScreens.jsx";
-import { SECONDARY_DISABLED, SECONDARY_FILL } from "./softTile.js";
+import { DISABLED_ROW, SECONDARY_DISABLED, SECONDARY_FILL } from "./softTile.js";
 import SwitchRow from "./SwitchRow.jsx";
 import { useOnline } from "./useOnline.js";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
@@ -312,7 +312,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
               const pinLine = seller.pinSet ? t("sharedPhone.pinSet") : t("sharedPhone.pinNotSet");
               return (
                 <div key={seller.userId} data-staff-row="" data-seller-row={seller.userId} className="flex min-h-16 items-center gap-2">
-                  <button type="button" data-seller-open="" data-thin-ring="inset" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || (wide && Boolean(plan))} aria-describedby={offlineReason ?? (wide ? planReason : undefined)}className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-light-page focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed disabled:opacity-60 ${wide ? "px-1" : "px-4"}`}>
+                  <button type="button" data-seller-open="" data-thin-ring="inset" aria-label={`${name}, ${pinLine}`} onClick={() => open({ kind: "pin", seller })} disabled={!online || busy || (wide && Boolean(plan))} aria-describedby={offlineReason ?? (wide ? planReason : undefined)}className={`flex min-h-16 min-w-0 flex-1 items-center gap-2 py-3 text-left hover:bg-light-page focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${DISABLED_ROW} ${wide ? "px-1" : "px-4"}`}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-[17px] font-name text-[#0F172A]">{name}</span>
                       <span className="block text-helper font-body text-[#475569]">{pinLine}</span>
@@ -321,7 +321,7 @@ export function StaffPhone({ params = {}, onBack, onNavigate, onReturnTo }) {
                   </button>
                   {/* Phone: no Remove beside the row's own tap area; it is at the bottom of 88. */}
                   {wide && (
-                    <button type="button" data-seller-remove="" data-thin-ring="" data-look="danger-quiet" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className="min-h-12 min-w-12 shrink-0 rounded-[10px] px-3 text-[17px] font-button text-status-red-900 hover:bg-status-red-50 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" data-seller-remove="" data-thin-ring="" data-look="danger-quiet" aria-label={t("staff.remove", { name })} onClick={() => open({ kind: "remove", seller })} disabled={!online || busy} aria-describedby={offlineReason} className={`min-h-12 min-w-12 shrink-0 rounded-[10px] px-3 text-[17px] font-button text-status-red-900 hover:bg-status-red-50 ${SECONDARY_DISABLED}`}>
                       {t("staff.removeConfirm")}
                     </button>
                   )}
