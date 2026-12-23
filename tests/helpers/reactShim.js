@@ -49,11 +49,13 @@ export class Component {
   setState(next) { this.state = { ...this.state, ...(typeof next === "function" ? next(this.state) : next) }; }
 }
 // lazy(): the module starts loading at once; the component renders nothing until it has
-// loaded (a test awaits a tick and rerenders). Suspense just renders its children.
+// loaded (a test awaits a tick and rerenders). Suspense just renders its children. A failed load is thrown when
+// the component is drawn, as React does it, so the error boundary around it shows.
 export function lazy(load) {
-  const holder = { component: null };
-  holder.ready = load().then((module) => { holder.component = module.default; });
+  const holder = { component: null, failed: null };
+  holder.ready = load().then((module) => { holder.component = module.default; }, (error) => { holder.failed = { error }; });
   function LazyComponent(props) {
+    if (holder.failed) throw holder.failed.error;
     return holder.component ? { type: holder.component, props } : null;
   }
   LazyComponent.ready = holder.ready;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { recordCashSale } from "../db/sales.js";
 import { saveStarterCategories, setPreference, shouldShowPosSetup } from "../db/preferences.js";
 import { currentShopId, currentShopName, loadShopName, subscribeShop } from "../db/shops.js";
@@ -96,11 +96,6 @@ import ItemScreens from "./ItemScreens.jsx";
 import StockArrived from "./StockArrived.jsx";
 import { dropStockUndo, holdStockUndo } from "./stockArrivedUndo.js";
 import CountStock from "./CountStock.jsx";
-import ItemDeliveries from "./ItemDeliveries.jsx";
-import MoreDetails from "./MoreDetails.jsx";
-import HowMyStockFared from "./HowMyStockFared.jsx";
-import WhatSells from "./WhatSells.jsx";
-import CustomersAndSellers from "./CustomersAndSellers.jsx";
 import { useOtherSellerChosen } from "./otherSeller.js";
 import SellWithItems from "./SellWithItems.jsx";
 import SellWithItemsWide from "./SellWithItemsWide.jsx";
@@ -122,12 +117,19 @@ import { PHONE_REQUEST_ENABLED, getMerchantMomoSettings } from "./momoConfig.js"
 import { MoMoChoice,MoMoCode, MoMoDirect, MoMoNotCompleted, MoMoPayment, MoMoSetup, MoMoWaiting, PaymentSettings } from "./MoMoScreens.jsx";
 import { MyPlan, PlanPayCash, PlanPayMethod, PlanPayMoMo, PlanPayPhone, PlanPaymentResult } from "./PlanScreens.jsx";
 import { nameWithQuantity } from "../lib/quantity.js";
+import { lazyScreen } from "./lazyScreens.jsx";
 
-const CollectPayment = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.CollectPayment })));
-const CollectPayPart = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.CollectPayPart })));
-const CollectSplitPayment = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.CollectSplitPayment })));
-const DebtorDetail = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.DebtorDetail })));
-const PaymentReceived = lazy(() => import("./DebtCollection.jsx").then((module) => ({ default: module.PaymentReceived })));
+// The screens that are not in the first load (lazyScreens.jsx).
+const MoreDetails = lazyScreen("analysis", "MoreDetails");
+const WhatSells = lazyScreen("analysis", "WhatSells");
+const HowMyStockFared = lazyScreen("analysis", "HowMyStockFared");
+const CustomersAndSellers = lazyScreen("analysis", "CustomersAndSellers");
+const ItemDeliveries = lazyScreen("analysis", "ItemDeliveries");
+const CollectPayment = lazyScreen("collect", "CollectPayment");
+const CollectPayPart = lazyScreen("collect", "CollectPayPart");
+const CollectSplitPayment = lazyScreen("collect", "CollectSplitPayment");
+const DebtorDetail = lazyScreen("collect", "DebtorDetail");
+const PaymentReceived = lazyScreen("collect", "PaymentReceived");
 
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
 // 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.
