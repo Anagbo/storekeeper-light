@@ -12,7 +12,8 @@ export const screenLoaders = {
   settings: () => import("./settingsGroup.js"),
   items: () => import("./itemsGroup.js"),
   people: () => import("./peopleGroup.js"),
-  records: () => import("./recordsGroup.js")
+  records: () => import("./recordsGroup.js"),
+  signIn: () => import("./signInGroup.js")
 };
 
 const files = new Map();

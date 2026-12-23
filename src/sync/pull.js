@@ -8,9 +8,9 @@
 // (recomputeDebtCache, recomputeOnHand: writeCache only).
 import { currentShopDatabase } from "../db/db.js";
 import { writePulledRecords } from "../db/envelope.js";
-import { recomputeDebtCache } from "../db/debtLedger.js";
+import { recomputeDebtCache } from "../db/debtCache.js";
 import { getMeta } from "../db/meta.js";
-import { recomputeOnHand } from "../db/stock.js";
+import { recomputeOnHand } from "../db/onHand.js";
 import { rememberSaleSellers, sellerOfRecord } from "../db/saleSellers.js";
 import { callServer, readSyncState, saveSyncState } from "./push.js";
 import { STOCK_SALE_TYPES } from "../utils/derivedStock.js";

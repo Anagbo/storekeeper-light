@@ -7,7 +7,7 @@ import { cleanItemName } from "../lib/itemName.js";
 import { createId, isRecordId } from "../lib/ids.js";
 import { normalizeUnit, unitAllowsFraction } from "../lib/units.js";
 import { QUANTITY_SCALE } from "../lib/quantity.js";
-import { addStockCount, productIdsOfLines, recomputeOnHand } from "./stock.js";
+import { addStockCount, productIdsOfLines, recomputeOnHand } from "./onHand.js";
 
 export function isSellableProduct(product) {
   return !isDeleted(product) && product.active !== false;

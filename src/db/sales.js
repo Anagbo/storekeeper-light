@@ -12,7 +12,7 @@ import { assertCan, OwnerOnlyError } from "./ownerOnly.js";
 import { takeReceiptNo } from "./receiptNumber.js";
 import { withCostAtSale } from "./products.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
-import { isCountedSince, productIdsOfLines, recomputeOnHand, withStockAtSale, writeStockAfterSale } from "./stock.js";
+import { isCountedSince, productIdsOfLines, recomputeOnHand, withStockAtSale, writeStockAfterSale } from "./onHand.js";
 
 // From the strip, or the wide Sale recorded: undoExpiresAt = the sale’s save time + this.
 export const CASH_SALE_UNDO_WINDOW_MS = UNDO_WINDOW_MS;

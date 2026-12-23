@@ -1,7 +1,7 @@
 import { db as defaultDb, resolveDatabase } from "./db.js";
 import { isDeleted } from "./envelope.js";
 import { getPreference } from "./preferences.js";
-import { visitSaleBatches } from "./stock.js";
+import { visitSaleBatches } from "./onHand.js";
 import { isRecordId } from "../lib/ids.js";
 import { can } from "../sync/role.js";
 import { collectSaleReversals } from "../utils/derivedStock.js";

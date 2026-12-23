@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { currentShopId } from "../db/shops.js";
 import { subscribeShop } from "../db/shopState.js";
-import { undoStockArrivedSave } from "../db/stock.js";
 import { secondsUntil } from "../lib/countdown.js";
 import { isInUndoWindow, UNDO_WINDOW_MS } from "../lib/undoWindow.js";
 import { subscribeAuth } from "../sync/auth.js";
 import { isLocked, subscribeOwnerLock } from "../sync/ownerLock.js";
 import { can } from "../sync/role.js";
 import { currentOwnerKey } from "./saleDraft.js";
+import { requestSaveModules, withSaveModule } from "./saveModules.js";
 
 // rules_global.delivery_correction point 4: the last Stock arrived Save, while it can be undone. MEMORY ONLY: what
 // recordStockArrived gave back holds a cost, so it is never stored, never logged and never put on globalThis or in
@@ -56,6 +56,8 @@ export function holdStockUndo(saved) {
   if (!first || !saved.undo || first.shopId !== currentShopId() || !can("correct_debts")) return;
   const seconds = secondsLeft(first.createdAt);
   if (seconds <= 0) return;
+  // The file the Save itself came from, so it is on the phone; asked for now, so Undo starts at once.
+  requestSaveModules(["stock"]);
   set({ undo: saved.undo, savedAt: first.createdAt, ownerKey: currentOwnerKey(), seconds });
   stopWatching = watch();
 }
@@ -68,7 +70,7 @@ export async function undoHeldStock() {
   if (!undo) return;
   dropStockUndo();
   try {
-    await undoStockArrivedSave(undo);
+    await withSaveModule("stock", ({ undoStockArrivedSave }) => undoStockArrivedSave(undo));
   } catch (error) {
     console.error("Could not undo the stock that arrived.", error?.code ?? error?.name);
   }

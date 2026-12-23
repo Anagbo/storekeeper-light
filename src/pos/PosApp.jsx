@@ -60,8 +60,6 @@ import ShopSwitcher from "./ShopSwitcher.jsx";
 import LocalRecordsQuestion from "./LocalRecordsQuestion.jsx";
 import AccessLost, { useAccessLost } from "./AccessLost.jsx";
 import LocalRecordsNote from "./LocalRecordsNote.jsx";
-import { ChoosePin, ForgotPin, SignIn } from "./SignInScreens.jsx";
-import { ReconnectShop, RecoveryCode } from "./ConnectScreens.jsx";
 import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
@@ -148,6 +146,11 @@ const StockOnCredit = lazyScreen("people", "StockOnCredit");
 const YouOweSuppliers = lazyScreen("people", "YouOweSuppliers");
 const TodaysTransactions = lazyScreen("records", "TodaysTransactions");
 const NotSent = lazyScreen("records", "NotSent");
+const SignIn = lazyScreen("signIn", "SignIn");
+const ForgotPin = lazyScreen("signIn", "ForgotPin");
+const ChoosePin = lazyScreen("signIn", "ChoosePin");
+const ReconnectShop = lazyScreen("signIn", "ReconnectShop");
+const RecoveryCode = lazyScreen("signIn", "RecoveryCode");
 
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
 // 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.

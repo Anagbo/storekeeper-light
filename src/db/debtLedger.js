@@ -1,5 +1,6 @@
 import { db } from "./db.js";
-import { addEvent, addThing, updateThing, writeCache } from "./envelope.js";
+import { findCustomer, recomputeDebtCache, withoutDebtCacheFields } from "./debtCache.js";
+import { addEvent, addThing, updateThing } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
 import { upsertCustomer } from "./customers.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
@@ -13,7 +14,6 @@ import { needsSignature, signatureThresholdOf } from "../config/features.js";
 import { getShopRecord } from "./shops.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import {
-  derivePlanProgress,
   isValidDateString,
   getPlanProgress,
   isValidInstallmentPlanForBalance,
@@ -24,6 +24,10 @@ import {
 } from "../utils/installments.js";
 import { deriveBalances } from "../utils/derivedBalances.js";
 import { PAID_WHEN_ADDED } from "../utils/financials.js";
+
+// What the owed screens write. The derived balance and plan progress (recomputeDebtCache) are in debtCache.js, which is
+// in the first load; this file is not (saveModules.js asks for it when the shop opens).
+export { DEBT_CACHE_FIELDS, recomputeDebtCache, withoutDebtCacheFields } from "./debtCache.js";
 
 function normalizeInitialPaymentParts(parts, totalPesewas, defaultMethod) {
   const paymentParts = parts ?? (totalPesewas > 0
@@ -65,72 +69,6 @@ function getDebtBalance(debt) {
   return debt?.amountPesewas;
 }
 
-// The fields of a debt that are caches (target-data-model.md section 5): written only by
-// recomputeDebtCache, through writeCache. A writer never puts them in an edit of the debt.
-// Data model 1H-2: the plan's carry and next due date are caches too (derivePlanProgress), and so is
-// isInstallmentPlan (delta fix 11: plan terms and a balance above zero, isPlanActive).
-export const DEBT_CACHE_FIELDS = Object.freeze([
-  "amountPesewas", "status", "isInstallmentPlan", "installmentsRemaining", "totalInstallments",
-  "installmentPaymentCarryPesewas", "nextDueDate"
-]);
-
-export function withoutDebtCacheFields(changes) {
-  const copy = { ...changes };
-  for (const field of DEBT_CACHE_FIELDS) delete copy[field];
-  return copy;
-}
-
-// The one rule (data model 1D): sums the person's records that carry signedAmountPesewas and writes,
-// only through writeCache, customers.totalDebtPesewas and each of their debts' balance
-// (amountPesewas, the one balance field since 1H-1), status (paid at zero) and plan progress (installmentsRemaining = balance ÷ installment
-// rounded up; totalInstallments = getPlanProgress paid + left, owner rule 11 Nov 2026), the plan's carry
-// and next due date (derivePlanProgress, 1H-2), and isInstallmentPlan (true while the debt has plan terms
-// and a balance above zero, delta fix 11). Every write that changes what a person owes or a plan
-// ends with this call, and so do restore and the undo of a payment. Not derived: the plan terms and the
-// due date (the agreement); a paid debt keeps its due date (readers ignore it once paid).
-// Returns the person and their debts as saved.
-export async function recomputeDebtCache(customerId, database = db) {
-  const customer = await findCustomer({ customerId }, database);
-  if (!customer) throw new Error("The customer could not be found.");
-  const [debts, transactions, payments] = await Promise.all([
-    database.debts.where("customerId").equals(customer.id).toArray(),
-    database.transactions.where("customerId").equals(customer.id).toArray(),
-    database.payments.where("customerId").equals(customer.id).toArray()
-  ]);
-  const derived = deriveBalances({ transactions, payments });
-  // A payment row undone by an income_reversal (reversalOf is the payment's id) no longer counts.
-  const reversedPaymentIds = new Set(transactions
-    .filter((record) => record.type === "income_reversal" && record.reversalOf)
-    .map((record) => record.reversalOf));
-  const savedDebts = [];
-  for (const debt of debts) {
-    const balancePesewas = derived.byDebt.get(debt.id) ?? 0;
-    if (balancePesewas < 0) throw new RangeError(`Debt ${debt.id} would be paid more than it owes.`);
-    const changes = {
-      amountPesewas: balancePesewas,
-      status: balancePesewas > 0 ? "unpaid" : "paid",
-      // Plan counts, carry and next due date (derivePlanProgress): the same on every phone.
-      ...derivePlanProgress({
-        debt,
-        balancePesewas,
-        paidPesewas: derived.paidByDebt.get(debt.id) ?? 0,
-        payments,
-        reversedPaymentIds
-      })
-    };
-    const changed = Object.fromEntries(Object.entries(changes).filter(([field, value]) => debt[field] !== value));
-    // cache: worked out from the events, so updatedAt stays.
-    if (Object.keys(changed).length) await writeCache(database.debts, debt.id, changed);
-    savedDebts.push({ ...debt, ...changes });
-  }
-  const totalDebtPesewas = derived.totalPesewas;
-  if (totalDebtPesewas < 0) throw new RangeError("The customer would be paid more than they owe.");
-  if (customer.totalDebtPesewas !== totalDebtPesewas) {
-    await writeCache(database.customers, customer.id, { totalDebtPesewas });
-  }
-  return { customer: { ...customer, totalDebtPesewas }, debts: savedDebts };
-}
-
 // A debt's derived balance, from the person's events (the same sum recomputeDebtCache writes).
 async function getDerivedDebtBalance(debt, database = db) {
   const [transactions, payments] = await Promise.all([
@@ -153,12 +91,6 @@ function assertCorrectionReason(reasonCode, reasonNote) {
   if (reasonCode === "other" && !reasonNote?.trim()) {
     throw new TypeError("Add a note when the correction reason is Other.");
   }
-}
-
-// Data model 1C: a person is found by id only, never by name (two people may share one).
-async function findCustomer({ customerId }, database = db) {
-  if (!customerId) return null;
-  return (await database.customers.get(customerId)) ?? null;
 }
 
 // The person a write is about: the saved person with this id, or, with no id, a new person (the

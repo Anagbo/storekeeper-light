@@ -10,7 +10,7 @@ import { loadOwnerLock } from "../sync/ownerLock.js";
 import { isOwnerSession } from "../sync/role.js";
 import { assertCan } from "./ownerOnly.js";
 import { loadShopAccounts } from "./shopAccounts.js";
-import { recountOnHandOnce } from "./stock.js";
+import { recountOnHandOnce } from "./onHand.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
 
 export { shopGeneration, subscribeShop };

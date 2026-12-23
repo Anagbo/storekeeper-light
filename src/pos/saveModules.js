@@ -5,7 +5,8 @@ export const saveModuleLoaders = {
   debts: () => import("../db/debts.js"),
   debtLedger: () => import("../db/debtLedger.js"),
   suppliers: () => import("../db/suppliers.js"),
-  customerContact: () => import("../db/customerContact.js")
+  customerContact: () => import("../db/customerContact.js"),
+  stock: () => import("../db/stock.js")
 };
 
 const requested = new Map();
