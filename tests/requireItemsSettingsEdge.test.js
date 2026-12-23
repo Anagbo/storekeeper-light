@@ -17,8 +17,21 @@ const SEEDS = {
   pilotItems: `const shopId = await openFreshShop(); ${ITEM} ${owner(ALL, "pilot")}`,
   pilotEmpty: `const shopId = await openFreshShop(); ${owner(ALL, "pilot")}`,
   freeItems: `const shopId = await openFreshShop(); ${ITEM} ${owner(FREE, "free")}`,
-  freeEmpty: `const shopId = await openFreshShop(); ${owner(FREE, "free")}`
+  freeEmpty: `const shopId = await openFreshShop(); ${owner(FREE, "free")}`,
+  freeItemsOn: `const shopId = await openFreshShop(); ${ITEM} ${owner(FREE, "free")} await (await import("./src/db/shops.js")).updateShopFields({ requireItems: true });`
 };
+
+// Every state the row was ever drawn in, from its first moment on the page: a switch that is disabled, off or
+// “Add items first.” only until the shop's data arrives is a fault, however short.
+const WATCH = `
+  window.__drawn = [];
+  new MutationObserver(() => {
+    const input = document.getElementById("settings-require-items");
+    if (!input) return;
+    const now = (input.disabled ? "disabled" : "enabled") + (input.checked ? " on" : " off") + (document.getElementById("settings-require-items-why") ? " with the reason" : "");
+    if (window.__drawn.at(-1) !== now) window.__drawn.push(now);
+  }).observe(document, { childList: true, subtree: true, attributes: true });
+`;
 
 const ROW = `(() => {
   const input = document.getElementById("settings-require-items");
@@ -50,7 +63,7 @@ const VISITS = [
 ];
 
 test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Free owner, with and without items", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
-  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: WATCH }, async (app) => {
     for (const visit of VISITS) {
       for (const seed of Object.keys(SEEDS)) {
         const at = `${visit.width}px ${seed}`;
@@ -60,9 +73,10 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
         // ITEM 46: the helper line always says what the switch does; with no item the reason “Add items first.”
         // is its own line under the row, tied to the switch.
         const helper = "A salesperson cannot sell by amount only. You still can.";
-        // The item count loads after the row: wait for the helper this shop should show.
+        // The row comes with its own file and once the setting and the items are read: wait for it, then it must be right at once.
         const row = await waitFor(async () => { const r = await app.evaluate(ROW); return r?.help === helper && r; }, `${at}: the row with “${helper}”`);
         assert.equal(row.disabled, empty, `${at}: disabled only without items`);
+        const on = seed.endsWith("On");
         const why = await app.evaluate(`(() => { const input = document.getElementById("settings-require-items"); const reason = document.getElementById("settings-require-items-why"); if (!reason) return null; const r = reason.getBoundingClientRect(); return { text: reason.innerText.trim(), tied: input.getAttribute("aria-describedby").includes("settings-require-items-why"), visible: Boolean(reason.offsetParent), left: r.left, right: r.right, below: r.top >= input.closest("label").getBoundingClientRect().bottom - 0.5, size: getComputedStyle(reason).fontSize }; })()`);
         if (empty) {
           assert.ok(why, `${at}: the reason line exists`);
@@ -73,7 +87,8 @@ test("47 Salespersons must add items in Edge at 340, 768 and 1280: pilot and Fre
         } else {
           assert.equal(why, null, `${at}: no reason line with an item`);
         }
-        assert.equal(row.checked, false, `${at}: off by default`);
+        assert.equal(row.checked, on, `${at}: off by default, on when it was saved on`);
+        assert.deepEqual(await app.evaluate("window.__drawn"), [empty ? "disabled off with the reason" : on ? "enabled on" : "enabled off"], `${at}: never drawn in another state`);
         assert.equal(row.profit, seed.startsWith("pilot"), `${at}: the profit switch only on pilot`);
         // A divider only between the two switches (Free has one row, so no line above it).
         if (row.profit) {
