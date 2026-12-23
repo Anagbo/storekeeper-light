@@ -22,7 +22,7 @@ export function AccountRole({ owner, locked, stacked = false }) {
   if (!owner) return t("menu.roleSalesperson");
   if (!locked) return t("menu.roleOwner");
   return (
-    <span data-locked-mark="" className={`inline-flex items-center font-name text-[#0F172A] ${stacked ? "flex-col gap-0.5" : "gap-1.5"}`}>
+    <span data-locked-mark="" className={`inline-flex items-center text-[17px] font-name text-[#0F172A] ${stacked ? "flex-col gap-0.5" : "gap-1.5"}`}>
       <Lock size={stacked ? 22 : 18} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
       {t("ownerLock.locked")}
     </span>
