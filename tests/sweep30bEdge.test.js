@@ -43,6 +43,7 @@ const RECORDS = `
   await recordExpense({ amountPesewas: 96000, paidAmountPesewas: 0, category: "stock", newSupplier: { name: "Makola Rice Traders" }, payBy: day(2), paidWith: "cash", now: Date.now() - 5 * DAY });`;
 const SEEDS = {
   shop: `${SHOP}${RECORDS}`,
+  code: SHOP,
   teal: `${SHOP}${RECORDS} await db.shop.update(shopId, { appPalette: "teal" });`
 };
 
@@ -71,7 +72,7 @@ const EACH_LOAD = `
   new MutationObserver(() => seeSettings(false)).observe(document, { childList: true, subtree: true, attributes: true, characterData: true });
   const eachFrame = () => { seeSettings(true); requestAnimationFrame(eachFrame); };
   requestAnimationFrame(eachFrame);
-  if (new URLSearchParams(location.search).has("code")) {
+  if (new URLSearchParams(location.search).get("case") === "code") {
     const flow = await import("./src/sync/signInFlow.js");
     flow.holdRecoveryCode("K7MQ-4XPD-9TWE");
     flow.setStartRoute("RecoveryCode");
@@ -84,6 +85,216 @@ async function openSettings(app, width) {
   if (width < 768) await app.steps(["menu:open", "^Settings"]);
   else await app.click("^Settings$");
 }
+
+// The buttons and fields of the topmost dialog, or of the page: the size of what a finger can hit, the computed line and fill.
+const PAGE = `(() => {
+  document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden" && !el.closest("[inert]");
+  const dialog = [...document.querySelectorAll("[role=dialog], [role=alertdialog]")].filter(shown).at(-1);
+  const scope = dialog ?? document;
+  const fill = (name) => { const el = document.createElement("i"); el.className = name; document.body.append(el); const colour = getComputedStyle(el).backgroundColor; el.remove(); return colour; };
+  const GREEN = [fill("bg-primary"), fill("bg-primary-alt")];
+  const controls = [...scope.querySelectorAll("button, a[href], input, select, textarea")].filter(shown).map((el) => {
+    // A checkbox is as big as its row (the label).
+    const target = el.matches("[type=checkbox], [type=radio]") ? el.closest("label") ?? el : el;
+    const box = target.getBoundingClientRect(), style = getComputedStyle(el);
+    // A field drawn inside a frame (₵, the search glass) is as big as the frame.
+    const frame = el.matches("input") && style.borderTopWidth === "0px" && el.parentElement.getBoundingClientRect().height > box.height ? el.parentElement.getBoundingClientRect() : box;
+    return {
+      name: (el.getAttribute("aria-label") || el.textContent.trim() || el.id || el.type).replace(/\\s+/g, " ").slice(0, 60), button: el.matches("button, a"), disabled: el.disabled === true,
+      width: frame.width, height: frame.height, left: box.left, right: box.right, line: parseFloat(style.borderTopWidth), lineColour: style.borderTopColor, fill: style.backgroundColor,
+      green: GREEN.includes(style.backgroundColor) && !!el.closest("main, [role=dialog], [role=alertdialog]") && el.matches("button, a")
+    };
+  });
+  const inner = dialog && (() => { const panel = dialog.matches("[data-wide-dialog]") ? dialog : dialog.querySelector("form") ?? dialog; const s = getComputedStyle(panel); return panel.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); })();
+  const main = document.querySelector("main");
+  return { dialog: !!dialog, inner, controls, title: (dialog?.querySelector("h1, h2") ?? document.querySelector("main h1"))?.textContent.trim() ?? "", overflow: document.documentElement.scrollWidth > innerWidth || (main ? main.scrollWidth > main.clientWidth + 1 : false) };
+})()`;
+
+// Chooses each chip that is not chosen: how far its words and its box moved, against the chip's own corner.
+const CHOOSE = (chips) => `(async () => {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const list = () => [...document.querySelectorAll(${JSON.stringify(chips)})].filter((el) => el.getClientRects().length && !el.disabled);
+  const words = (el) => { const range = document.createRange(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node = walk.nextNode(); while (node && !node.textContent.trim()) node = walk.nextNode(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+  const said = [];
+  for (let i = 0; i < list().length; i += 1) {
+    const chip = list()[i];
+    if (chip.getAttribute("aria-pressed") === "true") continue;
+    const at = (el) => { const w = words(el), b = el.getBoundingClientRect(); return { x: w.left - b.left, y: w.top - b.top, width: b.width, height: b.height }; };
+    const before = at(chip);
+    chip.click();
+    await wait(250);
+    const now = list()[i];
+    if (!now) break;
+    const after = at(now);
+    // The tick against the letters as they are drawn (the box of a line of text is taller than its letters).
+    const tick = now.querySelector("[data-chip-tick]")?.getBoundingClientRect(), line = words(now), style = getComputedStyle(now);
+    const pen = document.createElement("canvas").getContext("2d");
+    pen.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+    const letters = pen.measureText(now.textContent.trim());
+    const lettersTop = line.top + letters.fontBoundingBoxAscent - letters.actualBoundingBoxAscent;
+    said.push({ name: now.textContent.trim(), chosen: now.getAttribute("aria-pressed") === "true", tick: !!tick, tickOnLetters: !!tick && tick.left < line.right && tick.bottom > lettersTop, moved: Math.max(...Object.keys(before).map((key) => Math.abs(after[key] - before[key]))) });
+  }
+  return said;
+})()`;
+
+const GREY_300 = "rgb(203, 213, 225)", GREY_400 = "rgb(148, 163, 184)", WHITE = "rgb(255, 255, 255)";
+
+async function shoot(app, name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
+}
+
+// Each screen from a fresh start, by its number: how a person gets there.
+const open = {
+  settings: async (app, wide) => { await openSettings(app, wide ? 1280 : 340); await waitFor(() => app.evaluate(`!!document.getElementById("settings-profit")`), "47"); },
+  home: async (app) => { await app.toHome(); await app.shows("^Collect"); },
+  today: async (app) => { await app.toHome(); await app.click("^Today’s transactions"); },
+  owed: (app) => app.tab("Owed"),
+  person: async (app, wide) => { await app.tab("Owed"); await app.click(wide ? "Ama Boateng" : "^Open Ama Boateng"); await sleep(300); },
+  collect: async (app, wide) => { await open.person(app, wide); await app.click("^Collect"); },
+  money: (app) => app.tab("Money"),
+  suppliers: async (app) => { await app.tab("Money"); await app.click("See list|^You owe"); await app.shows("^Pay Kofi"); },
+  spent: async (app) => { await app.toHome(); await app.click("^Money spent"); },
+  split: async (app) => { await app.steps(["sell:amount", "^5$", "^Next · ", "^Split payment$", "^Next$"]); },
+  customerSends: async (app) => { await app.steps(["sell:amount", "^5$", "^Next · "]); await app.click("^MoMo$"); await sleep(150); await app.click("^Next$"); await sleep(300); await app.click("Customer sends to my number"); await app.shows("Copy number"); },
+  reasons: async (app) => { await app.steps(["sell:amount", "^5$", "^Next · "]); await app.click("^Owe$"); await sleep(150); await app.click("^Next$"); await sleep(500); await app.click("Yaw Darko"); await app.click("^Next"); await sleep(500); },
+  delivery: async (app) => { await app.tab("Items"); await app.click("^Bread"); await app.click("^Deliveries$"); await waitFor(() => app.evaluate(`(() => { const el = document.querySelector("[data-correct-delivery]"); el?.click(); return !!el; })()`), "Correct"); await sleep(300); }
+};
+async function go(app, name, width, height) {
+  await app.open("shop", width, height);
+  await open[name](app, width >= 768);
+  await sleep(300);
+  return app.evaluate(PAGE);
+}
+
+for (const [width, height] of SIZES) {
+  test(`the shared looks at ${width}px: outlines, 48px controls, one green button, dialog buttons, a large amount`, { skip, timeout: 300_000 }, async () => {
+    await inApp(async (app) => {
+      const wide = width >= 768;
+      const outlined = new Set();
+      for (const name of ["settings", "home", "today", "person", "money", "suppliers", "split", "customerSends", "reasons"]) {
+        const m = await go(app, name, width, height);
+        const at = `${width}px ${name} (${m.title})`;
+        await shoot(app, `${name}-${width}`);
+        assert.ok(m.controls.length > 2, `${at}: its controls were found`);
+        assert.equal(m.overflow, false, `${at}: no sideways scroll`);
+        // Point 1.
+        for (const c of m.controls.filter((one) => one.button && one.line > 0 && one.fill === WHITE)) {
+          assert.notEqual(c.lineColour, GREY_300, `${at}: "${c.name}" has the old pale outline`);
+          if (c.lineColour === GREY_400) outlined.add(name);
+        }
+        // Point 45.
+        assert.deepEqual(m.controls.filter((c) => c.height < 47.5 || c.width < 47.5).map((c) => `${c.name} ${c.width.toFixed(1)}x${c.height.toFixed(1)}`), [], `${at}: every control is 48px or more`);
+        // Point 41: the person page and the suppliers on both, Home on wide.
+        const green = m.controls.filter((c) => c.green && !c.disabled).map((c) => c.name);
+        if (name === "person") assert.equal(green.length, 1, `${at}: Collect is the one green button (${green})`);
+        if (name === "suppliers") assert.deepEqual(green, [], `${at}: every Pay is outlined`);
+        if (name === "home" && wide) assert.ok(green.length <= 1 && !green.some((words) => /Collect/.test(words)), `${at}: at most one green button, never Collect (${green})`);
+        if (name === "person") {
+          const amount = await app.evaluate(`(() => { const el = [...document.querySelectorAll("main *")].find((node) => !node.children.length && node.textContent.trim() === "₵1,234,567.00" && node.getClientRects().length); if (!el) return null; const range = document.createRange(); range.selectNodeContents(el); const ink = range.getBoundingClientRect(); let cut = el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline"; for (let up = el; up && up.matches("main *"); up = up.parentElement) { const box = up.getBoundingClientRect(); if (getComputedStyle(up).overflowX !== "visible" && (ink.right > box.right + 0.5 || ink.left < box.left - 0.5)) cut = true; } return { cut, left: ink.left, right: ink.right, size: getComputedStyle(el).fontSize }; })()`);
+          assert.ok(amount, `${at}: ₵1,234,567.00 is there`);
+          assert.ok(!amount.cut && amount.left >= 0 && amount.right <= width, `${at}: the amount is whole (${JSON.stringify(amount)})`);
+        }
+      }
+      assert.ok(outlined.size >= 4, `the #94A3B8 outline is on most screens (${[...outlined]})`);
+      if (wide) {
+        // Point 33: 25 and 40.
+        for (const [name, words] of [["collect", [/^(Received|Next)/]], ["delivery", [/^Save/, /^Cancel$/]]]) {
+          const m = await go(app, name, width, height);
+          await shoot(app, `${name}-${width}`);
+          assert.ok(m.dialog, `${name}: a dialog`);
+          const found = words.map((re) => m.controls.find((c) => c.button && re.test(c.name)));
+          for (const [index, button] of found.entries()) {
+            assert.ok(button, `${name}: ${words[index]} in ${m.controls.map((c) => c.name)}`);
+            assert.ok(Math.abs(button.width - m.inner) <= 1, `${name}: "${button.name}" is as wide as the dialog (${button.width} of ${m.inner})`);
+          }
+        }
+      }
+    });
+  });
+
+  test(`the words of a chip do not move when it is chosen, at ${width}px`, { skip, timeout: 300_000 }, async () => {
+    await inApp(async (app) => {
+      for (const [name, chips] of [["spent", "main [data-chip]"], ["money", "main [data-periods] button"], ["reasons", "main [data-chip]"]]) {
+        await go(app, name, width, height);
+        const moves = await app.evaluate(CHOOSE(chips));
+        await shoot(app, `chosen-chips-${name}-${width}`);
+        assert.ok(moves.length >= 2 && moves.some((chip) => chip.chosen), `${name}: chips were chosen (${JSON.stringify(moves)})`);
+        for (const chip of moves) {
+          assert.ok(chip.moved < 0.1, `${width}px ${name}: "${chip.name}" moved ${chip.moved}px`);
+          assert.equal(chip.tick, chip.chosen, `${width}px ${name}: "${chip.name}" has its tick`);
+          assert.equal(chip.tickOnLetters, false, `${width}px ${name}: the tick is on the letters of "${chip.name}"`);
+        }
+      }
+    });
+  });
+}
+
+test("the amber band is 28px to look at and 48px to tap", { skip, timeout: 300_000 }, async () => {
+  await inApp(async (app) => {
+    await app.open("shop", 340, 667);
+    await app.toHome();
+    await app.send("Network.enable");
+    await app.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-sync-strip]")`), "the band");
+    await shoot(app, "amber-band-340");
+    const band = await app.evaluate(`(() => { const band = document.querySelector("[data-sync-strip]"), box = band.getBoundingClientRect(); let tall = 0; for (let y = box.top - 30; y < box.bottom + 40; y += 0.5) if (document.elementFromPoint(170, y) === band || band.contains(document.elementFromPoint(170, y))) tall += 0.5; return { height: box.height, tall }; })()`);
+    assert.equal(band.height, 28);
+    assert.ok(band.tall >= 47.5, `the tap area is ${band.tall}px`);
+  });
+});
+
+// The pictures of the changed screens (SWEEP30B_SHOTS_DIR), for the report: 340, 360 and 1280.
+const PICTURES = {
+  ...open,
+  "settings-end": async (app, wide) => { await open.settings(app, wide); await app.evaluate(`(document.querySelector("[data-settings-detail]") ?? document.querySelector("[data-page-area]")).scrollTo(0, 99999), true`); },
+  "home-end": async (app) => { await open.home(app); await app.evaluate(`document.querySelector("[data-page-area]").scrollTo(0, 99999), true`); },
+  "money-chosen": async (app) => { await app.tab("Money"); await app.click("^This month$"); },
+  "profit-details": async (app) => { await app.tab("Money"); await app.click("^This month$"); await sleep(400); await app.click("^Profit counts "); },
+  "other-dates": async (app) => { await app.tab("Money"); await app.click("^Other dates$"); },
+  "pay-supplier": async (app) => { await open.suppliers(app); await app.click("^Pay Kofi"); },
+  "edit-contact": async (app, wide) => { await open.person(app, wide); await app.click("^Edit contact"); },
+  "spent-chosen": async (app) => { await open.spent(app); await app.shows("^Transport$"); await app.evaluate(`[...document.querySelectorAll("main [data-chip]")].filter((el) => el.getClientRects().length)[1].click(), true`); },
+  items: (app) => app.tab("Items"),
+  "count-stock": async (app) => { await app.tab("Items"); await app.click("^Count stock$"); },
+  "stock-arrived": async (app) => { await app.tab("Items"); await app.click("^Stock arrived$"); await sleep(300); await app.click("^Bread"); },
+  "account-sheet": (app) => (app.wide ? undefined : app.openMenu()),
+  "sign-out-question": async (app, wide) => { await open.settings(app, wide); await app.click("^Sign out$"); },
+  backup: async (app, wide) => { await open.settings(app, wide); await app.click("^Backup and restore"); }
+};
+for (const [width, height] of [...SIZES, [360, 740]]) {
+  test(`pictures at ${width}px`, { skip: SHOTS ? skip : "set SWEEP30B_SHOTS_DIR to take the pictures", timeout: 300_000 }, async (t) => {
+    await inApp(async (app) => {
+      for (const [name, walk] of Object.entries(PICTURES)) {
+        await app.open("shop", width, height);
+        app.wide = width >= 768;
+        try {
+          await walk(app, width >= 768);
+          await sleep(500);
+        } catch (error) {
+          t.diagnostic(`${name} at ${width}: ${error.message}`);
+        }
+        await shoot(app, `${name}-${width}`);
+      }
+    });
+  });
+}
+
+test("the recovery code is on one line at 340px", { skip, timeout: 300_000 }, async () => {
+  await inApp(async (app) => {
+    for (const width of [340, 360, 1280]) {
+      await app.open("code", width, width < 768 ? 667 : 800);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-recovery-code]")`), "76");
+      await sleep(300);
+      await shoot(app, `recovery-code-${width}`);
+      const code = await app.evaluate(`(() => { const tile = document.querySelector("[data-recovery-code]"); const range = document.createRange(); range.selectNodeContents(tile.firstElementChild); const ink = range.getBoundingClientRect(), box = tile.getBoundingClientRect(); return { words: tile.textContent, lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, inside: ink.left >= box.left && ink.right <= box.right }; })()`);
+      assert.deepEqual(code, { words: "K7MQ-4XPD-9TWE", lines: 1, inside: true }, `${width}px`);
+    }
+  });
+});
 
 // On the real production build: every frame of a start, with the palette it is painted in and how many coloured parts it shows.
 const COLOURS = `(() => {

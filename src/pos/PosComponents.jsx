@@ -758,8 +758,10 @@ export function PosActionBar({ children, secondary = null, secondaryNote = null,
 // plus 1px drawn inside it (inset ring), so a chosen chip has exactly the inside of the chip beside it.
 export const VIEW_SELECTED_LOOK = "border! border-primary-alt bg-light text-[#0F172A] inset-ring-1 inset-ring-primary-alt";
 export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight";
-export const CHIP_TICK = "absolute right-0.5 top-0.5";
-const PILL_TICK = "absolute right-2.5 top-0.5";
+// 3px over the top line: lower it would touch the last letters of “This month” at 340px. Never over the right
+// line, where it would count as overflow of the chip.
+export const CHIP_TICK = "absolute right-0 -top-[3px]";
+const PILL_TICK = "absolute right-2 -top-[3px]";
 
 // pill: a round chip (the categories, the reasons of a balance correction).
 export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, pill = false, children, className = "", ...props }) {
