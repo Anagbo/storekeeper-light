@@ -92,10 +92,11 @@ test("PIN keyboard on Sign in at 1280", { skip: browser ? false : "no Chrome or 
     assert.equal(s1.activeBoxes, 0, "no active box once the focus left");
     assert.equal(s1.ringBoxes, 0, "no ring on the last box");
 
-    // Going back does not pull the focus again.
-    await press(app, "Tab", 8);
-    await press(app, "Tab", 8);
-    assert.equal((await state(app)).active, "pin");
+    // Going back does not pull the focus again. On wide Sign in is in the action bar, the last thing of the panel
+    // (wide_v2 B, C, D), so Forgot your PIN? comes between it and Show, as the eye reads them.
+    const back = [];
+    for (let i = 0; i < 3; i += 1) { await press(app, "Tab", 8); back.push((await state(app)).active); }
+    assert.deepEqual(back, ["Forgot your PIN?", "Show", "pin"]);
     await press(app, "Backspace");
     await sleep(200);
     s1 = await state(app);

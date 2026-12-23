@@ -64,13 +64,19 @@ test("Settings 47 wide: the PIN prompt grows the Shop card, focuses the first bo
           const active = document.activeElement;
           const actions = [...form.querySelectorAll('button[type="submit"], [data-look="leave"]')];
           return { headTop: h.top, colTop: col.top, bodyScrolls: body.scrollHeight > body.clientHeight + 1, cardBottom: card.bottom, pinFocus: !!active.closest("[data-pin-field]"), innerWidth, scrollWidth: document.documentElement.scrollWidth,
-            formWidth: form.getBoundingClientRect().width, actions: actions.map((button) => button.getBoundingClientRect().toJSON()) };
+            formRight: form.getBoundingClientRect().right, actions: actions.map((button) => button.getBoundingClientRect().toJSON()) };
         })()`), `${width}px: recovery form, actions and focused PIN field`);
         assert.ok(m.headTop >= m.colTop - 0.5 && m.headTop >= 0, `${width}px: Shop heading fully visible (${m.headTop} vs ${m.colTop})`);
         assert.equal(m.bodyScrolls, false, `${width}px: the card does not scroll inside itself`);
         assert.ok(m.pinFocus, `${width}px: focus is in the first PIN box`);
         assert.equal(m.actions.length, 2);
-        for (const action of m.actions) assert.ok(Math.abs(action.width - m.formWidth) <= 1 && action.height >= 48, `${width}px: full-width recovery action`);
+        // wide_v2 B, C: one row, Cancel to the left of the action at the right end of the form, none as wide as the form.
+        const [cancel, submit] = m.actions;
+        for (const action of m.actions) assert.ok(action.width <= 260 && action.height >= 48, `${width}px: a recovery action is as wide as its words (${action.width}x${action.height})`);
+        // The narrow pane of a 768px window has no room for both in one row: Cancel is then in the row above.
+        const sameRow = cancel.right <= submit.left && Math.abs(cancel.top - submit.top) <= 1;
+        assert.ok(sameRow || (width < 1024 && cancel.bottom <= submit.top), `${width}px: Cancel is to the left, in the same row`);
+        assert.ok(Math.abs(submit.right - m.formRight) <= 1, `${width}px: the action is at the right of the form (${submit.right} of ${m.formRight})`);
         if (closer === "cancel") await app.click("^Cancel$");
         else await app.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
         await waitFor(() => app.evaluate(`!document.querySelector("[data-new-code-ask]") && document.activeElement?.textContent.trim() === "New recovery code"`), `${width}px: ${closer} returns focus to the opener`);

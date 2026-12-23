@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// SLOW tier. Settings look (21 Dec 2026): the Shop Save is the card's width on the phone and 240px at most on wide,
-// left aligned, 56px; on the phone Done has 24px or more above it and below it. SHOTS=<folder> keeps pictures at 340.
+// SLOW tier. Settings look (21 Dec 2026): the Shop Save is the card's width on the phone and 240px on wide,
+// at the right (wide_v2 B, C), 56px; on the phone Done has 24px or more above it and below it. SHOTS=<folder> keeps pictures at 340.
 const SHOTS = process.env.SHOTS;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SEED = `
@@ -64,14 +64,16 @@ test("Settings at 340 and 1280: the Shop Save width and the space around Done", 
       const m = await waitFor(() => app.evaluate(MEASURE), `${width}px: measured`);
       assert.ok(m.sw <= m.iw, `${width}px: no sideways scroll`);
       assert.ok(m.height >= 55.5, `${width}px: Save is 56px (${m.height})`);
-      assert.ok(Math.abs(m.left) <= 0.5, `${width}px: Save starts at the card's left (${m.left})`);
       if (width === 340) {
+        assert.ok(Math.abs(m.left) <= 0.5, `${width}px: Save starts at the card's left (${m.left})`);
         assert.ok(Math.abs(m.width - m.inner) <= 0.5, `${width}px: Save is the card width (${m.width} of ${m.inner})`);
         assert.ok(m.above >= 23.5, `${width}px: 24px above Done (${m.above})`);
         assert.ok(m.below >= 23.5, `${width}px: 24px below Done (${m.below})`);
         await shot(app, "settings-340-bottom");
       } else {
-        assert.ok(m.width <= 240.5, `${width}px: Save is 240px at most (${m.width})`);
+        // wide_v2 B, C: the main button of the pane's bar, 240px at the right.
+        assert.ok(Math.abs(m.width - 240) <= 0.5, `${width}px: Save is 240px (${m.width})`);
+        assert.ok(Math.abs(m.left + m.width - m.inner) <= 0.5, `${width}px: Save ends at the card's right (${m.left + m.width} of ${m.inner})`);
       }
     }
   });
