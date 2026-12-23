@@ -94,7 +94,7 @@ test("25 on wide, opened from Home: Home stays behind; Escape and a click on the
     assert.ok(drawn(app, "Home"), "Home is behind");
     close();
     await app.settle();
-    assert.equal(app.route, "Home");
+    app.expectAtHome("closing goes back to Home");
     assert.equal(sheet(app, "collect-title"), null);
   }
 });
