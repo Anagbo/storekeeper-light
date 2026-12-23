@@ -17,6 +17,8 @@ const FINISHED = `${shop("items")}
   ${CONNECT}`;
 const seeds = {
   newItems: shop("items"),
+  // Connected, with nobody but the owner on the staff list.
+  connected: `${shop("items")}\nawait becomeRole(shopId, "owner");\n${CONNECT}\n${STAFF([])}`,
   numbers: shop("numbers"),
   // Everything but the salesperson, who is optional; in the second one the staff list was never read either.
   finished: `${FINISHED}\n${STAFF([])}`,

@@ -23,14 +23,14 @@ for (const [width, height] of WIDTHS) {
 
       await app.open("numbers", width, height);
       await toHome(app);
-      const NUMBERS = "0 of 2 done | Receive MoMo payments | Connect my shop | Add a salesperson";
+      const NUMBERS = "0 of 2 done | Receive MoMo payments | Connect my shop";
       await until(app, NUMBERS, `${width}px: Just numbers`);
       assert.deepEqual(await cardsDrawn(app), [NUMBERS]);
 
       await app.open("almost", width, height);
       await toHome(app);
-      // A shop that is not connected has no salesperson, whatever list was kept.
-      const ALMOST = "2 of 3 done | Add items (Done) | Receive MoMo payments (Done) | Connect my shop | Add a salesperson";
+      // A shop that is not connected has no salesperson row, whatever list was kept.
+      const ALMOST = "2 of 3 done | Add items (Done) | Receive MoMo payments (Done) | Connect my shop";
       await until(app, ALMOST, `${width}px: only Connect my shop is left`);
       assert.deepEqual(await cardsDrawn(app), [ALMOST]);
       await app.evaluate("__do.connect()");

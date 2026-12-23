@@ -22,7 +22,8 @@ import { useOnline } from "./useOnline.js";
 // Pure. The rows in their order, from facts that are all known:
 // sellMode ("items" With items, "numbers" Just numbers), itemCount, unpricedCount (items with “No price yet”),
 // offersMomo (the app offers the owner 60), momoNumberSaved, connected, managesStaff, salespersonCount.
-// done and total count the required rows; the salesperson row is optional and never counted.
+// done and total count the required rows; the salesperson row is optional and never counted, and there only in a connected
+// shop (84 adds nobody without an account).
 export function setupChecklist({ sellMode, itemCount, unpricedCount, offersMomo, momoNumberSaved, connected, managesStaff, salespersonCount }) {
   const withItems = sellMode === "items";
   const rows = [
@@ -30,7 +31,7 @@ export function setupChecklist({ sellMode, itemCount, unpricedCount, offersMomo,
     withItems && unpricedCount > 0 && { id: "prices", route: "MyItems", done: false, n: unpricedCount },
     offersMomo && { id: "momo", route: "MoMoSetup", done: momoNumberSaved },
     { id: "connect", route: "ConnectShop", done: connected },
-    managesStaff && { id: "staff", route: "AddSalesperson", done: salespersonCount > 0, optional: true }
+    managesStaff && connected && { id: "staff", route: "AddSalesperson", done: salespersonCount > 0, optional: true }
   ].filter(Boolean);
   const required = rows.filter((row) => !row.optional);
   return { rows, done: required.filter((row) => row.done).length, total: required.length };

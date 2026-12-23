@@ -80,7 +80,7 @@ async function chooseInSettings(app, width, saved, next) {
 
 // My items (39) is titled “Items” on wide.
 const itemsTitle = (width) => (width >= 1024 ? "Items" : "My items");
-const openRows = (width) => [["^Add items$", itemsTitle(width)], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"], ["^Add a salesperson$", "Add a salesperson"]];
+const openRows = (width) => [["^Add items$", itemsTitle(width)], ["^Receive MoMo payments$", "Receive MoMo payments"], ["^Connect my shop$", "Connect my shop"]];
 
 for (const [width, height] of WIDTHS) {
   test(`${width}px: the card, its rows and Back, what ticks and changes them, the selling choice, Skip for now and a reload`, { skip, timeout: 240_000 }, async () => {
@@ -88,7 +88,7 @@ for (const [width, height] of WIDTHS) {
       const at = `${width}px`;
       await app.open("newItems", width, height);
       await toHome(app);
-      const NEW_SHOP = "0 of 3 done | Add items | Receive MoMo payments | Connect my shop | Add a salesperson";
+      const NEW_SHOP = "0 of 3 done | Add items | Receive MoMo payments | Connect my shop";
       await until(app, NEW_SHOP, `${at}: a new shop With items`);
       await sleep(400);
       assert.deepEqual(await cardsDrawn(app), [NEW_SHOP], `${at}: never another card`);
@@ -114,15 +114,15 @@ for (const [width, height] of WIDTHS) {
       assert.deepEqual([...new Set(await cardsDrawn(app))], [NEW_SHOP], `${at}: only this card, on every return`);
 
       await app.evaluate(`__do.item("Rice", 1500)`);
-      const PRICED = "1 of 3 done | Add items (Done) | Receive MoMo payments | Connect my shop | Add a salesperson";
+      const PRICED = "1 of 3 done | Add items (Done) | Receive MoMo payments | Connect my shop";
       await until(app, PRICED, `${at}: an item with a price`);
       const ticked = await app.evaluate(CARD);
-      assert.deepEqual(ticked.rows.map((row) => row.button), [false, true, true, true], `${at}: a done row opens nothing`);
+      assert.deepEqual(ticked.rows.map((row) => row.button), [false, true, true], `${at}: a done row opens nothing`);
       assert.ok(ticked.rows.every((row) => row.height >= 48));
       await app.evaluate(`__do.item("Milo", null)`);
-      await until(app, "1 of 4 done | Add items (Done) | Set a price for 1 item | Receive MoMo payments | Connect my shop | Add a salesperson", `${at}: one item with no price`);
+      await until(app, "1 of 4 done | Add items (Done) | Set a price for 1 item | Receive MoMo payments | Connect my shop", `${at}: one item with no price`);
       await app.evaluate(`__do.item("Sugar", null)`);
-      const TWO_PRICES = "1 of 4 done | Add items (Done) | Set a price for 2 items | Receive MoMo payments | Connect my shop | Add a salesperson";
+      const TWO_PRICES = "1 of 4 done | Add items (Done) | Set a price for 2 items | Receive MoMo payments | Connect my shop";
       await until(app, TWO_PRICES, `${at}: two items with no price`);
       const full = await app.evaluate(CARD);
       assert.deepEqual([full.wider, full.sideways], [0, false], `${at}: nothing overflows`);
@@ -136,7 +136,7 @@ for (const [width, height] of WIDTHS) {
 
       // The choice of 21 is changed on 47, by tapping; the card's rows follow at once.
       await chooseInSettings(app, width, "With items", "Just numbers");
-      await until(app, "0 of 2 done | Receive MoMo payments | Connect my shop | Add a salesperson", `${at}: Just numbers has no item rows`);
+      await until(app, "0 of 2 done | Receive MoMo payments | Connect my shop", `${at}: Just numbers has no item rows`);
       await chooseInSettings(app, width, "Just numbers", "With items");
       await until(app, PRICED, `${at}: With items again`);
 
@@ -147,6 +147,19 @@ for (const [width, height] of WIDTHS) {
       await toHome(app);
       await sleep(700);
       assert.deepEqual([...new Set(await drawn(app))], ["Home"], `${at}: still gone after a reload, never drawn`);
+
+      // The salesperson row is there in a connected shop only, and not counted.
+      await app.open("connected", width, height);
+      await toHome(app);
+      const CONNECTED = "1 of 3 done | Add items | Receive MoMo payments | Connect my shop (Done) | Add a salesperson";
+      await until(app, CONNECTED, `${at}: a connected shop`);
+      await app.click("^Add a salesperson$");
+      await title(app, "Add a salesperson");
+      await app.evaluate("history.back()");
+      await onHome(app);
+      await until(app, CONNECTED, `${at}: back from Add a salesperson`);
+      assert.deepEqual([...new Set(await cardsDrawn(app))], [CONNECTED], `${at}: never another card`);
+      await shot(app, "card-connected", width);
     });
   });
 }
