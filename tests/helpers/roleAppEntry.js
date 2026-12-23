@@ -24,6 +24,7 @@ export * as debtLedger from "../../src/db/debtLedger.js";
 export * as preferences from "../../src/db/preferences.js";
 export * as backup from "../../src/utils/backup.js";
 export * as momoConfig from "../../src/pos/momoConfig.js";
+export * as setup from "../../src/pos/setupChecklist.js";
 export * as planPayments from "../../src/pos/planPayments.js";
 export * as ownerLock from "../../src/sync/ownerLock.js";
 export * as sellerList from "../../src/sync/sellerList.js";

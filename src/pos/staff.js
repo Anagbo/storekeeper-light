@@ -103,7 +103,7 @@ export async function loadStaffAndPhones(shopId, ownerUserId) {
   if (Array.isArray(staff) && Array.isArray(devices)) {
     noteShopDeviceCount(shopId, phones.filter((phone) => !phone.blocked).length);
   }
-  return { people, phones };
+  return { people, phones, staff };
 }
 
 // The one account signed in on a phone (signedInUserId; null: nobody). `users` also keeps everyone who

@@ -20,6 +20,7 @@ import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import { SOFT_TILE } from "./softTile.js";
 import { addStaffFailure, countSalespersons, planLimitLine, planRefusalLine, phoneSeenText, latestDevice, loadStaffAndPhones, removeStaffFailure, staffLoadFailure } from "./staff.js";
+import { keepStaffNames } from "./staffNames.js";
 import { reachProblem } from "./serverReach.js";
 import { useOnline } from "./useOnline.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
@@ -146,7 +147,12 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     let active = true;
     setState({ status: "loading" });
     loadStaffAndPhones(shopId, auth.userId).then(
-      (loaded) => { if (active) setState({ status: "ready", ...loaded }); },
+      ({ staff, ...loaded }) => {
+        if (!active) return;
+        setState({ status: "ready", ...loaded });
+        // Home's setup card counts from the kept list, so a salesperson just added or removed counts at once.
+        if (Array.isArray(staff)) keepStaffNames(staff).catch((error) => console.warn("The staff list was not kept.", error?.message));
+      },
       (error) => {
         console.warn("Could not load the staff.", error?.message);
         if (active) setState({ status: staffLoadFailure(error) });

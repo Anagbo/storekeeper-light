@@ -15,7 +15,9 @@ export const appDb = new Dexie(APP_DATABASE_NAME);
 appDb.version(1).stores(APP_SCHEMA);
 
 // The keys that live in appDb.settings; every other settings key belongs to the shop.
-export const DEVICE_SETTING_KEYS = Object.freeze(["hideAmounts", "backupRestoreLog", "planLastUsedMethod"]);
+// “Skip for now” on Home's setup card (rules_global.setup_checklist): for good on this phone.
+export const SETUP_CHECKLIST_SKIPPED = "setupChecklistSkipped";
+export const DEVICE_SETTING_KEYS = Object.freeze(["hideAmounts", "backupRestoreLog", "planLastUsedMethod", SETUP_CHECKLIST_SKIPPED]);
 export const BUSINESS_SETTING_KEYS = Object.freeze([
   "isSubscribed",
   "subscriptionExpiry",

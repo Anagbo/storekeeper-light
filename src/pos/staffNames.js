@@ -23,6 +23,13 @@ export async function rememberedStaffNames(database = currentShopDatabase()) {
   return toMap(cleanStaff(kept?.staff));
 }
 
+// Keeps a staff list the server just sent for the open shop (also the one 82 loads).
+export async function keepStaffNames(staff, database = currentShopDatabase()) {
+  const clean = cleanStaff(staff);
+  await resolveDatabase(database).syncState.put({ key: STAFF_NAMES_KEY, staff: clean }).catch(() => {});
+  return clean;
+}
+
 export async function loadStaffNames({
   database = currentShopDatabase(),
   signedIn = getAuthState().state === "signedIn",
@@ -37,9 +44,7 @@ export async function loadStaffNames({
     return rememberedStaffNames(database);
   }
   if (!Array.isArray(staff)) return rememberedStaffNames(database);
-  const clean = cleanStaff(staff);
-  await resolveDatabase(database).syncState.put({ key: STAFF_NAMES_KEY, staff: clean }).catch(() => {});
-  return toMap(clean);
+  return toMap(await keepStaffNames(staff, database));
 }
 
 // Wiring 24 NAMES WITHOUT OPENING MY MONEY (12 Dec 2026): Today's transactions on the owner's phone,

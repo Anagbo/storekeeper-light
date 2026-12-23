@@ -1,0 +1,142 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import { setupChecklist } from "../src/pos/setupChecklist.js";
+import { becomeRole, freshShop } from "./helpers/roleApp.js";
+import { render, setLiveQuery } from "./helpers/renderJsx.js";
+
+// rules_global.setup_checklist, the check that comes with the first load: the rows from facts, the facts read together,
+// “not known” until every one is read, and “Skip for now” kept on this phone only.
+
+const FACTS = { sellMode: "items", itemCount: 0, unpricedCount: 0, offersMomo: true, momoNumberSaved: false, connected: false, managesStaff: true, salespersonCount: 0 };
+const ids = (facts) => setupChecklist({ ...FACTS, ...facts }).rows.map((row) => row.id);
+const counted = (facts) => { const { done, total } = setupChecklist({ ...FACTS, ...facts }); return `${done} of ${total}`; };
+
+test("the rows, their order, the screen each opens and what is done, for every combination of the facts", () => {
+  const either = [false, true];
+  let combinations = 0;
+  for (const sellMode of ["items", "numbers"]) for (const itemCount of [0, 3]) for (const unpricedCount of itemCount ? [0, 1, 3] : [0])
+    for (const offersMomo of either) for (const momoNumberSaved of either) for (const connected of either) for (const managesStaff of either) for (const salespersonCount of [0, 2]) {
+      const facts = { sellMode, itemCount, unpricedCount, offersMomo, momoNumberSaved, connected, managesStaff, salespersonCount };
+      const items = sellMode === "items";
+      const expected = [
+        ...(items ? [["items", "MyItems", itemCount > 0]] : []),
+        ...(items && unpricedCount > 0 ? [["prices", "MyItems", false]] : []),
+        ...(offersMomo ? [["momo", "MoMoSetup", momoNumberSaved]] : []),
+        ["connect", "ConnectShop", connected],
+        ...(managesStaff ? [["salesperson", "AddSalesperson", salespersonCount > 0]] : [])
+      ];
+      const list = setupChecklist(facts);
+      const at = JSON.stringify(facts);
+      assert.deepEqual(list.rows.map((row) => [row.id, row.route, row.done]), expected, at);
+      const required = expected.filter(([id]) => id !== "salesperson");
+      assert.equal(list.total, required.length, `${at}: the salesperson row is not counted in {total}`);
+      assert.equal(list.done, required.filter(([, , done]) => done).length, `${at}: nor in {done}`);
+      assert.equal(list.rows.find((row) => row.id === "prices")?.n, items && unpricedCount > 0 ? unpricedCount : undefined, at);
+      combinations += 1;
+    }
+  assert.equal(combinations, 256);
+});
+
+test("the words' own cases: a new shop, an item without a price, Just numbers, only the salesperson left", () => {
+  assert.equal(counted(), "0 of 3");
+  assert.deepEqual(ids(), ["items", "momo", "connect", "salesperson"]);
+  assert.equal(counted({ itemCount: 1 }), "1 of 3", "a priced item ticks its row");
+  assert.equal(counted({ itemCount: 1, unpricedCount: 1 }), "1 of 4", "the price row is counted while it shows");
+  assert.deepEqual(ids({ sellMode: "numbers", itemCount: 2, unpricedCount: 2 }), ["momo", "connect", "salesperson"]);
+  assert.equal(counted({ itemCount: 1, momoNumberSaved: true, connected: true }), "3 of 3", "the optional row does not keep it open");
+});
+
+const newShop = async (role = null, env = {}) => {
+  const made = await freshShop({ env });
+  if (role) await becomeRole(made.m, made.shopId, role);
+  return made;
+};
+
+test("the facts are the shop's own: choice, items, prices, MoMo number, connection, staff", async () => {
+  const { m, shopId } = await newShop("owner");
+  const read = () => m.setup.readSetupFacts(shopId);
+  assert.deepEqual(await read(), { shopId, skipped: false, sellMode: "numbers", itemCount: 0, unpricedCount: 0, momoNumberSaved: false, connected: false, salespersonCount: 0 });
+
+  await m.preferences.saveSellMode("items");
+  await m.products.createProduct({ name: "Rice", pricePesewas: 1500 });
+  await m.products.createProduct({ name: "Milo" });
+  await m.db.products.add({ id: "old", name: "Old milk", active: true, defaultPricePesewas: 0, createdAt: 1, updatedAt: 1 });
+  await m.db.products.add({ id: "off", name: "Not sold", active: false, defaultPricePesewas: null, createdAt: 1, updatedAt: 1 });
+  let facts = await read();
+  assert.equal(facts.sellMode, "items");
+  assert.equal(facts.itemCount, 3, "not the item that is no longer sold");
+  assert.equal(facts.unpricedCount, 2, "no price and an old price of 0 both say No price yet");
+
+  await m.preferences.setPreference("momoReceivingNumber", "0241234567");
+  assert.equal((await read()).momoNumberSaved, true, "the number customers send to (63)");
+  await m.preferences.setPreference("momoReceivingNumber", "");
+  assert.equal((await read()).momoNumberSaved, false, "switched off again");
+  await m.preferences.setPreference("paystackPayoutNumber", "0241234567");
+  assert.equal((await read()).momoNumberSaved, true, "the number saved on 60");
+
+  // Connected, and this phone never had a staff list: not known, never “none”.
+  await m.appDb.settings.put({ key: "connectedShopIds", value: [shopId] });
+  facts = await read();
+  assert.equal(facts.connected, true);
+  assert.equal(facts.salespersonCount, null);
+  await m.db.syncState.put({ key: "staffNames", staff: [{ userId: "u-1", name: "Ama" }] });
+  assert.equal((await read()).salespersonCount, 0, "the owner is not a salesperson");
+  await m.db.syncState.put({ key: "staffNames", staff: [{ userId: "u-1", name: "Ama" }, { userId: "u-2", name: "Kofi" }] });
+  assert.equal((await read()).salespersonCount, 1);
+});
+
+// The hook, with the answer of the live query given by the test.
+let restore = () => {};
+afterEach(() => { restore(); setLiveQuery(() => undefined); });
+function hookIn(m, answer) {
+  let seen;
+  setLiveQuery(() => answer.facts);
+  const view = render({ type: function Probe() { seen = m.setup.useSetupChecklist(); return null; }, props: {} }, { unmount: true });
+  return () => { view.rerender(); return seen; };
+}
+const known = (shopId, facts = {}) => ({ shopId, skipped: false, sellMode: "items", itemCount: 0, unpricedCount: 0, momoNumberSaved: false, connected: false, salespersonCount: 0, ...facts });
+
+test("not known until every answer is read, then the rows; a finished or skipped shop has none", async () => {
+  const { m, shopId } = await newShop("owner");
+  const answer = { facts: undefined };
+  const now = hookIn(m, answer);
+  assert.equal(now(), undefined, "nothing read yet: not known, not “nothing done”");
+  answer.facts = known("another-shop");
+  assert.equal(now(), undefined, "the facts of the shop that was open before");
+  answer.facts = known(shopId, { connected: true, salespersonCount: null });
+  assert.equal(now(), undefined, "connected, and the staff list is not known");
+  answer.facts = known(shopId);
+  assert.deepEqual([now().done, now().total, now().rows.map((row) => row.id)], [0, 2, ["items", "connect", "salesperson"]], "no MoMo row: the app does not offer 60 in this build");
+  answer.facts = known(shopId, { itemCount: 1, connected: true, salespersonCount: null });
+  assert.equal(now(), null, "finished: the staff list is not waited for");
+  answer.facts = known(shopId, { skipped: true });
+  assert.equal(now(), null);
+});
+
+test("the MoMo row shows where the app offers 60", async () => {
+  const { m, shopId } = await newShop("owner", { VITE_ENABLE_MOMO_PHONE_REQUEST: "true" });
+  const now = hookIn(m, { facts: known(shopId) });
+  assert.deepEqual(now().rows.map((row) => row.id), ["items", "momo", "connect", "salesperson"]);
+});
+
+test("a salesperson has no checklist, whatever the facts say, and the facts are not even read", async () => {
+  const { m, shopId } = await newShop("salesperson");
+  const now = hookIn(m, { facts: known(shopId) });
+  assert.equal(now(), null);
+  let asked;
+  setLiveQuery((_deps, query) => { asked = query(); return undefined; });
+  now();
+  assert.equal(asked, null);
+});
+
+test("Skip for now is kept on this phone: not on the shop record, not waiting to be sent, not in a backup", async () => {
+  const { m, shopId } = await newShop("owner");
+  const waiting = async () => JSON.stringify(await Promise.all(m.db.tables.map((table) => table.toArray())));
+  const before = await waiting();
+  await m.setup.skipSetupChecklist();
+  assert.equal(await waiting(), before, "nothing is written in the shop's own database");
+  assert.equal((await m.appDb.settings.get("setupChecklistSkipped")).value, true);
+  assert.equal((await m.setup.readSetupFacts(shopId)).skipped, true);
+  assert.doesNotMatch(JSON.stringify(await m.backup.buildBackup()), /setupChecklist/);
+});
