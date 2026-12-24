@@ -73,11 +73,11 @@ export const quantityLines = (batch, unit) => [
   [t("deliveries.left"), formatQuantity(batch.leftMilli, unit)]
 ];
 
-// Opening and found stock: its quantities, and its cost and profit only when it has a cost (found stock never
-// has one). "Cost not entered" is said of a delivery only.
+// Opening and found stock: its quantities and Sales as a delivery has them (sweep_30b point U1), and its cost and
+// profit only when it has a cost (found stock never has one). "Cost not entered" is said of a delivery only.
 function stockLines(batch, unit, seesCost, hidden) {
   const costed = seesCost && batch.unitCostPesewas !== null;
-  return [...(costed ? [paidForOneLine(batch, hidden)] : []), ...quantityLines(batch, unit), ...(costed ? [profitLine(batch, hidden)] : [])];
+  return [...(costed ? [paidForOneLine(batch, hidden)] : []), ...quantityLines(batch, unit), salesLine(batch, hidden), ...(costed ? [profitLine(batch, hidden)] : [])];
 }
 
 // One card: its heading, its quantity and its lines. `data` is the mark that says what it is.

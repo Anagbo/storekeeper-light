@@ -357,9 +357,10 @@ async function groupsShop() {
   return milk;
 }
 const GROUPS = [
-  ["found", "Found in a count 05/11/2026", "3", "Sold3", "Left0"],
+  // sweep_30b point U1 (24 Dec 2026): found and opening stock say their Sales too: 3 at 5.00 and 10 at 5.00.
+  ["found", "Found in a count 05/11/2026", "3", "Sold3", "Left0", "Sales₵15.00"],
   ["delivery", "Arrived 04/11/2026", "5", "Paid for one₵3.50", "Sold5", "Left0", "Sales₵25.00", "Profit₵7.50", "First sale06/11/2026", "Sold out07/11/2026", "Days to sell out3"],
-  ["opening", "Stock at the start 02/11/2026", "10", "Paid for one₵3.00", "Sold10", "Left0", "Profit₵20.00"],
+  ["opening", "Stock at the start 02/11/2026", "10", "Paid for one₵3.00", "Sold10", "Left0", "Sales₵50.00", "Profit₵20.00"],
   ["soldBefore", "Sold before stock was recorded", "2", "Sales₵10.00"],
   ["soldMore", "Sold more than was recorded", "3", "Sales₵15.00"]
 ];
@@ -401,7 +402,7 @@ test("groups: a start with no cost says nothing about cost; goods lost from it a
   await m.stock.recordStockArrived({ lines: [{ productId: oil.id, quantityMilli: 2000, unitCostPesewas: null }], arrivedAt: new Date(2026, 10, 2).getTime(), now: at(6) });
   await openDeliveries(oil);
   assert.deepEqual(everyCard(), [
-    ["opening", "Stock at the start 04/11/2026", "10", "Sold0", "Lost3", "Left7"],
+    ["opening", "Stock at the start 04/11/2026", "10", "Sold0", "Lost3", "Left7", "Sales₵0.00"],
     ["delivery", "Arrived 02/11/2026", "2", "Cost not entered", "Sold0", "Left2", "Sales₵0.00"]
   ]);
 });
