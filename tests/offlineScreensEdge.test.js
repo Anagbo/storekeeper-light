@@ -24,7 +24,15 @@ const GROUPS = {
   recordsGroup: async (app) => { await app.menuRow("Today"); await mainHas(app, "Today’s transactions"); },
   settingsGroup: async (app) => { await app.menuRow("Settings"); await mainHas(app, "Shop name", "Settings"); },
   signInGroup: async (app) => { await app.menuRow("Sign in"); await mainHas(app, "Forgot your PIN?", "Sign in"); },
-  SetupChecklistCard: async (app) => { await app.tab("Home"); await mainHas(app, "Set up your shop", "Home, with the setup card"); }
+  SetupChecklistCard: async (app) => { await app.tab("Home"); await mainHas(app, "Set up your shop", "Home, with the setup card"); },
+  // A sale on credit (rules_global.chunk_room): Who owes you, from the sale in progress.
+  creditGroup: async (app) => {
+    await app.tab("Sell");
+    await app.click("^Next · ");
+    await app.click("^Owe$");
+    await app.click("^Next$");
+    await app.shows("New person$");
+  }
 };
 // The files of groups this page asked for.
 const ASKED = `performance.getEntriesByType("resource").map(({ name }) => /\\/assets\\/(${Object.keys(GROUPS).join("|")})-[^/]+\\.js$/.exec(name)?.[1]).filter(Boolean)`;

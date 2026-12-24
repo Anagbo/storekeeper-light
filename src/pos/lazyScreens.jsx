@@ -12,6 +12,7 @@ export const screenLoaders = {
   settings: () => import("./settingsGroup.js"),
   items: () => import("./itemsGroup.js"),
   people: () => import("./peopleGroup.js"),
+  credit: () => import("./creditGroup.js"),
   records: () => import("./recordsGroup.js"),
   signIn: () => import("./signInGroup.js"),
   setupCard: () => import("./SetupChecklistCard.jsx")
