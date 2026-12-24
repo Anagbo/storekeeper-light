@@ -813,6 +813,15 @@ export function wideBackShown(state) {
   return page.history.length > 0 && page.params?.[VIA_SIDEBAR] !== true;
 }
 
+// Set by the setup card on Home on every screen it opens.
+export const FROM_SETUP = "fromSetup";
+
+// The phone's Items is a tab, without Back (sweep_30b point 22), except when the setup card on Home opened it: Back then
+// returns to Home (rules_global.items_page point 5). Its tab opens it afresh, without the mark.
+export function phoneItemsBackShown(state) {
+  return state.current === POS_ROUTES.MyItems && state.params?.[FROM_SETUP] === true && state.history.length > 0;
+}
+
 // rules_global.wide_v2 H, the marked row: the sidebar row (its route) of the section each screen belongs to. FROM_BELOW:
 // a step used by more than one section belongs to the screen that opened it. null: a screen without sidebar rows.
 const FROM_BELOW = "below";

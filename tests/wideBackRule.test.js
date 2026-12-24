@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { amountFromItems, createRouteState, isSidebarPageShowing, phoneBackState, POS_ROUTES, pushRoute, SIDE_SECTIONS, sideSection, startRouteState, VIA_SIDEBAR, wideBackShown } from "../src/pos/routes.js";
+import { amountFromItems, createRouteState, FROM_SETUP, isSidebarPageShowing, phoneBackState, phoneItemsBackShown, POS_ROUTES, pushRoute, SIDE_SECTIONS, sideSection, startRouteState, VIA_SIDEBAR, wideBackShown } from "../src/pos/routes.js";
 
 // rules_global.wide_v2 H: one rule for Back on wide screens and one for the marked sidebar row, both in routes.js.
 // What the page draws is checked in Edge (wideFrameEdge.test.js).
@@ -99,6 +99,17 @@ test("the marked row: the section of the page shown", () => {
     [null, stack("Home", ["SignIn", BY_SIDEBAR])]
   ];
   for (const [row, state] of cases) assert.equal(sideSection(state), row, [...state.history.map((entry) => entry.current), state.current].join(" > "));
+});
+
+// rules_global.items_page point 5 (24 Dec 2026): the phone's Items has Back only when the setup card on Home opened it.
+test("phone Items: Back from the setup card, also after a trip to an item; none from its tab or anywhere else", () => {
+  const fromCard = stack("Home", ["MyItems", { [FROM_SETUP]: true }]);
+  assert.equal(phoneItemsBackShown(fromCard), true);
+  assert.equal(phoneBackState(fromCard).current, "Home", "Back returns to Home");
+  assert.equal(phoneItemsBackShown(phoneBackState(pushRoute(fromCard, "EditItem", { itemId: "i1" }))), true, "back on Items from an item");
+  assert.equal(phoneItemsBackShown(stack("MyItems")), false, "its tab");
+  assert.equal(phoneItemsBackShown(stack("Home", ["MyItems", { itemsFilter: "low" }])), false, "another way from Home");
+  assert.equal(phoneItemsBackShown(stack("Home", ["ConnectShop", { [FROM_SETUP]: true }])), false, "Items only");
 });
 
 test("no screen decides Back for the sidebar by itself: ScreenHeader follows the shell", () => {

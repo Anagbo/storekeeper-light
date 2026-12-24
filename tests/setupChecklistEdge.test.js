@@ -92,12 +92,6 @@ async function pressBack(app, at) {
   assert.deepEqual(await app.evaluate(BACK), { width: 48, height: 48, inside: true }, `${at}: Back shows`);
   await app.click("^Back$");
 }
-// The phone's Items is a tab with no Back, also from the card (sweep_30b point 22, 24 Dec 2026): the Home tab goes back.
-async function leaveItems(app, width, at) {
-  if (width >= 768) return pressBack(app, at);
-  assert.equal(await app.evaluate(BACK), null, `${at}: no Back on the phone's Items`);
-  return app.toHome();
-}
 
 // 39 is titled “Items” on phone and wide (wide_v2 E, 23 Dec 2026).
 const ITEMS_TITLE = "Items";
@@ -145,7 +139,7 @@ for (const [width, height] of WIDTHS) {
 
       for (const [row, opens] of openRows()) {
         // The screen's own Back, then the device's.
-        for (const back of [() => (opens === ITEMS_TITLE ? leaveItems(app, width, `${at}: ${opens}`) : pressBack(app, `${at}: ${opens}`)), () => app.evaluate("history.back()")]) {
+        for (const back of [() => pressBack(app, `${at}: ${opens}`), () => app.evaluate("history.back()")]) {
           await app.click(row);
           await title(app, opens);
           if (opens === ITEMS_TITLE) await shot(app, "items-from-setup", width);
@@ -172,16 +166,15 @@ for (const [width, height] of WIDTHS) {
       await shot(app, "card-partly-done", width);
       await app.click("^Set a price for 2 items$");
       await title(app, ITEMS_TITLE);
-      await leaveItems(app, width, `${at}: the prices`);
+      await pressBack(app, `${at}: the prices`);
       await until(app, TWO_PRICES, `${at}: back from the prices`);
-      if (width >= 1024) {
-        // From the sidebar the same page has no Back, as before.
-        await app.tab("Items");
-        await title(app, ITEMS_TITLE);
-        assert.equal(await app.evaluate(BACK), null, `${at}: Items from the sidebar`);
-        await app.toHome();
-        await onHome(app);
-      }
+      // From the bottom bar (sweep_30b point 22) and the sidebar the same page has no Back; from the card it has one at
+      // every width (rules_global.items_page point 5, 24 Dec 2026).
+      await app.tab("Items");
+      await title(app, ITEMS_TITLE);
+      assert.equal(await app.evaluate(BACK), null, `${at}: Items from the bottom bar or the sidebar`);
+      await app.toHome();
+      await onHome(app);
       await app.evaluate(`Promise.all([__do.price("Milo", 500), __do.price("Sugar", 700)]).then(() => true)`);
       await until(app, PRICED, `${at}: every item has a price`);
 

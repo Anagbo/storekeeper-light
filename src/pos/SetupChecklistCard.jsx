@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { posText as t } from "./i18n.js";
 import { TickBadge } from "./PosComponents.jsx";
+import { FROM_SETUP } from "./routes.js";
 import { CardTitle } from "./ScreenHeader.jsx";
 import { skipSetupChecklist } from "./setupChecklist.js";
 
@@ -14,8 +15,9 @@ const LABELS = {
   staff: () => t("staff.add")
 };
 
-// The opened screen shows Back to Home at every width, also the wide Items page, which has none from the sidebar.
-const FROM_SETUP = Object.freeze({ fromSetup: true });
+// The opened screen shows Back to Home at every width, also Items, which has none from the tab bar or the sidebar
+// (routes.js phoneItemsBackShown and wideBackShown).
+const OPENED = Object.freeze({ [FROM_SETUP]: true });
 
 const ROW ="flex min-h-12 w-full min-w-0 items-center justify-between gap-3 py-2 text-left text-[18px] leading-tight";
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
@@ -32,7 +34,7 @@ function ChecklistRow({ row, onNavigate }) {
     );
   }
   return (
-    <button type="button" data-setup-row={row.id} onClick={() => onNavigate(row.route, FROM_SETUP)} className={`${ROW} font-button ${FOCUS}`}>
+    <button type="button" data-setup-row={row.id} onClick={() => onNavigate(row.route, OPENED)} className={`${ROW} font-button ${FOCUS}`}>
       <span className="min-w-0 break-words">{label}</span>
       <ChevronRight size={22} strokeWidth={2.4} aria-hidden="true" className="shrink-0" />
     </button>

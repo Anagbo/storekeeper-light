@@ -28,6 +28,7 @@ import {
   showsBottomBar,
   navigateState,
   phoneBackState,
+  phoneItemsBackShown,
   isSidebarPageShowing,
   screenBelow,
   sideSection,
@@ -1359,6 +1360,7 @@ export default function PosApp() {
       route={route}
       params={routeState.params}
       onBack={navigateBack}
+      phoneListBack={phoneItemsBackShown(routeState)}
       onNavigate={navigate}
       onReturnToItems={returnToItemList}
       onCompleteSetup={completePosSetup}
