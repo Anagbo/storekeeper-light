@@ -50,6 +50,8 @@ const MEASURE_FORM = `(() => {
       // Lines from the height (the 18px label and the 15px "(optional)" have different tops on one line).
       return { ...box(title), lines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)) };
     })(),
+    // The two money boxes of the form: the price above, the cost under it.
+    boxes: [...document.querySelectorAll("main label [data-money-field]")].slice(0, 2).map(box),
     pane: pane ? box(pane) : null,
     save: save ? box(save) : null,
     overflows
@@ -98,7 +100,9 @@ test("cost price in Edge: Edit item field, saving, clearing, Cost not set and th
       assert.ok(m.field.l >= 0 && m.field.r <= m.innerWidth + 0.5, `${at}: the field is inside the screen`);
       if (visit.wide) {
         assert.ok(m.save.l >= m.pane.l && m.save.r <= m.pane.r + 0.5 && m.save.b <= m.pane.b + 0.5, `${at}: Save stays inside the pane`);
-        assert.ok(m.field.w <= (m.pane.w / 2) + 1, `${at}: the cost field takes half the pane (${m.field.w} of ${m.pane.w})`);
+        // rules_global.items_page point 11 (24 Dec 2026): it was half the pane.
+        const [price, cost] = m.boxes;
+        assert.ok(Math.abs(cost.l - price.l) <= 1 && Math.abs(cost.r - price.r) <= 1 && price.b < cost.t, `${at}: the cost field has the edges of the price field above it (${JSON.stringify(m.boxes)})`);
         assert.ok(m.save.t >= m.field.b, `${at}: Save is on its own row below the field`);
         // "(optional)" stays on the label line when the pane has room (Inter, 10 Dec 2026).
         assert.equal(m.title.lines, 1, `${at}: "What you paid for one (optional)" is one line`);

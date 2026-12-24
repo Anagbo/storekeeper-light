@@ -241,7 +241,7 @@ test("a removed item has no deliveries to see", async () => {
 test("row: typed values ask the leave question first", async () => {
   await open();
   await details(rice);
-  await app.type("Price", "9");
+  await app.type("Selling price for one", "9");
   await app.tap(ROW);
   assert.equal(app.route, "EditItem");
   await app.tap("Leave");

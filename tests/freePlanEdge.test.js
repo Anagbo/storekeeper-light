@@ -22,7 +22,7 @@ const MAIN_TEXT = `document.querySelector("main")?.innerText || ""`;
 // The form's fields in order (Name, Price, then the stock part): the vertical step between each.
 const FORM_STEPS = `(() => {
   const form = document.querySelector("[data-items-pane]") || document.querySelector("main form");
-  const price = [...form.querySelectorAll("label")].find((label) => /^Price/.test(label.innerText.trim()));
+  const price = [...form.querySelectorAll("label")].find((label) => /^Selling price for one/.test(label.innerText.trim()));
   const name = price.previousElementSibling;
   const next = price.nextElementSibling;
   const box = (el) => el.getBoundingClientRect();
@@ -50,7 +50,7 @@ test("Free plan in Edge at 360 and 1280: no cost or profit, no gap where the cos
       assert.doesNotMatch(await app.evaluate(MAIN_TEXT), /Cost not set|paid/i, `${at}: no cost on the list`);
 
       await app.click("^Bread");
-      await waitFor(() => app.evaluate(`[...document.querySelectorAll("label")].some((label) => /^Price/.test(label.innerText.trim()))`), `${at}: Edit item`);
+      await waitFor(() => app.evaluate(`[...document.querySelectorAll("label")].some((label) => /^Selling price for one/.test(label.innerText.trim()))`), `${at}: Edit item`);
       await sleep(300);
       const form = await app.evaluate(FORM_STEPS);
       assert.equal(form.cost, false, `${at}: no cost field`);

@@ -359,7 +359,7 @@ const ENGLISH = Object.freeze({
   "items.starterEmpty": "All starter items are already in your list.",
   "items.priceLater": "No prices yet. You can add each price the first time you sell it.",
   "items.name": "Item name",
-  "items.price": "Price",
+  "items.price": "Selling price for one",
   // Wiring 40/41 COST PRICE and 39 COST NOT SET (24 Nov 2026).
   "items.cost": "What you paid for one",
   "items.optional": "(optional)",

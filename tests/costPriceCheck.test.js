@@ -84,7 +84,7 @@ for (const [route, params, label] of [["EditItem", () => ({ itemId: sugar.id }),
     app.restoreConsole();
     await goTo(app, route, params());
     const save = () => app.button(/^Save/);
-    await app.type("Price", "8");
+    await app.type("Selling price for one","8");
     await app.type("What you paid for one", "5");
     assert.doesNotMatch(app.text(), /Selling price is not above the cost/);
     await app.type("What you paid for one", "8");
@@ -92,10 +92,10 @@ for (const [route, params, label] of [["EditItem", () => ({ itemId: sugar.id }),
     assert.notEqual(save().props.disabled, true);
     await app.type("What you paid for one", "9");
     assert.match(app.text(), /Selling price is not above the cost\./);
-    await app.type("Price", "10");
+    await app.type("Selling price for one","10");
     assert.doesNotMatch(app.text(), /Selling price is not above the cost/);
     await app.type("What you paid for one", "");
-    await app.type("Price", "8");
+    await app.type("Selling price for one","8");
     assert.doesNotMatch(app.text(), /Selling price is not above the cost/);
     app.unmount();
   });
@@ -116,7 +116,7 @@ for (const [route, params, label] of [["EditItem", () => ({ itemId: sugar.id }),
       assert.notEqual(app.button(/^Save/).props.disabled, true, `${state}: Save is enabled`);
     };
     await app.type("What you paid for one", "");
-    await app.type("Price", "8");
+    await app.type("Selling price for one","8");
     only("helper", "no cost");
     await app.type("What you paid for one", "5");
     only("helper", "cost below the price");
@@ -124,7 +124,7 @@ for (const [route, params, label] of [["EditItem", () => ({ itemId: sugar.id }),
     only("warning", "cost equal to the price");
     await app.type("What you paid for one", "9");
     only("warning", "cost above the price");
-    await app.type("Price", "10");
+    await app.type("Selling price for one","10");
     only("helper", "price raised above the cost");
     await app.type("What you paid for one", "11");
     only("warning", "cost above the raised price");
@@ -148,7 +148,7 @@ test("the warning has the amber notice look on 80, 40 and 41: not red, 4.5:1, wi
     const app = await openAs(m, shopId, "owner");
     app.restoreConsole();
     await goTo(app, route, params);
-    if (route !== "StockArrived") { await app.type("Price", "8"); await app.type("What you paid for one", "9"); }
+    if (route !== "StockArrived") { await app.type("Selling price for one","8"); await app.type("What you paid for one", "9"); }
     const [warning] = [...walk(app.view.tree)].filter((node) => node.props?.["data-cost-price-warning"] !== undefined);
     assert.ok(warning, `${route}: the warning shows`);
     seen.push(warning.props.className.replace(/\bmt-\d+\b/, "").replace(/\s+/g, " ").trim()); // only the margin may differ

@@ -103,7 +103,7 @@ test("Free: editing an item that has a cost keeps the cost; the cost is not queu
   const app = await openOnPlan(FREE);
   await m.db.outbox.clear();
   await goTo(app, "EditItem", { itemId: sugar.id });
-  await app.type("Price", "6");
+  await app.type("Selling price for one", "6");
   await [...walk(app.view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   await app.settle();
   const saved = await m.db.products.get(sugar.id);

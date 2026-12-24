@@ -93,7 +93,7 @@ test("D8 Cancel: off until a field changes, then every field has its saved value
   assert.equal(textOf(cancel()), "Cancel");
   assert.equal(cancel().props.disabled, true, "nothing changed");
   await typeName(app, "");
-  nodes(app.view.tree).find((node) => node.props.label === "Price" && typeof node.props.onValue === "function").props.onValue("9.50");
+  nodes(app.view.tree).find((node) => node.props.label === "Selling price for one" && typeof node.props.onValue === "function").props.onValue("9.50");
   await app.settle();
   // Not save(): that reads the database again, which draws the form anew.
   await find(app, "data-items-pane").props.onSubmit({ preventDefault() {} });
@@ -102,7 +102,7 @@ test("D8 Cancel: off until a field changes, then every field has its saved value
   assert.equal(cancel().props.disabled, false, "changed");
   await app.tap("Cancel");
   assert.equal(nameField(app).props.value, "Bread");
-  assert.equal(nodes(app.view.tree).find((node) => node.props.label === "Price" && typeof node.props.onValue === "function").props.value, "5.00");
+  assert.equal(nodes(app.view.tree).find((node) => node.props.label === "Selling price for one" && typeof node.props.onValue === "function").props.value, "5.00");
   assert.equal(nodes(app.view.tree).some((node) => node.props.role === "alert"), false, "and no message");
   assert.equal(cancel().props.disabled, true);
   await app.tap(/^Sugar/);
@@ -240,7 +240,7 @@ test("D8 Save: the saved row stays selected with the new price, and the pane sho
   await app.tap(/^Sugar/);
   assert.equal(savedLine(app), "", "no Saved line before Save");
   // The Price money field (MoneyField, rules_global.money_fields).
-  const price = nodes(app.view.tree).find((node) => node.props.label === "Price" && typeof node.props.onValue === "function");
+  const price = nodes(app.view.tree).find((node) => node.props.label === "Selling price for one" && typeof node.props.onValue === "function");
   price.props.onValue("9.50");
   await app.settle();
   await save(app);
