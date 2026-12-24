@@ -42,8 +42,8 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
   const LockIcon = lockRow === "unlock" ? LockOpen : Lock;
   const allowed = useCanCheck();
   const owner = useIsOwner();
-  // Not on a locked phone either: its Settings has only the account rows (allowed says no to manage_staff there).
-  const ownersLine = owner && ownerAlone && allowed("manage_staff");
+  // manage_staff is the owner's alone, and a locked phone does not have it: its Settings has only the account rows.
+  const ownersLine = ownerAlone && allowed("manage_staff");
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const { shared } = useSellerList();
   const signedIn = auth.state === "signedIn";
