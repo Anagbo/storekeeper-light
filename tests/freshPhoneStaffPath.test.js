@@ -227,7 +227,9 @@ test("7: a signed-in salesperson's Menu shows the shop name and their name, no d
   const block = await menuBlock(app);
   assert.match(textOf(block), /Adum Stores/);
   assert.equal(textOf(byData(block, "data-account-person")), "Ama Owusu", "the name the session brought");
-  assert.match(textOf(app.accountButton()), /Ama Owusu/, "the account button in the header shows the same name");
+  // sweep_30b point 7: "the account button shows the first name only"; its accessible name keeps the whole name.
+  assert.equal(textOf(app.accountButton()), "Ama", "the account button in the header shows the first name");
+  assert.equal(app.accountButton().props["aria-label"], "Ama Owusu", "its accessible name is the same whole name");
   assert.doesNotMatch(textOf(block), WEEKDAY_DATE, "no date");
   app.restoreConsole();
 });
