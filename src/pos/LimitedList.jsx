@@ -11,11 +11,13 @@ export const LIST_STEP = 5;
 // The visible count of a list of `count` rows. resetKey: the filter, search text, period or person; a change starts
 // again at 5. start: how many showed when a row was opened, for Back. hasMore and onLoadMore: a list that loads in
 // pages; the next page is asked only when every loaded row shows. rowSelector finds a row inside listRef.
-export function useLimit(count, { resetKey = "", start = LIST_STEP, hasMore = false, onLoadMore, rowSelector = "li" } = {}) {
+// first: how many show before Show more, for a list with a height of its own (wide Items); 5 everywhere else. The
+// state is null until a tap, so the list follows `first` when the window changes.
+export function useLimit(count, { resetKey = "", start = null, first = LIST_STEP, hasMore = false, onLoadMore, rowSelector = "li" } = {}) {
   const [state, setState] = useState({ key: resetKey, shown: start });
-  const shown = state.key === resetKey ? state.shown : LIST_STEP;
+  const shown = (state.key === resetKey ? state.shown : null) ?? first;
   useEffect(() => {
-    if (state.key !== resetKey) setState({ key: resetKey, shown: LIST_STEP });
+    if (state.key !== resetKey) setState({ key: resetKey, shown: null });
   }, [resetKey]);
   const listRef = useRef(null);
   // The last tap takes the button away, and the focus with it: it goes to the first of the rows just added. listRef
@@ -39,8 +41,8 @@ export function useLimit(count, { resetKey = "", start = LIST_STEP, hasMore = fa
     else if (!hasMore && count <= shown + LIST_STEP) focusFrom.current = shown;
     setState({ key: resetKey, shown: visible + LIST_STEP });
   };
-  const showLess = () => setState({ key: resetKey, shown: LIST_STEP });
-  return { shown, listRef, showMore, showLess, more: count > shown || hasMore, less: visible > LIST_STEP };
+  const showLess = () => setState({ key: resetKey, shown: null });
+  return { shown, listRef, showMore, showLess, more: count > shown || hasMore, less: visible > first };
 }
 
 // The place and the size of every Show more, Show less and Show all (sweep_30b point 43): at the left of the list; phone:

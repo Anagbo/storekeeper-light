@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check, Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
@@ -14,7 +14,7 @@ import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
-import { LimitedList, ListButtons, listButtonSize } from "./LimitedList.jsx";
+import { LIST_STEP, LimitedList, ListButtons, listButtonSize } from "./LimitedList.jsx";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
@@ -100,6 +100,26 @@ function ItemRow({ edits, onOpen, className, ...props }) {
   return edits ? <button type="button" onClick={onOpen} className={className} {...props} /> : <div className={className} {...props} />;
 }
 
+// An item's name in the list takes two lines before it is cut (sweep_30b point 32).
+const ITEM_NAME = "line-clamp-2 break-words font-name leading-snug";
+
+// The rows of wide Items fill the height of the window (sweep_30b point U30(6)): how many fit in `box`, the element
+// that scrolls, above Show more; 5 at least (rules_global.list_limit). No ResizeObserver (tests): 5.
+const ITEM_ROW_PX = 82;
+const SHOW_MORE_PX = 76;
+function useRowsThatFit(box) {
+  const [rows, setRows] = useState(LIST_STEP);
+  useLayoutEffect(() => {
+    if (!box || typeof ResizeObserver !== "function") return undefined;
+    const read = () => setRows(Math.max(LIST_STEP, Math.floor((box.clientHeight - SHOW_MORE_PX) / ITEM_ROW_PX)));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box]);
+  return rows;
+}
+
 // Not priced yet (null, or 0 in older data) reads "Set price" / "No price yet".
 function itemPriceText(item, edits) {
   const price = itemPricePesewas(item);
@@ -162,7 +182,7 @@ function MyItems({ params = {}, onNavigate, onUpdateParams }) {
               // rules_global.visual_system point 4 (run 3): an Items row is a card, a 1px #E2E8F0 hairline (no 2px outline).
               <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className={`flex min-h-[60px] items-center gap-x-3 rounded-2xl border border-edge bg-white px-3 text-left ${warns ? "flex-wrap" : ""}`}>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <strong className="truncate text-lg font-name">{item.name}</strong>
+                  <strong data-item-name="" className={`${ITEM_NAME} text-lg`}>{item.name}</strong>
                   {seesCost && hasNoCost(item) && <CostNotSetLine />}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
@@ -810,6 +830,8 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const products = useMemo(() => (result?.products ?? []).filter((item) => item.id !== removedId), [result, removedId]);
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
   const rail = mode !== "sidebar";
+  const [rowsBox, setRowsBox] = useState(null);
+  const rowsThatFit = useRowsThatFit(rowsBox);
   const selected = edits ? params.itemsSelected : undefined;
   const formOpen = selected === "new" || isRecordId(selected);
   const ready = Boolean(result) && !result.error;
@@ -875,11 +897,13 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
           ) : products.length === 0 ? (
             <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>
           ) : filteredItems.length ? (
-            <div data-items-rows="" className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
-              <LimitedList rows={filteredItems} resetKey={`${filter}|${query}`} rowSelector="[data-item-row]">{(shownRows) => (
+            <div ref={setRowsBox} data-items-rows="" className="-m-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
+              <LimitedList rows={filteredItems} first={rowsThatFit} resetKey={`${filter}|${query}`} rowSelector="[data-item-row]">{(shownRows) => (
               shownRows.map((item) => {
                 const current = selected === item.id;
                 const warns = seesCost && warnsOfCost(item);
+                const name = <strong data-item-name="" className={`${ITEM_NAME} text-[18px] text-[#0F172A]`}>{item.name}</strong>;
+                const price = <span className="shrink-0 text-[17px] font-amount text-[#0F172A]">{itemPriceText(item, edits)}</span>;
                 return (
                   <ItemRow
                     key={item.id}
@@ -889,16 +913,28 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
                     onOpen={() => choose(item.id)}
                     className={`flex min-h-[60px] shrink-0 items-center gap-x-3 rounded-2xl text-left ${current ? "px-2.5" : "px-3"} ${warns ? "flex-wrap" : ""} ${current ? "border-[3px] border-primary bg-light-row" : edits ? `${SECONDARY_FILL} hover:bg-light-page` : "border-2 border-edge-mid bg-white"}`}
                   >
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <strong className="truncate text-[18px] font-name text-[#0F172A]">{item.name}</strong>
-                      {seesCost && hasNoCost(item) && <CostNotSetLine />}
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
-                      <span className="text-[17px] font-amount text-[#0F172A]">
-                        {itemPriceText(item, edits)}
+                    {rail ? (
+                      // The rail's 260px list: only the price is beside the name; the stock has its own line, or "159
+                      // bottles left" leaves the name 65px.
+                      <span className="flex min-w-0 flex-1 flex-col gap-1 py-1.5">
+                        <span className="flex min-w-0 items-baseline justify-between gap-2">{name}{price}</span>
+                        <span className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+                          {seesCost && hasNoCost(item) && <CostNotSetLine />}
+                          <StockChip product={item} showUncounted className="ml-auto" />
+                        </span>
                       </span>
-                      <StockChip product={item} showUncounted />
-                    </span>
+                    ) : (
+                      <>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {name}
+                          {seesCost && hasNoCost(item) && <CostNotSetLine />}
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end gap-1 py-1.5">
+                          {price}
+                          <StockChip product={item} showUncounted />
+                        </span>
+                      </>
+                    )}
                     {warns && <CostPriceWarning plain className="basis-full pb-2" />}
                   </ItemRow>
                 );

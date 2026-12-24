@@ -22,11 +22,11 @@ const openItems = async (app, seed, width, height = 800) => {
 const TITLE_ROW = `(() => {
   document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
   const row = document.querySelector("[data-header-bar]");
-  const [back, title, add] = [row.querySelector('button[aria-label="Back"]'), row.querySelector("[data-header-title]"), document.querySelector('main button[aria-label="New item"]')];
+  const [title, add] = [row.querySelector("[data-header-title]"), document.querySelector('main button[aria-label="New item"]')];
   const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height, cut: el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5 }; };
   const style = getComputedStyle(add);
   return {
-    back: box(back), title: box(title), add: box(add),
+    row: box(row), title: box(title), add: box(add),
     lineHeight: parseFloat(getComputedStyle(title).lineHeight),
     text: add.innerText.replace(/\\s+/g, " ").trim(),
     background: style.backgroundColor,
@@ -38,18 +38,18 @@ const TITLE_ROW = `(() => {
   };
 })()`;
 
-test("39 phone header: Back and My items, then a full-width New item button directly under it at 320, 340, 390 and 411px",{ skip, timeout: 600_000 }, async () => {
+// sweep_30b point 22 (24 Dec 2026): Items is a tab, like Sell: no Back in its header (it had one).
+test("39 phone header: Items with no Back, then a full-width New item button directly under it at 320, 340, 390 and 411px", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [320, 340, 390, 411]) {
         const seed = "five";
         const at = `${seed} ${width}px`;
         await openItems(app, seed, width);
         const row = await app.evaluate(TITLE_ROW);
-        assert.ok(row.back.right <= row.title.left, `${at}: in order, no overlap (${JSON.stringify(row)})`);
         assert.ok(row.title.height <= row.lineHeight + 1, `${at}: the title takes one line (${row.title.height})`);
-        assert.equal(row.headerButtons, 1, `${at}: only Back in the header`);
-        assert.ok(row.add.top >= row.back.bottom && row.add.top - row.back.bottom <= 16, `${at}: directly under the header`);
-        for (const part of ["back", "title", "add"]) assert.ok(!row[part].cut && row[part].left >= 0 && row[part].right <= row.width + 0.5, `${at}: ${part} is whole (${JSON.stringify(row[part])})`);
+        assert.equal(row.headerButtons, 0, `${at}: no button in the header`);
+        assert.ok(row.add.top >= row.row.bottom && row.add.top - row.row.bottom <= 16, `${at}: directly under the header`);
+        for (const part of ["title", "add"]) assert.ok(!row[part].cut && row[part].left >= 0 && row[part].right <= row.width + 0.5, `${at}: ${part} is whole (${JSON.stringify(row[part])})`);
         assert.ok(Math.abs(row.full) < 0.5 && row.add.height >= 51.5, `${at}: full width, 48px or more (${row.add.height})`);
         assert.equal(row.text, "+ New item", at);
         // Point 13 (17 Dec 2026): the add button is the secondary tint (was white with a dashed border).
@@ -71,7 +71,7 @@ test("39 phone, no items: one full-width New item button under Find item, none i
         const search = document.querySelector("main input").closest("label").getBoundingClientRect();
         const add = [...document.querySelectorAll("main button")].filter((b) => /New( item)?$/.test(b.textContent.trim()));
         const r = add[0].getBoundingClientRect();
-        return { count: add.length, inTitle: document.querySelectorAll("[data-header-bar] button").length - 1, text: add[0].textContent.trim(), border: getComputedStyle(add[0]).borderTopStyle, under: r.top - search.bottom, full: r.width - search.width, height: r.height, page: document.documentElement.scrollWidth - innerWidth };
+        return { count: add.length, inTitle: document.querySelectorAll("[data-header-bar] button").length, text: add[0].textContent.trim(), border: getComputedStyle(add[0]).borderTopStyle, under: r.top - search.bottom, full: r.width - search.width, height: r.height, page: document.documentElement.scrollWidth - innerWidth };
       })()`);
       assert.deepEqual([found.count, found.inTitle, found.text, found.border], [1, 0, "+ New item", "solid"], `${width}px (never dashed)`);
       assert.ok(found.under >= 0 && found.under <= 16, `${width}px: directly under Find item (${found.under})`);
