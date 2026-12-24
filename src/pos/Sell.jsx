@@ -149,7 +149,7 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
   // sell_items_first 1 (changed 12 Dec 2026): the switch ALWAYS shows on 15, with a count badge on Items when
   // the sale has lines; Items does what the removed "+ Add items" button did. On the phone the 48px switch
   // takes the removed 44px button's place, so it gives back 4px of the gap below it: the page is not taller.
-  const modeSwitch = <SellModeSwitch mode="amount" count={lineCount} onChange={openItems} className={layout.wide ? "" : "-mb-1"} />;
+  const modeSwitch = <SellModeSwitch mode="amount" count={lineCount} onChange={openItems} wide={layout.wide} className={layout.wide ? "" : "-mb-1"} />;
 
   const nextDisabled = !canGoOn;
   const topStrip = saleStripPlacement() === "top" ? strip : null;

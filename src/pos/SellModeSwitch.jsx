@@ -12,7 +12,8 @@ let focusAskedAt = 0;
 
 // The looks are the shared chip's (sweep_30b points 3 and 43): the chosen side has its tick in the corner.
 // count (15 only): the number of lines in the sale, a small round badge on Items (name "Items, {count} added").
-export default function SellModeSwitch({ mode, onChange, count = 0, className = "" }) {
+// wide: as wide as what is below it, with the gap of the item tiles (rules_global.items_page point 10).
+export default function SellModeSwitch({ mode, onChange, count = 0, wide = false, className = "" }) {
   const selectedRef = useRef(null);
   useEffect(() => {
     if (!focusAskedAt || Date.now() - focusAskedAt > FOCUS_WAIT_MS) return;
@@ -21,7 +22,7 @@ export default function SellModeSwitch({ mode, onChange, count = 0, className = 
   }, [mode]);
 
   return (
-    <div role="radiogroup" aria-label={t("sell.modeQuestion")} className={`grid w-full max-w-[480px] grid-cols-2 gap-1 ${className}`}>
+    <div role="radiogroup" aria-label={t("sell.modeQuestion")} className={`grid w-full grid-cols-2 ${wide ? "gap-3" : "max-w-[480px] gap-1"} ${className}`}>
       {["items", "amount"].map((value) => {
         const selected = mode === value;
         return (

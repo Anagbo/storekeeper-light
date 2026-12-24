@@ -21,6 +21,9 @@ const SWITCH = `(() => {
     selected: selected?.getAttribute("aria-label"),
     focused: document.activeElement === selected,
     groupWidth: box(group).width, groupLeft: box(group).left, groupRight: box(group).right,
+    // Below it: Find item on Items, the amount's card on Amount.
+    belowLeft: box(group.nextElementSibling).left, belowRight: box(group.nextElementSibling).right,
+    widths: radios.map((el) => box(el).width), gap: box(radios[1]).left - box(radios[0]).right,
     heights: radios.map((el) => box(el).height),
     overflow: radios.some((el) => el.scrollWidth > el.clientWidth)
   };
@@ -48,7 +51,14 @@ const settled = async (app, selected) => {
 
 function checkLayout(s, at) {
   for (const height of s.heights) assert.ok(height >= 48, `${at}: segment is 48px (${height})`);
-  assert.ok(s.groupWidth <= 480.5, `${at}: switch at most 480px (${s.groupWidth})`);
+  // Wide (rules_global.items_page point 10, 24 Dec 2026): the edges of what is below it, the gap of the item tiles. It was
+  // at most 480px there too, and still is on the phone.
+  if (s.innerWidth < 768) assert.ok(s.groupWidth <= 480.5 && Math.abs(s.gap - 4) < 0.5, `${at}: switch at most 480px (${s.groupWidth}), its parts 4px apart (${s.gap})`);
+  else {
+    assert.ok(Math.abs(s.groupLeft - s.belowLeft) <= 1 && Math.abs(s.groupRight - s.belowRight) <= 1, `${at}: as wide as what is below it (${JSON.stringify(s)})`);
+    assert.ok(Math.abs(s.gap - 12) < 0.5, `${at}: the gap of the tiles (${s.gap})`);
+  }
+  assert.ok(Math.abs(s.widths[0] - s.widths[1]) <= 1, `${at}: two equal halves (${s.widths})`);
   assert.ok(s.groupLeft >= 0 && s.groupRight <= s.innerWidth, `${at}: switch inside the screen`);
   assert.equal(s.overflow, false, `${at}: segment text fits`);
   assert.ok(s.scrollWidth <= s.innerWidth, `${at}: no sideways scroll`);

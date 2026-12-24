@@ -76,7 +76,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
       {topNote}
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={{ gridTemplateColumns: layout?.mode === "rail" ? "minmax(0, 1fr) clamp(380px, 45%, 450px)" : "minmax(0, 1fr) clamp(440px, 40%, 520px)" }}>
         <div className="flex min-w-0 flex-col gap-3">
-          {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onOtherAmount} />}
+          {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch wide mode="items" onChange={onOtherAmount} />}
           <ItemSearch query={sale.query} onChange={sale.setQuery} />
           <SellTiles
             sale={sale}
