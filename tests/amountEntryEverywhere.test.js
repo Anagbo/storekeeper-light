@@ -252,6 +252,7 @@ const NUMBER_ALLOWED = [
   ["pos/planPayments.js", "Number(payment.createdAt)", "a timestamp"],
   ["pos/receiptTemplates.js", "Number(year)", "digits of an ISO date"],
   ["pos/reminderLabel.js", "Number(lastReminderAt)", "a timestamp"],
+  ["theme/rowStripe.js", "Math.min(MAX_STRIPE, Number(value))", "the stripe percentage from the build environment, checked as digits first (rules_global.row_stripes)"],
   ["utils/runOut.js", "Number(daysLeft)", "a BigInt count of days, 14 or less, not money (rules_global.stock_leftovers)"],
   ["utils/runOut.js", "Number(rate.daysLeft)", "the same count of days for the exported Stock now, however long, not money"],
   ["utils/stockBatches.js", "Number((BigInt(totalPesewas) * BigInt(quantity)) / BigInt(quantityMilli))", "a BigInt part of a line total back to whole pesewas, never more than the safe total (rules_global.batch_engine)"],
