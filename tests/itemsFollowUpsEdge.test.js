@@ -33,7 +33,7 @@ const shop = ({ role = "owner", name = "Ama Mensah" } = {}) => `
   await appDb.meta.put({ key: "auth", refreshToken: "r-1", refreshExpiresAt: Date.now() + 9e8, userId: "u-1", role: ${JSON.stringify(role)}, shopIds: [shopId], phone: "+233244123456", name: ${JSON.stringify(name)} });
   await becomeRole(shopId, ${JSON.stringify(role)});
   await loadAuth();`;
-const seeds = { owner: shop(), salesperson: shop({ role: "salesperson" }), longName: shop({ name: "Christabella Mensah" }) };
+const seeds = { owner: shop(), salesperson: shop({ role: "salesperson" }), longName: shop({ name: "Christabella Mensah" }), veryLongName: shop({ name: "Christabellakonaduyiadomwaa Mensah" }) };
 const inShops = (run) => withEdgeApp({ seeds, env: ENV, startUp: true }, run);
 
 async function shoot(app, name) {
@@ -302,15 +302,40 @@ test("the credit screens and the signature, loaded when they are opened, work at
   });
 });
 
-// Point 9 (Sign out beside the name) is not built: the block shows the full name, which the owner decides on first. The
-// pictures show it as it is.
-test("pictures of the sidebar's end at 1280x720, a short and a long first name", { skip: SHOTS ? skip : "set S3_SHOTS_DIR to take the pictures", timeout: 300_000 }, async () => {
+// words: where the seen first name is drawn (its text, not its box); lines: how many it takes.
+const ACCOUNT = `(() => {
+  const block = document.querySelector("[data-side-nav] [data-menu-account]");
+  const place = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height });
+  const name = block.querySelector("[data-menu-account-name]"), out = block.querySelector("[data-menu-account-action=sign-out]");
+  const range = document.createRange();
+  range.selectNodeContents(name.firstChild);
+  return {
+    seen: [...name.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent).join(""), all: name.textContent,
+    lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, words: place(range.getBoundingClientRect()),
+    role: place(block.querySelector("[data-menu-account-role]").getBoundingClientRect()), out: place(out.getBoundingClientRect()), outText: out.textContent.trim(), icon: !!out.querySelector("svg"),
+    block: place(block.getBoundingClientRect()), window: innerHeight
+  };
+})()`;
+test("the sidebar at 1280x720: the first name and the role, and Sign out on their row; a screen reader gets the full name (point 9)", { skip, timeout: 300_000 }, async () => {
   await inShops(async (app) => {
-    for (const [seed, name] of [["owner", "short"], ["longName", "long"]]) {
+    for (const [seed, first, full, picture] of [["owner", "Ama", "Ama Mensah", "short"], ["longName", "Christabella", "Christabella Mensah", "long"], ["veryLongName", "Christabellakonaduyiadomwaa", "Christabellakonaduyiadomwaa Mensah", "very-long"]]) {
       await open(app, seed, 1280, 720);
       await is(app, `document.querySelector("[data-side-nav] [data-menu-account-name]")`, "the account");
       await sleep(300);
-      await shoot(app, `sidebar-${name}-name-1280x720`);
+      await shoot(app, `sidebar-${picture}-name-1280x720`);
+      const s = await app.evaluate(ACCOUNT);
+      assert.deepEqual([s.seen, s.all], [first, full], `${first}: seen, and in full for a screen reader`);
+      const { nodes } = await app.send("Accessibility.getFullAXTree");
+      const spoken = nodes.filter((node) => node.role?.value === "StaticText").map((node) => node.name.value.trim()).join(" ");
+      assert.ok(spoken.includes(full), `${full} is read out (${spoken.slice(-200)})`);
+      assert.deepEqual([s.outText, s.icon], ["Sign out", true]);
+      assert.ok(s.out.top < s.role.bottom && s.out.bottom > s.words.top && Math.abs((s.out.top + s.out.bottom) / 2 - (s.words.top + s.role.bottom) / 2) <= 4, `${first}: on one row (${JSON.stringify(s)})`);
+      assert.ok(Math.abs(s.out.height - 48) < 0.5 && s.out.top >= 0 && s.out.bottom <= s.window, `${first}: Sign out is 48px and in the window (${JSON.stringify(s.out)})`);
+      assert.ok(s.words.right <= s.out.left && s.out.right <= s.block.right + 0.5 && s.words.left >= s.block.left, `${first}: the name does not touch Sign out (${JSON.stringify(s)})`);
+      assert.equal(s.lines > 1, seed === "veryLongName", `${first}: on one line, only a very long one wraps (${s.lines})`);
+      if (seed !== "owner") continue;
+      await app.click("^Sign out$");
+      await is(app, `document.querySelector('[role="dialog"], [role="alertdialog"]')`, "the question of Sign out");
     }
   });
 });
