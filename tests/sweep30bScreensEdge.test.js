@@ -165,6 +165,35 @@ test("Items: names on two lines, never cut, and the wide list as tall as the win
   });
 });
 
+test("wide item form at 1280x720: no line is cut where the fields scroll (point 49)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    await openItems(app, "shop", 1280, 720);
+    // 40 with an item, then 41.
+    for (const [name, open] of [["edit-item", "^Bread"], ["new-item", "New item$"]]) {
+      await app.click(open);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane-fields]")`), name);
+      await sleep(300);
+      await shoot(app, `${name}-1280x720`);
+      const seen = await app.evaluate(`(() => {
+        const area = document.querySelector("[data-items-pane-fields]");
+        const bottom = area.getBoundingClientRect().bottom;
+        const lines = [];
+        const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          if (!walker.currentNode.textContent.trim() || walker.currentNode.parentElement.closest(".sr-only")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          for (const r of range.getClientRects()) if (r.width > 0) lines.push({ text: walker.currentNode.textContent.trim().slice(0, 40), top: r.top, bottom: r.bottom });
+        }
+        return { bottom, cut: lines.filter((line) => line.top < bottom - 2 && line.bottom > bottom + 2), count: lines.find((line) => /^Count how many I have/.test(line.text)), under: innerHeight - document.querySelector("[data-items-pane]").getBoundingClientRect().bottom };
+      })()`);
+      assert.deepEqual(seen.cut, [], `${name}: no line of words is cut at ${seen.bottom}`);
+      assert.ok(seen.count.bottom <= seen.bottom, `${name}: Count how many I have is in sight (${JSON.stringify(seen)})`);
+      assert.ok(seen.under <= 24, `${name}: little is empty under the form (${seen.under})`);
+    }
+  });
+});
+
 test("Owed at 340px: names beside an amount are whole, the Collect icons are one size, Show … the record on two lines (points 42, U30(4), U30(5))", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("shop", ...PHONE);

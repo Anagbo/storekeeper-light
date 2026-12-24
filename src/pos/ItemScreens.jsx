@@ -359,7 +359,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         {/* The warning REPLACES the helper line: one line under the field, never both (not in the DOM). */}
         {costWarns
           ? <CostPriceWarning id={hintId} className="mt-2" />
-          : <span id={hintId} data-cost-helper="" className="mt-1 block text-helper font-body leading-snug text-[#475569]">{t("items.costHelper")}</span>}
+          : <span id={hintId} data-cost-helper="" className={`mt-1 block text-helper font-body leading-snug text-[#475569]${pane ? " @[440px]:w-max @[440px]:max-w-[200%]" : ""}`}>{t("items.costHelper")}</span>}
       </label>;
       })()}
       <ItemStockFields values={stock} onChange={(next) => { setStock(next); setError(""); }} pane={pane} errorField={formErrors.field} errorId={errorId} />
@@ -380,12 +380,16 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   if (pane) {
     return (
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-edge-mid bg-white">
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
-          {/* shrink-0: line-clamp hides overflow, so without it the flex column squeezes the title away. */}
-          <CardTitle as="h2" id="item-pane-title" className="line-clamp-2 shrink-0 break-words">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</CardTitle>
+        {/* The title stays above the fields, with the quiet Saved line (no toast) beside it: under the buttons it took 60px
+            that the fields need on a 720px window (sweep_30b point 49). */}
+        <div className="flex shrink-0 items-baseline justify-between gap-3 px-4 pb-2 pt-4">
+          <CardTitle as="h2" id="item-pane-title" className="line-clamp-2 min-w-0 flex-1 break-words">{item ? t("items.editTitle", { name: item.name }) : t("items.new")}</CardTitle>
+          <p role="status" data-items-saved="" className="shrink-0 text-[17px] font-button text-slate-600">{showSaved && !dirty ? t("items.saved") : ""}</p>
+        </div>
+        <div data-items-pane-fields="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
           {fields}
         </div>
-        <div data-items-pane-actions="" className="flex flex-col gap-2 border-t-2 border-edge-soft px-6 py-4">
+        <div data-items-pane-actions="" className="border-t-2 border-edge-soft px-4 py-3">
           <PosActionBar pane secondary={item && deletes ? (
             <PosSecondaryButton type="button" data-delete-item="" disabled={saving} onClick={onDelete} tone="danger" className="whitespace-nowrap">
               <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
@@ -393,8 +397,6 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
           ) : null}>
             {saveButton}
           </PosActionBar>
-          {/* The quiet Saved line (no toast); its space is kept so the buttons never move. */}
-          <p role="status" data-items-saved="" className="min-h-[26px] text-right text-[17px] font-button text-slate-600">{showSaved && !dirty ? t("items.saved") : ""}</p>
         </div>
       </form>
     );
@@ -852,7 +854,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const reopenPane = () => { setJustSaved(null); setPaneVersion((version) => version + 1); };
 
   return (
-    <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 tabular-nums">
+    <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 pb-5! tabular-nums">
       <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-col gap-3">
         <ScreenHeader wide title={t("items.title")} onBack={onBack} />
         <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 ${edits ? "" : "mx-auto w-full max-w-[640px]"}`}>
