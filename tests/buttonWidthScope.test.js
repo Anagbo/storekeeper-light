@@ -31,9 +31,8 @@ const allowed = {
   ],
   "MyMoney.jsx": [
     ["t(link)}: ${t(label)}", "w-40", "wide My money See who and See list, beside the amount (wide_v2 F)"],
-    ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"],
-    ['wide ? "w-[240px] shrink-0"', "w-[240px]", "wide My money shop dropdown (money_controls)"],
-    ['wide ? "w-[240px] shrink-0"', "max-w-[240px]", "rail My money shop dropdown (money_controls)"]
+    // The shop dropdown is 320px since sweep_30b point U13 (24 Dec 2026), so it is no longer in this range.
+    ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"]
   ],
   "PartyCard.jsx": [
     ['wide ? "h-12 w-40 shrink-0"', "w-40", "wide Home Collect-first row"],
