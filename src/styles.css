@@ -91,6 +91,24 @@
   --color-accent-word: oklch(37.8% 0.077 168.94);
 }
 
+/* rules_global.row_stripes: the stripe role. It is the palette's primary over white at S percent, mixed by the browser,
+   so every palette (a new one too) has its own and it can never be stale. S is --row-stripe: 5% here, another value
+   from VITE_ROW_STRIPE or ?stripe= (src/theme/rowStripe.js). A browser that draws the oklch colours above has color-mix. */
+@theme static {
+  --color-stripe: color-mix(in srgb, var(--color-primary) var(--row-stripe), white);
+}
+:root {
+  --row-stripe: 5%;
+}
+/* The ONE way a list is striped: class row-stripes on the element whose children are the rows. The first row is plain,
+   the second tinted, and so on, by the place in the list shown. Only for rows that just show information, never for
+   rows that can be tapped (tests/rowStripes.test.js). A row's own background class wins. */
+@layer components {
+  .row-stripes > :nth-child(even) {
+    background-color: var(--color-stripe);
+  }
+}
+
 /* The FIXED colours: what a colour MEANS, the same in every palette, so never a palette role and never a var() of
    one. The numbers are the steps of the Tailwind scale each shade comes from (green = emerald, red = rose). */
 @theme static {

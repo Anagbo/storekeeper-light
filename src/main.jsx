@@ -7,11 +7,16 @@ import { BUILT_PLACEMENT, devSaleStrip, setSaleStripPlacement } from "./config/s
 import { applyPalette } from "./theme/applyPalette.js";
 import { devPalette } from "./theme/devPalette.js";
 import { startPalette } from "./theme/rememberedPalette.js";
+import { applyRowStripe, devRowStripe } from "./theme/rowStripe.js";
 import "./styles.css";
 
 // The colours: the ones the shop was last drawn in on this phone, or the build's (VITE_PALETTE). Only in development can
 // the address pick others: ?palette=mint.
 applyPalette(import.meta.env.DEV ? devPalette(window, startPalette()) : startPalette());
+// The tint of every second row (VITE_ROW_STRIPE). A build without it keeps the 5 percent of styles.css and carries no
+// code for it. Only in development can the address pick: ?stripe=8.
+if (import.meta.env.DEV) applyRowStripe(devRowStripe());
+else if (import.meta.env.VITE_ROW_STRIPE) applyRowStripe(import.meta.env.VITE_ROW_STRIPE);
 // Where the sale strip sits (VITE_SALE_STRIP). Only in development can the address pick: ?saleStrip=top.
 setSaleStripPlacement(import.meta.env.DEV ? devSaleStrip() : BUILT_PLACEMENT);
 // Where Home shows Today’s transactions (VITE_HOME_TRANSACTIONS). Only in development can the address pick: ?homeTransactions=latest.

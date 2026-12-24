@@ -6,6 +6,8 @@ import { readColour, writeHex } from "./colourMath.js";
 // other shades from that, so the order of lightness stays as in `default`.
 // Each sub-role is the CSS variable --color-<name> in the @theme block of styles.css, so the classes are
 // bg-primary, text-on-primary, border-edge and so on. tests/palettes.test.js keeps the two files equal.
+// One more role, `stripe` (every second row of a list), has no value here: styles.css mixes it from --color-primary, so
+// each palette below has its own without a line of code (rules_global.row_stripes, src/theme/rowStripe.js).
 // Status, WhatsApp and chart colours are NOT palette roles: they are fixed, in their own @theme block.
 export const FALLBACK_PALETTE = "default";
 
