@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
-import { ENV } from "./helpers/lookChecks.js";
+import { ENV, SEEDS as LOOK_SEEDS } from "./helpers/lookChecks.js";
 import { checkBar, readSell } from "./helpers/sellBar.js";
 
 // rules_global.sweep_30b, the choices screen by screen (run S2), in real Edge: Sell and the sale strip, the phone
@@ -12,6 +12,7 @@ import { checkBar, readSell } from "./helpers/sellBar.js";
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.SWEEP30B_S2_SHOTS_DIR ?? "";
 const PHONE = [340, 667];
+const PHONES = [PHONE, [360, 740]];
 const LONG_NAME = "Golden Penny Premium Long Grain Perfumed Rice 25kg bag from Kumasi";
 
 const SEEDS = {
@@ -72,30 +73,30 @@ async function cashSale(app) {
   await sleep(300);
 }
 
-test("Sell at 340px: a 7-figure total and the words beside it are whole, no tile name over two lines (points 11 and 23)", { skip, timeout: 300_000 }, async () => {
+for (const [width, height] of PHONES) test(`Sell at ${width}px: a 7-figure total and the words beside it are whole, no tile name over two lines (points 11 and 23)`, { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: SELL_ENV }, async (app) => {
-    await app.open("sell", ...PHONE);
+    await app.open("sell", width, height);
     await app.toSell();
     await app.allItems();
     await sleep(300);
-    await shoot(app, "sell-tiles-340");
+    await shoot(app, `sell-tiles-${width}`);
     const names = await app.evaluate(`[...document.querySelectorAll("[data-tile-name]")].map((el) => ({ name: el.textContent, height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), cut: el.scrollHeight > el.clientHeight + 1 }))`);
     assert.equal(names.length, 6);
     for (const one of names) assert.ok(one.height <= one.line * 2 + 1, `"${one.name}" takes two lines at most (${one.height}px of ${one.line}px lines)`);
     assert.equal(names.find((one) => one.name === LONG_NAME).cut, true, "the long name ends in …");
     await addOne(app, "Generator");
     const s = await readSell(app);
-    await shoot(app, "sell-big-total-340");
-    checkBar(s, "340 big total");
+    await shoot(app, `sell-big-total-${width}`);
+    checkBar(s, `${width} big total`);
     assert.equal(s.next.text, "Next · ₵1,234,567.00");
     assert.equal(s.summary.text, "1 item in this sale");
     assert.equal(s.summary.cut, false, `the words are whole (${JSON.stringify(s.summary)})`);
   });
 });
 
-test("the sale strip at 340px: Copy receipt after a failed receipt (point 13)", { skip, timeout: 300_000 }, async () => {
+for (const [width, height] of PHONES) test(`the sale strip at ${width}px: Copy receipt after a failed receipt (point 13)`, { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: SELL_ENV }, async (app) => {
-    await app.open("sell", ...PHONE);
+    await app.open("sell", width, height);
     await app.toSell();
     await cashSale(app);
     await app.evaluate(`(() => {
@@ -108,7 +109,7 @@ test("the sale strip at 340px: Copy receipt after a failed receipt (point 13)", 
     await app.click("^Send receipt$");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip] [data-copy-receipt]")`), "Copy receipt on the strip");
     await sleep(200);
-    await shoot(app, "strip-failed-340");
+    await shoot(app, `strip-failed-${width}`);
     const copy = await box(app, "[data-sale-strip] [data-copy-receipt]");
     assert.equal(copy.text, "Copy receipt");
     assert.ok(!copy.cut && copy.height >= 48, `Copy receipt is whole (${JSON.stringify(copy)})`);
@@ -122,14 +123,14 @@ test("the sale strip at 340px: Copy receipt after a failed receipt (point 13)", 
   });
 });
 
-test("the sale strip at 340px with receipts off: Undo and Details fill the width (point 15)", { skip, timeout: 300_000 }, async () => {
+for (const [width, height] of PHONES) test(`the sale strip at ${width}px with receipts off: Undo and Details fill the width (point 15)`, { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: { ...SELL_ENV, VITE_ENABLE_POS_RECEIPTS: "false" } }, async (app) => {
-    await app.open("sell", ...PHONE);
+    await app.open("sell", width, height);
     await app.toSell();
     await cashSale(app);
-    await shoot(app, "strip-receipts-off-340");
+    await shoot(app, `strip-receipts-off-${width}`);
     const undo = await box(app, "[data-sale-undo]"), details = await box(app, "[data-sale-strip-details]");
-    assert.ok(Math.abs(undo.left - 16) < 1 && Math.abs(details.right - 324) < 1 && details.left - undo.right <= 8.5, `the row is full (${undo.left} to ${undo.right}, ${details.left} to ${details.right})`);
+    assert.ok(Math.abs(undo.left - 16) < 1 && Math.abs(details.right - (width - 16)) < 1 && details.left - undo.right <= 8.5, `the row is full (${undo.left} to ${undo.right}, ${details.left} to ${details.right})`);
     assert.ok(Math.abs(undo.width - details.width) < 1, `equal widths (${undo.width}, ${details.width})`);
   });
 });
@@ -199,19 +200,19 @@ test("wide item form at 1280x720: no line is cut where the fields scroll (point 
   });
 });
 
-test("Owed at 340px: names beside an amount are whole, the Collect icons are one size, Show … the record on two lines (points 42, U30(4), U30(5))", { skip, timeout: 300_000 }, async () => {
+for (const [width, height] of PHONES) test(`Owed at ${width}px: names beside an amount are whole, the Collect icons are one size, Show … the record on two lines (points 42, U30(4), U30(5))`, { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    await app.open("shop", ...PHONE);
+    await app.open("shop", width, height);
     await app.tab("Owed");
     await waitFor(() => app.evaluate(`document.querySelectorAll("[data-owed-person]").length === 2`), "two people");
     await sleep(300);
-    await shoot(app, "owed-340");
+    await shoot(app, `owed-${width}`);
     const icons = await app.evaluate(`[...document.querySelectorAll("[data-owed-person] button")].filter((b) => b.textContent.trim() === "Collect").map((b) => { const r = b.querySelector("svg").getBoundingClientRect(); return [r.width, r.height]; })`);
     assert.deepEqual(icons, [[22, 22], [22, 22]], "with and without + Add contact");
     await app.click("Add debt$");
     await waitFor(() => app.evaluate(`document.querySelectorAll("[data-person-name]").length === 2`), "Who owes you");
     await sleep(300);
-    await shoot(app, "who-owes-you-340");
+    await shoot(app, `who-owes-you-${width}`);
     assert.deepEqual((await words(app, "[data-person-name]")).filter((one) => one.cut), [], "Who owes you: whole names");
     await app.tab("Owed");
     await app.click("^Kwabena");
@@ -219,16 +220,16 @@ test("Owed at 340px: names beside an amount are whole, the Collect icons are one
     await sleep(300);
     const [record] = await words(app, "[data-show-record] span");
     await app.evaluate(`document.querySelector("[data-show-record]").scrollIntoView({ block: "center" }), true`);
-    await shoot(app, "show-the-record-340");
+    await shoot(app, `show-the-record-${width}`);
     assert.equal(record.text, "Show Kwabena Asamoah-Boateng the record");
     assert.ok(!record.cut && record.lines === 2, `whole, on two lines (${JSON.stringify(record)})`);
     await noSidewaysScroll(app, "the person");
   });
 });
 
-test("Payment received at 340px: Undo and WhatsApp with their seconds on one line each (point 19)", { skip, timeout: 300_000 }, async () => {
+for (const [width, height] of PHONES) test(`Payment received at ${width}px: Undo and WhatsApp with their seconds on one line each (point 19)`, { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    await app.open("shop", ...PHONE);
+    await app.open("shop", width, height);
     await app.tab("Owed");
     await app.click("^Collect from Ama");
     await app.click("^Cash$");
@@ -237,7 +238,7 @@ test("Payment received at 340px: Undo and WhatsApp with their seconds on one lin
       const found = (await app.measure()).controls.filter((one) => / · \d+s$/.test(one.text) && /^(Undo|WhatsApp)/.test(one.text));
       return found.length === 2 && found;
     }, "the two countdown buttons");
-    await shoot(app, "payment-received-340");
+    await shoot(app, `payment-received-${width}`);
     for (const one of counting) assert.ok(one.lines === 1 && !one.overflow && one.height >= 48, `${one.text}: one line (${JSON.stringify(one)})`);
     await noSidewaysScroll(app, "28");
   });
@@ -246,7 +247,7 @@ test("Payment received at 340px: Undo and WhatsApp with their seconds on one lin
 test("My money and Items at 340 and 360px have no Back; Excel and CSV are under the title at the right (points 22 and 24)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const backs = `[...document.querySelectorAll("main button")].filter((b) => b.getClientRects().length && (b.getAttribute("aria-label") || b.textContent).trim() === "Back").length`;
-    for (const [width, height] of [PHONE, [360, 740]]) {
+    for (const [width, height] of PHONES) {
       await app.open("shop", width, height);
       for (const [tab, title] of [["Money", "My money"], ["Items", "Items"]]) {
         await app.tab(tab);
@@ -256,21 +257,21 @@ test("My money and Items at 340 and 360px have no Back; Excel and CSV are under 
         assert.equal(await app.evaluate(backs), 0, `${width}: ${title} has no Back`);
       }
     }
-    for (const [name, title] of [["what-sells", "What sells"], ["customers-and-sellers", "Customers and sellers"]]) {
-      await app.open("owner", ...PHONE);
+    for (const [width, height] of PHONES) for (const [name, title] of [["what-sells", "What sells"], ["customers-and-sellers", "Customers and sellers"]]) {
+      await app.open("owner", width, height);
       await app.tab("Money");
       await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), "More details");
       await app.click(`^${title}$`);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-export-buttons]")`), `${title}: the buttons`);
       await sleep(400);
-      await shoot(app, `${name}-340`);
+      await shoot(app, `${name}-${width}`);
       const heading = await box(app, "[data-header-title]"), bar = await box(app, "[data-header-bar]");
       assert.equal(heading.text, title);
       assert.equal(heading.cut, false, `${title}: the title is whole`);
       const buttons = (await app.measure()).controls.filter((one) => /^(Excel|CSV)$/.test(one.text));
       assert.deepEqual(buttons.map((one) => one.text), ["Excel", "CSV"]);
       for (const one of buttons) assert.ok(one.top >= bar.bottom - 0.5 && Math.abs(one.height - 48) < 0.5, `${title}: ${one.text} is under the title, 48px high (${JSON.stringify(one)})`);
-      assert.ok(Math.abs(buttons[1].right - 324) < 1 && buttons[0].left > 100, `${title}: at the right (${buttons[0].left} to ${buttons[1].right})`);
+      assert.ok(Math.abs(buttons[1].right - (width - 16)) < 1 && buttons[0].left > 100, `${title}: at the right (${buttons[0].left} to ${buttons[1].right})`);
       await noSidewaysScroll(app, title);
     }
   });
@@ -388,6 +389,41 @@ test("more than 20 items and an empty None left at 360px: no Add from starter li
     await waitFor(() => app.evaluate(`!document.querySelector("main [data-item-name]")`), "nothing under None left");
     await shoot(app, "items-none-left-360");
     assert.equal(await app.evaluate(starter), false, "under the empty line");
+  });
+});
+
+// The other tests take theirs on the way; this one only takes the pictures no check above opens.
+test("pictures of the changed screens at 1280px, and of set-up at 340, 360 and 1280px", { skip: SHOTS ? skip : "set SWEEP30B_S2_SHOTS_DIR to take the pictures", timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: { ...SEEDS, fresh: LOOK_SEEDS.fresh }, env: ENV }, async (app) => {
+    const titled = (title) => waitFor(() => app.evaluate(`[...document.querySelectorAll("h1")].some((el) => el.getClientRects().length && el.textContent.trim().startsWith(${JSON.stringify(title)}))`), title);
+    for (const [width, height] of [...PHONES, [1280, 720]]) {
+      await app.open("fresh", width, height);
+      await app.steps(["^With items", "^Continue$"]);
+      for (const [name, title] of [["set-up-businesses", "What do you sell"], ["set-up-more-categories", "More categories"]]) {
+        if (name === "set-up-more-categories") await app.steps(["^More categories$"]);
+        await titled(title);
+        await sleep(300);
+        await shoot(app, `${name}-${width}`);
+      }
+    }
+    await app.open("shop", 1280, 720);
+    await app.tab("Money");
+    await titled("My money");
+    await sleep(400);
+    await shoot(app, "my-money-1280");
+    await app.tab("Owed");
+    await waitFor(() => app.evaluate(`document.querySelectorAll("[data-owed-person]").length === 2`), "two people");
+    await sleep(400);
+    await shoot(app, "owed-1280");
+    for (const [name, title] of [["what-sells", "What sells"], ["customers-and-sellers", "Customers and sellers"]]) {
+      await app.open("owner", 1280, 720);
+      await app.tab("Money");
+      await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), "More details");
+      await app.click(`^${title}$`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-export-buttons]")`), `${title}: the buttons`);
+      await sleep(400);
+      await shoot(app, `${name}-1280`);
+    }
   });
 });
 
