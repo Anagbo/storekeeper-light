@@ -1,6 +1,7 @@
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { ColumnChart, NAMED_COLUMNS, RowListRows } from "./ColumnChart.jsx";
+import { ColumnRow, ColumnTable } from "./DetailsList.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { shopLabel } from "./MyMoneyShops.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
@@ -94,25 +95,25 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
   );
 }
 
-// SALES BY SELLER: one compact row per seller (name, number of sales, amount sold), biggest first, then
-// Another person, Name not recorded last; the Total is the Sales figure of the profit card. Hide amounts
-// hides only the money.
+// SALES BY SELLER: one compact row per seller under the headings Seller, Sales, Amount (rules_global.column_headings
+// point 8), biggest first, then Another person, Name not recorded last; the Total is the Sales figure of the profit
+// card. Hide amounts hides only the money. The rows are as large as the Total, the headings 17px.
 export function SalesBySeller({ breakdown, hidden, wide = false, className = "" }) {
   return (
-    <section data-card="sales-by-seller" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+    <section data-card="sales-by-seller" className={`flex flex-col gap-1 ${wide ? `[&_tbody]:text-[18px] ${WIDE_CARD}` : `sm:[&_tbody]:text-lg ${PHONE_CARD}`} ${className}`}>
       <Heading wide={wide}>{t("money.salesBySeller")}</Heading>
       <LimitedList rows={breakdown.rows}>{(shownRows) => (
-      <ul className="row-stripes flex min-w-0 flex-col">
+      <ColumnTable heads={[t("details.seller"), t("deliveries.sales"), t("expense.amount")]}>
         {shownRows.map((row) => (
-          <li key={row.group ?? row.sellerId} data-seller-row={row.group ?? row.sellerId} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 py-1 ${rowText(wide)}`}>
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <span className={`min-w-0 break-words ${row.group ? "font-body text-[#475569]" : "font-name"}`}>{row.group ? row.name : displayName(row.name)}</span>
-              <span data-sales-count="" className={HELPER}>{row.count === 1 ? t("money.salesCountOne") : t("money.salesCount", { n: row.count })}</span>
-            </span>
-            <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
-          </li>
+          <ColumnRow
+            key={row.group ?? row.sellerId}
+            data-seller-row={row.group ?? row.sellerId}
+            plain={Boolean(row.group)}
+            name={row.group ? <span className="text-[#475569]">{row.name}</span> : displayName(row.name)}
+            values={[row.count, <Amount hidden={hidden} pesewas={row.pesewas} />]}
+          />
         ))}
-      </ul>
+      </ColumnTable>
       )}</LimitedList>
       <TotalRow data-row="sales-total" pesewas={breakdown.total} hidden={hidden} wide={wide} />
     </section>

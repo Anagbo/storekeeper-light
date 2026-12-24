@@ -7,8 +7,9 @@ import { ENV } from "./helpers/lookChecks.js";
 import { stripeOf } from "./helpers/rowStripe.js";
 
 // SLOW tier. rules_global.column_headings in real Edge at 340, 1024 and 1280: Best sellers, Who owes you by how long,
-// Customers who paid you most and Sales by seller have one heading row and rows with the values only; from 1024px the
-// deliveries of the Stock page too, and a row opens its item; the lines in the Deliveries cards are striped. Names of 40 characters and amounts of ₵1,234,567.00. SHOTS=<folder> keeps pictures.
+// Customers who paid you most and Sales by seller (here and on My money) have one heading row and rows with the values
+// only; from 1024px the deliveries of the Stock page too, and a row opens its item; the lines in the Deliveries cards
+// are striped. Names of 40 characters and amounts of ₵1,234,567.00. SHOTS=<folder> keeps pictures.
 const SHOTS = process.env.SHOTS;
 const LONG = "Nana Akosua Perfumed Long Grain Rice 5kg";
 // The biggest amount of each shop: a long one, and the longest that still has the ordinary space between the columns.
@@ -124,8 +125,17 @@ function checkColours(at, rows) {
   });
 }
 
-// [the page of More details, the card, its headings, how many rows, the least height of a row]
+// The Total under the table of My money (point 8): plain, no row of the table, as wide as the words of the card.
+const TOTAL = `(() => {
+  const card = document.querySelector('[data-card="sales-by-seller"]');
+  const total = card.querySelector("[data-row=sales-total]");
+  ${HELPERS}
+  return { colour: colour(total), inTable: !!total.closest("table"), below: total.getBoundingClientRect().top >= card.querySelector("table").getBoundingClientRect().bottom, words: text(total) };
+})()`;
+
+// [the page of More details, or My money itself; the card, its headings, how many rows, the least height of a row]
 const LISTS = (phone) => [
+  ["MyMoney", '[data-card="sales-by-seller"]', ["Seller", "Sales", "Amount"], 3, 48],
   ["WhatSells", '[data-what-sells-list="best"]', ["Item", "Sold", "Sales"], 5, 40], // the fifth: Sales with no item, of the two sellers
   ["CustomersAndSellers", "[data-owed-age-list]", phone ? ["How long", "Name", "Amount"] : ["How long", "Name", "Owing since", "Amount"], 4, 40],
   ["CustomersAndSellers", "[data-customers-list]", ["Name", "Paid", "Last visit"], 2, 40],
@@ -151,9 +161,17 @@ test("one heading row, values without their words, the Stock table and striped D
       for (const [group, card, heads, count, least] of LISTS(width === 340)) {
         const at = `${width}px, ${shop}, ${card}`;
         await app.tab("Money");
-        await press(app, "[data-more-details-row]");
-        await press(app, `[data-details-group="${group}"]`);
+        if (group !== "MyMoney") {
+          await press(app, "[data-more-details-row]");
+          await press(app, `[data-details-group="${group}"]`);
+        }
         const page = await waitFor(() => app.evaluate(TABLE(card)), at);
+        if (group === "MyMoney") {
+          await app.evaluate(`document.querySelector('${card}').scrollIntoView({ block: "center" })`);
+          const total = await app.evaluate(TOTAL);
+          assert.deepEqual([total.colour, total.inTable, total.below], [null, false, true], `${at}: the Total stays plain, below the table`);
+          assert.match(total.words, /^Total ?₵[\d,]+\.\d\d$/, `${at}: the Total has no new figure`);
+        }
         await shot(`columns-${group}-${width}${shop === "long" ? "" : `-${shop}`}`);
         assert.ok(page.sideways <= 0, `${at}: no sideways scroll`);
         assert.ok(page.offCentre <= 1, `${at}: the table is not wider than its place (${page.offCentre}px)`);

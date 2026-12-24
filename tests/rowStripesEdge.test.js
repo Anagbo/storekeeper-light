@@ -158,6 +158,6 @@ test("the pictures of every palette (SHOTS)", { skip: skip || (SHOTS ? false : "
 ${row("Stock, eight palettes at 5", palettes("stock"))}${row("What sells, eight palettes at 5", palettes("what-sells"))}
 ${row("Stock, Earth at 0, 5, 10 and 15", strengthsOf("stock"))}${row("What sells, Earth at 0, 5, 10 and 15", strengthsOf("what-sells"))}
 ${row("Customers and sellers", two("customers"))}<section class="wide">${row("Stock at 1280", two("stock-wide"))}</section>
-${["340", "1024", "1280"].map((width) => `<section class="${width === "340" ? "" : "wide"}">${row(`Column headings and Deliveries at ${width}, long name and amount`, ["WhatSells", "CustomersAndSellers", ...(width === "340" ? [] : ["HowMyStockFared"]), "deliveries"].map((name) => figure("columns", name, width, name)))}</section>`).join("")}
+${["340", "1024", "1280"].map((width) => `<section class="${width === "340" ? "" : "wide"}">${row(`Column headings and Deliveries at ${width}, long name and amount`, ["WhatSells", "CustomersAndSellers", "MyMoney", ...(width === "340" ? [] : ["HowMyStockFared"]), "deliveries"].map((name) => figure("columns", name, width, name)))}</section>`).join("")}
 `);
 });

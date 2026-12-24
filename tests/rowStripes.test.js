@@ -79,7 +79,7 @@ const STRIPED = {
   "pos/DetailsList.jsx": 2, // Stock, What sells, Best customers; the lists with column headings (COLUMNS below)
   "pos/ItemDeliveries.jsx": 1, // the lines in each card of an item's Deliveries (column_headings point 5)
   "pos/MyMoney.jsx": 2, // Money in, Money spent, Where your money should be; the rows under the line of Money in
-  "pos/MyMoneyBreakdowns.jsx": 3, // Sales by seller, Sales by shop, Where the money went
+  "pos/MyMoneyBreakdowns.jsx": 2, // Sales by shop, Where the money went
   "pos/PlanScreens.jsx": 1, // the payments of My plan on the phone
   "pos/ProfitDetails.jsx": 1, // the counted items
   "pos/SaleRecorded.jsx": 1, // the item lines
@@ -97,11 +97,12 @@ test("no list has a stripe of its own: every one comes from the class row-stripe
   assert.deepEqual(hits, []);
 });
 
-// rules_global.column_headings points 2, 3 and 7: the lists with headings and their words. The owner confirmed Seller,
+// rules_global.column_headings points 2, 3, 7 and 8: the lists with headings and their words. The owner confirmed Seller,
 // Amount and Name on 24 Dec 2026; the others were on a screen before. Another word needs the owner.
 const COLUMNS = {
   "pos/BestCustomers.jsx": ["Name", "Paid", "Last visit"],
   "pos/HowMyStockFared.jsx": ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"],
+  "pos/MyMoneyBreakdowns.jsx": ["Seller", "Sales", "Amount"],
   "pos/OwedByAge.jsx": ["How long", "Name", "Owing since", "Amount"],
   "pos/SellersCard.jsx": ["Seller", "Sales", "Amount"],
   "pos/WhatSells.jsx": ["Item", "Sold", "Sales"]

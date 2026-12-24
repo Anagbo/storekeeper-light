@@ -171,17 +171,23 @@ async function mount(m, report) {
 }
 const section = (view) => [...walk(view.tree)].find((node) => node.props?.["data-card"] === "sales-by-seller");
 
-test("33 as the owner: Sales by seller after Where the money went, rows name, count and amount, Total = Sales", async () => {
+// rules_global.column_headings point 8: the words stand once, in the headings.
+const HEADS = "SellerSalesAmount";
+
+test("33 as the owner: Sales by seller after Where the money went, one heading row, rows name, count and amount, Total = Sales", async () => {
   const m = await asRole("owner");
   assert.equal(m.can("view_reports"), true);
   const view = await mount(m, screenReport(RAW));
   const text = textOf(section(view));
   assert.ok(text.startsWith("Sales by sellerBiggest first"), text);
-  assert.ok(text.includes(`Ama3 sales${formatGhs(12345)}You2 sales${formatGhs(8000)}Name not recorded1 sale${formatGhs(1200)}`), text);
-  assert.ok(text.endsWith(`Total${formatGhs(21545)}`));
+  assert.ok(text.endsWith(`${HEADS}Ama3${formatGhs(12345)}You2${formatGhs(8000)}Name not recorded1${formatGhs(1200)}Total${formatGhs(21545)}`), text);
+  const heads = [...walk(section(view))].filter((node) => node.type === "th" && node.props.scope === "col");
+  assert.deepEqual(heads.map(textOf), ["Seller", "Sales", "Amount"], "real column headers");
   const cards = [...walk(view.tree)].map((node) => node.props?.["data-card"]).filter(Boolean);
   assert.ok(cards.indexOf("sales-by-seller") > cards.indexOf("where-money-went"));
-  for (const item of [...walk(section(view))].filter((node) => node.props?.["data-seller-row"])) assert.match(item.props.className, /\bmin-h-12\b/);
+  const rows = [...walk(section(view))].filter((node) => node.type === "tr" && node.props["data-seller-row"]);
+  assert.equal(rows.length, 3);
+  for (const row of rows) assert.match(row.props.className, /\bh-12\b/, "a table row grows from this height");
 });
 
 test("33: Sales by seller is not drawn when only one name has sales (no empty heading)", async () => {
@@ -215,8 +221,10 @@ test("33: a seller with no name on the phone shows as Another person, above Name
   const report = screenReport([RAW[0], { sellerId: "staff-unknown", pesewas: 700, count: 1 }, RAW[2]]);
   const drawn = section(await mount(m, report));
   assert.ok(drawn, "You and Another person: drawn");
-  assert.ok(textOf(drawn).includes(`Another person1 sale${formatGhs(700)}Name not recorded1 sale${formatGhs(1200)}Total${formatGhs(report.summary.sales)}`), textOf(drawn));
-  assert.ok([...walk(drawn)].some((node) => node.props?.["data-seller-row"] === "another-person"));
+  assert.ok(textOf(drawn).includes(`Another person1${formatGhs(700)}Name not recorded1${formatGhs(1200)}Total${formatGhs(report.summary.sales)}`), textOf(drawn));
+  const another = [...walk(drawn)].find((node) => node.props?.["data-seller-row"] === "another-person");
+  assert.ok(another);
+  assert.ok([...walk(another)].some((node) => node.props?.className === "text-[#475569]" && textOf(node) === "Another person"), "its muted colour");
 });
 
 test("33: Sales by seller is never drawn for a salesperson (can(\"view_reports\") is false)", async () => {
@@ -230,8 +238,10 @@ test("33: Sales by seller is never drawn for a salesperson (can(\"view_reports\"
 test("33: Hide amounts keeps the names and counts and hides only the money", async () => {
   const m = await asRole("owner");
   const view = await mount(m, screenReport(RAW, true));
-  const text = textOf(section(view));
-  assert.match(text, /Ama3 sales.*You2 sales.*Name not recorded1 sale.*Total/);
-  assert.doesNotMatch(text.replace(/\d+ sales?/g, ""), /[0-9]/, "no money shown");
+  const cells = [...walk(section(view))].filter((node) => node.type === "tr" && node.props["data-seller-row"])
+    .map((row) => [...walk(row)].filter((node) => node.type === "th" || node.type === "td").map(textOf));
+  assert.deepEqual(cells.map(([name, count]) => [name, count]), [["Ama", "3"], ["You", "2"], ["Name not recorded", "1"]]);
+  for (const [name, , amount] of cells) assert.doesNotMatch(amount, /[0-9]/, `${name}: no money shown`);
+  assert.doesNotMatch(textOf(section(view)).split("Total")[1], /[0-9]/, "no money in the Total");
   assert.equal([...walk(section(view))].filter((node) => node.props?.["data-hidden-amount"] !== undefined).length, 4, "three rows and the Total");
 });
