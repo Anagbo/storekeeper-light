@@ -109,7 +109,7 @@ export function SalesBySeller({ breakdown, hidden, wide = false, className = "" 
             key={row.group ?? row.sellerId}
             data-seller-row={row.group ?? row.sellerId}
             plain={Boolean(row.group)}
-            name={row.group ? <span className="text-[#475569]">{row.name}</span> : displayName(row.name)}
+            name={<span className={row.group ? "text-[#475569]" : undefined}>{row.group ? row.name : displayName(row.name)}</span>}
             values={[row.count, <Amount hidden={hidden} pesewas={row.pesewas} />]}
           />
         ))}
