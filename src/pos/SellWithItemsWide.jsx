@@ -10,6 +10,7 @@ import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { isDoneEnter } from "./sellKeyboard.js";
+import { sellColumns } from "./layout.js";
 import { TYPE_WEIGHTS } from "./theme.js";
 
 // Wide D9 (wide_layout.screens["20 and 55 Sell with items"], same_as_phone (d)): 20 and 55 on one screen.
@@ -74,7 +75,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
       {/* The sidebar's name of the page, as on 15 (rules_global.wide_v2 E). */}
       <ScreenHeader wide title={t("sell.title")} onBack={onBack} backProps={{ disabled: busy }} />
       {topNote}
-      <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={{ gridTemplateColumns: layout?.mode === "rail" ? "minmax(0, 1fr) clamp(380px, 45%, 450px)" : "minmax(0, 1fr) clamp(440px, 40%, 520px)" }}>
+      <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={sellColumns(layout?.mode)}>
         <div className="flex min-w-0 flex-col gap-3">
           {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch wide mode="items" onChange={onOtherAmount} />}
           <ItemSearch query={sale.query} onChange={sale.setQuery} />

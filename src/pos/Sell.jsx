@@ -8,7 +8,7 @@ import { useChargeSheet } from "./useChargeSheet.js";
 import { SECONDARY_TINT } from "./softTile.js";
 import { posText as t } from "./i18n.js";
 import { getSellKeyAction } from "./sellKeyboard.js";
-import { PHONE_LAYOUT } from "./layout.js";
+import { PHONE_LAYOUT, sellColumns } from "./layout.js";
 import { TYPE_WEIGHTS } from "./theme.js";
 import LastSaleBox from "./LastSaleBox.jsx";
 import { loadLastSaleToday } from "./lastSale.js";
@@ -163,7 +163,7 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
       <PosPage wide rail={layout.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
         <ScreenHeader title={t("sell.title")} onBack={onBack} wide />
         {topNote}
-        <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: "minmax(0, 1fr) clamp(300px, 45%, 410px)" }}>
+        <div data-sell-wide="" className="grid min-h-0 flex-1 gap-6" style={sellColumns(layout.mode)}>
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
             {modeSwitch}
             {sellerChip}

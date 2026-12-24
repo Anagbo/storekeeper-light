@@ -215,7 +215,7 @@ test("Add from starter list with 25 items, at 360 and 1280px; what the shop has 
 const MODE = `(() => {
   const group = document.querySelector('[role="radiogroup"][aria-label="How are you selling?"]');
   if (!group?.offsetParent) return null;
-  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width, height: r.height }; };
+  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, width: r.width, height: r.height }; };
   const [items, amount] = [...group.querySelectorAll("[role=radio]")];
   return { mode: group.querySelector("[aria-checked=true]").textContent.trim(), tick: !!group.querySelector("[aria-checked=true] [data-chip-tick]"), search: !!group.nextElementSibling.querySelector("input"), items: box(items), amount: box(amount), below: box(group.nextElementSibling) };
 })()`;
@@ -224,6 +224,7 @@ test("Sell at 1024 and 1280px: Items and Amount are two halves of what is below 
     for (const [width, height] of [[360, 740], [1024, 768], [1280, 720]]) {
       await open(app, "owner", width, height);
       await app.toSell();
+      let before = null;
       for (const mode of ["Items", "Amount"]) {
         const at = `${mode} at ${width}px`;
         if (mode === "Amount") await app.sellByAmount();
@@ -238,6 +239,10 @@ test("Sell at 1024 and 1280px: Items and Amount are two halves of what is below 
         assert.equal(seen.search, mode === "Items", `${at}: Find item is below on Items`);
         assert.ok(Math.abs(seen.amount.left - seen.items.right - (width < 768 ? 4 : 12)) < 0.5, `${at}: the gap (${JSON.stringify(seen)})`);
         await noSidewaysScroll(app, at);
+        // Point 12, wide only: neither button moves or changes width when the mode changes.
+        if (width < 768) continue;
+        before ??= seen;
+        for (const button of ["items", "amount"]) for (const edge of ["left", "width", "top"]) assert.ok(Math.abs(seen[button][edge] - before[button][edge]) < 0.5, `${at}: ${button} keeps its ${edge} (${JSON.stringify({ before, seen })})`);
       }
     }
   });
