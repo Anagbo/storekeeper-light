@@ -1,3 +1,4 @@
+import { formatGhs } from "../lib/money.js";
 import { PosPinnedBar, PosPrimaryButton } from "./PosComponents.jsx";
 
 // layout_v2 point 7 THE BAR (V2-2): on the Sell tab roots (20 and the phone 15) the bar replaces the Next bar. It is
@@ -8,12 +9,12 @@ import { PosPinnedBar, PosPrimaryButton } from "./PosComponents.jsx";
 // hidden: the keyboard rule (layout_v2 point 7): while a text field on Sell has focus the bar is not shown.
 export const SELL_BAR_PX = 72;
 
-// sweep_30b point 11: a large total (₵1,000.00 and up) stands under Next ·, so at 340px the words of the summary
+// sweep_30b point 11: a large total (1,000.00 and up) stands under Next ·, so at 340px the words of the summary
 // beside it stay whole. The bar keeps its height and the button its words.
-const ONE_LINE_TOTAL = "₵999.99".length;
+const LARGEST_ON_ONE_LINE = 99_999; // pesewas
 function NextWords({ label }) {
   const at = label.lastIndexOf(" ");
-  if (label.length - at - 1 <= ONE_LINE_TOTAL) return label;
+  if (label.length - at - 1 <= formatGhs(LARGEST_ON_ONE_LINE).length) return label;
   return (
     <span data-next-two-lines="" className="text-center leading-tight">
       <span className="block">{label.slice(0, at)}</span>{" "}
