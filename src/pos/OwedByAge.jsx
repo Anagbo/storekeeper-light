@@ -7,7 +7,7 @@ import { CardTitle } from "./ScreenHeader.jsx";
 
 // rules_global.group_c point 5: the card Who owes you, by how long. What is owed now, whatever period is chosen:
 // the total, then four bands, the oldest first. A balance is split over the bands, so they add up to the total; a
-// person is listed once, under their oldest band, with their whole balance. No button, no phone number, no bars.
+// person is listed in every band they owe in, with only that part. No button, no phone number, no bars.
 
 const MARK = "owed-age";
 const BAND_NAMES = { over90: "details.over90Days", to90: "details.to90Days", to30: "details.to30Days", to7: "details.to7Days" };

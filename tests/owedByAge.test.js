@@ -31,13 +31,22 @@ test("one credit, no payment: all of it in the band of its day", () => {
   assert.equal(result.uncounted, 0);
 });
 
-test("two credits and a part payment: the payment came off the oldest; one row, under the oldest band", () => {
+test("two credits and a part payment: the payment came off the oldest; a row in both bands, each with its part", () => {
   // 100.00 in August and 40.00 on Thursday, 70.00 paid: 30.00 of August is left.
   const records = [credit(10_000, "2026-08-10"), credit(4_000, "2026-12-17")];
   const result = owedByAge(ama(7_000), records, NOW);
   assert.deepEqual(amounts(result), [3_000, 0, 0, 4_000]);
-  assert.deepEqual(listed(result), [["over90", "Ama", 7_000, "2026-08-10"]]);
+  assert.deepEqual(listed(result), [["over90", "Ama", 3_000, "2026-08-10"], ["to7", "Ama", 4_000, "2026-12-17"]]);
   assert.deepEqual(owedByAge(ama(7_000), [...records].reverse(), NOW), result, "the order of the records does not matter");
+});
+
+test("one person in two groups: each group has their own part, the oldest day of it, and the parts add up (phone_download (b))", () => {
+  // 10.50 in 8 to 30 days, from two credits, and 7.50 in 7 days or less.
+  const records = [credit(600, "2026-12-01"), credit(450, "2026-12-05"), credit(750, "2026-12-16")];
+  const result = owedByAge(ama(1_800), records, NOW);
+  assert.deepEqual(listed(result), [["to30", "Ama", 1_050, "2026-12-01"], ["to7", "Ama", 750, "2026-12-16"]]);
+  assert.deepEqual(amounts(result), [0, 0, 1_050, 750]);
+  assert.equal(listed(result).reduce((sum, [, , pesewas]) => sum + pesewas, 0), 1_800);
 });
 
 test("a payment of exactly the oldest credit: that credit is gone", () => {
@@ -67,7 +76,7 @@ test("an undone payment is no new credit; payments and corrections are no credit
 test("records that do not add up: the rest is in the oldest band with no date, and is reported", () => {
   const result = owedByAge([...ama(5_000), { id: "unnamed:d-1", customerId: "", name: "Old", pesewas: 700 }], [credit(2_000, "2026-12-18")], NOW);
   assert.deepEqual(amounts(result), [3_700, 0, 0, 2_000]);
-  assert.deepEqual(listed(result), [["over90", "Ama", 5_000, ""], ["over90", "Old", 700, ""]]);
+  assert.deepEqual(listed(result), [["over90", "Ama", 3_000, ""], ["over90", "Old", 700, ""], ["to7", "Ama", 2_000, "2026-12-18"]]);
   assert.equal(result.uncounted, 2);
   // A credit with no day at all cannot be placed: the same.
   const undated = owedByAge(ama(2_000), [credit(2_000, "2026-12-18", { createdAt: undefined })], NOW);
@@ -115,7 +124,7 @@ test("a day the clocks change is one day", () => {
   }
 });
 
-test("random shops: the bands add up to the total, each person is listed once, and the oldest is paid first", () => {
+test("random shops: the bands add up to the total, the rows of a band to the band, the parts of a person to their balance, and the oldest is paid first", () => {
   let seed = 41;
   const random = (limit) => { seed = (seed * 48_271) % 2_147_483_647; return seed % limit; };
   for (let shop = 0; shop < 200; shop += 1) {
@@ -145,7 +154,11 @@ test("random shops: the bands add up to the total, each person is listed once, a
     assert.equal(amounts(result).reduce((sum, pesewas) => sum + pesewas, 0), total);
     assert.equal(result.totalPesewas, total);
     assert.equal(result.uncounted, expectedUncounted);
-    assert.deepEqual(listed(result).map(([, name]) => name).sort(), owed.filter(({ pesewas }) => pesewas > 0).map(({ name }) => name).sort());
+    for (const band of result.bands) {
+      assert.equal(band.people.reduce((sum, { pesewas }) => sum + pesewas, 0), band.pesewas, `shop ${shop}: the rows of ${band.id} add up to it`);
+      assert.equal(new Set(band.people.map(({ id }) => id)).size, band.people.length, "once in a band");
+    }
+    for (const { name, pesewas } of owed) assert.equal(listed(result).filter((row) => row[1] === name).reduce((sum, row) => sum + row[2], 0), pesewas, `shop ${shop}: the parts of ${name}`);
   }
 });
 
@@ -179,7 +192,7 @@ test("saved records: a part payment, then undone: the old credit comes back, not
   await stillOwed(paid);
   await undoDebtCollection({ collectionId, now: NOW });
   const undone = await loadOwedByAge();
-  assert.deepEqual([amounts(undone), listed(undone)], [[10_000, 0, 0, 4_000], [["over90", "Ama", 14_000, "2026-08-10"]]]);
+  assert.deepEqual([amounts(undone), listed(undone)], [[10_000, 0, 0, 4_000], [["over90", "Ama", 10_000, "2026-08-10"], ["to7", "Ama", 4_000, "2026-12-17"]]]);
   await stillOwed(undone);
 });
 

@@ -38,8 +38,9 @@ function add(total, pesewas) {
  * owed: [{ id, customerId, name, pesewas }], one for each person, pesewas what they owe now. transactions: the
  * records of those people (others are passed over). Gives:
  * - bands, oldest first: { id, pesewas, people }. Each balance is split over the bands by its unpaid credits, so
- *   the bands add up to totalPesewas exactly. A person is in `people` once, under their oldest band, with their
- *   whole balance and sinceDay, the day of their oldest unpaid credit; biggest balance first.
+ *   the bands add up to totalPesewas exactly. A person is in the `people` of every band they owe in, with only their
+ *   part in it, so the people of a band add up to it, and sinceDay, the day of the oldest unpaid credit of that part;
+ *   biggest part first (rules_global.phone_download (b), 24 Dec 2026).
  * - uncounted: how many people owe more than their records show. That part is in the oldest band and, as no
  *   record dates it, sinceDay is "".
  */
@@ -59,22 +60,26 @@ export function owedByAge(owed, transactions, now = Date.now()) {
     if (!(pesewas > 0)) continue;
     totalPesewas = add(totalPesewas, pesewas);
     let left = pesewas;
-    let sinceDay = "";
+    // The person's part in each band. The newest credit comes first, so the last day set is the oldest of the band.
+    const parts = new Map();
+    const owe = (bandId, slice, sinceDay) => {
+      parts.set(bandId, { pesewas: add(parts.get(bandId)?.pesewas ?? 0, slice), sinceDay });
+      left -= slice;
+    };
     const newestFirst = (additions.get(customerId) ?? []).sort((a, b) => b.day.localeCompare(a.day));
     for (const addition of newestFirst) {
       if (left === 0) break;
-      const slice = Math.min(left, addition.pesewas);
-      const band = bands.get(bandOf(addition.day, today));
-      band.pesewas = add(band.pesewas, slice);
-      left -= slice;
-      sinceDay = addition.day;
+      owe(bandOf(addition.day, today), Math.min(left, addition.pesewas), addition.day);
     }
     if (left > 0) {
-      bands.get(OLDEST).pesewas = add(bands.get(OLDEST).pesewas, left);
+      owe(OLDEST, left, "");
       uncounted += 1;
-      sinceDay = "";
     }
-    bands.get(sinceDay ? bandOf(sinceDay, today) : OLDEST).people.push({ id, name, pesewas, sinceDay });
+    for (const [bandId, part] of parts) {
+      const band = bands.get(bandId);
+      band.pesewas = add(band.pesewas, part.pesewas);
+      band.people.push({ id, name, ...part });
+    }
   }
   for (const band of bands.values()) band.people.sort((a, b) => b.pesewas - a.pesewas || a.name.localeCompare(b.name));
   return { totalPesewas, bands: [...bands.values()], uncounted };

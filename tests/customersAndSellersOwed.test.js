@@ -42,10 +42,10 @@ async function shop() {
   await m.debts.recordDebtCollection({ debtId: efua.debtId, parts: [{ paymentMethod: "cash", amountPesewas: 600 }], now: at("2026-11-03T09:00:00") });
 }
 const BANDS = [
-  ["More than 90 days", "₵30.00", ["Ama Serwaa", "₵70.00", "Owing since 10/08/2026"]],
+  ["More than 90 days", "₵30.00", ["Ama Serwaa", "₵30.00", "Owing since 10/08/2026"]],
   ["31 to 90 days", "₵170.00", ["Yaw", "₵90.00", "Owing since 02/11/2026"], ["Esi", "₵80.00", "Owing since 01/11/2026"]],
   ["8 to 30 days", "₵50.00", ["Kofi Mensah", "₵50.00", "Owing since 01/12/2026"]],
-  ["7 days or less", "₵40.00"]
+  ["7 days or less", "₵40.00", ["Ama Serwaa", "₵40.00", "Owing since 17/12/2026"]]
 ];
 
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
@@ -77,7 +77,7 @@ async function owing(count, day, from = 1) {
 }
 
 for (const width of [340, 1280]) {
-  test(`${width}px: first on the screen: the total, the bands from the oldest, each person once`, async () => {
+  test(`${width}px: first on the screen: the total, the bands from the oldest, each person with their part in every band they owe in`, async () => {
     await shop();
     await open({ width });
     const parts = [...walk(card())].filter((node) => ["h2", "p", "h3"].includes(node.type)).map(clean);
