@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
-import { ENV } from "./helpers/lookChecks.js";
+import { ENV, SEEDS as LOOK_SEEDS } from "./helpers/lookChecks.js";
 import { onHome, toHome, until, withSetupShops } from "./helpers/setupCardEdge.js";
 
 // Run S3 in real Edge (rules_global.items_page points 4 to 8, 10 and 11, and chunk_room): Back on Items from the setup card,
@@ -33,7 +33,7 @@ const shop = ({ role = "owner", name = "Ama Mensah" } = {}) => `
   await appDb.meta.put({ key: "auth", refreshToken: "r-1", refreshExpiresAt: Date.now() + 9e8, userId: "u-1", role: ${JSON.stringify(role)}, shopIds: [shopId], phone: "+233244123456", name: ${JSON.stringify(name)} });
   await becomeRole(shopId, ${JSON.stringify(role)});
   await loadAuth();`;
-const seeds = { owner: shop(), salesperson: shop({ role: "salesperson" }), longName: shop({ name: "Christabella Mensah" }), veryLongName: shop({ name: "Christabellakonaduyiadomwaa Mensah" }) };
+const seeds = { fresh: LOOK_SEEDS.fresh, owner: shop(), salesperson: shop({ role: "salesperson" }), longName: shop({ name: "Christabella Mensah" }), veryLongName: shop({ name: "Christabellakonaduyiadomwaa Mensah" }) };
 const inShops = (run) => withEdgeApp({ seeds, env: ENV, startUp: true }, run);
 
 async function shoot(app, name) {
@@ -305,6 +305,87 @@ test("the credit screens and the signature, loaded when they are opened, work at
       await shoot(app, `saved-as-credit-${width}`);
     }
   });
+});
+
+// Every chip and tile that has a corner tick when it is chosen, on the page or sheet now open. One that is not chosen gets
+// the tick it would have, for the measure only (choosing moves nothing, sweep_30b point 3). words: the boxes of the drawn
+// text, cut to what an ellipsis leaves.
+const TICKS = `(() => {
+  const found = [];
+  for (const button of document.querySelectorAll("[data-chip], [data-payment-tile], [data-look=add][aria-pressed], [data-look=add][role=radio], [role=radiogroup] [role=radio], button[aria-pressed]:has([data-mode-tick]), [data-range-chip]")) {
+    if (!button.getClientRects().length || button.closest("[inert]") || button.disabled) continue;
+    let tick = button.querySelector("[data-chip-tick], [data-tile-tick], [data-mode-tick], [data-range-tick]");
+    const own = !!tick;
+    if (!tick && button.matches("[data-option-card], [role=radio]:not([data-look])")) continue;
+    if (!tick) {
+      tick = document.createElement("span");
+      tick.className = "h-4 w-4 " + (!button.matches("[data-chip]") ? "absolute right-1 top-1" : button.classList.contains("rounded-full!") ? "absolute right-2 -top-1" : "absolute right-0 -top-1");
+      button.append(tick);
+    }
+    const t = tick.getBoundingClientRect();
+    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    const words = [];
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement;
+      if (!walker.currentNode.textContent.trim() || parent.closest(".sr-only") || tick.contains(parent)) continue;
+      const clip = getComputedStyle(parent).overflowX === "hidden" ? parent.getBoundingClientRect() : null;
+      const range = document.createRange();
+      range.selectNodeContents(walker.currentNode);
+      for (const r of range.getClientRects()) words.push({ left: r.left, right: clip ? Math.min(r.right, clip.right) : r.right, top: r.top, bottom: r.bottom });
+    }
+    const covers = words.some((r) => Math.min(r.right, t.right) - Math.max(r.left, t.left) > 0.5 && Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top) > 0.5);
+    const box = button.getBoundingClientRect();
+    found.push({ name: button.innerText.replace(/\\s+/g, " ").trim(), covers, lines: new Set(words.map((r) => Math.round(r.top))).size, height: Math.round(box.height), room: Math.round(Math.min(...words.map((r) => box.right - r.right))) });
+    if (!own) tick.remove();
+  }
+  return found;
+})()`;
+const LITTLE = ["sell:amount", "^5$", "^Owe$", "Kojo Boateng", "^Next", "A little at a time"];
+const TICK_SCREENS = [
+  ["My money, the periods", ["tab:Money"]],
+  ["Today’s transactions", ["tab:Home", "^Today’s transactions"]],
+  ["Owed", ["tab:Owed"]],
+  ["Collect", ["tab:Owed", "^Collect from Kojo"]],
+  ["Items, the filter tiles", ["tab:Items"]],
+  ["Edit item, the units", ["tab:Items", "^Bread"]],
+  ["Count stock", ["tab:Items", "^Count stock$"]],
+  ["the starter list, the categories", ["tab:Items", "Add from starter list$", "^More categories$"]],
+  ["Sell, Items and Amount", ["tab:Sell"]],
+  ["Sell by amount", ["sell:amount"]],
+  ["Review and pay, the payment tiles", ["sell:amount", "^5$", "^Next · "]],
+  ["When will they pay", LITTLE.slice(0, -1)],
+  ["A little at a time, How often and First payment", LITTLE],
+  ["A little at a time, First payment today", [...LITTLE, "type:2", "^Today$"]],
+  ["A little at a time, Every 2 weeks", [...LITTLE, "^Every 2 weeks$"]],
+  ["A little at a time, Every month", [...LITTLE, "^Every month$"]],
+  ["Settings", ["menu:open", "^Settings$"]],
+  ["Set-up, how do you want to sell", ["^With items"], "fresh"],
+  ["Set-up, More categories", ["^With items", "^Continue$", "^More categories$"], "fresh"]
+];
+test("a corner tick never covers the words of its chip or tile at 340 and 360px (point 13)", { skip, timeout: 600_000 }, async () => {
+  const covered = [], checked = [];
+  // Set-up is opened without the app's own start, as in the other tests of it.
+  const visit = (fresh) => async (app) => {
+    for (const [width, height] of [[340, 667], [360, 740]]) for (const [name, steps] of TICK_SCREENS.filter((screen) => Boolean(screen[2]) === fresh)) {
+      await (fresh ? app.open("fresh", width, height) : open(app, "owner", width, height));
+      await app.steps(steps);
+      if (name === "Count stock") {
+        // Fewer than the app has: the reasons.
+        await is(app, `(() => { const field = document.querySelector("[data-count-row] input"); field?.focus(); return !!field; })()`, "a count");
+        await app.type("3");
+      }
+      await sleep(400);
+      if (steps === LITTLE) await shoot(app, `a-little-at-a-time-${width}`);
+      const ticks = await app.evaluate(TICKS);
+      if (!ticks.length) covered.push(`${name} at ${width}px: no chip or tile to check`);
+      checked.push(`${width} ${name}: ${ticks.map((one) => `${one.name} (${one.lines}, ${one.height}, ${one.room})`).join("; ")}`);
+      covered.push(...ticks.filter((one) => one.covers).map((one) => `${name} at ${width}px: ${one.name}`));
+    }
+  };
+  await inShops(visit(false));
+  await withEdgeApp({ seeds, env: ENV }, visit(true));
+  if (process.env.S3_TICKS) writeFileSync(process.env.S3_TICKS, checked.join("\n"));
+  assert.deepEqual(covered, []);
 });
 
 // words: where the seen first name is drawn (its text, not its box); lines: how many it takes.

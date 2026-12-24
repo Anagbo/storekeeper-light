@@ -760,11 +760,14 @@ export function PosActionBar({ children, secondary = null, secondaryNote = null,
 // (CHIP_TICK; PILL_TICK inside the curve of a round chip), not before the words, and the 2px line is the 1px border
 // plus 1px drawn inside it (inset ring), so a chosen chip has exactly the inside of the chip beside it.
 export const VIEW_SELECTED_LOOK = "border! border-primary-alt bg-light text-[#0F172A] inset-ring-1 inset-ring-primary-alt";
-export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight";
-// 3px over the top line: lower it would touch the last letters of “This month” at 340px. Never over the right
+// The tick never covers the words (rules_global.items_page point 13). Words on one line are under it. Words that wrap do so
+// in even lines (text-balance), chosen or not, so the first line leaves the corner free: “Next cycle / (Every week)”, not
+// “Next cycle (Every / week)”.
+export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight text-balance";
+// 4px over the top line: lower it would touch the last letters of “This month” at 340px. Never over the right
 // line, where it would count as overflow of the chip.
-export const CHIP_TICK = "absolute right-0 -top-[3px]";
-const PILL_TICK = "absolute right-2 -top-[3px]";
+export const CHIP_TICK = "absolute right-0 -top-1";
+const PILL_TICK = "absolute right-2 -top-1";
 
 // pill: a round chip (the categories, the reasons of a balance correction).
 export function ChoiceChip({ kind = "choice", selected = false, disabled = false, dimmed = false, pill = false, children, className = "", ...props }) {
