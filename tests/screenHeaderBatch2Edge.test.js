@@ -94,8 +94,9 @@ test("batch 2 at 340, 800 and 1280: the shared header, centred or from the left,
         // "Customers and sellers" is too long for one line at 340 even from the left: two lines, left-aligned.
         if (screen.name === "customers-and-sellers" && width === 340) assert.equal(kind, "wrapped", `${at}: two lines from the left`);
         else assert.ok(kind !== "wrapped", `${at}: one line (${kind})`);
-        // Excel and CSV beside the title (wide_v2 F): at 800 the longest title has no room to be in the middle.
-        if (width >= 768) assert.equal(kind, screen.name === "customers-and-sellers" && width === 800 ? "beside" : "centred", `${at}: centred on wide`);
+        // Below 1024px one 48px download button stands beside the title (phone_download), so at 800 the longest title is in
+        // the middle too (with Excel and CSV there it had no room).
+        if (width >= 768) assert.equal(kind, "centred", `${at}: centred on wide`);
       }
     }
   });
