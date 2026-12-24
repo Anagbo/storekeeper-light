@@ -18,10 +18,12 @@ const SELL = { sell: `await setPreference("posSetupCompleted", true);
 
 const box = (selector) => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, t: r.top }; })()`;
 const MAIN = "[role=dialog] [data-look=main]";
+// The room inside the wide dialog around the main button (its own padding taken off).
+const DIALOG_ROOM = `(() => { const el = document.querySelector("${MAIN}").closest("[data-wide-dialog]"); if (!el) return null; const cs = getComputedStyle(el); return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); })()`;
 const LESS = "[data-sale-line] button[aria-label^=Less]";
 const MORE = "[data-sale-line] button[aria-label^=More]";
 
-test("C2a 7 at 768 and 1280: Save price and Add are 240px at most; the stock note goes under Less and More", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+test("C2a 7 at 768 and 1280: Save price and Add fill their dialog; the stock note goes under Less and More", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SELL, env: ENV }, async (app) => {
     for (const width of [768, 1280]) {
       await app.open("sell", width, 900);
@@ -32,7 +34,9 @@ test("C2a 7 at 768 and 1280: Save price and Add are 240px at most; the stock not
         await waitFor(() => app.evaluate(`!!document.querySelector("${MAIN}")`), `${width}: ${at}`);
         await sleep(300);
         const button = await app.evaluate(box(MAIN));
-        assert.ok(button.w <= 240 && button.h >= 48, `${width}: ${at} ${button.w}x${button.h}`);
+        // sweep_30b point 33: "wide dialogs: every button full width, main button first" (before: 240px at most).
+        const room = await app.evaluate(DIALOG_ROOM);
+        assert.ok(room && Math.abs(button.w - room) <= 1 && button.h >= 48, `${width}: ${at} ${button.w}x${button.h} in a dialog with ${room}px of room`);
         if (tile === "Soap") await app.click("^Back$");
         else await app.evaluate(`document.querySelector("${MAIN}").click()`);
         await sleep(500);

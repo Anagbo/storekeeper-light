@@ -20,6 +20,7 @@ const MEASURE = `(() => {
   const rows = [...holder.querySelectorAll("button[aria-pressed], [data-added]")].filter((el) => !el.closest("[role=group]"));
   const last = bar.previousElementSibling;
   return {
+    inDialog: !!bar.closest("[data-wide-dialog]"),
     innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth,
     holderScrollWidth: holder.scrollWidth, holderClientWidth: holder.clientWidth,
     bar: rect(bar), add: { ...rect(add), text: add.textContent.trim(), disabled: add.disabled },
@@ -73,7 +74,8 @@ test("36 from 39: the Add button is pinned at 360x640 and 1280x720", { skip: bro
       m = await app.evaluate(MEASURE);
       checkBar(m, `${label} one ticked`);
       assert.equal(m.add.disabled, false, label);
-      if (width >= 768) assert.ok(m.add.width <= 240.5, `${label}: the wide button width (${m.add.width})`);
+      // sweep_30b point 33: "wide dialogs: every button full width, main button first" (before: 240px at most).
+      if (width >= 768) assert.ok(m.inDialog && Math.abs(m.add.width - m.bar.width) <= 1, `${label}: Add fills the dialog's bar (${m.add.width} of ${m.bar.width})`);
 
       await app.evaluate(TO_END);
       await sleep(200);
