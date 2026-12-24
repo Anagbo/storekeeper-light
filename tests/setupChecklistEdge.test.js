@@ -42,6 +42,7 @@ async function shot(app, name, width) {
   writeFileSync(`${SHOTS}/${name}-${width}.png`, Buffer.from(data, "base64"));
 }
 
+// lines counts the words only: the tick sits in the chip's corner, not on their line (sweep_30b point 3, 23 Dec 2026).
 const CHOICE = `(() => {
   const row = document.querySelector("[data-sell-choice]");
   if (!row) return null;
@@ -51,7 +52,7 @@ const CHOICE = `(() => {
   const texts = [...row.querySelectorAll("*")].filter((el) => [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()));
   return {
     label: row.querySelector("#settings-sell-choice-label").textContent, ...box(row),
-    chips: chips.map((chip) => ({ ...box(chip), text: chip.textContent.trim(), chosen: chip.getAttribute("aria-pressed") === "true", tick: !!chip.querySelector("[data-chip-tick]"), clipped: chip.scrollWidth > chip.clientWidth + 1, lines: Math.round((() => { const range = document.createRange(); range.selectNodeContents(chip); return range.getBoundingClientRect().height; })() / parseFloat(getComputedStyle(chip).lineHeight)) })),
+    chips: chips.map((chip) => ({ ...box(chip), text: chip.textContent.trim(), chosen: chip.getAttribute("aria-pressed") === "true", tick: !!chip.querySelector("[data-chip-tick]"), clipped: chip.scrollWidth > chip.clientWidth + 1, lines: Math.round((() => { const range = document.createRange(); range.selectNodeContents(chip); if (chip.querySelector("[data-chip-tick]")) range.setStartAfter(chip.querySelector("[data-chip-tick]")); return range.getBoundingClientRect().height; })() / parseFloat(getComputedStyle(chip).lineHeight)) })),
     group: row.closest("section, div.border-t-2")?.querySelector("h2, h3")?.textContent,
     smallest: Math.min(...texts.map((el) => parseFloat(getComputedStyle(el).fontSize))),
     innerWidth, sideways: document.documentElement.scrollWidth > innerWidth

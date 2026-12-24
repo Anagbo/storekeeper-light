@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 import {
-  HEAVY_BORDERS, assertHairline, assertNoHeavyBorders, assertSecondaryTint, assertSelectedLook, insetLine, lookOf, looksOf
+  HEAVY_BORDERS, assertDisabledGrey, assertHairline, assertNoHeavyBorders, assertSecondaryTint, assertSelectedLook, insetLine, lookOf, looksOf
 } from "./helpers/softLook.js";
 
 // Run 3 of the soft look (rules_global.visual_system points 2, 4, 13, 14 and 15), real Edge at 340 and 360: the
@@ -254,7 +254,11 @@ test("group 6, Home, Today's transactions and Sell with items: cards and rows ar
       await sleep(300);
       for (const label of ["Less Bread", "Quantity Bread", "More Bread"]) {
         const look = await app.evaluate(lookOf(`button[aria-label='${label}']`));
-        assertSecondaryTint(look, at(label));
+        // sweep_30b point 6 (23 Dec 2026): Less is off at a quantity of 1 and has the one disabled look, the filled grey.
+        if (label === "Less Bread") {
+          assert.equal(await app.evaluate(`document.querySelector("button[aria-label='Less Bread']").disabled`), true, at("Less is off at 1"));
+          assertDisabledGrey(look, at(label));
+        } else assertSecondaryTint(look, at(label));
         assert.ok(look.height >= 48, at(`${label} keeps 48px`));
       }
       const bin = await app.evaluate(lookOf("button[aria-label='Remove Bread']"));
