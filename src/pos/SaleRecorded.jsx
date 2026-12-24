@@ -161,9 +161,10 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
 
       <PosCard readOnly className="space-y-2">
         {details.items.length ? (
-          <div data-sale-lines="" className="row-stripes">
+          // A line is 28px, so 6px above and under make the 40px of rules_global.row_stripes point 5.
+          <div className="row-stripes">
             {details.items.map((item, index) => (
-              <div key={`${item.name}-${index}`} className="flex min-h-10 justify-between gap-3 py-1.5 text-lg">
+              <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-lg py-1.5">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
                   {item.subtitle && <span className="block text-helper font-body text-[#475569]">{item.subtitle}</span>}
@@ -183,18 +184,12 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               A zero part is left out unless the sale is a Cash + MoMo split. */}
           {isSplit || owedPesewas > 0 ? (
             <div className="flex flex-col gap-1 text-lg">
-              {details.cashReceivedPesewas > 0 && (
-                <div className="flex justify-between gap-2">
-                  <span>{t("saleRecorded.method.cash")}</span>
-                  <strong className="font-amount">{formatGhs(details.cashReceivedPesewas)}</strong>
+              {[[t("saleRecorded.method.cash"), details.cashReceivedPesewas], [momoLabel, details.momoReceivedPesewas]].map(([label, pesewas]) => pesewas > 0 && (
+                <div key={label} className="flex justify-between gap-2">
+                  <span>{label}</span>
+                  <strong className="font-amount">{formatGhs(pesewas)}</strong>
                 </div>
-              )}
-              {details.momoReceivedPesewas > 0 && (
-                <div className="flex justify-between gap-2">
-                  <span>{momoLabel}</span>
-                  <strong className="font-amount">{formatGhs(details.momoReceivedPesewas)}</strong>
-                </div>
-              )}
+              ))}
               {owedPesewas > 0 && (
                 <div className={paidPesewas > 0 || isSplit ? "border-t-2 border-dashed border-edge-dim pt-1" : undefined}>
                   {/* Owe line on 30 (final, 17 Nov 2026): the last row of the sale card. Label "{Name} owes" with "from
