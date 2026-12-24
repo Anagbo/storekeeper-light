@@ -14,18 +14,28 @@ const SIZES = [[340, 667], [360, 740]];
 const SHOTS = process.env.STRIP_SHOTS || "";
 const MINUTE = 60_000;
 // Today: ten cash sales, a merchant-confirmed MoMo sale, a Cash + MoMo split, a credit sale, a part payment and
-// money spent, a few minutes apart (enough rows to scroll at 340x667).
+// money spent, one after the other in the last 40 minutes (enough rows to scroll at 340x667). Until 00:40 the part of
+// those minutes that is today: 40 minutes before now would be yesterday.
 const DAY = `
   await setPreference("posSetupCompleted", true);
   await setPreference("momoReceivingNumber", "0241234567");
   await setPreference("momoReceivingNetwork", "MTN");
-  const start = Date.now() - 40 * ${MINUTE};
-  for (let i = 0; i < 10; i += 1) await recordCashSale({ amountPesewas: 500 + i * 100, now: start + i * ${MINUTE} });
-  await recordCashSale({ amountPesewas: 600, cashReceivedPesewas: 0, momoReceivedPesewas: 600, parts: [{ paymentMethod: "momo", amountPesewas: 600, verification: "merchant_confirmed" }], now: start + 11 * ${MINUTE} });
-  await recordCashSale({ amountPesewas: 1000, cashReceivedPesewas: 400, momoReceivedPesewas: 600, parts: [{ paymentMethod: "cash", amountPesewas: 400 }, { paymentMethod: "momo", amountPesewas: 600, verification: "merchant_confirmed" }], now: start + 12 * ${MINUTE} });
-  await recordCreditSale({ name: "Juju", amountPesewas: 900, now: start + 13 * ${MINUTE} });
-  await recordCreditSale({ name: "Ama", amountPesewas: 1200, initialPaymentPesewas: 200, paymentMethod: "cash", now: start + 14 * ${MINUTE} });
-  await recordExpense({ amountPesewas: 300, paidAmountPesewas: 300, category: "transport", paidWith: "cash", now: start + 15 * ${MINUTE} });`;
+  const start = Math.max(new Date().setHours(0, 0, 0, 0), Date.now() - 40 * ${MINUTE});
+  const step = Math.floor((Date.now() - start) / 40);
+  for (let i = 0; i < 10; i += 1) await recordCashSale({ amountPesewas: 500 + i * 100, now: start + i * step });
+  await recordCashSale({ amountPesewas: 600, cashReceivedPesewas: 0, momoReceivedPesewas: 600, parts: [{ paymentMethod: "momo", amountPesewas: 600, verification: "merchant_confirmed" }], now: start + 11 * step });
+  await recordCashSale({ amountPesewas: 1000, cashReceivedPesewas: 400, momoReceivedPesewas: 600, parts: [{ paymentMethod: "cash", amountPesewas: 400 }, { paymentMethod: "momo", amountPesewas: 600, verification: "merchant_confirmed" }], now: start + 12 * step });
+  await recordCreditSale({ name: "Juju", amountPesewas: 900, now: start + 13 * step });
+  await recordCreditSale({ name: "Ama", amountPesewas: 1200, initialPaymentPesewas: 200, paymentMethod: "cash", now: start + 14 * step });
+  await recordExpense({ amountPesewas: 300, paidAmountPesewas: 300, category: "transport", paidWith: "cash", now: start + 15 * step });`;
+// Run on every load, before the app draws: the page's clock starts at 00:05 today and goes on from there.
+const AT_FIVE_PAST_MIDNIGHT = `
+  const RealDate = Date;
+  const shift = new RealDate().setHours(0, 5, 0, 0) - RealDate.now();
+  window.Date = class extends RealDate {
+    constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); }
+    static now() { return RealDate.now() + shift; }
+  };`;
 // A salesperson's phone: the owner's sale and money spent before, the salesperson's own sale today.
 const SELLER = `
   const shopId = await openFreshShop();
@@ -112,6 +122,17 @@ test("24 on the phone: cash, MoMo and Cash + MoMo rows are whole-row buttons (56
       await app.click("^Done$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-row-open]")`), at("Done returns to 24"));
     }
+  });
+});
+
+test("at 00:05 the sales of the seed are today's too", { skip: SKIP, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: AT_FIVE_PAST_MIDNIGHT }, async (app) => {
+    await app.open("day", ...SIZES[0]);
+    assert.match(await app.evaluate(`new Date().toTimeString()`), /^00:05/, "the clock of the page");
+    await to24(app);
+    await waitFor(() => app.evaluate(`(() => { const b = document.querySelector("[data-show-more]"); b?.click(); return !b; })()`), "every row shows");
+    const rows = await app.evaluate(ROWS);
+    assert.deepEqual([rows.open.length, rows.plain.length], [12, 3]);
   });
 });
 
