@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS as LOOK_SEEDS } from "./helpers/lookChecks.js";
-import { checkHeader, HEADER_STATE } from "./helpers/screenHeader.js";
+import { HEADER_STATE } from "./helpers/screenHeader.js";
 
 // rules_global.screen_hierarchy, roll-out batch 11, in real Edge at 340, 800 and 1280: the Collect sheet and the four
 // phone-lock sheets (Set, Unlock, Change, Remove) use the shared SheetHeader (title left, h2, 20px; a 48px Close at the
@@ -246,8 +246,10 @@ test("batch 11 at 340, 800 and 1280: the access-lost screen uses the shared head
         const state = await app.evaluate(HEADER_STATE.replace(`document.querySelector("[data-header-bar]")`, `document.querySelector("[data-access-lost] [data-header-bar]")`));
         assert.equal(state.title, words);
         assert.equal(state.size, phone(width) ? 24 : 30, `${width}px: title size`);
-        const kind = checkHeader(state, `${width}px Access lost (${seed})`, { back: false });
-        if (seed === "revoked" && !phone(width)) assert.equal(kind, "centred", `${width}px: the short title is centred`);
+        // sweep_30b point U24 (24 Dec 2026): the long title and the short one both start at the left, as on a sheet.
+        const at = `${width}px Access lost (${seed})`;
+        assert.deepEqual([state.back, state.cut, state.overflow], [null, false, false], `${at}: no Back, not cut off, nothing overflows`);
+        for (const left of state.text.lefts) assert.ok(Math.abs(left - state.bar.left) <= 1, `${at}: every line starts at the left (${left}, not ${state.bar.left})`);
       }
     }
   });

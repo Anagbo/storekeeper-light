@@ -149,7 +149,7 @@ export function AccessLostScreen({ lost, onSignIn = nothing, tryAgain = tryAgain
         );
         const words = (
           <>
-            <ScreenHeader title={title} wide={wide} titleProps={{ id: "access-lost-title", ref: headingRef, tabIndex: -1 }} />
+            <ScreenHeader title={title} wide={wide} atLeft titleProps={{ id: "access-lost-title", ref: headingRef, tabIndex: -1 }} />
             <p data-access-lost-line="" className="text-[17px] font-body text-[#0F172A]">{line}</p>
             {note && <p data-access-lost-unsent={unsent} className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#0F172A]`}>{note}</p>}
             {/* Why the last button did not finish; the buttons wait (with their own label) while one runs. */}

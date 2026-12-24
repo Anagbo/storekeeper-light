@@ -27,15 +27,26 @@ export const PageBackContext = createContext(true);
  * titleProps: id, ref or tabIndex for the h1.
  * rightWidth: the width in px of a right slot wider than the 48px button (Excel and CSV on wide). The same room is kept
  * empty at the left, so the title is still centred in the bar; a title that needs it takes it, as with the spacers.
+ * atLeft: the title starts at the left edge, as on a sheet, with neither Back nor a right button (92, sweep_30b point U24).
  */
-export function ScreenHeader({ title, onBack, backProps, right = null, rightWidth = 48, wide = false, titleProps, className = "" }) {
+export function ScreenHeader({ title, onBack, backProps, right = null, rightWidth = 48, wide = false, atLeft = false, titleProps, className = "" }) {
   const pageBack = useContext(PageBackContext);
   const back = Boolean(onBack) && pageBack;
+  const size = wide ? "text-[30px]" : "text-2xl";
+  if (atLeft) {
+    return (
+      <div data-header-bar="" className={`flex min-w-0 items-center ${className}`}>
+        <h1 {...titleProps} className={`flex min-h-12 min-w-0 grow items-center font-title leading-tight text-[#0F172A] outline-none ${size}`}>
+          <span data-header-title="" className="min-w-0 text-left [overflow-wrap:anywhere]">{title}</span>
+        </h1>
+      </div>
+    );
+  }
   return (
     <div data-header-bar="" className={`flex min-w-0 items-center ${className}`}>
       {back ? <PosBackButton iconOnly onClick={onBack} {...backProps} className="mr-3" /> : <Spacer side="left" />}
       {right && rightWidth > 48 && <span aria-hidden="true" className="h-12 min-w-0 shrink-[1000000]" style={{ width: rightWidth - 48 }} />}
-      <h1 {...titleProps} className={`flex min-w-0 grow justify-center font-title leading-tight text-[#0F172A] outline-none ${wide ? "text-[30px]" : "text-2xl"}`}>
+      <h1 {...titleProps} className={`flex min-w-0 grow justify-center font-title leading-tight text-[#0F172A] outline-none ${size}`}>
         <span data-header-title="" className={`min-w-0 ${back || right ? "text-left" : "text-center"} [overflow-wrap:anywhere]`}>{title}</span>
       </h1>
       {right ? <div data-header-right="" className="ml-3 flex shrink-0 items-center">{right}</div> : <Spacer side="right" />}
