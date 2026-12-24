@@ -268,9 +268,11 @@ function FittedCompactRows({ rows, hidden, onNavigate }) {
 function TransactionsCard({ seesSpent, rows, hidden, onNavigate, layout, rail = false, narrow = false }) {
   return (
     <section data-home-transactions="" aria-label={t("home.transactionsLink")} className={`flex min-w-0 flex-col rounded-[18px] border border-edge bg-white ${narrow ? "absolute inset-0 overflow-hidden" : ""} py-[17px] ${rail ? "px-[13px]" : "px-[21px]"}`}>
-      <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-primary-ring`}>
-        <CardTitle as="span" tight data-home-transactions-title="" className="truncate">{t("home.transactionsLink")}</CardTitle>
-        <span data-home-transactions-see-all="" className="inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
+      <button type="button" data-home-transactions-head="" onClick={() => onNavigate("TodaysTransactions")} aria-label={t("home.transactionsLink")} className={`flex min-h-12 w-full min-w-0 items-start justify-between gap-3 rounded-lg text-left ${FOCUS} focus-visible:outline-primary-ring`}>
+        {/* The title and See all sit exactly as on the Owed card beside it (its line height, and See all 11px up), so
+            both cards' titles are on one line and each See all is on its title's line (sweep_30b point 38). */}
+        <CardTitle as="span" tight data-home-transactions-title="" className="truncate leading-normal!">{t("home.transactionsLink")}</CardTitle>
+        <span data-home-transactions-see-all="" className="-mt-[11px] inline-flex min-h-12 shrink-0 items-center whitespace-nowrap text-[17px] font-button text-primary">{t("home.seeAll")}</span>
       </button>
       {rows === null ? (
         <p className="py-2 text-[17px] text-slate-700">{t("home.tableLoadFailed")}</p>
