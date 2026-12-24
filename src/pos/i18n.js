@@ -326,6 +326,7 @@ const ENGLISH = Object.freeze({
   "busiest.tapHour": "Tap a bar to see an hour",
   "busiest.failed": "Could not load your busiest times. Try again.",
   // The two file types of the screen's report (docs/handoff/export-standard.md, 22 Dec 2026).
+  "export.download": "Download",
   "export.excel": "Excel",
   "export.csv": "CSV",
   "export.tooManyRows": "Too many sales for one file. Choose a shorter period.",

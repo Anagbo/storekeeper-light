@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { checkDownload } from "./helpers/downloadButton.js";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS as LOOK_SEEDS } from "./helpers/lookChecks.js";
 import { checkBar, readSell } from "./helpers/sellBar.js";
@@ -244,7 +245,7 @@ for (const [width, height] of PHONES) test(`Payment received at ${width}px: Undo
   });
 });
 
-test("My money and Items at 340 and 360px have no Back; Excel and CSV are under the title at the right (points 22 and 24)", { skip, timeout: 300_000 }, async () => {
+test("My money and Items at 340 and 360px have no Back (point 22); one download button is on the title row at the right (phone_download)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const backs = `[...document.querySelectorAll("main button")].filter((b) => b.getClientRects().length && (b.getAttribute("aria-label") || b.textContent).trim() === "Back").length`;
     for (const [width, height] of PHONES) {
@@ -262,16 +263,14 @@ test("My money and Items at 340 and 360px have no Back; Excel and CSV are under 
       await app.tab("Money");
       await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), "More details");
       await app.click(`^${title}$`);
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-export-buttons]")`), `${title}: the buttons`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-download]")`), `${title}: the download button`);
       await sleep(400);
       await shoot(app, `${name}-${width}`);
-      const heading = await box(app, "[data-header-title]"), bar = await box(app, "[data-header-bar]");
+      const heading = await box(app, "[data-header-title]");
       assert.equal(heading.text, title);
       assert.equal(heading.cut, false, `${title}: the title is whole`);
-      const buttons = (await app.measure()).controls.filter((one) => /^(Excel|CSV)$/.test(one.text));
-      assert.deepEqual(buttons.map((one) => one.text), ["Excel", "CSV"]);
-      for (const one of buttons) assert.ok(one.top >= bar.bottom - 0.5 && Math.abs(one.height - 48) < 0.5, `${title}: ${one.text} is under the title, 48px high (${JSON.stringify(one)})`);
-      assert.ok(Math.abs(buttons[1].right - (width - 16)) < 1 && buttons[0].left > 100, `${title}: at the right (${buttons[0].left} to ${buttons[1].right})`);
+      // rules_global.phone_download (24 Dec 2026) took the place of point 24: one button on the row of the title.
+      await checkDownload(app, title, `${title}, ${width}px`);
       await noSidewaysScroll(app, title);
     }
   });

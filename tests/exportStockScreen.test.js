@@ -20,10 +20,10 @@ async function stock() {
 }
 
 for (const width of [undefined, 1280]) {
-  test(`${width ? "wide: the buttons are beside the title" : "phone: the buttons are the first controls under the title"}; Excel and CSV are Stock now of today; nothing is written`, async () => {
+  test(`${width ? "wide: the buttons are beside the title" : "phone: one download button, whose sheet has the two"}; Excel and CSV are Stock now of today; nothing is written`, async () => {
     await stock();
     await app.open("HowMyStockFared", { width });
-    assert.deepEqual(app.fileControls(Boolean(width)), ["Excel", "CSV"]);
+    assert.deepEqual(app.fileControls(Boolean(width)), width ? ["Excel", "CSV"] : ["Download"]);
     const before = await app.everything();
     const book = await app.book();
     const [headings, ...rows] = await app.csv();

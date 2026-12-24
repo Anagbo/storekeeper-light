@@ -13,13 +13,13 @@ afterEach(() => app.end());
 const spend = (amountPesewas, day, more = {}) => app.m.suppliers.recordExpense({ category: "transport", amountPesewas, paidAmountPesewas: amountPesewas, paidWith: "cash", now: at(`2026-12-${day}T09:30:00`), ...more });
 
 for (const width of [undefined, 1280]) {
-  test(`${width ? "wide: the buttons are beside the title" : "phone: the buttons are the first controls under the title"}; Excel and CSV are Money spent of the period; nothing is written`, async () => {
+  test(`${width ? "wide: the buttons are beside the title" : "phone: one download button, whose sheet has the two"}; Excel and CSV are Money spent of the period; nothing is written`, async () => {
     await app.m.shops.saveShopName("Kejetia");
     await spend(1_500, 17, { note: "Taxi" });
     await spend(700, 18, { category: "rent", paidWith: "momo" });
     await spend(9_900, 16);
     await app.open("CustomersAndSellers", { width });
-    assert.deepEqual(app.fileControls(Boolean(width)), ["Excel", "CSV"]);
+    assert.deepEqual(app.fileControls(Boolean(width)), width ? ["Excel", "CSV"] : ["Download"]);
     const before = await app.everything();
     const book = await app.book();
     const [headings, ...rows] = await app.csv();

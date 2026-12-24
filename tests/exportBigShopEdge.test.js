@@ -103,7 +103,7 @@ for (const size of SIZES) {
       await app.openMenu();
       await app.click("^More details");
       await app.click("^What sells$");
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-export-buttons]")`), "the screen");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-download]")`), "the screen");
       await sleep(1_500);
       await app.send("HeapProfiler.collectGarbage");
       const before = await heap(app);

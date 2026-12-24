@@ -11,12 +11,25 @@ export const DAYS = { kind: "custom", custom: { from: "2026-12-17", to: "2026-12
 export const at = (text) => new Date(text).getTime();
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 
+const buttonsOf = (tree) => [...walk(tree)].filter((node) => node.type === "button");
+
+// What the page shows for its files. Wide: the words beside the title. Below 1024px: every control for a file on the
+// whole page, so Excel or CSV next to the one download button would be seen (rules_global.phone_download).
 export function fileControls(tree, wide) {
-  const nodes = [...walk(tree)];
-  const place = nodes.find((node) => (wide ? node.props?.["data-header-right"] !== undefined : node.type === "main"));
   // Back and the eye of My money are icons, no words.
-  const names = [...walk(place)].filter((node) => node.type === "button").map(textOf).filter(Boolean);
-  return wide ? names.slice(-2) : names.slice(0, 2);
+  if (wide) return buttonsOf([...walk(tree)].find((node) => node.props?.["data-header-right"] !== undefined)).map(textOf).filter(Boolean).slice(-2);
+  return buttonsOf(tree).filter((node) => node.props["data-download"] !== undefined || node.props["data-export"]).map((node) => node.props["aria-label"] ?? textOf(node));
+}
+
+// Excel (xlsx) or CSV (csv), on the phone in the sheet that the download button opens.
+export function fileButton(app, format) {
+  const find = () => buttonsOf(app.view.tree).find((node) => node.props["data-export"] === format);
+  if (find()) return find();
+  const download = buttonsOf(app.view.tree).find((node) => node.props["data-download"] !== undefined);
+  if (!download) return undefined;
+  download.props.onClick();
+  app.view.rerender();
+  return find();
 }
 
 export async function exportApp() {
@@ -38,7 +51,7 @@ export async function exportApp() {
     app?.restoreConsole();
     app = null;
   };
-  const button = (format) => [...walk(app.view.tree)].find((node) => node.type === "button" && node.props["data-export"] === format);
+  const button = (format) => fileButton(app, format);
   return {
     m, shopId, files, button,
     async open(route, { without = [], width, role = "owner", choice = DAYS } = {}) {
@@ -49,8 +62,8 @@ export async function exportApp() {
       await goTo(app, route, { moneyChoice: choice });
     },
     text: () => app.text(),
-    // The names of the two controls where the files are: the first ones after the header on the phone (sweep_30b point
-    // 24, 24 Dec 2026), the ones beside the title on wide (rules_global.wide_v2 F, 23 Dec 2026).
+    // The controls for a file: the one download button below 1024px (rules_global.phone_download, 24 Dec 2026), Excel and
+    // CSV beside the title on wide (rules_global.wide_v2 F, 23 Dec 2026).
     fileControls: (wide) => fileControls(app.view.tree, wide),
     async save(format) {
       await button(format).props.onClick();

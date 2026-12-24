@@ -123,12 +123,11 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
     onUpdateParams({ moneyChoice: period.choice, stockPage: { periodKey, shownRows } });
     onNavigate("ItemDeliveries", { itemId });
   }
-  const exportButtons = shown ? <ExportButtons screen="stock" wide={wide} /> : null;
+  const exportButtons = shown ? <ExportButtons screen="stock" wide={wideMyMoney} /> : null;
 
   return (
     <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-3"}`}>
-      <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} right={wide ? exportButtons : null} rightWidth={EXPORT_WIDTH_PX} />
-      {!wide && exportButtons}
+      <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} right={exportButtons} rightWidth={wideMyMoney ? EXPORT_WIDTH_PX : undefined} />
       {/* Wide (wide_v2 F): the two cards beside each other; a card that is alone has the whole width. */}
       {items && names && (
         <div data-stock-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2 [&>*:only-child]:col-span-2" : "grid-cols-1"}`}>

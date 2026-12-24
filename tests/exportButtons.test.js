@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { fileControls } from "./helpers/exportApp.js";
+import { fileButton, fileControls } from "./helpers/exportApp.js";
 import { allTexts, fillOf, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
@@ -54,7 +54,7 @@ async function open({ without = [], width, choice = DAYS } = {}) {
   await m.rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities, planCapabilities: capabilities, limits: {}, planId: "any" }, { replace: true });
   await goTo(app, "WhatSells", { moneyChoice: choice });
 }
-const button = (format) => [...walk(app.view.tree)].find((node) => node.type === "button" && node.props["data-export"] === format);
+const button = (format) => fileButton(app, format);
 async function save(format) {
   const done = button(format).props.onClick();
   app.view.rerender();
@@ -68,7 +68,7 @@ for (const width of [undefined, 1280]) {
   test(`${width ? "wide" : "phone"}: CSV: the days the screen shows, and the button waits while the file is made`, async () => {
     await shop();
     await open({ width });
-    assert.deepEqual(fileControls(app.view.tree, Boolean(width)), ["Excel", "CSV"], "the first two controls under the title (sweep_30b point 24); on wide beside the title (rules_global.wide_v2 F)");
+    assert.deepEqual(fileControls(app.view.tree, Boolean(width)), width ? ["Excel", "CSV"] : ["Download"], "the phone: one button, no Excel or CSV on the page (rules_global.phone_download); on wide beside the title (rules_global.wide_v2 F)");
     assert.deepEqual(await save("csv"), [true, "CSV", false]);
     assert.equal(button("csv").props.disabled, false);
     assert.deepEqual(files.map(({ name, blob }) => [name, blob.type]), [["Daily summary 2026-12-17 to 2026-12-18.csv", "text/csv;charset=utf-8"]]);
@@ -172,6 +172,32 @@ test("a file that cannot be made: the words, no file, and the next tap works", a
   await save("csv");
   assert.equal(files.length, 1);
   assert.doesNotMatch(app.text(), /Could not load this/);
+});
+
+test("phone: the Download sheet holds Excel and CSV and closes; a file that fails after that opens it again", async () => {
+  await shop();
+  await open();
+  const sheet = () => [...walk(app.view.tree)].find((node) => node.props?.["data-download-sheet"] !== undefined);
+  assert.equal(sheet(), undefined);
+  assert.equal(button("xlsx").props["data-export"], "xlsx");
+  assert.equal(textOf(sheet()), "DownloadExcelCSV");
+  const close = () => [...walk(sheet())].find((node) => node.props?.["aria-label"] === "Close").props.onClick();
+  const transaction = m.db.transaction;
+  m.db.transaction = () => Promise.reject(new Error("test: the read failed"));
+  try {
+    const done = button("csv").props.onClick();
+    close();
+    app.view.rerender();
+    assert.equal(sheet(), undefined);
+    await done;
+    await app.settle();
+  } finally {
+    m.db.transaction = transaction;
+  }
+  assert.match(textOf(sheet()), /Could not load this\. Try again\./);
+  close();
+  app.view.rerender();
+  assert.equal(sheet(), undefined);
 });
 
 test("a salesperson, and an owner without view_reports, never see the buttons", async () => {

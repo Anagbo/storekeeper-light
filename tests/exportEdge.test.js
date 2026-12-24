@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { checkDownload, openDownload } from "./helpers/downloadButton.js";
 import { browser, EXCEL_FILE, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { fillOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { ENV } from "./helpers/lookChecks.js";
@@ -55,15 +56,16 @@ const BUTTONS = `(() => {
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     return { text: el.textContent, size: getComputedStyle(el).fontSize, height: r.height, width: r.width, top: r.top, x, y, over: el.scrollWidth > el.clientWidth, reached: el.contains(document.elementFromPoint(x, y)) };
   });
-  return { found, buttons, inHeader: !!root.closest("[data-header-right]"), underTitle: root.previousElementSibling?.matches("[data-header-bar]") === true };
+  return { found, buttons, inHeader: !!root.closest("[data-header-right]"), inSheet: !!root.closest("[data-download-sheet]") };
 })()`;
-// The phone: the line under the title, 48px high (sweep_30b point 24; before, last on the page and 56px). Wide: beside it.
-function checkButtons({ found, buttons, inHeader, underTitle }, width, at) {
+// The phone: in the sheet of the download button (rules_global.phone_download, 24 Dec 2026; before, the line under the
+// title and 48px). Wide: beside the title.
+function checkButtons({ found, buttons, inHeader, inSheet }, width, at) {
   assert.deepEqual(found, GOOD, at);
-  assert.deepEqual([underTitle, inHeader], [width !== 1280, width === 1280], `${at}: under the title; wide beside it`);
+  assert.deepEqual([inSheet, inHeader], [width !== 1280, true], `${at}: in the sheet; wide beside the title`);
   assert.deepEqual(buttons.map(({ text }) => text), ["Excel", "CSV"], at);
   for (const { text, size, height: tall, over, reached, width: wide, top } of buttons) {
-    assert.deepEqual([size, tall, over, reached, top], ["17px", width === 1280 ? 56 : 48, false, true, buttons[0].top], `${at}: ${text}`);
+    assert.deepEqual([size, tall, over, reached, top], ["17px", 56, false, true, buttons[0].top], `${at}: ${text}`);
     // 120px each beside the title on wide.
     if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);
   }
@@ -110,6 +112,8 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
         await app.tab("Money");
         await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), `${at}: the More details row`);
         await app.click("^What sells$");
+        if (width !== 1280) await checkDownload(app, "What sells", at);
+        await openDownload(app);
         const page = await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`);
         checkButtons(page, width, at);
         const { buttons } = page;
@@ -146,9 +150,11 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
         await app.open("twoShops", width, height);
         await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
         await waitFor(() => app.evaluate(`!!document.querySelector("[data-shop-dropdown]") && !!document.querySelector("[data-card=money-in]")`), `${at}: the open shop`);
-        assert.equal(await app.evaluate(`!!document.querySelector("[data-export-buttons]")`), false, `${at}: no buttons for the open shop`);
+        assert.equal(await app.evaluate(`!!document.querySelector("[data-download], [data-export-buttons]")`), false, `${at}: no buttons for the open shop`);
         await app.evaluate(`(document.querySelector("[data-shop-dropdown]").click(), true)`);
         await app.click("^All shops$");
+        if (width !== 1280) await checkDownload(app, "My money", at);
+        await openDownload(app);
         const page = await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`);
         checkButtons(page, width, at);
         const today = await app.evaluate(TODAY);

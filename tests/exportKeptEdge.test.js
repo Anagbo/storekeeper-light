@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { buildApp, createSite, nextVersion, WORKER_READY } from "./helpers/builtApp.js";
+import { openDownload } from "./helpers/downloadButton.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { readBook } from "./helpers/exportSample.js";
 
@@ -39,6 +40,7 @@ test("the library is kept only where a person may export, works offline, and lea
         await app.tab("Money");
         await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), "the More details row");
         await app.click("^What sells$");
+        await openDownload(app);
         await app.shows("^ ?Excel$");
       };
       const exportTo = async (name) => {

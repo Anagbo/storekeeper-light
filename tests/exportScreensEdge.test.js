@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { checkDownload, openDownload } from "./helpers/downloadButton.js";
 import { browser, EXCEL_FILE, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { ENV } from "./helpers/lookChecks.js";
@@ -49,19 +50,19 @@ const BUTTONS = `(() => {
   });
   const line = root.querySelector("[role=alert]");
   return {
-    buttons, sideways: document.documentElement.scrollWidth > innerWidth, underTitle: root.previousElementSibling?.matches("[data-header-bar]") === true, atRight: Math.abs(root.getBoundingClientRect().right - buttons[1].x - buttons[1].width / 2) <= 1, inHeader: !!root.closest("[data-header-right]"),
+    buttons, sideways: document.documentElement.scrollWidth > innerWidth, inSheet: !!root.closest("[data-download-sheet]"), atRight: Math.abs(root.getBoundingClientRect().right - buttons[1].x - buttons[1].width / 2) <= 1, inHeader: !!root.closest("[data-header-right]"),
     line: line && { text: line.textContent, size: getComputedStyle(line).fontSize, over: line.scrollWidth > line.clientWidth, under: line.getBoundingClientRect().top >= buttons[0].top + buttons[0].height }
   };
 })()`;
 const LIBRARY_LOADS = `performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(${JSON.stringify(EXCEL_FILE)})).length`;
 const TODAY = `(() => { const now = new Date(); return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-"); })()`;
 
-// The phone has them on the line under the title, at the right, 48px high (sweep_30b point 24, 24 Dec 2026; before they
-// were last on the screen, 56px); wide beside the title (rules_global.wide_v2 F, 23 Dec 2026).
-function checkButtons({ buttons, sideways, underTitle, atRight, inHeader }, width, at) {
-  assert.deepEqual([sideways, underTitle, atRight, inHeader, buttons.map(({ text }) => text)], [false, width !== 1280, true, width === 1280, ["Excel", "CSV"]], at);
+// The phone has them in the sheet of the one download button (rules_global.phone_download, 24 Dec 2026; before they were on
+// the line under the title, 48px); wide beside the title (rules_global.wide_v2 F, 23 Dec 2026).
+function checkButtons({ buttons, sideways, inSheet, atRight, inHeader }, width, at) {
+  assert.deepEqual([sideways, inSheet, atRight, width !== 1280 || inHeader, buttons.map(({ text }) => text)], [false, width !== 1280, true, true, ["Excel", "CSV"]], at);
   for (const { text, size, height, over, out, reached, width: wide, top } of buttons) {
-    assert.deepEqual([size, height, over, out, reached, top], ["17px", width === 1280 ? 56 : 48, false, false, true, buttons[0].top], `${at}: ${text}`);
+    assert.deepEqual([size, height, over, out, reached, top], ["17px", 56, false, false, true, buttons[0].top], `${at}: ${text}`);
     if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);
   }
 }
@@ -90,18 +91,20 @@ async function openScreen(app, seed, title, width, height) {
 }
 
 const SCREENS = [
-  { key: "stock", title: "^Stock$", sheet: "Stock now", file: (today) => `Stock now ${today}`, csv: (today) => new RegExp(`^\\uFEFFShop,Item,.*\\r\\n[^,]+,Rice,[^,]*,3,Piece,10\\.00,6\\.00,18\\.00,,${today},`), cell: ["Value at cost", 18] },
-  { key: "customers", title: "^Customers and sellers$", sheet: "Money spent", file: (today) => `Money spent ${today} to ${today}`, csv: (today) => new RegExp(`^\\uFEFFDate,Time,Shop,.*\\r\\n${today},\\d\\d:\\d\\d,[^,]+,Transport,,Taxi,15\\.00,`), cell: ["Money spent", 15] }
+  { key: "stock", title: "^Stock$", heading: "Stock", sheet: "Stock now", file: (today) => `Stock now ${today}`, csv: (today) => new RegExp(`^\\uFEFFShop,Item,.*\\r\\n[^,]+,Rice,[^,]*,3,Piece,10\\.00,6\\.00,18\\.00,,${today},`), cell: ["Value at cost", 18] },
+  { key: "customers", title: "^Customers and sellers$", heading: "Customers and sellers", sheet: "Money spent", file: (today) => `Money spent ${today} to ${today}`, csv: (today) => new RegExp(`^\\uFEFFDate,Time,Shop,.*\\r\\n${today},\\d\\d:\\d\\d,[^,]+,Transport,,Taxi,15\\.00,`), cell: ["Money spent", 15] }
 ];
 
 test("Excel and CSV on Stock and on Customers and sellers save a file; too many sales; a salesperson", { skip, timeout: 300_000 }, async () => {
   const folder = mkdtempSync(join(tmpdir(), "export-screens-"));
   try {
     await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-      for (const { key, title, sheet, file, csv, cell } of SCREENS) {
+      for (const { key, title, heading, sheet, file, csv, cell } of SCREENS) {
         for (const [width, height] of [[340, 667], [1280, 800]]) {
           const at = `${sheet}, ${width}px`;
           await openScreen(app, "owner", title, width, height);
+          if (width !== 1280) await checkDownload(app, heading, at);
+          await openDownload(app);
           checkButtons(await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`), width, at);
           const today = await app.evaluate(TODAY);
           const plain = await tapForFile(app, 1, join(folder, `${key}-csv-${width}`), ".csv");
@@ -119,6 +122,7 @@ test("Excel and CSV on Stock and on Customers and sellers save a file; too many 
       // Too many sales for one file: the words under the buttons, no file, and the library is not even fetched.
       const none = join(folder, "none");
       await openScreen(app, "many", "^What sells$", 340, 667);
+      await openDownload(app);
       await waitFor(() => app.evaluate(BUTTONS), "the buttons of the big shop");
       await app.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: none });
       await app.click("^Excel$");
@@ -139,7 +143,7 @@ test("Excel and CSV on Stock and on Customers and sellers save a file; too many 
         }
         assert.ok(found.owner > 0, `control: an owner has a way at ${width}px`);
         assert.equal(found.salesperson, 0, `a salesperson at ${width}px`);
-        assert.equal(await app.evaluate(`!!document.querySelector("[data-export-buttons], [data-more-details-row]")`), false, `a salesperson at ${width}px`);
+        assert.equal(await app.evaluate(`!!document.querySelector("[data-download], [data-export-buttons], [data-more-details-row]")`), false, `a salesperson at ${width}px`);
       }
       const files = Object.fromEntries(readdirSync(folder).map((name) => [name, readdirSync(join(folder, name)).length]));
       assert.deepEqual(files, Object.fromEntries(["customers-csv", "customers-xlsx", "stock-csv", "stock-xlsx"].flatMap((name) => [[`${name}-1280`, 1], [`${name}-340`, 1]])), "one file for each tap");

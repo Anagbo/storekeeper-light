@@ -9,7 +9,7 @@ import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { loadMyMoneyReport } from "../src/pos/myMoneyReport.js";
 import { shelfValue } from "../src/utils/shelfValue.js";
 import { product, sale, saleLine, stockEvent } from "./helpers/builders.js";
-import { fileControls } from "./helpers/exportApp.js";
+import { fileButton, fileControls } from "./helpers/exportApp.js";
 import { allTexts, headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
@@ -89,7 +89,7 @@ async function signedIn() {
   await m.loadAuth();
 }
 
-const button = (format) => [...walk(app.view.tree)].find((node) => node.type === "button" && node.props["data-export"] === format);
+const button = (format) => fileButton(app, format);
 async function openMyMoney({ without = [], width, kind = "week" } = {}) {
   app = await openAs(m, ids.kejetia, "owner", { width });
   const capabilities = ALL.filter((name) => !without.includes(name));
@@ -116,12 +116,12 @@ async function everything() {
 }
 
 for (const width of [undefined, 1280]) {
-  test(`${width ? "wide: the buttons are beside the title" : "phone: the buttons are the last"} of My money while All shops is chosen, and only then`, async () => {
+  test(`${width ? "wide: the buttons are beside the title" : "phone: the one download button is on the title row"} of My money while All shops is chosen, and only then`, async () => {
     await fiveShops();
     await openMyMoney({ width });
     assert.equal(button("xlsx"), undefined, "the open shop's page");
     await chooseAll();
-    assert.deepEqual(fileControls(app.view.tree, Boolean(width)), ["Excel", "CSV"]);
+    assert.deepEqual(fileControls(app.view.tree, Boolean(width)), width ? ["Excel", "CSV"] : ["Download"]);
     chooseShop(app.view, ids.kejetia);
     await app.settle();
     assert.equal(button("xlsx"), undefined, "the open shop's page again");
