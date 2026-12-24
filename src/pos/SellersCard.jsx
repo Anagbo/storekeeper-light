@@ -23,7 +23,7 @@ export function SellersCard({ loaded, setting, lockNote }) {
         {loaded?.value && <>
           {setting === true && <p data-amounts-hidden="" className="text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           <LimitedList rows={rows}>{(shownRows) => (
-          <ul className="mt-1 flex min-w-0 flex-col divide-y divide-edge">
+          <ul className="row-stripes mt-1 flex min-w-0 flex-col divide-y divide-edge">
             {shownRows.map((row) => {
               const id = row.sellerId ?? row.group;
               return (

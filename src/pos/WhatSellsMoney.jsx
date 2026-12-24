@@ -94,7 +94,7 @@ export function HowSalesWerePaid({ loaded, setting }) {
   const biggest = Math.max(0, ...rows.map(([id]) => mix[id]));
   return (
     <MoneyCard name="paid" heading={t("whatSells.howPaid")} loaded={loaded} setting={setting} uncounted={uncountedSales}>
-      <ul className="mt-1 flex min-w-0 flex-col">
+      <ul className="row-stripes mt-1 flex min-w-0 flex-col">
         {rows.map(([id, label]) => <MoneyLine key={id} id={id} name={t(label)} pesewas={mix[id]} biggest={biggest} hidden={hidden} colour={SHOWN} />)}
       </ul>
       {mix && (
