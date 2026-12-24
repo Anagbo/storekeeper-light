@@ -25,9 +25,10 @@ const CHIP_STYLES = {
 const chipStyle = (chip) => CHIP_STYLES[chip.kind] ?? CHIP_STYLES.payment;
 
 // masked (Home with Hide amounts on, rules_global.hide_amounts): every amount in the label is drawn as masked.
-export function Chip({ chip, nowrap = false, wordWrap = false, masked = null }) {
+// tight: 20px lines, for a chip that may wrap to three lines in a table row; one line of it is as tall as the others.
+export function Chip({ chip, nowrap = false, wordWrap = false, tight = false, masked = null }) {
   return (
-    <span data-chip={chip.kind} data-owes={chip.kind === "person" ? String(Boolean(chip.owes)) : undefined} className={`inline-flex max-w-full items-center gap-1 rounded-[10px] px-2 text-[17px] font-button ${nowrap ? "whitespace-nowrap" : wordWrap ? "min-w-0 whitespace-normal [overflow-wrap:break-word]" : "[overflow-wrap:anywhere]"} ${chipStyle(chip)}`}>
+    <span data-chip={chip.kind} data-owes={chip.kind === "person" ? String(Boolean(chip.owes)) : undefined} className={`inline-flex max-w-full items-center gap-1 rounded-[10px] px-2 text-[17px] font-button ${nowrap ? "whitespace-nowrap" : wordWrap ? "min-w-0 whitespace-normal [overflow-wrap:break-word]" : "[overflow-wrap:anywhere]"} ${tight ? "min-h-[27px] leading-5" : ""} ${chipStyle(chip)}`}>
       {chip.kind === "person" && <UserRound size={16} aria-hidden="true" className="shrink-0" />}
       {masked ? <span className="min-w-0"><WhatText text={chip.label} masked={masked} /></span> : chip.label}
     </span>
@@ -177,8 +178,9 @@ export function TransactionTable({ showSpent = true, rows, totals = null, amount
                   {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block text-helper font-body text-slate-600">{compactLine(row, amount)}</span>}
                   {!compact && (view.details.length > 0 || hasSoldByTag(row)) && (
                     <span data-cell="chips" className="mt-1 flex flex-wrap gap-1.5">
-                      {/* A "You owe {Supplier}" chip holds a name of any length, so it wraps inside the cell at every width. */}
-                      {view.details.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} nowrap={!rail && chip.kind !== "person"} wordWrap={rail || chip.kind === "person"} />)}
+                      {/* A "You owe {Supplier}" chip holds a name of any length, so it wraps inside the cell at every width
+                          (sweep_30b point 31); from 1280px with tight lines, so a 40-letter name keeps the row under 110px. */}
+                      {view.details.map((chip) => <Chip key={`${chip.kind}:${chip.label}`} chip={chip} nowrap={!rail && chip.kind !== "person"} wordWrap={rail || chip.kind === "person"} tight={!rail && chip.kind === "person"} />)}
                       {hasSoldByTag(row) && <SoldByTag name={row.soldByName} />}
                     </span>
                   )}
