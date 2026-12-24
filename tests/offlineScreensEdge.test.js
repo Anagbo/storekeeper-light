@@ -17,7 +17,7 @@ const GROUPS = {
     await app.tab("Money");
     await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), "the More details row");
     await app.click("^What sells$");
-    await has(app, "[data-export-buttons]", "What sells");
+    await has(app, "[data-download]", "What sells");
   },
   itemsGroup: async (app) => { await app.tab("Items"); await mainHas(app, "Rice", "Items, with Rice"); },
   peopleGroup: async (app) => { await app.tab("Owed"); await app.shows("Add debt$"); },
