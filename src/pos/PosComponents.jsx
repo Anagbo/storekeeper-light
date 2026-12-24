@@ -780,7 +780,7 @@ export function ChoiceChip({ kind = "choice", selected = false, disabled = false
       aria-disabled={disabled || undefined}
       disabled={disabled}
       {...props}
-      className={`relative flex min-h-12 min-w-0 items-center justify-center gap-1 ${CHIP_FRAME} ${pill ? "rounded-full!" : ""} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
+      className={`relative flex min-h-12 min-w-12 items-center justify-center gap-1 ${CHIP_FRAME} ${pill ? "rounded-full!" : ""} px-1.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring disabled:cursor-not-allowed ${look} ${className}`}
     >
       {selected && !disabled && <TickBadge data-chip-tick="" className={pill ? PILL_TICK : CHIP_TICK} />}
       {children}
