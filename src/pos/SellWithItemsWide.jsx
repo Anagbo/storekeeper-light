@@ -93,7 +93,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
               </AddButton>
             )}
           </SellTiles>
-          <p className="text-helper text-slate-600">{t("sellItems.tapToAdd")}</p>
+          {/* sweep_30b point 48: an empty shop has one hint only, the one that says how to add an item. */}
+          {result?.products?.length > 0 && <p className="text-helper text-slate-600">{t("sellItems.tapToAdd")}</p>}
         </div>
 
         <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-edge bg-white p-[17px]">

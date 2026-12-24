@@ -303,7 +303,9 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
         </span>
       )}
       <span className={`flex min-w-0 flex-1 flex-col ${tight ? "" : "gap-0.5"}`}>
-        <strong data-tile-name="" className={`min-w-0 break-words text-[17px] font-name leading-tight text-slate-900 ${inSaleLine ? "mr-9" : ""}`}>{product.name}</strong>
+        {/* sweep_30b point 23: on Sell at most two lines, then …; the button's name says the whole name. Stock arrived
+            keeps the whole name. */}
+        <strong data-tile-name="" className={`min-w-0 break-words ${badgeSign === "×" ? "line-clamp-2" : ""} text-[17px] font-name leading-tight text-slate-900 ${inSaleLine ? "mr-9" : ""}`}>{product.name}</strong>
         {left ? (
           <span className={`flex min-w-0 flex-wrap items-center gap-x-2 ${tight ? "" : "gap-y-0.5"}`}>
             <span data-tile-price="" className={priceClass}>{priceText}</span>
