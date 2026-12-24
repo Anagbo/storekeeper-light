@@ -12,6 +12,10 @@ let focusAskedAt = 0;
 
 // The looks are the shared chip's (sweep_30b points 3 and 43): the chosen side has its tick in the corner.
 // count (15 only): the number of lines in the sale, a small round badge on Items (name "Items, {count} added").
+// Wide Sell's two columns, the same in Items mode and in Amount mode, so the switch stays where it is when the mode
+// changes (rules_global.items_page point 12).
+export const sellColumns = (mode) => ({ gridTemplateColumns: `minmax(0, 1fr) clamp(${mode === "rail" ? "380px, 45%, 450px" : "440px, 40%, 520px"})` });
+
 // wide: as wide as what is below it, with the gap of the item tiles (rules_global.items_page point 10).
 export default function SellModeSwitch({ mode, onChange, count = 0, wide = false, className = "" }) {
   const selectedRef = useRef(null);

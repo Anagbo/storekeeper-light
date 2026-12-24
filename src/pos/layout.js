@@ -18,10 +18,6 @@ export const HOME_TWO_COLUMN_MIN_PX = 960;
 // The sidebar can fold into the rail’s 84px strip (sidebar mode only); the choice is kept per device.
 export const SIDEBAR_COLLAPSED_KEY = "storekeeper.sidebarCollapsed";
 
-// Wide Sell's two columns, the same in Items mode and in Amount mode, so the Items and Amount buttons stay where they are
-// when the mode changes (rules_global.items_page point 12).
-export const sellColumns = (mode) => ({ gridTemplateColumns: `minmax(0, 1fr) clamp(${mode === "rail" ? "380px, 45%, 450px" : "440px, 40%, 520px"})` });
-
 export function getLayoutMode(width) {
   if (!(width >= LAYOUT_BREAKPOINTS.rail)) return "phone";
   return width >= LAYOUT_BREAKPOINTS.sidebar ? "sidebar" : "rail";

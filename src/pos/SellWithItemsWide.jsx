@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import SellModeSwitch from "./SellModeSwitch.jsx";
+import SellModeSwitch, { sellColumns } from "./SellModeSwitch.jsx";
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { AddButton, PaymentTile, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
@@ -10,7 +10,6 @@ import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { isDoneEnter } from "./sellKeyboard.js";
-import { sellColumns } from "./layout.js";
 import { TYPE_WEIGHTS } from "./theme.js";
 
 // Wide D9 (wide_layout.screens["20 and 55 Sell with items"], same_as_phone (d)): 20 and 55 on one screen.

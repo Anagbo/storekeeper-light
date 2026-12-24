@@ -8,7 +8,7 @@ import { useChargeSheet } from "./useChargeSheet.js";
 import { SECONDARY_TINT } from "./softTile.js";
 import { posText as t } from "./i18n.js";
 import { getSellKeyAction } from "./sellKeyboard.js";
-import { PHONE_LAYOUT, sellColumns } from "./layout.js";
+import { PHONE_LAYOUT } from "./layout.js";
 import { TYPE_WEIGHTS } from "./theme.js";
 import LastSaleBox from "./LastSaleBox.jsx";
 import { loadLastSaleToday } from "./lastSale.js";
@@ -25,7 +25,7 @@ import { pesewasToAmountText, pressAmountKey } from "./amountKeypad.js";
 
 // Wiring 15: the draft (what is typed and the added items) lives in the route parameters, like the split
 // screen, so it is still there when the owner comes back with Back. amountText is the pad as typed.
-import SellModeSwitch from "./SellModeSwitch.jsx";
+import SellModeSwitch, { sellColumns } from "./SellModeSwitch.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 
 // rules_global.one_path_select_first 1 and 5 (ITEM 27): 15 only builds the sale. There is no payment row,
