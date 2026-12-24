@@ -1024,14 +1024,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       data-show-record=""
       aria-label={t("record.show", { name: displayName(data.name) })}
       onClick={() => onNavigate("CustomerRecordView", { customerId: data.customerId, customerName: data.name })}
-      className={`${embedded ? paneButton : "w-full min-w-0"} gap-1! whitespace-nowrap ${inRows ? "" : "px-3!"}`}
+      className={`${embedded ? paneButton : "w-full min-w-0"} whitespace-normal! ${inRows ? "" : "px-3!"}`}
     >
-      {/* One line: only the name is ever cut. */}
-      <span className="contents">
-        <span className="shrink-0">Show</span>{" "}
-        <span className="min-w-0 truncate">{displayName(data.name)}</span>
-      </span>{" "}
-      <span className="shrink-0">the record</span>
+      {/* The whole name: a long one takes the words on to a second line (sweep_30b point U30(4)). */}
+      <span className="min-w-0 text-balance leading-tight [overflow-wrap:anywhere]">Show {displayName(data.name)} the record</span>
     </PosSecondaryButton>
   );
   // Beside Collect: Reminder (29; 43 has the wide WhatsApp reminder above) and Call.
@@ -1132,7 +1128,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             </div>
           )}
           {/* Wiring 29/43 (16 Nov 2026): "Show {Name} the record" under the Last reminder line opens 73,
-              look-only, for the customer to read. One line: a long name is cut, never the words around it. */}
+              look-only, for the customer to read. */}
           {!embedded && showRecordButton}
           {balanceReceiptText && !inRows && (embedded ? (
             <>

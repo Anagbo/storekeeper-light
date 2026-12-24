@@ -66,7 +66,8 @@ test("sell result renders split entries like the collection result", () => {
   assert.match(source, /t\("saleRecorded\.method\.cash"\)/);
   assert.match(source, /t\("saleRecorded\.method\.momo"\)/);
   // Owe line on 30 (17 Nov 2026): a label-value row, "{Name} owes" over "from this sale".
-  assert.match(source, /t\("saleRecorded\.owesLabel", \{ name: shortName\(displayName\(customerName\)\) \}\)/);
+  // sweep_30b point 42 (24 Dec 2026): the whole name, not its first 10 characters.
+  assert.match(source, /t\("saleRecorded\.owesLabel", \{ name: displayName\(customerName\) \}\)/);
   assert.match(source, /t\("saleRecorded\.fromThisSale"\)/);
   assert.match(source, /border-t-2 border-dashed border-edge-dim/);
 });

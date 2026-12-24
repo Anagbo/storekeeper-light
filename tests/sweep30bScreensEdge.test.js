@@ -20,7 +20,19 @@ const SEEDS = {
     await createProduct({ name: "Generator", pricePesewas: 123456700 });
     await createProduct({ name: ${JSON.stringify(LONG_NAME)}, pricePesewas: 45000 });
     for (const name of ["Bread", "Milo", "Soap", "Sugar"]) await createProduct({ name, pricePesewas: 500 });`,
-  empty: `await setPreference("posSetupCompleted", true);`
+  empty: `await setPreference("posSetupCompleted", true);`,
+  // 24 items (more than the starter list's 20), one with a long name and a long stock chip; two people who owe, one
+  // with no phone number (+ Add contact) and a long name.
+  shop: `
+    await setPreference("posSetupCompleted", true);
+    const counted = (name, unit, units, pricePesewas) => createProduct({ name, pricePesewas, costPricePesewas: 100, stock: { trackStock: true, unit, countedQuantityMilli: units * 1000 } });
+    await counted("Bread", "piece", 115, 1500);
+    await counted("Coca-Cola 500ml", "bottle", 159, 800);
+    await counted("Cooking oil 1L", "bottle", 14, 3600);
+    for (let n = 1; n <= 21; n += 1) await counted("Item " + String(n).padStart(2, "0"), "piece", 5, 500);
+    const dueDate = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+    await recordCreditSale({ name: "Kwabena Asamoah-Boateng", phone: "", amountPesewas: 9000, dueDate, now: Date.now() - 86400000 });
+    await recordCreditSale({ name: "Ama Boateng", phone: "0244123456", amountPesewas: 2700, dueDate, now: Date.now() - 86400000 });`
 };
 // The large-amount question is not part of these checks: its limit is set above the sale.
 const SELL_ENV = { ...ENV, VITE_LARGE_AMOUNT_CONFIRM_PESEWAS: "1000000000" };
@@ -117,16 +129,79 @@ test("the sale strip at 340px with receipts off: Undo and Details fill the width
   });
 });
 
+// The lines the words of an element take, and whether any of them are cut.
+const words = (app, selector) => app.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter((el) => el.getClientRects().length && !el.closest("[inert]")).map((el) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return { text: el.textContent.trim(), lines: new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size, cut: el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1 };
+})`);
+async function openItems(app, seed, width, height) {
+  await app.open(seed, width, height);
+  await app.tab("Items");
+  await waitFor(() => app.evaluate(`[...document.querySelectorAll("main h1")].some((el) => el.textContent.trim() === "Items")`), `${width}: Items`);
+  await sleep(400);
+}
+
+test("Items: names on two lines, never cut, and the wide list as tall as the window (points 32 and U30(6))", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [PHONE, [360, 740], [1024, 768], [1280, 720], [1280, 1080]]) {
+      const at = `${width}x${height}`;
+      await openItems(app, "shop", width, height);
+      await shoot(app, `items-${at}`);
+      const names = await words(app, "[data-item-name]");
+      const cola = names.find((one) => one.text === "Coca-Cola 500ml");
+      assert.ok(cola && !cola.cut && cola.lines <= 2, `${at}: Coca-Cola 500ml is whole (${JSON.stringify(cola)})`);
+      assert.deepEqual(names.filter((one) => one.cut || one.lines > 2), [], `${at}: every name`);
+      await noSidewaysScroll(app, at);
+      if (width < 1024) continue;
+      const rows = await box(app, "[data-items-rows]"), pane = await box(app, "[data-items-detail]");
+      assert.ok(Math.abs(rows.bottom - 4 - pane.bottom) <= 1, `${at}: the list ends where the pane ends (${rows.bottom - 4}, ${pane.bottom})`);
+      assert.ok(await app.evaluate(`!!document.querySelector("[data-items-rows] [data-show-more]")`), `${at}: Show more at its end`);
+      if (height === 1080) {
+        const more = await box(app, "[data-items-rows] [data-show-more]");
+        assert.ok(names.length > 5 && rows.bottom - more.bottom < 100 && more.bottom <= rows.bottom, `${at}: the ${names.length} rows and Show more fill it (${more.bottom} of ${rows.bottom})`);
+      }
+    }
+  });
+});
+
+test("Owed at 340px: names beside an amount are whole, the Collect icons are one size, Show … the record on two lines (points 42, U30(4), U30(5))", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    await app.open("shop", ...PHONE);
+    await app.tab("Owed");
+    await waitFor(() => app.evaluate(`document.querySelectorAll("[data-owed-person]").length === 2`), "two people");
+    await sleep(300);
+    await shoot(app, "owed-340");
+    const icons = await app.evaluate(`[...document.querySelectorAll("[data-owed-person] button")].filter((b) => b.textContent.trim() === "Collect").map((b) => { const r = b.querySelector("svg").getBoundingClientRect(); return [r.width, r.height]; })`);
+    assert.deepEqual(icons, [[22, 22], [22, 22]], "with and without + Add contact");
+    await app.click("Add debt$");
+    await waitFor(() => app.evaluate(`document.querySelectorAll("[data-person-name]").length === 2`), "Who owes you");
+    await sleep(300);
+    await shoot(app, "who-owes-you-340");
+    assert.deepEqual((await words(app, "[data-person-name]")).filter((one) => one.cut), [], "Who owes you: whole names");
+    await app.tab("Owed");
+    await app.click("^Kwabena");
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-show-record]")`), "the person");
+    await sleep(300);
+    const [record] = await words(app, "[data-show-record] span");
+    await app.evaluate(`document.querySelector("[data-show-record]").scrollIntoView({ block: "center" }), true`);
+    await shoot(app, "show-the-record-340");
+    assert.equal(record.text, "Show Kwabena Asamoah-Boateng the record");
+    assert.ok(!record.cut && record.lines === 2, `whole, on two lines (${JSON.stringify(record)})`);
+    await noSidewaysScroll(app, "the person");
+  });
+});
+
 test("an empty shop has one hint on Sell at 1280px (point 48)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: SELL_ENV }, async (app) => {
-    const words = "Tap an item to add it to the sale.";
+    const hint = "Tap an item to add it to the sale.";
     await app.open("sell", 1280, 720);
-    await waitFor(() => app.evaluate(`document.body.innerText.includes(${JSON.stringify(words)})`), "the hint while there are items");
+    await waitFor(() => app.evaluate(`document.body.innerText.includes(${JSON.stringify(hint)})`), "the hint while there are items");
     await app.open("empty", 1280, 720);
     await app.toSell();
     await app.evaluate(`(document.querySelector('[role="radio"][aria-label="Sell with items"]')?.click(), true)`);
     await sleep(400);
     await shoot(app, "sell-empty-1280");
-    assert.equal(await app.evaluate(`document.body.innerText.includes(${JSON.stringify(words)})`), false);
+    assert.equal(await app.evaluate(`document.body.innerText.includes(${JSON.stringify(hint)})`), false);
   });
 });

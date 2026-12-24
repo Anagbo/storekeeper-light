@@ -33,13 +33,6 @@ function readReceipt(transaction, shopName, nowOwesPesewas) {
   }
 }
 
-// The owe row's name: at most 10 characters, then an ellipsis (Owe line on 30).
-const NAME_MAX = 10;
-function shortName(name) {
-  const chars = [...name];
-  return chars.length > NAME_MAX ? `${chars.slice(0, NAME_MAX).join("").trimEnd()}…` : name;
-}
-
 function SaleSaved({ onDone }) {
   const wide = Boolean(useTaskColumn());
   return (
@@ -200,13 +193,13 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               )}
               {owedPesewas > 0 && (
                 <div className={paidPesewas > 0 || isSplit ? "border-t-2 border-dashed border-edge-dim pt-1" : undefined}>
-                  {/* Owe line on 30 (final, 17 Nov 2026): the last row of the sale card. Label "{Name} owes" (name cut
-                      at 10 characters with an ellipsis, one line) with "from this sale" small and grey under it;
-                      the amount bold dark red on the right, centred against the two lines. */}
+                  {/* Owe line on 30 (final, 17 Nov 2026): the last row of the sale card. Label "{Name} owes" with "from
+                      this sale" small and grey under it; the amount on the right, centred against them. A long name
+                      goes on to a second line, never cut (sweep_30b point 42). */}
                   <div data-owe-row="" className="flex items-center justify-between gap-2">
                     <span className="min-w-0">
-                      <span data-owe-label="" className="block whitespace-nowrap">
-                        {customerName ? t("saleRecorded.owesLabel", { name: shortName(displayName(customerName)) }) : t("saleRecorded.owedLabel")}
+                      <span data-owe-label="" className="block leading-snug [overflow-wrap:anywhere]">
+                        {customerName ? t("saleRecorded.owesLabel", { name: displayName(customerName) }) : t("saleRecorded.owedLabel")}
                       </span>
                       <span data-owe-sub="" className="block text-helper font-body text-[#475569]">{t("saleRecorded.fromThisSale")}</span>
                     </span>

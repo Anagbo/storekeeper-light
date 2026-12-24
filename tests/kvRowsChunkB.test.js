@@ -171,8 +171,10 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
         assert.ok(result.buttons[index].box.top >= result.buttons[index - 1].box.bottom - 0.5, `${where}: ${names[index]} is under ${names[index - 1]}`);
       }
       const owe = result.oweRow;
-      assert.equal(owe.label, "Nana Akosu… owes", `${where}: the name is cut at 10 characters`);
-      assert.equal(owe.labelLines, 1, `${where}: the owe label is one line`);
+      // sweep_30b point 42 (24 Dec 2026): the whole name, on more lines when it is long (it was cut at 10 characters).
+      assert.equal(owe.label, `${LONG_NAME} owes`, `${where}: the whole name`);
+      // 36 letters beside ₵12,345.00: up to four lines at 340px, never cut.
+      assert.ok(owe.labelLines >= 2 && owe.labelLines <= 4, `${where}: this long name takes two to four lines (${owe.labelLines})`);
       // Helper lines are 13px (wide_v2, 23 Dec 2026).
       assert.equal(owe.subFont, "13px", `${where}: "from this sale" is 13px`);
       assert.ok(owe.sub.top >= owe.labelBox.bottom - 0.5, `${where}: "from this sale" is under the label`);

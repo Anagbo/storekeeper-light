@@ -91,7 +91,7 @@ test("30: the owe row is the last row of the sale card: label, small grey line, 
   assert.ok(row, "the owe row");
   const part = (name) => nodes(row).find((node) => node.props[name] !== undefined);
   assert.equal(textOf(part("data-owe-label")), "Juju owes");
-  assert.match(cls(part("data-owe-label")), /whitespace-nowrap/, "one line");
+  assert.doesNotMatch(cls(part("data-owe-label")), /whitespace-nowrap|truncate|line-clamp/, "it goes on to a second line, never cut");
   assert.equal(textOf(part("data-owe-sub")), "from this sale");
   assert.match(cls(part("data-owe-sub")), /text-helper font-body text-\[#475569\]/, "a 13px grey helper line (wide_v2, 23 Dec 2026)");
   assert.equal(textOf(part("data-owe-amount")), `${screenMoney(500)}`);
@@ -99,7 +99,7 @@ test("30: the owe row is the last row of the sale card: label, small grey line, 
   assert.match(cls(part("data-owe-amount")), /text-\[#0F172A\]/);
   assert.match(cls(row), /items-center/, "the amount is centred against the two lines");
   assert.doesNotMatch(textOf(view.tree), /owes (?<!GH)₵|still owes/, "the old sentence is gone");
-  // A long name is cut at 10 characters with an ellipsis.
+  // sweep_30b point 42 (24 Dec 2026): a long name is whole (it was cut at 10 characters with an ellipsis).
   const long = await show({}, sale({ customer_name: "Nana Akosua Frimpomaa", customerName: "Nana Akosua Frimpomaa" }));
-  assert.equal(textOf(nodes(long.tree).find((node) => node.props["data-owe-label"] !== undefined)), "Nana Akosu… owes");
+  assert.equal(textOf(nodes(long.tree).find((node) => node.props["data-owe-label"] !== undefined)), "Nana Akosua Frimpomaa owes");
 });
