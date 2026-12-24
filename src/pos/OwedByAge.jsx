@@ -40,7 +40,6 @@ export function OwedByAge({ loaded, setting }) {
       </>}
       lead
       heads={[t("details.howLong"), t("staff.name"), ...(wide ? [t("details.owingSince")] : []), t("expense.amount")]}
-      longest={Math.max(0, ...parts.map(({ pesewas }) => pesewas))}
       rows={parts.map(({ range, id, name, pesewas, sinceDay }) => {
         const amount = <Amount pesewas={pesewas} hidden={hidden} />;
         return (

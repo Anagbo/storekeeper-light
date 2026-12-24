@@ -12,7 +12,8 @@ import { stripeOf } from "./helpers/rowStripe.js";
 // are striped. Names of 40 characters and amounts of ₵1,234,567.00. SHOTS=<folder> keeps pictures.
 const SHOTS = process.env.SHOTS;
 const LONG = "Nana Akosua Perfumed Long Grain Rice 5kg";
-// The biggest amount of each shop: a long one, and the longest that still has the ordinary space between the columns.
+// The biggest amount of each shop: a long one, the longest beside which no word of a name may break (point 11), and one
+// between them.
 const SHOPS = { long: [123_456_700, "₵1,234,567.00"], ordinary: [9_999_900, "₵99,999.00"], six: [99_999_900, "₵999,999.00"] };
 
 async function seedLists(name, big) {
@@ -34,13 +35,14 @@ async function seedLists(name, big) {
   }
   const saleItems = items.map(([item, price]) => ({ productId: item.id, name: item.name, unit: "piece", quantityMilli: 1000, unitPricePesewas: price, total_amount: price }));
   await recordCashSale({ amountPesewas: saleItems.reduce((sum, line) => sum + line.total_amount, 0), attemptId: "heads", now, saleItems });
-  // Two people in each of two ranges; the first two have paid half today. The first has the long name and amounts.
-  for (const [who, amountPesewas, back] of [[name, big * 2, 101], ["Esi", 18_000, 100], ["Kofi", 4500, 3], ["Yaw", 1500, 3]]) {
+  // Five people in two ranges; the first two have paid half today. The first has the long name and amounts, the last a
+  // word of 12 letters, the longest that has to stay whole (point 11).
+  for (const [who, amountPesewas, back] of [[name, big * 2, 101], ["Akosua", 18_000, 100], ["Nana Akosua", 4500, 3], ["Kwabena Mensah", 1500, 3], ["Christabella", 1000, 3]]) {
     const { debtId } = await recordCreditSale({ name: who, amountPesewas, creditReason: "Rice", now: now - back * day });
     if (back > 90) await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: amountPesewas / 2 }], now });
   }
   const database = currentShopDatabase();
-  await database.syncState.put({ key: "staffNames", staff: [{ userId: "s-1", name }, { userId: "s-2", name: "Ama" }] });
+  await database.syncState.put({ key: "staffNames", staff: [{ userId: "s-1", name }, { userId: "s-2", name: "Christabella" }] });
   const sold = (id, soldBy, amountPesewas) => ({ shopId, deviceId: "seed", actorId: "seed-phone", v: 1, id, createdAt: now, updatedAt: now, total_amount: amountPesewas, payment_method: "cash", items_json: "[]", note: "", type: "sale", paymentType: "cash", soldBy, amountPesewas });
   await database.transactions.bulkAdd([sold("a", "s-1", big), sold("b", "s-2", 700)]);
 }
@@ -70,6 +72,18 @@ const TABLE = (card) => `(() => {
   const inside = (el) => words(el).every((r) => r.left >= own.left && r.right <= own.right);
   const right = (el) => { const all = words(el); return all.length ? Math.max(...all.map((r) => r.right)) : null; };
   const heads = [...table.querySelectorAll("thead th")];
+  // The words that stand on two lines: each word of the text measured on its own.
+  const broken = (el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walker.nextNode()) for (const match of walker.currentNode.data.matchAll(/\\S+/g)) {
+      const range = document.createRange();
+      range.setStart(walker.currentNode, match.index);
+      range.setEnd(walker.currentNode, match.index + match[0].length);
+      if (new Set([...range.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.bottom))).size > 1) found.push(match[0]);
+    }
+    return found;
+  };
   return {
     sideways, tables: card.querySelectorAll("[data-columns]").length,
     headRows: card.querySelectorAll("[data-column-heads]").length,
@@ -78,12 +92,14 @@ const TABLE = (card) => `(() => {
     offCentre: Math.abs((table.getBoundingClientRect().left - own.left) - (own.right - table.getBoundingClientRect().right)),
     bodies: table.querySelectorAll("tbody.row-stripes").length,
     rows: [...table.querySelectorAll(".row-stripes > tr")].map((row) => {
-      // All its words but the name, and the date the phone has under a name (point 2).
+      // All its words but the name, and the date the phone has under a name (points 2 and 10).
       const rest = row.cloneNode(true);
-      rest.querySelectorAll("[data-row-name], [data-owing-since]").forEach((el) => el.remove());
+      rest.querySelectorAll("[data-row-name], [data-owing-since], [data-last-visit]").forEach((el) => el.remove());
       const lead = row.querySelector("[data-row-lead]");
       return {
         rest: text(rest), colour: colour(row), height: row.getBoundingClientRect().height, name: text(row.querySelector("[data-row-name]")),
+        broken: [lead, row.querySelector("[data-row-name]")].flatMap((el) => (el ? broken(el) : [])),
+        edges: [...row.cells].map((cell) => cell.getBoundingClientRect().right),
         lead: lead && text(lead), leadInside: !lead || inside(lead), nameInside: inside(row.querySelector("[data-row-name]")),
         values: [...row.querySelectorAll("[data-row-fact]")].map((cell) => ({ text: text(cell), lines: lines(cell), inside: inside(cell), right: right(cell), cut: cell.scrollWidth > cell.clientWidth + 1 }))
       };
@@ -137,8 +153,8 @@ const TOTAL = `(() => {
 const LISTS = (phone) => [
   ["MyMoney", '[data-card="sales-by-seller"]', ["Seller", "Sales", "Amount"], 3, 48],
   ["WhatSells", '[data-what-sells-list="best"]', ["Item", "Sold", "Sales"], 5, 40], // the fifth: Sales with no item, of the two sellers
-  ["CustomersAndSellers", "[data-owed-age-list]", phone ? ["How long", "Name", "Amount"] : ["How long", "Name", "Owing since", "Amount"], 4, 40],
-  ["CustomersAndSellers", "[data-customers-list]", ["Name", "Paid", "Last visit"], 2, 40],
+  ["CustomersAndSellers", "[data-owed-age-list]", phone ? ["How long", "Name", "Amount"] : ["How long", "Name", "Owing since", "Amount"], 5, 40],
+  ["CustomersAndSellers", "[data-customers-list]", phone ? ["Name", "Paid"] : ["Name", "Paid", "Last visit"], 2, 40],
   ["CustomersAndSellers", '[data-money-card="sellers"]', ["Seller", "Sales", "Amount"], 3, 40],
   ...(phone ? [] : [["HowMyStockFared", "[data-stock-table]", ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"], 4, 48]])
 ];
@@ -155,7 +171,7 @@ test("one heading row, values without their words, the Stock table and striped D
       const { data } = await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
       writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
     };
-    for (const [width, height, shop] of [[340, 2000, "long"], [1024, 1200, "long"], [1280, 1000, "long"], [340, 2000, "ordinary"], [340, 2000, "six"]]) {
+    for (const [width, height, shop] of [[340, 2000, "long"], [1024, 1200, "long"], [1280, 1000, "long"], [340, 2000, "ordinary"], [1024, 1200, "ordinary"], [1280, 1000, "ordinary"], [340, 2000, "six"]]) {
       await app.open(shop, width, height);
       const BIG = SHOPS[shop][1];
       for (const [group, card, heads, count, least] of LISTS(width === 340)) {
@@ -185,6 +201,16 @@ test("one heading row, values without their words, the Stock table and striped D
         }
         assert.deepEqual([page.bodies, page.rows.length], [1, count], `${at}: its rows, in one part`);
         checkColours(at, page.rows);
+        // Point 11: with amounts up to 99,999.00 every word is whole, and a column ends at one place in all its rows.
+        if (shop === "ordinary") for (const { name, broken } of page.rows) assert.deepEqual(broken, [], `${at}, ${name}: no word is split`);
+        page.rows[0].edges.forEach((_, column) => {
+          const ends = page.rows.map(({ edges }) => edges[column]);
+          assert.ok(Math.max(...ends) - Math.min(...ends) <= 1, `${at}, column ${column + 1}: its rows end at one place (${ends.join(", ")})`);
+        });
+        page.rows[0].values.forEach((_, column) => {
+          const ends = page.rows.map(({ values }) => values[column].right).filter((right) => right !== null);
+          assert.ok(Math.max(...ends) - Math.min(...ends) <= 1, `${at}, value ${column + 1}: its numbers end at one place (${ends.join(", ")})`);
+        });
         for (const row of page.rows) {
           assert.ok(row.height >= least, `${at}, ${row.name}: ${least}px or taller (${row.height})`);
           assert.ok(row.leadInside && row.nameInside, `${at}, ${row.name}: its words are inside the card`);
@@ -198,7 +224,7 @@ test("one heading row, values without their words, the Stock table and striped D
           });
         }
         assert.ok(page.rows.some(({ name, values }) => name === LONG && values.some(({ text }) => text === BIG)), `${at}: the long name with the long amount`);
-        if (heads[0] === "How long") assert.deepEqual(page.rows.map(({ lead, name }) => [lead, name]), [["More than 90 days", LONG], ["More than 90 days", "Esi"], ["7 days or less", "Kofi"], ["7 days or less", "Yaw"]], at);
+        if (heads[0] === "How long") assert.deepEqual(page.rows.map(({ lead, name }) => [lead, name]), [["More than 90 days", LONG], ["More than 90 days", "Akosua"], ["7 days or less", "Nana Akosua"], ["7 days or less", "Kwabena Mensah"], ["7 days or less", "Christabella"]], at);
         if (group === "HowMyStockFared") {
           assert.deepEqual(await app.evaluate(ROW_TAPS), [true, true, true], `${at}: the whole row is the button`);
           const { name } = page.rows[0];

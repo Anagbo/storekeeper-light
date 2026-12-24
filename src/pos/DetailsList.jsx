@@ -30,8 +30,8 @@ export function useRead(ready, key, read) {
 // not one of the paged ones; it ends the list once every row shows. mark: the screen's own part of the data-*
 // names and ids (the same on its rows). note: a line under the heading that always shows. below: what follows the
 // rows, or the line that there are none. heads: the words of the column headings; the rows are then ColumnRow,
-// else FactRow. lead and longest: see ColumnTable.
-export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, heads = null, lead, longest, rows = [], last = null, below = null }) {
+// else FactRow. lead: see ColumnTable.
+export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, heads = null, lead, rows = [], last = null, below = null }) {
   const count = rows.length;
   const limit = useLimit(count, { rowSelector: `[data-${mark}-row]` });
   const { shown, listRef } = limit;
@@ -46,7 +46,7 @@ export function ListCard({ name, heading, loaded, empty, mark = "what-sells", fa
         : <>
           {above}
           {heads
-            ? <ColumnTable heads={heads} lead={lead} longest={longest} tableRef={listRef}>
+            ? <ColumnTable heads={heads} lead={lead} tableRef={listRef}>
               {rows.slice(0, shown)}{!more && last}
             </ColumnTable>
             : <ol ref={listRef} className="row-stripes mt-1 flex min-w-0 flex-col divide-y divide-edge">{rows.slice(0, shown)}{!more && last}</ol>}
@@ -60,15 +60,15 @@ export function ListCard({ name, heading, loaded, empty, mark = "what-sells", fa
 // rules_global.column_headings: a list whose rows would repeat the same words has them once, at the top. A real table,
 // so a screen reader hears the heading with each value. The name column gives way (a long name wraps); the headings and
 // the other columns never wrap and end at the right. The table goes 8px past the words, as far as a stripe does.
-// longest: the biggest amount in the list. From ₵100,000.00 a phone of 340px has no room for a date beside it, so
-// there the columns stand closer and the table uses the padding of the card. lead: a column of words stands before the
-// names. arrow: a column with no heading at the right, for the arrow of rows that open something.
-const LONG_AMOUNT = 10_000_000;
+// The name gets the room first (point 11): no word of an ordinary name breaks, so the columns stand closer the more there
+// are. lead: a column of words stands before the names; that table also uses the padding of the card. arrow: a column
+// with no heading at the right, for the arrow of rows that open something.
 const CELL = "py-2 leading-snug first:pl-2 last:pr-2 not-first:pl-[var(--column-gap)]";
-export function ColumnTable({ heads, longest = 0, lead = false, arrow = false, tableRef, children }) {
+export function ColumnTable({ heads, lead = false, arrow = false, tableRef, children }) {
   const { wide } = useLayoutContext();
-  const gap = heads.length > 3 ? "[--column-gap:16px] [--lead-width:90px]" : "[--column-gap:24px]";
-  const size = !wide && longest >= LONG_AMOUNT ? "-mx-4 w-[calc(100%+32px)] [--column-gap:6px]" : `-mx-2 w-[calc(100%+16px)] ${wide ? gap : "[--column-gap:12px]"}`;
+  const size = lead
+    ? `-mx-4 w-[calc(100%+32px)] ${wide ? "[--column-gap:10px] [--lead-width:90px]" : "[--column-gap:6px]"}`
+    : `-mx-2 w-[calc(100%+16px)] ${wide ? (heads.length > 3 ? "[--column-gap:16px]" : "[--column-gap:24px]") : heads.length > 2 ? "[--column-gap:8px]" : "[--column-gap:12px]"}`;
   return (
     <table ref={tableRef} data-columns="" className={`${size} mt-2 border-separate border-spacing-0 text-[17px]`}>
       <thead>

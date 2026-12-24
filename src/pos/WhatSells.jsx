@@ -50,7 +50,6 @@ function BestSellers({ loaded, list, setting }) {
       empty={list && !list.rows.length && list.noItemPesewas === 0n ? t("whatSells.bestEmpty") : null}
       above={<p className={HELPER}>{t("money.biggestFirst")}{setting === true && <span data-amounts-hidden="" className="block">{t("money.amountsHidden")}</span>}</p>}
       heads={[t("items.nameFallback"), t("deliveries.sold"), t("deliveries.sales")]}
-      longest={list?.noItemPesewas > (list?.rows[0]?.salesPesewas ?? 0) ? list.noItemPesewas : list?.rows[0]?.salesPesewas}
       rows={list?.rows.map(({ productId, name, unit, quantityMilli, salesPesewas }) => (
         <ColumnRow key={productId} data-what-sells-row={productId} name={name} values={[quantityMilli === null ? null : formatQuantity(quantityMilli, unit), sales(salesPesewas)]} />
       ))}
