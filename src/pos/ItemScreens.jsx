@@ -34,6 +34,7 @@ import { useLayoutContext } from "./layout.js";
 import { useKeyboardInset } from "./useShowAboveKeyboard.js";
 import { useCan } from "../sync/role.js";
 import { useOtherSellerChosen } from "./otherSeller.js";
+import { PRICE_ROW_LIMIT } from "./setupChecklist.js";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
 function productInputProblem(input) {
@@ -90,6 +91,28 @@ function noItemsText(query, filter) {
 
 const NO_PRODUCTS = [];
 
+// rules_global.items_page point 4: Items offers the starter list to a shop with 20 items or fewer, never above that. The
+// number is the Home setup card's own. A shop with no items has it in the panel below.
+const offersStarterList = (products) => products.length > 0 && products.length <= PRICE_ROW_LIMIT;
+
+// rules_global.items_page point 3: a shop with no items has this one centred panel and nothing else to press. Two buttons
+// of one width: stacked on the phone, beside each other on wide. Without edit_items only the words.
+function NoItemsPanel({ edits, wide = false, inert, onStarterList, onNewItem }) {
+  return (
+    <div data-items-none="" inert={inert || undefined} aria-hidden={inert || undefined} className="flex flex-1 flex-col justify-center">
+      <div data-items-none-panel="" className={`mx-auto flex w-full max-w-[700px] flex-col rounded-[20px] border border-edge bg-white text-center ${wide ? "gap-6 p-8" : "gap-4 p-4"}`}>
+        <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>
+        {edits && (
+          <div data-items-none-buttons="" className={`grid ${wide ? "grid-cols-[repeat(2,240px)] justify-center gap-4" : "gap-3"}`}>
+            <PosSecondaryButton type="button" onClick={onStarterList} className="min-h-14!">{t("items.starterList")}</PosSecondaryButton>
+            <PosPrimaryButton type="button" onClick={onNewItem}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // Under 39's title, for a salesperson only: the soft grey note.
 function ViewOnlyNote({ className = "" }) {
   return <p data-view-only="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569] ${className}`}>{t("items.viewOnly")}</p>;
@@ -138,38 +161,37 @@ function MyItems({ params = {}, onNavigate, onUpdateParams }) {
 
   // PHONE LAYOUT (39): with items, "+ New item" is a full-width button directly under the header
   // (screen_hierarchy g, 240px at most on wide), then Find item, the filters, the list, "+ Add from starter list".
-  // Empty list on 39 (17 Nov 2026): with no items the hint is plain text (17px, no box) right under the
-  // header, then Find item, a full-width "+ New item" and "+ Add from starter list"; nothing under the header.
+  // With no items there is only NoItemsPanel (rules_global.items_page point 3).
   const { wide } = useLayoutContext();
   const empty = Boolean(result) && !result.error && result.products.length === 0;
-  const starterButton = (
-    // rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look.
-    <AddButton onClick={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })}>{t("items.starterList")}</AddButton>
-  );
-  const emptyAddButtons = (
-    <>
-      <AddButton onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>
-      {starterButton}
-    </>
-  );
+
+  if (empty) {
+    return (
+      <PosPage className="flex flex-col gap-3">
+        <ScreenHeader title={t("items.title")} wide={wide} />
+        {!edits && <ViewOnlyNote />}
+        <NoItemsPanel edits={edits} wide={wide} onStarterList={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })} onNewItem={() => onNavigate("NewItem")} />
+      </PosPage>
+    );
+  }
 
   return (
     <PosPage className={`flex flex-col gap-3 ${products.length > 0 ? BOTTOM_ROW_PAGE : ""}`}>
       <ScreenHeader title={t("items.title")} wide={wide} />
       {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look. */}
-      {!empty && edits && <AddButton data-new-item="" aria-label={t("items.new")} className={wide ? "max-w-60 self-center" : ""} onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>}
+      {result && edits && <AddButton data-new-item="" aria-label={t("items.new")} className={wide ? "max-w-60 self-center" : ""} onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>}
       {!edits && <ViewOnlyNote />}
-      {empty && <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>}
-      {/* Find item and the filters are one group: nothing sits between them. */}
-      <div data-find-group="" className="flex flex-col gap-2">
+      {/* Find item and the filters are one group: nothing sits between them. Not before the items are read: a shop
+          without any has neither. */}
+      {result && <div data-find-group="" className="flex flex-col gap-2">
         <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
           <Search size={24} aria-hidden="true" />
           <span className="sr-only">{t("items.find")}</span>
           <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
         </label>
         {products.length > 0 && <ItemFilterTiles products={products} filter={filter} onChoose={chooseFilter} wide={wide} />}
-      </div>
-      {empty ? (edits && emptyAddButtons) : result === undefined ? (
+      </div>}
+      {result === undefined ? (
         <p role="status" className="rounded-xl bg-light-press p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
         <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{result.error}</p>
@@ -200,7 +222,9 @@ function MyItems({ params = {}, onNavigate, onUpdateParams }) {
       ) : (
         <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
-      {!empty && edits && starterButton}
+      {/* rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look. It ends the list, so it is
+          not under a filter's or a search's empty line. */}
+      {edits && offersStarterList(products) && filteredItems.length > 0 && <AddButton data-starter-list="" onClick={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })}>{t("items.starterList")}</AddButton>}
       {/* The phone bottom bar (as 56 and 63), in the page column (PosPinnedBar): it sticks to the bottom of the
           page area, directly above the tab bar, and the list's end scrolls clear above it. */}
       {products.length > 0 && (
@@ -264,7 +288,8 @@ function itemValues(item) {
 // onDeliveries opens the item's Deliveries (the page asks the leave question first).
 // onDirtyChange(dirty) tells the page whether the values differ from the saved ones; savedNotice starts
 // the pane with the quiet Saved line (a New item just saved, now shown as its Edit item).
-function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCompleteSetup, pane = false, onSaved, onDelete, onDeliveries, onDirtyChange, savedNotice = false }) {
+// onClose: Cancel of a New item that has no list to go back to (a shop with no items) closes the form.
+function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCompleteSetup, pane = false, onSaved, onDelete, onDeliveries, onDirtyChange, onClose, savedNotice = false }) {
   const taskColumn = useTaskColumn();
   // Delete is delete_records.
   const deletes = useCan("delete_records");
@@ -315,10 +340,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       if (pane) {
         // The pane stays on the saved item showing what was saved; the values are the new baseline.
         const next = saved ? itemValues(saved) : { name, price, cost, stock };
-        setStock(next.stock);
-        setName(next.name);
-        setPrice(next.price);
-        setCost(next.cost);
+        showValues(next);
         setBaseline(next);
         setShowSaved(true);
         onSaved?.(saved);
@@ -334,6 +356,21 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
     } finally {
       setSaving(false);
     }
+  }
+
+  function showValues(values) {
+    setName(values.name);
+    setPrice(values.price);
+    setCost(values.cost);
+    setStock(values.stock);
+  }
+
+  // The wide pane's Cancel: every field back to its saved value, and no message about the typed one.
+  function cancelChanges() {
+    showValues(baseline);
+    setError("");
+    formErrors.clear();
+    setShowSaved(false);
   }
 
   const errorId = `item-error${pane ? "-pane" : ""}`;
@@ -376,7 +413,8 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
 
   // Wide D8 pane: title, then the phone's fields (Price full width: the wide form has exactly the phone's
   // fields), the fields scroll by themselves and the buttons stay at the bottom of the pane, in the shared action
-  // bar: Save at the right, Delete item outlined red to its left (not on New item).
+  // bar: Delete item outlined red at the left, Cancel and Save at the right (rules_global.items_page point 2); New item
+  // has only Save.
   if (pane) {
     return (
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-edge-mid bg-white">
@@ -389,12 +427,13 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <div data-items-pane-fields="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
           {fields}
         </div>
-        <div data-items-pane-actions="" className="border-t-2 border-edge-soft px-4 py-3">
-          <PosActionBar pane secondary={item && deletes ? (
-            <PosSecondaryButton type="button" data-delete-item="" disabled={saving} onClick={onDelete} tone="danger" className="whitespace-nowrap">
+        <div data-items-pane-actions="" className="border-t-2 border-edge-soft px-3 py-3">
+          <PosActionBar pane secondary={<>
+            {item && deletes && <PosSecondaryButton type="button" data-delete-item="" disabled={saving} onClick={onDelete} tone="danger" className="whitespace-nowrap">
               <Trash2 size={20} aria-hidden="true" />{t("items.delete")}
-            </PosSecondaryButton>
-          ) : null}>
+            </PosSecondaryButton>}
+            {(item || onClose) && <PosSecondaryButton type="button" data-cancel-item="" disabled={saving || Boolean(item && !dirty)} onClick={item ? cancelChanges : onClose}>{t("staff.cancel")}</PosSecondaryButton>}
+          </>}>
             {saveButton}
           </PosActionBar>
         </div>
@@ -806,7 +845,8 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
 // layout mode is not phone. Left: Find item and the rows (the list scrolls by itself). Right: Edit item
 // or New item, the phone's own form (ItemEditor pane). The selection is this route's own params
 // (itemsSelected: an item id or "new"), changed by replacing the current entry like Owed's, so it
-// survives a trip away and Back. Nothing is selected on first opening.
+// survives a trip away and Back. With nothing selected, or the selected item no longer in the list, the first item of the
+// list as shown opens by itself (rules_global.items_page point 1); a list with no rows has an empty pane.
 // Add from starter list (36) and Delete item (42) are WideDialogs over this page.
 // Unsaved changes: another row, New item, Back or another page (useLeaveGuard) with values that
 // differ from the saved ones asks the leave question first; with nothing changed it just goes.
@@ -834,10 +874,19 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const rail = mode !== "sidebar";
   const [rowsBox, setRowsBox] = useState(null);
   const rowsThatFit = useRowsThatFit(rowsBox);
-  const selected = edits ? params.itemsSelected : undefined;
-  const formOpen = selected === "new" || isRecordId(selected);
   const ready = Boolean(result) && !result.error;
   const count = ready ? products.length : null;
+  const noItems = count === 0;
+  // What the pane shows. The chosen item stays while it is in the list; also with typed values in it (another item never
+  // replaces them without the question) and right after its Save, when it may no longer match the search or the filter.
+  const chosen = params.itemsSelected;
+  const stays = chosen === "new" || (isRecordId(chosen) && (!ready || dirty || justSaved === chosen || filteredItems.some((item) => item.id === chosen)));
+  const selected = !edits ? undefined : stays ? chosen : ready ? filteredItems[0]?.id : undefined;
+  const formOpen = selected !== undefined;
+  // Kept as the chosen one, so a new item above it in the list, or a trip away and Back, does not change the pane.
+  useEffect(() => {
+    if (selected !== undefined && selected !== chosen) onUpdateParams?.({ itemsSelected: selected });
+  }, [selected, chosen]);
   const select = (next) => { setJustSaved(null); onUpdateParams?.({ itemsSelected: next }); };
   // A row or New item: the one already shown does nothing; another asks first when there are changes.
   const choose = (next) => { if (next !== selected) askFirst(() => select(next)); };
@@ -857,7 +906,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
     <PosPage wide rail={rail} style={{ height: "100dvh" }} className="flex flex-col gap-5 pb-5! tabular-nums">
       <div data-items-top="" inert={blocked || undefined} aria-hidden={blocked || undefined} className="flex min-w-0 flex-col gap-3">
         <ScreenHeader wide title={t("items.title")} onBack={onBack} />
-        <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 ${edits ? "" : "mx-auto w-full max-w-[640px]"}`}>
+        {!noItems && <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 ${edits ? "" : "mx-auto w-full max-w-[640px]"}`}>
         {count !== null ? (
           <p data-items-count="" className="whitespace-nowrap text-helper text-slate-600">
             {rail ? <>{count}<span className="sr-only"> {t(count === 1 ? "items.countOne" : "items.countMany", { count }).replace(/^\d+ /, "")}</span></> : t(count === 1 ? "items.countOne" : "items.countMany", { count })}
@@ -870,34 +919,36 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
               {counts && <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>}
             </>
           )}
-          {edits && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
+          {edits && offersStarterList(products) && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
             {rail ? t("items.starterShort") : t("items.starterList")}
           </PosSecondaryButton>}
           {/* Wide: + New item is the one solid green primary button; while a form is open Save is, and New item is a
               secondary one (rules_global.wide_v2 J). Called, not a tag: the same button stays, with its focus. */}
-          {edits && (formOpen ? PosSecondaryButton : PosPrimaryButton)({
+          {edits && result && (formOpen ? PosSecondaryButton : PosPrimaryButton)({
             type: "button", "aria-pressed": selected === "new", onClick: () => choose("new"), className: "min-h-[52px]! w-auto! max-w-60 whitespace-nowrap",
             children: <><span aria-hidden="true">+</span> {t("items.new")}</>
           })}
         </div>
-        </div>
+        </div>}
       </div>
       {!edits && <ViewOnlyNote className="mx-auto w-full max-w-[640px] shrink-0" />}
-      {/* wide_v2 G: view only is one 640px list, centred in the content area. */}
-      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 gap-6 ${edits ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
-        <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
-          <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border border-slate-500 bg-white px-3">
+      {noItems && !formOpen ? (
+        <NoItemsPanel wide edits={edits} inert={blocked} onStarterList={() => setStarterOpen(true)} onNewItem={() => select("new")} />
+      ) : (
+      // wide_v2 G: view only is one 640px list, centred in the content area. The first item of a shop is typed in the
+      // form alone, as wide as the panel it was opened from.
+      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 gap-6 ${edits && !noItems ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : noItems ? "minmax(0, 700px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
+        {!noItems && <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
+          {result && <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
             <span className="sr-only">{t("items.find")}</span>
-            <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
-          </label>
-          {products.length > 0 && <ItemFilterTiles products={products} filter={filter} onChoose={chooseFilter} wide={!rail} />}
+            <SearchInput thing="item" value={query} onChange={(event) => { setJustSaved(null); setQuery(event.target.value); }} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
+          </label>}
+          {products.length > 0 && <ItemFilterTiles products={products} filter={filter} onChoose={(next) => { setJustSaved(null); chooseFilter(next); }} wide={!rail} />}
           {result === undefined ? (
             <p role="status" className="rounded-xl bg-light-press p-3 text-[17px] font-body">{t("items.loading")}</p>
           ) : result.error ? (
             <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{result.error}</p>
-          ) : products.length === 0 ? (
-            <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>
           ) : filteredItems.length ? (
             <div ref={setRowsBox} data-items-rows="" className="-m-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
               <LimitedList rows={filteredItems} first={rowsThatFit} resetKey={`${filter}|${query}`} rowSelector="[data-item-row]">{(shownRows) => (
@@ -948,19 +999,16 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
           )}
           {/* An open item may hold typed values, which the Undo's cost and price would make out of date. */}
           <StockUndoStrip className="shrink-0 rounded-2xl border border-edge px-3" askFirst={isRecordId(selected) ? askFirst : undefined} onSettled={reopenPane} />
-        </section>
+        </section>}
         {edits && <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (
-            <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} />
-          ) : isRecordId(selected) ? (
+            <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} onClose={noItems ? () => askFirst(() => select(undefined)) : undefined} />
+          ) : isRecordId(selected) && (
             <EditItem key={`${selected}:${paneVersion}`} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} onDeliveries={() => askFirst(() => onNavigate("ItemDeliveries", { itemId: selected }))} />
-          ) : products.length > 0 && (
-            // Nothing selected (first opening): only this plain text, no box; no item is chosen for the owner. With no
-            // items the list has the one hint (wide_v2 G).
-            <p data-items-choose="" className="px-2 py-6 text-[19px] font-body text-[#334155]">{t("items.choose")}</p>
           )}
         </div>}
       </div>
+      )}
       {deleting && (
         <DeleteItem
           dialog

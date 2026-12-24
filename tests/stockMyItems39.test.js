@@ -59,7 +59,7 @@ test("39 chips: text on every one, units, Not counted; amber only for low; never
 test("39 filters: counts, and the list they show", async () => {
   for (const wide of [false, true]) {
     let kept = null;
-    const view = await show({ wide, onUpdateParams: (patch) => { kept = patch; } });
+    const view = await show({ wide, onUpdateParams: (patch) => { if (patch.itemsFilter) kept = patch; } });
     assert.deepEqual(filters(view).map((node) => textOf(node)), ["6All", "2Low stock", "2None left"]);
     await press(view, /Low stock$/);
     assert.deepEqual(rows(view), ["Coffee", "Sugar"]);

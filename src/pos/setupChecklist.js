@@ -22,7 +22,8 @@ import { useOnline } from "./useOnline.js";
 
 // PRICE ROW LIMIT (owner 23 Dec 2026): with more items than this without a price, for example after a starter list, the
 // price row is not there and not counted; each price is asked at the item's first sale. At this many or fewer it is back.
-const PRICE_ROW_LIMIT = 20;
+// Items offers the starter list up to the same number of items (rules_global.items_page point 4).
+export const PRICE_ROW_LIMIT = 20;
 
 // Pure. The rows in their order, from facts that are all known:
 // sellMode ("items" With items, "numbers" Just numbers), itemCount, unpricedCount (items with “No price yet”),

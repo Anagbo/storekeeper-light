@@ -4,20 +4,20 @@ import { afterEach, test } from "node:test";
 import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { product, productIdFor } from "./helpers/builders.js";
 
-// Wiring 39, "Empty list on 39" (decided 17 Nov 2026): with no items the hint "You have no items yet. Add one
-// or choose from the starter list." is plain text (17px, no box) directly under the Back and "Items" row,
-// above Find item; then Find item, "+ New item", "+ Add from starter list" (the two add buttons together).
+// rules_global.items_page (24 Dec 2026): with no items one panel with the hint "You have no items yet. Add one or choose
+// from the starter list.", then Add from starter list and + New item; no Find item, no tiles, no stock buttons.
 // PHONE LAYOUT (2 Dec 2026), with items: no hint, "+ New item" in the title row; Find item, the item list,
-// "+ Add from starter list" at the end.
+// "+ Add from starter list" at the end, only with 20 items or fewer and never under an empty line.
 
 const HINT = "You have no items yet. Add one or choose from the starter list.";
 afterEach(() => setLiveQuery(null));
 
-async function show(products) {
+async function show(products, { params = {}, wide = false } = {}) {
   const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
   setLiveQuery(() => ({ products, error: "" }));
-  return render({ type: ItemScreens, props: { route: "MyItems", params: {}, onBack() {}, onNavigate() {} } });
+  return render({ type: ItemScreens, props: { route: "MyItems", params, wide, layoutMode: wide ? "sidebar" : "phone", onBack() {}, onNavigate() {} } });
 }
+const many = (count) => Array.from({ length: count }, (_, index) => product({ id: productIdFor(index + 1), name: `Item ${index + 1}`, defaultPricePesewas: 500 }));
 
 // The screen's pieces in document order.
 function order(tree) {
@@ -40,14 +40,27 @@ function order(tree) {
   return out.filter((entry, index, all) => entry !== "item" || all[index - 1] !== "item");
 }
 
-test("39 empty: hint under the title, then Find item, + New item, + Add from starter list", async () => {
-  const view = await show([]);
-  assert.deepEqual(order(view.tree), ["title", "hint", "Find item", "+ New item", "+ Add from starter list"]);
-  const hint = [...walk(view.tree)].find((node) => node.props?.["data-empty-hint"] !== undefined);
-  assert.equal(textOf(hint), HINT);
-  assert.equal(hint.type, "p");
-  assert.match(hint.props.className, /text-\[17px\]/);
-  assert.doesNotMatch(hint.props.className, /border|bg-|rounded|p-\d/, "plain text, no box");
+test("39 empty, phone and wide: the title, the hint and the two buttons, nothing else", async () => {
+  for (const wide of [false, true]) {
+    const view = await show([], { wide });
+    assert.deepEqual(order(view.tree), ["title", "hint", "+ Add from starter list", "+ New item"], `wide: ${wide}`);
+    const hint = [...walk(view.tree)].find((node) => node.props?.["data-empty-hint"] !== undefined);
+    assert.equal(textOf(hint), HINT);
+    assert.match(hint.props.className, /text-\[17px\]/);
+    const buttons = [...walk(view.tree)].find((node) => node.props?.["data-items-none-buttons"] !== undefined);
+    const looks = [...walk(buttons)].filter((node) => node.type === "button").map((node) => node.props["data-look"]);
+    assert.deepEqual(looks, ["other", "main"], "the starter list outlined, New item green");
+  }
+});
+
+test("39: the starter list is offered at 20 items, not at 21, and not under an empty filter", async () => {
+  const offers = async (...args) => order((await show(...args)).tree).includes("+ Add from starter list");
+  for (const wide of [false, true]) {
+    assert.equal(await offers(many(20), { wide }), true, `20, wide: ${wide}`);
+    assert.equal(await offers(many(21), { wide }), false, `21, wide: ${wide}`);
+  }
+  // Nothing is counted, so None left has no rows.
+  assert.equal(await offers(many(3), { params: { itemsFilter: "none" } }), false);
 });
 
 test("39 with items: no hint; + New item in the title row, Find item, the filters, the list, + Add from starter list, then the bottom bar", async () => {

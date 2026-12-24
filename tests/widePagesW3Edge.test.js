@@ -226,12 +226,12 @@ test("Staff and devices and Add a shop at 1280 and 1024: panes, the Settings lis
 });
 
 // Every line of words on the page that says what to do or that there is nothing yet.
-const HINT_LINES = `[...document.querySelectorAll("main [data-empty-hint], main [data-items-choose], main [data-owed-pick], main [data-empty]")].filter((el) => el.getClientRects().length).map((el) => el.textContent.trim())`;
+const HINT_LINES = `[...document.querySelectorAll("main [data-empty-hint], main [data-owed-pick], main [data-empty]")].filter((el) => el.getClientRects().length).map((el) => el.textContent.trim())`;
 test("an empty shop at 1280 and 1024: Items, Owed, Today’s transactions and You owe suppliers have one hint", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds, startUp: true }, async (app) => {
     for (const width of [1280, 1024]) {
       await open(app, "empty", width);
-      for (const [row, ready] of [["^Items$", "[data-items-columns]"], ["^Owed$", "[data-owed-columns]"], ["^Today’s transactions$", "[data-today-date]"]]) {
+      for (const [row, ready] of [["^Items$", "[data-items-none]"], ["^Owed$", "[data-owed-columns]"], ["^Today’s transactions$", "[data-today-date]"]]) {
         await app.click(row);
         await waitFor(() => app.evaluate(`!!document.querySelector(${JSON.stringify(ready)}) && ${HINT_LINES}.length > 0`), `${width}: ${row}`);
         await settle(app);
@@ -244,10 +244,11 @@ test("an empty shop at 1280 and 1024: Items, Owed, Today’s transactions and Yo
       await waitFor(() => app.evaluate(`/You owe suppliers/.test(document.querySelector("main h1")?.textContent) && ${HINT_LINES}.length > 0`), `${width}: 46`);
       assert.equal((await app.evaluate(HINT_LINES)).length, 1, `${width}: 46`);
     }
-    // With an item the pane says what to do, as before.
+    // With an item that item is open and there is no hint (rules_global.items_page, 24 Dec 2026; the pane had a line).
     await open(app, "item", 1280);
     await app.click("^Items$");
-    await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-choose]")`), "39 with an item: the pane’s line");
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane] [data-delete-item]")`), "39 with an item: it is open");
+    assert.deepEqual(await app.evaluate(HINT_LINES), []);
   });
 });
 

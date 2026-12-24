@@ -118,7 +118,7 @@ const MEASURE = `(frame, win, doc) => {
   return {
     pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth || doc.body.scrollWidth > win.innerWidth,
     rows, chipLines, buttons, oweRow, tiles, chips,
-    hint: hint && { box: box(hint), lines: textLines(hint), font: win.getComputedStyle(hint).fontSize, inputTop: box(input).top }
+    hint: hint && { box: box(hint), lines: textLines(hint), font: win.getComputedStyle(hint).fontSize, input: Boolean(input) }
   };
 }`;
 
@@ -185,11 +185,13 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
     if (result.page === "39 empty") {
       assert.ok(result.hint, `${where}: the hint`);
       assert.equal(result.hint.font, "17px");
-      assert.ok(result.hint.box.bottom <= result.hint.inputTop, `${where}: the hint is above Find item`);
-      const add = result.buttons.filter((button) => /New item|starter list/.test(button.text));
-      assert.equal(add.length, 2);
-      assert.ok(add[1].box.top - add[0].box.bottom < 16, `${where}: the two add buttons sit together`);
-      for (const button of add) assert.equal(button.lines, 1, `${where} / ${button.text}: one line`);
+      // rules_global.items_page point 3 (24 Dec 2026): no Find item; the two buttons of one width under the hint.
+      assert.equal(result.hint.input, false, `${where}: no Find item`);
+      const [starter, add, ...others] = result.buttons;
+      assert.deepEqual([starter.text, add.text, others.length], ["Add from starter list", "+ New item", 0], `${where}: the two buttons and nothing else`);
+      assert.ok(starter.box.top >= result.hint.box.bottom && add.box.top - starter.box.bottom >= 8 && add.box.top - starter.box.bottom < 16, `${where}: one under the other, under the hint`);
+      assert.ok(Math.abs(add.box.width - starter.box.width) < 0.5, `${where}: one width`);
+      for (const button of [starter, add]) assert.equal(button.lines, 1, `${where} / ${button.text}: one line`);
     }
     if (result.page === "39 items") {
       assert.equal(result.hint, null, `${where}: no hint with items`);

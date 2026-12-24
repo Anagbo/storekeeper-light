@@ -347,9 +347,15 @@ button {
   justify-content: flex-end;
   gap: 12px;
 }
-/* Wiring 40 ACTION ORDER: at least 16px between Delete item and Save. */
+/* Wiring 40 ACTION ORDER: Delete item at the left of the bar, at least 16px from the others at the right. */
+[data-action-buttons] > [data-delete-item] {
+  margin-right: auto;
+}
 [data-action-buttons]:has(> [data-delete-item]) {
-  gap: 16px;
+  gap: 16px 12px;
+}
+[data-action-buttons] > [data-delete-item] + button {
+  margin-left: 4px;
 }
 /* A note that belongs to the secondary button (56) is under that button. */
 [data-action-buttons]:has(> [data-action-secondary]) {

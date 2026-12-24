@@ -419,7 +419,6 @@ const ENGLISH = Object.freeze({
   "items.countMany": "{count} items",
   "items.starterShort": "Starter list",
   "items.editTitle": "Edit item · {name}",
-  "items.choose": "Choose an item to edit, or tap New item.",
   "items.saved": "Saved",
   "items.leaveQuestion": "Your changes to this item are not saved. Leave without saving?",
   "setup.finish": "Skip, I’ll add items later",

@@ -10,7 +10,8 @@ const items = (count) => `${setup}
   for (let n = 1; n <= ${count}; n += 1) {
     await createProduct({ name: "Item " + String(n).padStart(2, "0"), pricePesewas: 500, stock: { trackStock: true, unit: "piece", lowStockAtMilli: 5000, countedQuantityMilli: n === 1 ? 0 : 20000 } });
   }`;
-const SEEDS = { none: setup, five: items(5), thirty: items(30) };
+// twenty: the most with the starter list button (rules_global.items_page point 4; it was thirty).
+const SEEDS = { none: setup, five: items(5), twenty: items(20) };
 const skip = !browser && "no browser";
 
 const openItems = async (app, seed, width, height = 800) => {
@@ -62,20 +63,21 @@ test("39 phone header: Items with no Back, then a full-width New item button dir
   });
 });
 
-test("39 phone, no items: one full-width New item button under Find item, none in the title row", { skip, timeout: 600_000 }, async () => {
+// rules_global.items_page point 3 (24 Dec 2026): the panel replaced Find item and the two dashed buttons.
+test("39 phone, no items: one panel with the two buttons one under the other, none in the title row", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [340, 411]) {
       await openItems(app, "none", width);
       const found = await app.evaluate(`(() => {
         document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
-        const search = document.querySelector("main input").closest("label").getBoundingClientRect();
-        const add = [...document.querySelectorAll("main button")].filter((b) => /New( item)?$/.test(b.textContent.trim()));
-        const r = add[0].getBoundingClientRect();
-        return { count: add.length, inTitle: document.querySelectorAll("[data-header-bar] button").length, text: add[0].textContent.trim(), border: getComputedStyle(add[0]).borderTopStyle, under: r.top - search.bottom, full: r.width - search.width, height: r.height, page: document.documentElement.scrollWidth - innerWidth };
+        const buttons = [...document.querySelectorAll("main button")];
+        const [starter, add] = buttons.map((b) => b.getBoundingClientRect());
+        const hint = document.querySelector("[data-empty-hint]").getBoundingClientRect();
+        return { inputs: document.querySelectorAll("main input").length, inTitle: document.querySelectorAll("[data-header-bar] button").length, texts: buttons.map((b) => b.textContent.trim()), gaps: [starter.top - hint.bottom, add.top - starter.bottom], widths: [starter.width, add.width, hint.width], heights: [starter.height, add.height], page: document.documentElement.scrollWidth - innerWidth };
       })()`);
-      assert.deepEqual([found.count, found.inTitle, found.text, found.border], [1, 0, "+ New item", "solid"], `${width}px (never dashed)`);
-      assert.ok(found.under >= 0 && found.under <= 16, `${width}px: directly under Find item (${found.under})`);
-      assert.ok(Math.abs(found.full) < 0.5 && found.height >= 51.5 && found.page <= 0, `${width}px: full width (${JSON.stringify(found)})`);
+      assert.deepEqual([found.inputs, found.inTitle, found.texts], [0, 0, ["Add from starter list", "+ New item"]], `${width}px`);
+      assert.ok(found.gaps.every((gap) => gap >= 8 && gap <= 16), `${width}px: under the hint and each other (${found.gaps})`);
+      assert.ok(found.widths.every((one) => Math.abs(one - found.widths[0]) < 0.5) && found.heights.every((one) => one >= 51.5) && found.page <= 0, `${width}px: as wide as the panel (${JSON.stringify(found)})`);
       await app.click("^New item$|New item$");
       await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "New item" && Boolean(document.querySelector("main form"))`), `${width}px: the New item form`);
     }
@@ -161,14 +163,14 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
       assert.ok(found.page <= 0, `${at}: no sideways scroll`);
     };
     for (const width of [340, 390, 411]) {
-      await openItems(app, "thirty", width);
+      await openItems(app, "twenty", width);
       await showAll(app);
-      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 30`), "30 items");
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 20`), "20 items");
       check(await app.evaluate(AT_END), `${width}px`);
       // The keyboard takes about half the screen: with Find item focused the end is still reachable.
-      await openItems(app, "thirty", width, 420);
+      await openItems(app, "twenty", width, 420);
       await showAll(app);
-      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 30`), "30 items");
+      await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 20`), "20 items");
       await app.evaluate(`document.querySelector("main input").focus()`);
       check(await app.evaluate(AT_END), `${width}px, keyboard`);
 
@@ -177,10 +179,10 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
       assert.equal(none.bar, null, `${width}px: no bar without items`);
       assert.equal(none.stockButtons, 0, `${width}px: no stock buttons without items`);
     }
-    await openItems(app, "thirty", 390);
+    await openItems(app, "twenty", 390);
     await app.click("^Stock arrived$");
     await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Stock arrived"`), "80");
-    await openItems(app, "thirty", 390);
+    await openItems(app, "twenty", 390);
     await app.click("^Count stock$");
     await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent === "Count stock"`), "81");
   });

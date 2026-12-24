@@ -6,7 +6,7 @@ import { TINT_BG } from "./helpers/softLook.js";
 import { SCREEN_SYMBOL } from "./helpers/money.js";
 
 // Wide Items polish (24 Nov 2026) in real Edge at 768 (rail) and 1280 (sidebar), and the phone at 390:
-// title Items; Save (240px, at the right) and Delete item inside the pane, 12px apart; + New item solid green, secondary while a form is open; field text 17px or more;
+// title Items; Delete item (left), Cancel and Save (240px, right) inside the pane; + New item outlined while a form is open; field text 17px or more;
 // the starter dialog has Close (icon-only since back_button) and keeps its action visible while the list scrolls by itself.
 const LONG = "Extra long item name that keeps going to test the wide form pane ".repeat(2).trim().slice(0, 80);
 const SEEDS = { items: `await setPreference("posSetupCompleted", true); await createProduct({ name: ${JSON.stringify(LONG)}, pricePesewas: 123456 }); await createProduct({ name: "Bread", pricePesewas: 500 });` };
@@ -19,7 +19,7 @@ const PANE = `(() => {
   const inputs = [...pane.querySelectorAll("input:not([role=switch])")];
   const prefix = [...pane.querySelectorAll("span")].filter((s) => s.textContent.trim() === "${SCREEN_SYMBOL}").pop();
   const size = (e) => parseFloat(getComputedStyle(e).fontSize);
-  return { pane: box(pane), save: box(save), del: box(del), scroll: document.documentElement.scrollWidth <= innerWidth, inputs: inputs.map(size), prefix: size(prefix) };
+  return { pane: box(pane), save: box(save), del: box(del), cancel: box(pane.querySelector("[data-cancel-item]")), scroll: document.documentElement.scrollWidth <= innerWidth, inputs: inputs.map(size), prefix: size(prefix) };
 })()`;
 
 const TOP = `(() => {
@@ -51,21 +51,25 @@ test("wide Items polish in Edge (768, 1280) and the phone title", { skip: browse
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-row]").length === 2`), `${at}: rows`);
       const closed = await app.evaluate(TOP);
       assert.equal(closed.title, "Items", `${at}: wide title Items`);
-      assert.equal(closed.newItem.look, "main", `${at}: New item is the solid green button while no form is open`);
+      // rules_global.items_page points 1 and 2 (24 Dec 2026): the first item is open, so New item is outlined from the start.
+      assert.equal(closed.newItem.look, "other", `${at}: New item is outlined beside the item that opened by itself`);
       await app.evaluate(`[...document.querySelectorAll("[data-items-top] button")].find((b) => /New item/.test(b.textContent)).focus()`);
       await app.click("New item$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane]")`), `${at}: the New item form`);
-      assert.equal((await app.evaluate(TOP)).newItem.focused, true, `${at}: the same button, now secondary, keeps its focus`);
+      assert.equal((await app.evaluate(TOP)).newItem.focused, true, `${at}: the same button keeps its focus`);
       await app.click("^Extra long");
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane]")`), `${at}: form`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane] [data-delete-item]")`), `${at}: form`);
       await sleep(300);
       const m = await app.evaluate(PANE);
       for (const [name, b] of [["Save", m.save], ["Delete item", m.del]]) assert.ok(b.l >= m.pane.l && b.r <= m.pane.r, `${at}: ${name} inside the pane (${b.l}-${b.r} in ${m.pane.l}-${m.pane.r})`);
+      // wide_v2 C and rules_global.items_page point 2: Save 240px at the right end, Cancel to its left, Delete item at the
+      // left end; in a narrow pane Save is on the line under them.
       const sameRow = Math.abs(m.save.t - m.del.t) < 4;
-      // wide_v2 C: Save 240px at the right end, Delete item to its left; in a narrow pane the two wrap, both at the right.
+      assert.equal(sameRow, width === 1280, `${at}: one row of buttons only in the wide pane`);
+      assert.ok(m.del.l - m.pane.l < 30 && Math.abs(m.cancel.t - m.del.t) < 4 && m.cancel.l - m.del.r >= 15.5, `${at}: Delete item at the left, Cancel apart from it (${JSON.stringify([m.pane, m.del, m.cancel])})`);
       assert.ok(Math.abs(m.save.w - 240) < 1 && m.pane.r - m.save.r < 30, `${at}: Save 240px at the right (${m.save.w}px, ${m.pane.r - m.save.r}px from the edge)`);
-      if (sameRow) assert.ok(m.save.l - m.del.r >= 11.5, `${at}: Delete item to the left of Save, 12px apart`);
-      else assert.ok(m.del.b <= m.save.t && Math.abs(m.del.r - m.save.r) < 1, `${at}: wrapped, both at the right`);
+      if (sameRow) assert.ok(m.save.l - m.cancel.r >= 11.5, `${at}: Cancel to the left of Save, 12px apart`);
+      else assert.ok(m.cancel.b <= m.save.t && Math.abs(m.cancel.r - m.save.r) < 1, `${at}: wrapped, Cancel and Save both at the right`);
       assert.ok(m.scroll, `${at}: no sideways scroll`);
       for (const size of [...m.inputs, m.prefix]) assert.ok(size >= 17, `${at}: field text 17px or more (${JSON.stringify([m.inputs, m.prefix])})`);
 

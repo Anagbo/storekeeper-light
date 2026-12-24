@@ -25,7 +25,7 @@ const MEASURE = `(() => {
     pane: pane && box(pane),
     save: save && box(save),
     labels,
-    choose: !!document.querySelector("[data-items-choose]")
+    title: document.querySelector("#item-pane-title")?.textContent.trim() ?? null
   };
 })()`;
 
@@ -52,7 +52,8 @@ test("D8 at 768 and 1280: fits without page scroll, Save pinned, no sideways scr
       // the rows fill the height of the window, so at 1024px high all six show.
       const firstRows = height >= 1000 ? 6 : 5;
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-row]").length === ${firstRows}`), `${at}: the first ${firstRows} rows`);
-      assert.equal((await app.evaluate(MEASURE)).choose, true, `${at}: nothing selected on first opening`);
+      // rules_global.items_page point 1 (24 Dec 2026): the first item opens by itself (nothing was selected).
+      await waitFor(async () => (await app.evaluate(MEASURE)).title === "Edit item · Bread", `${at}: the first item is open`);
       await app.click("^Sugar");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-items-pane]")`), `${at}: the form`);
       await sleep(300);

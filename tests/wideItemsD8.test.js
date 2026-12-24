@@ -48,20 +48,85 @@ async function openItems(width) {
   return app;
 }
 
-test("D8 first opening (768, 1280): the pane shows only the choose text; no item is selected", async () => {
+// rules_global.items_page point 1 (24 Dec 2026): it opened with nothing selected and a hint in the pane.
+const search = async (app, value) => {
+  nodes(app.view.tree).find((node) => node.props.thing === "item").props.onChange({ target: { value } });
+  await app.settle();
+};
+const marked = (app) => nodes(app.view.tree).filter((node) => typeof node.type === "string" && node.props["data-item-row"] !== undefined && node.props["aria-current"]).length;
+test("D8 first opening (768, 1280): the first item of the list is open and marked", async () => {
   for (const width of [768, 1280]) {
     const app = await openItems(width);
-    const pane = find(app, "data-items-detail");
-    assert.ok(pane, `${width}: the detail pane`);
-    assert.equal(textOf(pane).trim(), "Choose an item to edit, or tap New item.", `${width}: only the text`);
-    const text = find(app, "data-items-choose");
-    assert.equal(text.type, "p", `${width}: plain text, no box`);
-    assert.doesNotMatch(text.props.className, /border|bg-/, `${width}: no box`);
-    assert.match(text.props.className, /text-\[19px\]/, `${width}: 19px`);
-    assert.equal(app.params.itemsSelected, undefined, `${width}: nothing selected`);
-    assert.equal(nodes(app.view.tree).filter((node) => node.props["data-item-row"] !== undefined && node.props["aria-current"]).length, 0, `${width}: no row marked`);
-    assert.equal(find(app, "data-items-pane"), null, `${width}: no form`);
+    const bread = (await db.products.toArray()).find((item) => item.name === "Bread");
+    assert.equal(paneTitle(app), "Edit item · Bread", `${width}: Bread is open`);
+    assert.equal(app.params.itemsSelected, bread.id, `${width}: and it is the chosen one`);
+    assert.equal(marked(app), 1, `${width}: its row is marked`);
   }
+});
+
+test("D8 the pane follows the list as shown, and the open item stays while it is in it", async () => {
+  const app = await openItems(1280);
+  await search(app, "sug");
+  assert.equal(paneTitle(app), "Edit item · Sugar", "the first item that matches");
+  await search(app, "");
+  assert.equal(paneTitle(app), "Edit item · Sugar", "still in the list, so still open");
+  await search(app, "zzz");
+  assert.equal(textOf(find(app, "data-items-detail")).trim(), "", "no match: an empty pane, no hint");
+  assert.match(textOf(find(app, "data-items-list")), /No items match that search\./);
+  await search(app, "");
+  assert.equal(paneTitle(app), "Edit item · Sugar", "back as it was");
+
+  // Typed values are never replaced without the question: a search leaves them, a row asks.
+  await typeName(app, "Sugar cubes");
+  await search(app, "bread");
+  assert.equal(paneTitle(app), "Edit item · Sugar");
+  assert.equal(nameField(app).props.value, "Sugar cubes");
+  await app.tap(/^Bread/);
+  assert.ok(leaveQuestion(app), "the row asks");
+  await app.tap("Leave");
+  assert.equal(paneTitle(app), "Edit item · Bread");
+});
+
+test("D8 Cancel: off until a field changes, then every field has its saved value again", async () => {
+  const app = await openItems(1280);
+  const cancel = () => nodes(app.view.tree).find((node) => node.type === "button" && node.props["data-cancel-item"] !== undefined);
+  assert.equal(textOf(cancel()), "Cancel");
+  assert.equal(cancel().props.disabled, true, "nothing changed");
+  await typeName(app, "");
+  nodes(app.view.tree).find((node) => node.props.label === "Price" && typeof node.props.onValue === "function").props.onValue("9.50");
+  await app.settle();
+  // Not save(): that reads the database again, which draws the form anew.
+  await find(app, "data-items-pane").props.onSubmit({ preventDefault() {} });
+  await app.settle();
+  assert.ok(nodes(app.view.tree).some((node) => node.props.role === "alert"), "a name is needed");
+  assert.equal(cancel().props.disabled, false, "changed");
+  await app.tap("Cancel");
+  assert.equal(nameField(app).props.value, "Bread");
+  assert.equal(nodes(app.view.tree).find((node) => node.props.label === "Price" && typeof node.props.onValue === "function").props.value, "5.00");
+  assert.equal(nodes(app.view.tree).some((node) => node.props.role === "alert"), false, "and no message");
+  assert.equal(cancel().props.disabled, true);
+  await app.tap(/^Sugar/);
+  assert.equal(leaveQuestion(app), null, "nothing left to lose");
+  await app.tap(/New item$/);
+  assert.equal(cancel(), undefined, "New item has no saved values to go back to");
+});
+
+test("D8 with no items: + New item opens the form alone, Cancel brings the panel back", async () => {
+  await db.products.clear();
+  refresh();
+  const app = await openItems(1280);
+  assert.ok(find(app, "data-items-none"), "the panel");
+  assert.equal(find(app, "data-items-columns"), null);
+  await app.tap(/New item$/);
+  assert.equal(paneTitle(app), "New item");
+  assert.equal(find(app, "data-items-list"), null, "no list and no Find item beside it");
+  await app.tap("Cancel");
+  assert.ok(find(app, "data-items-none"), "the panel again");
+  await app.tap(/New item$/);
+  await typeName(app, "Rice");
+  await save(app);
+  assert.equal(paneTitle(app), "Edit item · Rice");
+  assert.ok(rowFor(app, "Rice"), "now the list is there");
 });
 
 test("D8 phone is unchanged: 39 is its own page with the rows and no pane", async () => {
