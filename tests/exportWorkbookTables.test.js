@@ -21,7 +21,7 @@ const TABLES = {
   Sales: { frozen: [4, "E5"], totals: ["Sales", "Cash", "MoMo", "Given on credit"], headings: ["Date", "Day", "Time", "Shop", "Customer", "Sold by", "Items", "Sales", "Cash", "MoMo", "Given on credit", "Currency"] },
   "Sale lines": { frozen: [4, "E5"], totals: ["Sales", "Profit"], headings: ["Date", "Day", "Time", "Shop", "Item", "Category", "Quantity", "Unit", "Price", "Sales", "Cost for one", "Profit", "Sold by", "Currency"] },
   "Money spent": { frozen: [4, "E5"], totals: ["Cash", "MoMo", "Money spent"], headings: ["Date", "Day", "Time", "Shop", "Category", "Supplier", "Note", "Cash", "MoMo", "Money spent", "Entered by", "Currency"] },
-  "How my stock fared": { frozen: [2, "C5"], totals: ["Sold", "Sales", "Profit"], headings: ["Shop", "Item", "Arrived", "Quantity", "Sold", "Left", "Sales", "Profit", "Currency"] },
+  "How my stock fared": { frozen: [2, "C5"], totals: ["Sales", "Profit"], headings: ["Shop", "Item", "Arrived", "Quantity", "Unit", "Sold", "Lost", "Left", "Sales", "Profit", "Currency"] },
   "Stock now": { frozen: [2, "C5"], totals: ["Value at cost"], headings: ["Shop", "Item", "Category", "In stock", "Unit", "Price", "Cost for one", "Value at cost", "Days left", "Last sold", "Currency"] }
 };
 const FIRST = 5;
@@ -99,7 +99,7 @@ for (const look of LOOKS) {
         });
       }
     }
-    assert.deepEqual(Object.fromEntries(Object.entries(indented).map(([name, headings]) => [name, [...headings]])), { "Sale lines": ["Unit", "Sold by"], "Stock now": ["Unit"], "Money spent": ["Entered by"] });
+    assert.deepEqual(Object.fromEntries(Object.entries(indented).map(([name, headings]) => [name, [...headings]])), { "Sale lines": ["Unit", "Sold by"], "How my stock fared": ["Unit"], "Stock now": ["Unit"], "Money spent": ["Entered by"] });
   });
 
   test(`${look}: the new tables are drawn as the look has it`, async () => {
@@ -201,7 +201,7 @@ test("Stock now of All shops: the items of all three shops, by shop, category an
 test("Read me: the sheets and the columns of this file and no others; a column with the name of a sheet is called a column", async () => {
   const expected = {
     whatSells: ["Daily summary", "Sales", "Sale lines", "Column Sales", "Debts paid", "Estimated profit", "Items", "Cost for one", "Profit", "Colours", "CSV"],
-    stock: ["How my stock fared", "Stock now", "Quantity", "Left", "Profit", "In stock", "Cost for one", "Value at cost", "Days left", "Last sold", "Colours", "CSV"],
+    stock: ["How my stock fared", "Stock now", "Quantity", "Lost", "Profit", "In stock", "Cost for one", "Value at cost", "Days left", "Last sold", "Colours", "CSV"],
     customers: ["Money spent", "Cash", "Column Money spent", "Colours", "CSV"],
     allShops: [
       "Daily summary", "By shop", "Money spent", "Stock now", "My shop", "Ama’s Shop", "Kofi’s Shop",
