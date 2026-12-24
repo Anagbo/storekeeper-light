@@ -20,11 +20,11 @@ import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SECONDARY_FILL } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
 
-// rules_global.analysis_screens point 3 and stock_leftovers point 1: the Stock screen of More details: Money on your
-// shelf (only for a person who may see costs), Running out soon, then How my stock fared. Owner only, as More
+// rules_global.analysis_screens point 3 and stock_page_order point 1: the Stock screen of More details: How my stock
+// fared, then Money on your shelf (only for a person who may see costs), then Running out soon. Owner only, as More
 // details. The period chooses the deliveries by the day they arrived; their figures are as of now, so another
-// period reads nothing again. Beside the title (below 1024px: beside How my stock fared), the stock of now as a file
-// (ExportButtons), read and made only when it is asked for.
+// period reads nothing again. Beside the title the stock as a file (ExportButtons), read and made only when it is
+// asked for.
 
 const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -127,19 +127,8 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
 
   return (
     <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-3"}`}>
-      <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} right={wideMyMoney ? exportButtons : null} rightWidth={EXPORT_WIDTH_PX} />
-      {/* Wide (wide_v2 F): the two cards beside each other; a card that is alone has the whole width. */}
-      {items && names && (
-        <div data-stock-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2 [&>*:only-child]:col-span-2" : "grid-cols-1"}`}>
-          {loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
-          <RunningOutSoon items={items} names={names} wide={wide} />
-        </div>
-      )}
-      {/* rules_global.phone_download: below 1024px the download button is on this row, not under the title of the page. */}
-      <div data-heading-row="" className="flex min-w-0 items-center justify-between gap-3">
-        <SectionHeading id="stock-fared-heading" className="min-w-0">{t("stockFared.heading")}</SectionHeading>
-        {!wideMyMoney && exportButtons}
-      </div>
+      <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} right={exportButtons} rightWidth={wideMyMoney ? EXPORT_WIDTH_PX : undefined} />
+      <SectionHeading id="stock-fared-heading">{t("stockFared.heading")}</SectionHeading>
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} inRow={wide} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <p data-deliveries-note="" className="text-helper font-body text-[#475569]">{t("deliveries.oldestFirst")}</p>
@@ -148,6 +137,14 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
       {rows?.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("stockFared.empty")}</p>}
       {rows?.length > 0 && <DeliveryList key={periodKey} rows={rows} start={params.stockPage?.periodKey === periodKey ? params.stockPage.shownRows : undefined}
         seesCost={loaded.seesCost} hidden={hidden} wide={wide} columns={wideMyMoney} onOpen={open} />}
+      {/* Under the section (stock_page_order point 1). Wide (wide_v2 F): the two cards beside each other; a card that is
+          alone has the whole width. */}
+      {items && names && (
+        <div data-stock-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2 [&>*:only-child]:col-span-2" : "grid-cols-1"}`}>
+          {loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
+          <RunningOutSoon items={items} names={names} wide={wide} />
+        </div>
+      )}
     </PosPage>
   );
 }

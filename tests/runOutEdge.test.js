@@ -45,7 +45,7 @@ const MEASURE = (count) => `(() => {
     left: own.left, right: own.right,
     rowHeight: Math.min(...rows.map((row) => box(row).height)),
     more: more ? { height: box(more).height, width: box(more).width } : null,
-    above: own.bottom <= box(document.querySelector("#stock-fared-heading")).top
+    under: own.top >= box(document.querySelector("#stock-fared-heading")).bottom
   };
 })()`;
 
@@ -72,7 +72,7 @@ test("the card Running out soon in Edge at 340, 800 and 1280", { skip: browser ?
         assert.deepEqual(card.outside, [], `${at}: nothing outside its row`);
         assert.deepEqual(card.small, [], `${at}: no text under 17px`);
         assert.ok(card.rowHeight >= 48, `${at}: rows are 48px or taller (${card.rowHeight})`);
-        assert.equal(card.above, true, `${at}: above How my stock fared`);
+        assert.equal(card.under, true, `${at}: under How my stock fared (stock_page_order)`);
         return card;
       };
       const card = await check(5);

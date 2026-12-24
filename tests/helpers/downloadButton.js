@@ -5,7 +5,7 @@ import { waitFor } from "./edgeApp.js";
 const DOWNLOAD = `(() => {
   const all = [...document.querySelectorAll("[data-download]")];
   if (!all.length || document.fonts.status !== "loaded") return null;
-  const row = all[0].closest("[data-header-bar], [data-heading-row]");
+  const row = all[0].closest("[data-header-bar]");
   const heading = row?.querySelector("h1, h2");
   if (!heading) return { heading: null };
   all[0].scrollIntoView({ block: "center" });

@@ -7,7 +7,7 @@ import { saleLine } from "./helpers/builders.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 import { becomeRole, freshShop, goTo, openAs } from "./helpers/roleApp.js";
 
-// rules_global.stock_leftovers points 1, 4 and 5 on the real PosApp: the card Money on your shelf at the top of the
+// rules_global.stock_leftovers points 1, 4 and 5 on the real PosApp: the card Money on your shelf on the
 // Stock screen. Records are made by the app's own saves, all earlier today.
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 const HEADING = "Money on your shelf";
@@ -106,7 +106,7 @@ const noCard = () => {
 };
 
 for (const [layout, width] of WIDTHS) {
-  test(`${layout}: the total and each item, biggest first, at the top of the screen`, async () => {
+  test(`${layout}: the total and each item, biggest first, between How my stock fared and Running out soon (stock_page_order)`, async () => {
     await shop();
     await openStock({ width });
     assert.equal(app.route, "HowMyStockFared");
@@ -116,7 +116,7 @@ for (const [layout, width] of WIDTHS) {
     assert.equal(marked("data-shelf-no-cost").length, 0);
     assert.equal(marked("data-show-more", card()).length, 0);
     const text = app.text();
-    const places = [HEADING, "Running out soon", "How my stock fared"].map((heading) => text.indexOf(heading));
+    const places = ["How my stock fared", HEADING, "Running out soon"].map((heading) => text.indexOf(heading));
     assert.ok(places[0] >= 0 && places[0] < places[1] && places[1] < places[2], `the order of the cards: ${places}`);
   });
 
@@ -209,11 +209,11 @@ const NOTHING_TO_VALUE = [
 
 for (const [layout, width] of WIDTHS) {
   for (const [what, make] of NOTHING_TO_VALUE) {
-    test(`${layout}: ${what}: no card, and Running out soon stays above How my stock fared`, async () => {
+    test(`${layout}: ${what}: no card, and Running out soon stays under How my stock fared`, async () => {
       await make();
       await openStock({ width });
       const text = app.text();
-      const places = ["Running out soon", "How my stock fared"].map((heading) => text.lastIndexOf(heading));
+      const places = ["How my stock fared", "Running out soon"].map((heading) => text.lastIndexOf(heading));
       assert.ok(places[0] >= 0 && places[0] < places[1], `the order of the cards: ${places}`);
       assert.equal(card(), undefined);
       assert.ok(!text.includes(HEADING));

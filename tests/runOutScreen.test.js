@@ -72,7 +72,7 @@ async function more(tree) {
 }
 
 for (const [layout, width] of WIDTHS) {
-  test(`${layout}: the card lists the name, the days line and what is left, soonest first, above the deliveries`, async () => {
+  test(`${layout}: the card lists the name, the days line and what is left, soonest first, under the deliveries`, async () => {
     await moving("Rice", 10, 3); // 1 left, 9 sold: 3 days
     await moving("Soap", 31, 10); // 1 left, 30 sold: 1 day
     await moving("Salt", 91, 30); // 1 left, 90 sold: 0 days
@@ -86,7 +86,8 @@ for (const [layout, width] of WIDTHS) {
     const own = tidy(card());
     assert.ok(own.startsWith(`Running out soon ${NOTE}`) || own.startsWith(`Running out soon${NOTE}`), own);
     const text = app.text();
-    assert.ok(text.indexOf("Running out soon") < text.indexOf("How my stock fared"));
+    // The section comes first (rules_global.stock_page_order point 1, 24 Dec 2026).
+    assert.ok(text.indexOf("How my stock fared") >= 0 && text.indexOf("How my stock fared") < text.indexOf("Running out soon"));
     assert.equal(marked("data-show-more", card()).length, 0);
     assert.doesNotMatch(own, /₵/);
   });

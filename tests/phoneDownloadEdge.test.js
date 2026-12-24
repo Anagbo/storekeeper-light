@@ -64,7 +64,7 @@ const SCREENS = [
   { name: "what-sells", heading: "What sells", go: (app) => toDetails(app, "What sells"), ready: `document.querySelector("[data-money-total]")`, sheet: "Daily summary" },
   { name: "customers-and-sellers", heading: "Customers and sellers", go: (app) => toDetails(app, "Customers and sellers"), ready: `document.querySelector("[data-owed-age-row]")`, sheet: "Money spent" },
   { name: "my-money-all-shops", heading: "My money", go: toAllShops, ready: `document.querySelector("[data-all-shops-rows]")`, sheet: "Daily summary" },
-  { name: "stock", heading: "How my stock fared", go: (app) => toDetails(app, "Stock"), ready: `document.querySelector("[data-shelf-row]") && document.querySelector("[data-stock-row]")`, sheet: "Stock now" }
+  { name: "stock", heading: "Stock", go: (app) => toDetails(app, "Stock"), ready: `document.querySelector("[data-shelf-row]") && document.querySelector("[data-stock-row]")`, sheet: "Stock now" }
 ];
 async function open(app, { go, ready, name }, width, height) {
   await app.open("owner", width, height);
