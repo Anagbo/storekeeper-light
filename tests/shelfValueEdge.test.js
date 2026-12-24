@@ -43,6 +43,8 @@ const MEASURE = (count) => `(() => {
     small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
     outside: [...card.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < own.left - 0.5 || b.right > own.right + 0.5 || b.bottom > own.bottom + 0.5; }).map(text),
     outsideRow: rows.flatMap((row) => { const r = box(row); return [...row.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < r.left - 0.5 || b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5; }).map(text); }),
+    // S4 (24 Dec 2026): the amount is always at the right of the name, on the phone too; a long name wraps beside it.
+    notBeside: rows.filter((row) => { const r = box(row), name = box(row.querySelector("[data-row-name]")), amount = box(row.querySelector("[data-row-fact]")); return amount.left < name.right || amount.top > name.bottom || amount.bottom < name.top || Math.abs(amount.right - r.right) > 6; }).map(text),
     left: own.left, right: own.right,
     rowHeight: Math.min(...rows.map((row) => box(row).height)),
     more: more ? { height: box(more).height, width: box(more).width } : null,
@@ -59,9 +61,9 @@ const tap = (app, selector, what) => waitFor(() => app.evaluate(`(() => {
   return true;
 })()`), what);
 
-test("the card Money on your shelf in Edge at 340, 800 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+test("the card Money on your shelf in Edge at 340, 360, 800 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: { shelf: `await (${seed})(${JSON.stringify(NAME)});` }, env: ENV }, async (app) => {
-    for (const [width, height] of [[340, 640], [800, 900], [1280, 800]]) {
+    for (const [width, height] of [[340, 640], [360, 740], [800, 900], [1280, 800]]) {
       const at = `${width}x${height}`;
       await app.open("shelf", width, height);
       await app.tab("Money");
@@ -73,6 +75,7 @@ test("the card Money on your shelf in Edge at 340, 800 and 1280", { skip: browse
         assert.ok(card.left >= 0 && card.right <= width, `${at}: the card is inside the screen`);
         assert.deepEqual(card.outside, [], `${at}: nothing outside the card`);
         assert.deepEqual(card.outsideRow, [], `${at}: nothing outside its row`);
+        assert.deepEqual(card.notBeside, [], `${at}: the amount is at the right of the name`);
         assert.deepEqual(card.small, [], `${at}: no text under 17px`);
         assert.ok(card.rowHeight >= 48, `${at}: rows are 48px or taller (${card.rowHeight})`);
         // rules_global.wide_v2 F (23 Dec 2026): from 1024px the two cards are beside each other.
@@ -87,7 +90,7 @@ test("the card Money on your shelf in Edge at 340, 800 and 1280", { skip: browse
       assert.equal(card.first, `${NAME} 10 ₵9,999,900.00`, at);
       assert.ok(card.more.height >= 48, `${at}: Show more is 48px or taller (${card.more.height})`);
       // rules_global.list_limit: the list column's width on the phone, 240px at most on wide.
-      assert.ok(width === 340 || card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);
+      assert.ok(width < 768 || card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);
       if (SHOTS) {
         const { data } = await app.send("Page.captureScreenshot", { format: "png" });
         writeFileSync(join(SHOTS, `shelf-${width}.png`), Buffer.from(data, "base64"));
