@@ -71,7 +71,8 @@ test("phone: Money, Sales, Profit, Owed in that order, each over its own cards",
   assert.deepEqual(headings(view.tree), ["Money", "Sales", "Profit", "Owed"]);
   const [money, sales, profit, owed] = sections(view.tree);
   assert.deepEqual(cardsIn(money), ["money-left", "money-spent", "where-money-went", "should-have-left"]);
-  assert.deepEqual(cardsIn(sales), ["money-in", "sold-each-day"]);
+  // sweep_30b point 52 (24 Dec 2026): Today is one day, so there is no Sold each day; This week has it (next test).
+  assert.deepEqual(cardsIn(sales), ["money-in"]);
   assert.deepEqual(cardsIn(profit), ["profit"]);
   assert.deepEqual(cardsIn(owed), ["tiles"]);
   // Nothing sits outside the four sections (nothing below Owed that is not Owed).
@@ -84,7 +85,7 @@ test("phone: Sales by seller sits in Sales after Sold each day when two named se
     sale({ id: "s2", amountPesewas: 5000, createdAt: Date.now(), sellerId: "staff-1", sellerName: "Esi" })
   ]);
   const { default: MyMoney } = await loadJsx("src/pos/MyMoney.jsx");
-  const view = render({ type: MyMoney, props: { onNavigate() {}, loadStaffNames: async () => [["staff-1", "Esi"]] } });
+  const view = render({ type: MyMoney, props: { onNavigate() {}, params: { moneyChoice: { kind: "week" } }, loadStaffNames: async () => [["staff-1", "Esi"]] } });
   for (let index = 0; index < 200 && !sections(view.tree).length; index += 1) {
     await tick();
     view.rerender();

@@ -399,7 +399,9 @@ export default function MyMoney({
           // seller); Where the money went alone is one card at most 640px. Not part of the four sections.
           // V2-5b: on the phone each of the three sits in its section (Where the money went in Money, Sold
           // each day and Sales by seller in Sales); the same conditions as before.
-          const soldEl = !allShops && <SoldEachDay key={`${periodObject.from}|${periodObject.to}`} daily={report.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />;
+          // sweep_30b point 52: the phone has no Sold each day for a period of one day (nothing to compare).
+          const showsDays = (daily) => wide || daily?.days?.length !== 1;
+          const soldEl = !allShops && showsDays(report.dailySales) && <SoldEachDay key={`${periodObject.from}|${periodObject.to}`} daily={report.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />;
           const wentEl = !allShops && <WhereMoneyWent key={`went|${periodObject.from}|${periodObject.to}`} spending={report.spending} hidden={hidden} wide={wide} className={w(showSellers ? "" : "w-full max-w-[640px]")} />;
           const sellersEl = !allShops && showSellers && <SalesBySeller key={`sellers|${periodObject.from}|${periodObject.to}`} breakdown={sellers} hidden={hidden} wide={wide} />;
           const moreEl = !allShops && (<>
@@ -414,7 +416,7 @@ export default function MyMoney({
           // included shops, then Sales by shop (wide: one card at most 640px, as Where the money went alone).
           // Both come from the read that feeds the hero. No shop included: neither is drawn.
           const allShopsChartsEl = allShops && (<>
-          {shownCombined.dailySales && <SoldEachDay key={`all|${periodObject.from}|${periodObject.to}`} daily={shownCombined.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />}
+          {shownCombined.dailySales && showsDays(shownCombined.dailySales) && <SoldEachDay key={`all|${periodObject.from}|${periodObject.to}`} daily={shownCombined.dailySales} hidden={hidden} wide={wide} className={w("order-6 col-span-2")} />}
           {shownCombined.salesByShop && <SalesByShop key={`shops|${periodObject.from}|${periodObject.to}`} breakdown={shownCombined.salesByShop} hidden={hidden} wide={wide} className={w("order-7 col-span-2 w-full max-w-[640px]")} />}
           </>);
 

@@ -69,7 +69,8 @@ async function openMoney(app, seed, width, height) {
   await sleep(200);
 }
 
-function check(state, where, { profit = true } = {}) {
+// oneDay: Today has no Sold each day (sweep_30b point 52, 24 Dec 2026).
+function check(state, where, { profit = true, oneDay = true } = {}) {
   assert.equal(state.overflow, false, `${where}: no sideways scroll`);
   const want = profit ? ["Money", "Sales", "Profit", "Owed"] : ["Money", "Sales", "Owed"];
   assert.deepEqual(state.sections.map((s) => s.name), want, `${where}: the headings in order`);
@@ -82,7 +83,7 @@ function check(state, where, { profit = true } = {}) {
   }
   const by = Object.fromEntries(state.sections.map((s) => [s.name, s.cards]));
   assert.deepEqual(by.Money, ["money-left", "money-spent", "where-money-went", "should-have-left"], `${where}: Money cards`);
-  assert.deepEqual(by.Sales.slice(0, 2), ["money-in", "sold-each-day"], `${where}: Sales cards`);
+  assert.deepEqual(by.Sales.filter((name) => name !== "sales-by-seller"), oneDay ? ["money-in"] : ["money-in", "sold-each-day"], `${where}: Sales cards`);
   if (profit) assert.deepEqual(by.Profit, ["profit"], `${where}: Profit card`);
   assert.deepEqual(by.Owed, ["tiles"], `${where}: Owed tiles`);
   assert.equal(state.cardsOutside, 0, `${where}: nothing outside the four sections`);
@@ -98,7 +99,7 @@ test("V2-5b: My money (33) headings at 340x667 and 360x740, three periods, Hide 
         await waitFor(() => app.evaluate(`document.querySelectorAll("main [data-hidden-amount]").length === 0 && /1,234/.test(document.querySelector("main").textContent)`), `${period} figures`)
           .catch(async (error) => { throw new Error(`${error.message}: ${await app.evaluate(`document.querySelectorAll("main [data-hidden-amount]").length + " hidden; " + document.querySelector("main").textContent.slice(0, 300)`)}`); });
         await sleep(200);
-        check(await app.evaluate(STATE), `${width} ${period}`);
+        check(await app.evaluate(STATE), `${width} ${period}`, { oneDay: period === "Today" });
         await shots(app, `${width}-${period.replace(/\s/g, "-")}`);
       }
       await openMoney(app, "hiddenAmounts", width, height);

@@ -98,7 +98,7 @@ export function PeriodChoice({ period, onOtherDates, shopRow = null, inRow = fal
     </>
   );
   return (
-    <div data-period-choice="" className={`flex min-w-0 ${inRow ? "flex-row flex-wrap items-end gap-x-5 gap-y-2" : "flex-col gap-1"} ${className}`}>
+    <div data-period-choice="" className={`flex min-w-0 ${inRow ? "flex-row flex-wrap items-end gap-x-5 gap-y-2" : "flex-col gap-2"} ${className}`}>
       {inRow ? <div className="flex w-[420px] min-w-0 flex-col gap-1">{periods}</div> : periods}
       {shopRow}
       <OtherDatesRow onOpen={onOtherDates} />

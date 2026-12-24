@@ -69,7 +69,9 @@ test("combined money at 340, 393 and 1280: selector, one hero, rows that fit", {
       assert.match(m.text, /111,110\.00/, `${at}: the total of both shops`);
       assert.doesNotMatch(m.text, /See who|Where the money went/);
       // rules_global.all_shops_charts (measured in allShopsChartsEdge.test.js).
-      assert.match(m.text, /Sold each day[^]*Sales by shop/, `${at}: the two cards of All shops`);
+      // Today is one day: Sold each day from 1024px only (sweep_30b point 52, 24 Dec 2026).
+      assert.match(m.text, /Sales by shop/, `${at}: Sales by shop`);
+      assert.equal(/Sold each day[^]*Sales by shop/.test(m.text), width >= 1024, `${at}: Sold each day before it`);
       assert.ok(m.rowNameSizes.every((size) => size >= 17), `${at}: row names 17px or larger`);
       // sweep_30b point 27 (23 Dec 2026): it says why a number can be wrong, so it is normal text (was a 13px helper line).
       assert.equal(m.noteSize, 17, `${at}: the note is normal 17px text`);

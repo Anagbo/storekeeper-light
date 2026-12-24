@@ -163,7 +163,8 @@ test("three shops of 20,000 sales each (timed at 6x slowdown)", { skip, timeout:
     const timed = async (tap) => {
       await app.send("Emulation.setCPUThrottlingRate", { rate: 6 });
       const result = await app.evaluate(`new Promise((resolve) => {
-        const drawn = () => !!document.querySelector("[data-card=sales-by-shop]") && !!document.querySelector("[data-card=sold-each-day]");
+        // Sales by shop is the last card; Today has no Sold each day (sweep_30b point 52, 24 Dec 2026).
+        const drawn = () => !!document.querySelector("[data-card=sales-by-shop]");
         let gone = !drawn();
         window.__opened = [];
         const start = performance.now();

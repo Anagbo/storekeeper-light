@@ -93,9 +93,10 @@ test("Sold each day: phone order and wide row, nothing overflows at 340, 768 and
       const at = `${width}px`;
       await app.open("money", width, height);
       await (width < 768 ? app.menuRow("My money") : app.steps(["^My money$"]));
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-card=sold-each-day]") && !!document.querySelector("[data-card=sales-by-seller]")`), `${at}: My money 2 cards`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-card=where-money-went]") && !!document.querySelector("[data-card=sales-by-seller]")`), `${at}: My money 2 cards`);
 
-      // Today: no chart, only the link.
+      // Today: no card (sweep_30b point 52, 24 Dec 2026); from 1024px the card with the day's own row. Never a chart.
+      assert.equal(await app.evaluate(`!!document.querySelector("[data-card=sold-each-day]")`), width >= 1024, `${at}: Sold each day for Today`);
       assert.equal(await app.evaluate(`!!document.querySelector("[data-card=sold-each-day] [data-chart]")`), false, `${at}: no chart for Today`);
 
       // This week: 7 columns.
