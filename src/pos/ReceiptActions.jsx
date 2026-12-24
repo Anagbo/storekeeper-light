@@ -92,8 +92,10 @@ export function CopyReceiptButton({ onClick, copied, disabled = false, label = t
       </PosSecondaryButton>
     );
   }
+  // look="bare": no look of its own, as SendReceiptButton (the sale strip).
+  const painted = look === "bare" ? "" : `w-full ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
   return (
-    <button type="button" aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 w-full items-center justify-center rounded-2xl ${SECONDARY_TINT} px-3 text-[17px] font-button ${SECONDARY_DISABLED} ${className}`}>
+    <button type="button" data-copy-receipt={look === "bare" ? "" : undefined} aria-label={ariaLabel} onClick={onClick} disabled={disabled} className={`flex h-12 items-center justify-center rounded-2xl ${painted} px-3 text-[17px] font-button ${className}`}>
       <span aria-live="polite">{copied ? t("receipt.copied") : label}</span>
     </button>
   );

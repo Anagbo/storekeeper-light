@@ -1,10 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { saleStripPlacement } from "../config/saleStrip.js";
 import { formatGhs } from "../lib/money.js";
 import { posText as t } from "./i18n.js";
 import { getSaleReceiptText, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
-import { ReceiptFailedLine, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
+import { CopyReceiptButton, ReceiptFailedLine, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
 import { setLastSaleReceiptFailed } from "./saleDraft.js";
 import { useSaleUndo } from "./saleUndo.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
@@ -55,6 +55,16 @@ export default function SaleStrip({ lastSale, shopName, onDetails }) {
   const receiptText = useMemo(() => readReceiptText(lastSale.transaction, shopName), [lastSale.transaction, shopName]);
   const actions = useReceiptActions(receiptText, "", { failed: lastSale.receiptFailed, setFailed: setLastSaleReceiptFailed });
   const receiptsOn = isReceiptTemplatesEnabled() && Boolean(receiptText);
+  // sweep_30b point 13: once Send receipt has failed, Copy receipt (what the failed line asks for) takes its place, also
+  // while it copies and says Copied. After that Send receipt is back.
+  const [copying, setCopying] = useState(false);
+  const offerCopy = Boolean(actions.failed) || copying || actions.copied;
+  async function copyReceipt() {
+    undo.clearFailure();
+    setCopying(true);
+    await actions.copy();
+    setCopying(false);
+  }
   if (undo.undone) return null;
   const placement = saleStripPlacement();
   const look = LOOKS[placement] ?? LOOKS.bottom;
@@ -63,8 +73,11 @@ export default function SaleStrip({ lastSale, shopName, onDetails }) {
       {t("saleRecorded.title")} · <span className="font-amount">{formatGhs(lastSale.amountPesewas)}</span>
     </p>
   );
+  // sweep_30b point 15: with receipts off, Undo and Details (or Details alone) share the full width.
+  const fill = receiptsOn ? "" : "flex-1";
+  const sendClass = `${look.send} ${undo.shown ? "gap-1! px-2!" : ""} flex-1`;
   const details = (
-    <button type="button" data-sale-strip-details="" className={`${look.other} ${undo.shown ? "px-2.5" : "px-5"}`} onClick={onDetails}>
+    <button type="button" data-sale-strip-details="" className={`${look.other} ${fill ? "px-2" : undo.shown ? "px-2.5" : "px-5"} ${fill}`} onClick={onDetails}>
       {t("saleRecorded.details")}
     </button>
   );
@@ -80,9 +93,11 @@ export default function SaleStrip({ lastSale, shopName, onDetails }) {
         {line}
       </div>
       <div data-sale-strip-buttons="" className="flex min-w-0 justify-end gap-2">
-        {receiptsOn && <SendReceiptButton look="bare" className={`${look.send} ${undo.shown ? "gap-1! px-2!" : ""} flex-1`} onClick={() => { undo.clearFailure(); void actions.send(); }} />}
+        {receiptsOn && (offerCopy
+          ? <CopyReceiptButton look="bare" className={sendClass} copied={actions.copied} onClick={() => void copyReceipt()} />
+          : <SendReceiptButton look="bare" className={sendClass} onClick={() => { undo.clearFailure(); void actions.send(); }} />)}
         {undo.shown && (
-          <button type="button" data-sale-undo="" aria-label={t("collect.undo")} disabled={undo.disabled} onClick={undo.undo} className={`${look.other} w-[68px] flex-col gap-0! px-2 leading-5`}>
+          <button type="button" data-sale-undo="" aria-label={t("collect.undo")} disabled={undo.disabled} onClick={undo.undo} className={`${look.other} ${fill || "w-[68px]"} flex-col gap-0! px-2 leading-5`}>
             <span>{t("collect.undo")}</span>
             {undo.seconds > 0 && <span data-sale-undo-seconds="" className="text-[17px] leading-5 tabular-nums">{`${undo.seconds}s`}</span>}
           </button>

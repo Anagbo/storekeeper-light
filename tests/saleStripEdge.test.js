@@ -97,7 +97,8 @@ async function cashSale(app, item = "Rice") {
   await sleep(300);
 }
 
-function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true, placement = "bottom", minRows = ROWS_WITH_STRIP[width] }) {
+// failed (sweep_30b point 13): after a failed receipt Copy receipt stands where Send receipt was.
+function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true, failed = false, placement = "bottom", minRows = ROWS_WITH_STRIP[width] }) {
   assert.ok(m.strip, at("the strip shows"));
   assert.match(m.strip.text, /^Sale recorded · ₵12,345\.00$/, at("row 1: today's words and the amount"));
   assert.equal(m.strip.lineCut, false, at("row 1 is one line, never cut: the amount is read in full"));
@@ -113,10 +114,10 @@ function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true, place
     assert.notEqual(m.strip.colour, "rgb(255, 255, 255)", at("done-colour text on the light tint"));
   }
   if (m.strip.secondsPx !== null) assert.ok(m.strip.secondsPx >= 17, at(`the seconds are 17px or larger (${m.strip.secondsPx})`));
-  assert.equal(m.strip.whatsApp, receipts, at("Send receipt keeps the WhatsApp mark"));
+  assert.equal(m.strip.whatsApp, receipts && !failed, at("Send receipt keeps the WhatsApp mark"));
   assert.ok(m.strip.height <= maxHeight, at(`the strip is ${maxHeight}px or less (${m.strip.height})`));
   // The owner's Undo of a cash sale (V2-6) sits between them, with its seconds while they run.
-  assert.deepEqual(m.buttons.map((b) => b.text.replace(/\d+s$/, "")), receipts ? ["Send receipt", "Undo", "Details"] : ["Undo", "Details"], at("the strip's buttons"));
+  assert.deepEqual(m.buttons.map((b) => b.text.replace(/\d+s$/, "")), receipts ? [failed ? "Copy receipt" : "Send receipt", "Undo", "Details"] : ["Undo", "Details"], at("the strip's buttons"));
   for (const button of m.buttons) {
     assert.ok(button.height >= 48 && button.width >= 48, at(`${button.text} is 48px or more (${button.width} x ${button.height})`));
     assert.equal(button.cut, false, at(`${button.text} is read in full`));
@@ -125,6 +126,10 @@ function checkStrip(m, at, { width, maxHeight = STRIP_PX, receipts = true, place
   if (receipts) {
     assert.ok(m.buttons.every((b) => b.top === m.buttons[0].top), at("row 2: the buttons side by side"));
     assert.ok(m.buttons[0].top >= m.strip.lineBottom, at("row 2 is under the sale line"));
+  } else {
+    // sweep_30b point 15: Undo and Details share the full width.
+    const [undo, details] = m.buttons;
+    assert.ok(Math.abs(undo.left - 16) < 1 && Math.abs(details.right - (width - 16)) < 1 && Math.abs(undo.width - details.width) < 1, at(`Undo and Details fill the row (${undo.left} to ${undo.right}, ${details.left} to ${details.right})`));
   }
   assert.ok(m.fullRows >= minRows, at(`${minRows} full tile rows with the strip (${m.fullRows})`));
   assert.equal(m.overflow, false, at("nothing overflows sideways"));
@@ -212,7 +217,7 @@ test("a failed receipt goes under row 2 with today's words, three full tile rows
       console.log(at(`failed ${JSON.stringify(failed)}`));
       await shot(app, `strip-failed-${width}`);
       assert.deepEqual(failed.strip.message, ["WhatsApp could not open. Use Copy receipt and paste it into a message."], at("today's failed words"));
-      checkStrip(failed, at, { width, maxHeight: STRIP_MESSAGE_PX });
+      checkStrip(failed, at, { width, failed: true, maxHeight: STRIP_MESSAGE_PX });
       // The failed line is kept in the store: Details and back, it is still there.
       await app.click("^Details$");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-sale-strip]")`), "30 in view mode");

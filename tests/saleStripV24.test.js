@@ -156,6 +156,8 @@ test("Send receipt on the strip is today's handler and receipt text; a failed re
   await app.tap("Send receipt");
   assert.match(stripText(app), /WhatsApp could not open\. Use Copy receipt and paste it into a message\./);
   assert.equal(lastSale().receiptFailed, "WhatsApp could not open. Use Copy receipt and paste it into a message.");
+  // sweep_30b point 13: the button the line names is on the strip, in the place of Send receipt.
+  assert.deepEqual(stripButtons(app).map((text) => text.replace(/\d+s$/, "")), ["Copy receipt", "Undo", "Details"]);
   await app.tap("Details");
   await app.tap("Done");
   assert.match(stripText(app), /WhatsApp could not open/, "the failed line is still on the strip");
