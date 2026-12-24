@@ -34,7 +34,6 @@ import { useLayoutContext } from "./layout.js";
 import { useKeyboardInset } from "./useShowAboveKeyboard.js";
 import { useCan } from "../sync/role.js";
 import { useOtherSellerChosen } from "./otherSeller.js";
-import { PRICE_ROW_LIMIT } from "./setupChecklist.js";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
 function productInputProblem(input) {
@@ -90,10 +89,6 @@ function noItemsText(query, filter) {
 }
 
 const NO_PRODUCTS = [];
-
-// rules_global.items_page point 4: Items offers the starter list to a shop with 20 items or fewer, never above that. The
-// number is the Home setup card's own. A shop with no items has it in the panel below.
-const offersStarterList = (products) => products.length > 0 && products.length <= PRICE_ROW_LIMIT;
 
 // rules_global.items_page point 3: a shop with no items has this one centred panel and nothing else to press. Two buttons
 // of one width: stacked on the phone, beside each other on wide. Without edit_items only the words.
@@ -223,9 +218,9 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
       ) : (
         <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
-      {/* rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look. It ends the list, so it is
-          not under a filter's or a search's empty line. */}
-      {edits && offersStarterList(products) && filteredItems.length > 0 && <AddButton data-starter-list="" onClick={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })}>{t("items.starterList")}</AddButton>}
+      {/* rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look. It ends the list, however
+          many items there are (rules_global.items_page point 4), so it is not under a filter's or a search's empty line. */}
+      {edits && filteredItems.length > 0 && <AddButton data-starter-list="" onClick={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })}>{t("items.starterList")}</AddButton>}
       {/* The phone bottom bar (as 56 and 63), in the page column (PosPinnedBar): it sticks to the bottom of the
           page area, directly above the tab bar, and the list's end scrolls clear above it. */}
       {products.length > 0 && (
@@ -922,7 +917,8 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
               {counts && <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>}
             </>
           )}
-          {edits && offersStarterList(products) && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
+          {/* At every item count (rules_global.items_page point 4). */}
+          {edits && products.length > 0 && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
             {rail ? t("items.starterShort") : t("items.starterList")}
           </PosSecondaryButton>}
           {/* Wide: + New item is the one solid green primary button; while a form is open Save is, and New item is a

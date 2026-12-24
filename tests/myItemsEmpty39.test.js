@@ -7,7 +7,7 @@ import { product, productIdFor } from "./helpers/builders.js";
 // rules_global.items_page (24 Dec 2026): with no items one panel with the hint "You have no items yet. Add one or choose
 // from the starter list.", then Add from starter list and + New item; no Find item, no tiles, no stock buttons.
 // PHONE LAYOUT (2 Dec 2026), with items: no hint, "+ New item" in the title row; Find item, the item list,
-// "+ Add from starter list" at the end, only with 20 items or fewer and never under an empty line.
+// "+ Add from starter list" at the end, at every item count and never under an empty line.
 
 const HINT = "You have no items yet. Add one or choose from the starter list.";
 afterEach(() => setLiveQuery(null));
@@ -53,11 +53,12 @@ test("39 empty, phone and wide: the title, the hint and the two buttons, nothing
   }
 });
 
-test("39: the starter list is offered at 20 items, not at 21, and not under an empty filter", async () => {
+// items_page point 4, changed by the owner (24 Dec 2026 11:42): "has NO item cap: it shows at every item count". It was
+// hidden above 20 items.
+test("39: the starter list is offered at every item count, and not under an empty filter", async () => {
   const offers = async (...args) => order((await show(...args)).tree).includes("+ Add from starter list");
   for (const wide of [false, true]) {
-    assert.equal(await offers(many(20), { wide }), true, `20, wide: ${wide}`);
-    assert.equal(await offers(many(21), { wide }), false, `21, wide: ${wide}`);
+    for (const count of [1, 20, 21, 180]) assert.equal(await offers(many(count), { wide }), true, `${count}, wide: ${wide}`);
   }
   // Nothing is counted, so None left has no rows.
   assert.equal(await offers(many(3), { params: { itemsFilter: "none" } }), false);

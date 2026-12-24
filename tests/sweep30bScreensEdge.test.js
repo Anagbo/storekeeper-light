@@ -27,7 +27,7 @@ const SEEDS = {
     const shopId = await openFreshShop();
     await becomeRole(shopId, "owner");
     await recordCashSale({ amountPesewas: 2000 });`,
-  // 24 items (more than the starter list's 20), one with a long name and a long stock chip; two people who owe, one
+  // 24 items (more than the setup card's 20), one with a long name and a long stock chip; two people who owe, one
   // with no phone number (+ Add contact) and a long name.
   shop: `
     await setPreference("posSetupCompleted", true);
@@ -380,11 +380,13 @@ test("Items with no items at 340, 360, 1024 and 1280px: one panel, two equal but
   });
 });
 
-test("more than 20 items and an empty None left at 360px: no Add from starter list (items_page 4)", { skip, timeout: 300_000 }, async () => {
+// items_page point 4, changed by the owner (24 Dec 2026 11:42): "on the Items page 'Add from starter list' has NO item cap".
+// It was not there above 20 items.
+test("Items at 360px: Add from starter list is there with 24 items, not under an empty None left (items_page 4)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await openItems(app, "shop", 360, 740);
     const starter = `/Add from starter list/.test(document.querySelector("main").textContent)`;
-    assert.equal(await app.evaluate(starter), false, "24 items");
+    assert.equal(await app.evaluate(starter), true, "24 items");
     await app.click("None left$");
     await waitFor(() => app.evaluate(`!document.querySelector("main [data-item-name]")`), "nothing under None left");
     await shoot(app, "items-none-left-360");
