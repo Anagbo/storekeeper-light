@@ -7,7 +7,7 @@ import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searc
 import { SECONDARY_TINT } from "./softTile.js";
 import { SearchInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
-import { ChoiceChip, LeaveButton, TickBadge, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
+import { ChoiceChip, LeaveButton, TickBadge, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosPinnedBar, BOTTOM_ROW_PAGE, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
@@ -175,6 +175,8 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
 
   // rules_global.button_system.leave: Skip for now is the grey leave look, after Continue (sweep_30b point 44).
   const taskColumn = useTaskColumn();
+  // sweep_30b point 51: one tile per row on a narrow phone (two need 180px each), so no name is on three lines.
+  const tiles = `grid gap-2 ${taskColumn ? "grid-cols-2" : "grid-cols-[repeat(auto-fill,minmax(180px,1fr))]"}`;
   const skipButton = <LeaveButton disabled={saving} onClick={() => void skipSetup()}>{t("setup.skip")}</LeaveButton>;
   const continueButton = <PosPrimaryButton type="button" disabled={saving || selected.length === 0} onClick={continueToItems}>{t("setup.continueItems")}</PosPrimaryButton>;
   return (
@@ -188,11 +190,11 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
       <p className="text-helper text-slate-700">{t("setup.itemsHint")}</p>
       {searchText ? (
         found.length
-          ? <div className="grid grid-cols-2 gap-2">{found.map(tile)}</div>
+          ? <div data-category-tiles="" className={tiles}>{found.map(tile)}</div>
           : <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{t("setup.noCategoryMatch")}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2">{getPopularCategories().map(tile)}</div>
+          <div data-category-tiles="" className={tiles}>{getPopularCategories().map(tile)}</div>
           <PosActionBar pane={Boolean(taskColumn)}><PosSecondaryButton type="button" disabled={saving} onClick={() => onNavigate("MoreCategories")}>{t("setup.moreCategoriesLink")}</PosSecondaryButton></PosActionBar>
           {/* Wide: the size of the tiles above it, never as wide as the panel. */}
           {taskColumn ? <div className="grid grid-cols-2 gap-2">{tile(STARTER_CATEGORIES.at(-1))}</div> : tile(STARTER_CATEGORIES.at(-1))}
@@ -210,12 +212,12 @@ export function WhatDoYouSell({ selected, onSelectedChange, onBack, onNavigate, 
 }
 
 export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
-  // rules_global.back_button.bottom_rule: on the phone Back is in the bottom row beside Done; wide as before.
+  // sweep_30b point U25: Back is at the top, as on the other set-up pages; on the phone Done stays pinned at the bottom.
   const { wide } = useLayoutContext();
   const doneButton = <PosPrimaryButton type="button" onClick={onDone} className={wide ? "" : "h-14 min-h-0"}>{t("setup.done")}</PosPrimaryButton>;
   return (
     <PosPage taskWidth={WIDE_LIST_PANEL_PX} className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      <ScreenHeader title={t("setup.moreCategories")} onBack={wide ? onBack : undefined} />
+      <ScreenHeader title={t("setup.moreCategories")} onBack={onBack} />
       <p className="text-helper text-slate-700">{t("setup.tapAll")}</p>
       {getMoreCategoryGroups().map(({ group, categories }) => (
         <section key={group} aria-label={group} className="flex flex-col gap-2">
@@ -230,7 +232,7 @@ export function MoreCategories({ selected, onSelectedChange, onBack, onDone }) {
           </div>
         </section>
       ))}
-      {wide ? <PosActionBar>{doneButton}</PosActionBar> : <PosBottomRow onBack={onBack}>{doneButton}</PosBottomRow>}
+      {wide ? <PosActionBar>{doneButton}</PosActionBar> : <PosPinnedBar className="pt-2">{doneButton}</PosPinnedBar>}
     </PosPage>
   );
 }

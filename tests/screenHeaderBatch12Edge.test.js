@@ -83,9 +83,9 @@ test("batch 12 at 340, 800 and 1280: the first Setup screens use the shared head
       await app.steps(["^With items", "^Continue$"]);
       await check(app, width, "setup-items", /^What do you sell/, { back: true });
       await app.steps(["^More categories$"]);
-      // On the phone Back is in the bottom row; wide keeps it beside the title.
-      const wide = width >= 768;
-      await check(app, width, "setup-more", /^More categories$/, { back: wide });
+      // Back beside the title at every width, as on What do you sell (sweep_30b point U25; before, the phone had it in the
+      // bottom row).
+      await check(app, width, "setup-more", /^More categories$/, { back: true });
       if (!BEFORE) {
         const sections = await app.evaluate(`[...document.querySelectorAll("[data-section-heading]")].map((h) => parseFloat(getComputedStyle(h).fontSize))`);
         assert.ok(sections.length > 0 && sections.every((size) => size === 22), `${width}px: the group names are 22px section headings (${sections})`);
