@@ -6,8 +6,8 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // SLOW tier. rules_global.list_limit and rules_global.count_tiles at 340 and 1280: Items (216), Owed, Deliveries,
-// What sells and Today’s transactions show 5 rows, Show more adds 5, Show less goes back; 56px buttons, nothing
-// overflows. SHOTS=<folder> keeps pictures.
+// What sells and Today’s transactions show 5 rows (Items on wide: as many as fit), Show more adds 5, Show less goes
+// back; 56px buttons, nothing overflows. SHOTS=<folder> keeps pictures.
 const SHOTS = process.env.SHOTS;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 
@@ -72,25 +72,42 @@ function checkButtons(at, m, width) {
   assert.ok(m.sw <= m.iw, `${at}: no sideways scroll (${m.sw})`);
 }
 
-// 5 rows, then 10, then back to 5.
-async function checkList(app, at, width, rows, picture) {
-  const first = await rowsAre(app, rows, 5, at);
-  assert.deepEqual(first.words, ["Show more"], `${at}: only Show more at 5`);
+// The wide Items list opens with as many rows as its box holds above Show more, 5 at least (sweep_30b point U30(6)).
+async function rowsInTheBox(app, at, rows) {
+  const seen = await waitFor(() => app.evaluate(`(() => {
+    const area = document.querySelector("[data-items-rows]"), more = area?.querySelector("[data-show-more]");
+    const shown = [...document.querySelectorAll(${JSON.stringify(rows)})];
+    if (!more || shown.length < 2) return null;
+    const top = (el) => el.getBoundingClientRect().top;
+    const now = { rows: shown.length, step: top(shown[1]) - top(shown[0]), free: area.getBoundingClientRect().bottom - more.getBoundingClientRect().bottom };
+    const same = window.__rowsSeen === now.rows;
+    window.__rowsSeen = now.rows;
+    return same ? now : null;
+  })()`), `${at}: the rows that fit`);
+  assert.ok(seen.rows > 5, `${at}: more than 5 rows at this height (${JSON.stringify(seen)})`);
+  assert.ok(seen.free >= 0 && seen.free < seen.step + 16, `${at}: the rows and Show more are in sight, with no room for another row (${JSON.stringify(seen)})`);
+  return seen.rows;
+}
+
+// 5 rows (or `start`), then 5 more; `less` goes back.
+async function checkList(app, at, width, rows, picture, start = 5) {
+  const first = await rowsAre(app, rows, start, at);
+  assert.deepEqual(first.words, ["Show more"], `${at}: only Show more at ${start}`);
   checkButtons(at, first, width);
   if (picture) {
     await app.evaluate(`document.querySelector("[data-measured]").scrollIntoView({ block: "end" }), true`);
     await shot(app, picture);
   }
   await tap(app, "[data-measured] [data-show-more]", `${at}: Show more`);
-  const ten = await rowsAre(app, rows, 10, at);
-  assert.deepEqual(ten.words, ["Show more", "Show less"], `${at}: both`);
-  checkButtons(at, ten, width);
-  return ten;
+  const next = await rowsAre(app, rows, start + 5, at);
+  assert.deepEqual(next.words, ["Show more", "Show less"], `${at}: both`);
+  checkButtons(at, next, width);
+  return next;
 }
 
-const less = async (app, at, rows) => {
+const less = async (app, at, rows, start) => {
   await tap(app, "[data-measured] [data-show-less]", `${at}: Show less`);
-  await rowsAre(app, rows, 5, at);
+  await rowsAre(app, rows, start, at);
 };
 
 test("the list limit and the Items count tiles at 340 and 1280", { skip, timeout: 600_000 }, async () => {
@@ -108,13 +125,14 @@ test("the list limit and the Items count tiles at 340 and 1280", { skip, timeout
       assert.ok(tiles.every((tile) => tile.height >= 55.5 && tile.top === tiles[0].top && tile.right <= width), `${width}px: three tiles in one row, 56px or taller (${JSON.stringify(tiles)})`);
       if (!wide) assert.ok(Math.max(...tiles.map((tile) => tile.width)) - Math.min(...tiles.map((tile) => tile.width)) <= 1, `${width}px: equal tiles`);
       if (!wide) await shot(app, "items-340");
-      await checkList(app, `${width}px Items`, width, rows, wide ? null : "items-340-show-more");
+      const start = wide ? await rowsInTheBox(app, `${width}px Items`, rows) : 5;
+      await checkList(app, `${width}px Items`, width, rows, wide ? null : "items-340-show-more", start);
       if (wide) await shot(app, "items-1280");
       else { await app.evaluate(`document.querySelector("[data-measured]").scrollIntoView({ block: "center" }), true`); await shot(app, "items-340-after-show-more"); }
-      await less(app, `${width}px Items`, rows);
+      await less(app, `${width}px Items`, rows, start);
       await app.evaluate(`document.querySelector("main input").focus(), true`);
       await app.type("Item 1");
-      await rowsAre(app, rows, 5, `${width}px Items search`);
+      await rowsAre(app, rows, start, `${width}px Items search`);
 
       await app.tab("Owed");
       await checkList(app, `${width}px Owed`, width, "[data-owed-person]", wide ? null : "owed-340");
