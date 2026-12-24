@@ -8,6 +8,20 @@ import { PosPinnedBar, PosPrimaryButton } from "./PosComponents.jsx";
 // hidden: the keyboard rule (layout_v2 point 7): while a text field on Sell has focus the bar is not shown.
 export const SELL_BAR_PX = 72;
 
+// sweep_30b point 11: a large total (₵1,000.00 and up) stands under Next ·, so at 340px the words of the summary
+// beside it stay whole. The bar keeps its height and the button its words.
+const ONE_LINE_TOTAL = "₵999.99".length;
+function NextWords({ label }) {
+  const at = label.lastIndexOf(" ");
+  if (label.length - at - 1 <= ONE_LINE_TOTAL) return label;
+  return (
+    <span data-next-two-lines="" className="text-center leading-tight">
+      <span className="block">{label.slice(0, at)}</span>{" "}
+      <span className="block">{label.slice(at + 1)}</span>
+    </span>
+  );
+}
+
 // nextRef: the main button (focus comes back to it when the Review and pay sheet closes).
 // strip (rules_global.sale_strip_placement 1, the bottom placement): the strip after a sale (SaleStrip) takes the
 // bar's place in the pinned row, so it sticks above the tab bar and hides while the keyboard rule hides the bar. The
@@ -32,7 +46,7 @@ export default function SellBar({ barRef, nextRef, hidden = false, left = null, 
       {children}
       <div data-sell-bar-left="" className="flex h-full min-w-0 flex-1 items-center">{left}</div>
       <PosPrimaryButton ref={nextRef} type="button" disabled={nextDisabled} aria-describedby={nextDescribedBy} onClick={onNext} className="h-14 min-h-14 w-auto! shrink-0 whitespace-nowrap">
-        {nextLabel}
+        <NextWords label={nextLabel} />
       </PosPrimaryButton>
     </PosPinnedBar>
   );
