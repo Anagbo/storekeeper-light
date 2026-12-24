@@ -289,7 +289,7 @@ function itemValues(item) {
 // onDeliveries opens the item's Deliveries (the page asks the leave question first).
 // onDirtyChange(dirty) tells the page whether the values differ from the saved ones; savedNotice starts
 // the pane with the quiet Saved line (a New item just saved, now shown as its Edit item).
-// onClose: Cancel of a New item that has no list to go back to (a shop with no items) closes the form.
+// onClose: Cancel of a New item, always active: the page asks the leave question first and closes the form.
 function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCompleteSetup, pane = false, onSaved, onDelete, onDeliveries, onDirtyChange, onClose, savedNotice = false }) {
   const taskColumn = useTaskColumn();
   // Delete is delete_records.
@@ -415,7 +415,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   // Wide D8 pane: title, then the phone's fields (Price full width: the wide form has exactly the phone's
   // fields), the fields scroll by themselves and the buttons stay at the bottom of the pane, in the shared action
   // bar: Delete item outlined red at the left, Cancel and Save at the right (rules_global.items_page point 2); New item
-  // has only Save.
+  // has Cancel and Save (point 6).
   if (pane) {
     return (
       <form data-items-pane="" aria-labelledby="item-pane-title" onSubmit={(event) => void submit(event)} onKeyDown={keepEnterInField} className="@container flex min-h-0 min-w-0 flex-col rounded-[20px] border-2 border-edge-mid bg-white">
@@ -888,9 +888,13 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   useEffect(() => {
     if (selected !== undefined && selected !== chosen) onUpdateParams?.({ itemsSelected: selected });
   }, [selected, chosen]);
-  const select = (next) => { setJustSaved(null); onUpdateParams?.({ itemsSelected: next }); };
+  // New item keeps the item that was open before it (itemsBefore), for its Cancel.
+  const select = (next) => { setJustSaved(null); onUpdateParams?.({ itemsSelected: next, ...(next === "new" && { itemsBefore: selected }) }); };
   // A row or New item: the one already shown does nothing; another asks first when there are changes.
   const choose = (next) => { if (next !== selected) askFirst(() => select(next)); };
+  // Cancel of a New item (rules_global.items_page point 6): back to that item, or to the first of the list as shown when
+  // it was none or is no longer in the list; in a shop with no items to the panel.
+  const cancelNew = () => askFirst(() => select(noItems ? undefined : params.itemsBefore));
   const onDirtyChange = setDirty;
   // After Save the saved item stays selected (a new item becomes its own Edit item) with the Saved line.
   const onSaved = (saved) => {
@@ -1003,7 +1007,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
         </section>}
         {edits && <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (
-            <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} onClose={noItems ? () => askFirst(() => select(undefined)) : undefined} />
+            <ItemEditor key="new" pane onSave={createProduct} onSaved={onSaved} onDirtyChange={onDirtyChange} onClose={cancelNew} />
           ) : isRecordId(selected) && (
             <EditItem key={`${selected}:${paneVersion}`} pane itemId={selected} savedNotice={justSaved === selected} onSaved={onSaved} onDirtyChange={onDirtyChange} onDelete={(item) => setDeleting({ id: item.id, name: item.name })} onDeliveries={() => askFirst(() => onNavigate("ItemDeliveries", { itemId: selected }))} />
           )}

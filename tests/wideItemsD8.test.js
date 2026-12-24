@@ -107,8 +107,35 @@ test("D8 Cancel: off until a field changes, then every field has its saved value
   assert.equal(cancel().props.disabled, true);
   await app.tap(/^Sugar/);
   assert.equal(leaveQuestion(app), null, "nothing left to lose");
+});
+
+// rules_global.items_page point 6 (24 Dec 2026): New item had only Save.
+test("D8 New item: Cancel is always active and goes back to the item open before, or the first of the list as shown", async () => {
+  const app = await openItems(1280);
+  const cancel = () => nodes(app.view.tree).find((node) => node.type === "button" && node.props["data-cancel-item"] !== undefined);
+  await app.tap(/^Sugar/);
   await app.tap(/New item$/);
-  assert.equal(cancel(), undefined, "New item has no saved values to go back to");
+  assert.equal(textOf(cancel()), "Cancel");
+  assert.equal(cancel().props.disabled, false, "active with nothing typed");
+  await app.tap("Cancel");
+  assert.equal(leaveQuestion(app), null, "nothing typed: no question");
+  assert.equal(paneTitle(app), "Edit item · Sugar", "the item that was open before");
+
+  await app.tap(/New item$/);
+  await typeName(app, "Rice");
+  await app.tap("Cancel");
+  assert.ok(leaveQuestion(app), "typed values: the question first");
+  await app.tap("Stay");
+  assert.equal(nameField(app).props.value, "Rice", "Stay keeps them");
+  await app.tap("Cancel");
+  await app.tap("Leave");
+  assert.equal(paneTitle(app), "Edit item · Sugar");
+  assert.equal((await db.products.toArray()).length, 2, "nothing saved");
+
+  await app.tap(/New item$/);
+  await search(app, "bread");
+  await app.tap("Cancel");
+  assert.equal(paneTitle(app), "Edit item · Bread", "Sugar is not in the list any more: the first one shown");
 });
 
 test("D8 with no items: + New item opens the form alone, Cancel brings the panel back", async () => {
