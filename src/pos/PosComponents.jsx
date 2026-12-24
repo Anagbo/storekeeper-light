@@ -452,8 +452,10 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
       <PanelLeft size={26} strokeWidth={2.2} aria-hidden="true" />
     </button>
   ) : null;
+  const chip = !statusLabel && sync && CHIP_KINDS.has(sync.kind) ? <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} /> : null;
   // On a window too short for all of it the rows scroll (data-side-scroll) and the account block, with Sign out, stays
-  // in sight at the bottom.
+  // in sight at the bottom, and Not sent above it: a warning is never scrolled away (sweep_30b point 39).
+  const pinnedChip = Boolean(chip) && !bare && sync.kind === "notSent";
   // relative: the rail's sr-only words (position absolute) stay inside; without it they make the page
   // longer than a short screen. They never scroll it sideways (overflow-x-hidden). The rail's rows have no side padding:
   // with a scrollbar the 84px strip has 67px left, and a row is 60px wide.
@@ -501,7 +503,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
         {!bare && lockRow && <SideRow {...LOCK_ROWS[lockRow]} icon={lockRow === "unlock" ? LockOpen : Lock} mode={mode} active={false} onNavigate={() => onLock()} rowProps={{ "data-side-lock": lockRow, "aria-haspopup": "dialog" }} />}
         {!bare && shared && <SideRow label="sell.switchSeller" icon={UsersRound} mode={mode} active={false} onNavigate={() => switchSeller()} rowProps={{ "data-side-switch": "", "aria-haspopup": "dialog" }} />}
         {statusLabel && <p role="status" className={`flex items-center gap-1 text-[17px] font-button text-status-green-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
-        {!statusLabel && sync && CHIP_KINDS.has(sync.kind) && <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} />}
+        {!pinnedChip && chip}
         {!statusLabel && sync?.kind === "syncing" && (
           <SyncingLine className={rail && !sync.resend ? "sr-only" : "px-1"} resend={sync.resend?.phase === "running"} iconOnly={rail} />
         )}
@@ -511,6 +513,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
       {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
       {!bare && (
         <div className={`relative flex shrink-0 flex-col px-3 pt-1 ${rail ? "items-center" : ""} ${bottomPad}`}>
+          {pinnedChip && <div className="pb-1">{chip}</div>}
           <MenuAccount rail={rail} onSignOut={onSignOut} onSignIn={() => onNavigate("SignIn")} />
         </div>
       )}
