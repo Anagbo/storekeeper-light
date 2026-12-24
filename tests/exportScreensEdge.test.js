@@ -91,7 +91,7 @@ async function openScreen(app, seed, title, width, height) {
 }
 
 const SCREENS = [
-  { key: "stock", title: "^Stock$", heading: "Stock", sheet: "Stock now", file: (today) => `Stock now ${today}`, csv: (today) => new RegExp(`^\\uFEFFShop,Item,.*\\r\\n[^,]+,Rice,[^,]*,3,Piece,10\\.00,6\\.00,18\\.00,,${today},`), cell: ["Value at cost", 18] },
+  { key: "stock", title: "^Stock$", heading: "How my stock fared", sheet: "Stock now", file: (today) => `Stock now ${today}`, csv: (today) => new RegExp(`^\\uFEFFShop,Item,.*\\r\\n[^,]+,Rice,[^,]*,3,Piece,10\\.00,6\\.00,18\\.00,,${today},`), cell: ["Value at cost", 18] },
   { key: "customers", title: "^Customers and sellers$", heading: "Customers and sellers", sheet: "Money spent", file: (today) => `Money spent ${today} to ${today}`, csv: (today) => new RegExp(`^\\uFEFFDate,Time,Shop,.*\\r\\n${today},\\d\\d:\\d\\d,[^,]+,Transport,,Taxi,15\\.00,`), cell: ["Money spent", 15] }
 ];
 
