@@ -21,6 +21,11 @@ const SEEDS = {
     await createProduct({ name: ${JSON.stringify(LONG_NAME)}, pricePesewas: 45000 });
     for (const name of ["Bread", "Milo", "Soap", "Sugar"]) await createProduct({ name, pricePesewas: 500 });`,
   empty: `await setPreference("posSetupCompleted", true);`,
+  // Excel and CSV are for the owner of the shop's account.
+  owner: `
+    const shopId = await openFreshShop();
+    await becomeRole(shopId, "owner");
+    await recordCashSale({ amountPesewas: 2000 });`,
   // 24 items (more than the starter list's 20), one with a long name and a long stock chip; two people who owe, one
   // with no phone number (+ Add contact) and a long name.
   shop: `
@@ -218,6 +223,171 @@ test("Owed at 340px: names beside an amount are whole, the Collect icons are one
     assert.equal(record.text, "Show Kwabena Asamoah-Boateng the record");
     assert.ok(!record.cut && record.lines === 2, `whole, on two lines (${JSON.stringify(record)})`);
     await noSidewaysScroll(app, "the person");
+  });
+});
+
+test("Payment received at 340px: Undo and WhatsApp with their seconds on one line each (point 19)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    await app.open("shop", ...PHONE);
+    await app.tab("Owed");
+    await app.click("^Collect from Ama");
+    await app.click("^Cash$");
+    await app.click("^Received$");
+    const counting = await waitFor(async () => {
+      const found = (await app.measure()).controls.filter((one) => / · \d+s$/.test(one.text) && /^(Undo|WhatsApp)/.test(one.text));
+      return found.length === 2 && found;
+    }, "the two countdown buttons");
+    await shoot(app, "payment-received-340");
+    for (const one of counting) assert.ok(one.lines === 1 && !one.overflow && one.height >= 48, `${one.text}: one line (${JSON.stringify(one)})`);
+    await noSidewaysScroll(app, "28");
+  });
+});
+
+test("My money and Items at 340 and 360px have no Back; Excel and CSV are under the title at the right (points 22 and 24)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    const backs = `[...document.querySelectorAll("main button")].filter((b) => b.getClientRects().length && (b.getAttribute("aria-label") || b.textContent).trim() === "Back").length`;
+    for (const [width, height] of [PHONE, [360, 740]]) {
+      await app.open("shop", width, height);
+      for (const [tab, title] of [["Money", "My money"], ["Items", "Items"]]) {
+        await app.tab(tab);
+        await waitFor(() => app.evaluate(`document.querySelector("main h1")?.textContent.trim() === ${JSON.stringify(title)}`), `${width}: ${title}`);
+        await sleep(300);
+        if (tab === "Money") await shoot(app, `my-money-${width}`);
+        assert.equal(await app.evaluate(backs), 0, `${width}: ${title} has no Back`);
+      }
+    }
+    for (const [name, title] of [["what-sells", "What sells"], ["customers-and-sellers", "Customers and sellers"]]) {
+      await app.open("owner", ...PHONE);
+      await app.tab("Money");
+      await waitFor(() => app.evaluate(`(() => { const row = document.querySelector("[data-more-details-row]"); row?.click(); return !!row; })()`), "More details");
+      await app.click(`^${title}$`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-export-buttons]")`), `${title}: the buttons`);
+      await sleep(400);
+      await shoot(app, `${name}-340`);
+      const heading = await box(app, "[data-header-title]"), bar = await box(app, "[data-header-bar]");
+      assert.equal(heading.text, title);
+      assert.equal(heading.cut, false, `${title}: the title is whole`);
+      const buttons = (await app.measure()).controls.filter((one) => /^(Excel|CSV)$/.test(one.text));
+      assert.deepEqual(buttons.map((one) => one.text), ["Excel", "CSV"]);
+      for (const one of buttons) assert.ok(one.top >= bar.bottom - 0.5 && Math.abs(one.height - 48) < 0.5, `${title}: ${one.text} is under the title, 48px high (${JSON.stringify(one)})`);
+      assert.ok(Math.abs(buttons[1].right - 324) < 1 && buttons[0].left > 100, `${title}: at the right (${buttons[0].left} to ${buttons[1].right})`);
+      await noSidewaysScroll(app, title);
+    }
+  });
+});
+
+// The app's own start, with a signed-in owner of two shops and a record the server refused (Not sent). A page can be
+// opened by its route, for one that no control opens in a test.
+const SIGNED_IN = { refused: `localStorage.clear();
+  const shopId = await openFreshShop();
+  const { appDb } = await import("./src/db/appDb.js");
+  const second = await (await import("./src/db/shops.js")).createShop("Adum shop");
+  await createProduct({ name: "Bread", pricePesewas: 1500 });
+  await appDb.meta.put({ key: "auth", refreshToken: "r-1", refreshExpiresAt: Date.now() + 9e8, userId: "u-1", role: "owner", shopIds: [shopId, second.id], phone: "+233244123456", name: "Ama Mensah" });
+  await becomeRole(shopId, "owner");
+  await (await import("./src/sync/connection.js")).rememberConnectedShops([shopId]);
+  await (await import("./src/sync/auth.js")).setApiUrl("http://fake.test");
+  sessionStorage.setItem("shops", JSON.stringify([shopId, second.id]));
+  await db.outbox.clear();
+  await db.syncRejected.add({ recordId: "sig-1", table: "signatures", reason: "conflict", at: Date.now() });` };
+const EACH_LOAD = `
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, init) => {
+    if (!String(url).startsWith("http://fake.test")) return realFetch(url, init);
+    const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    if (!new URL(url).pathname.endsWith("/auth/refresh")) return json(404, { error: "not_found" });
+    return json(200, { accessToken: "a", accessExpiresAt: Date.now() + 9e5, refreshToken: "r-1", refreshExpiresAt: Date.now() + 9e8, userId: "u-1", role: "owner", name: "Ama Mensah", shopIds: JSON.parse(sessionStorage.getItem("shops")) });
+  };
+  const startOn = sessionStorage.getItem("startOn");
+  sessionStorage.removeItem("startOn");
+  if (startOn) (await import("./src/sync/signInFlow.js")).setStartRoute(JSON.parse(startOn));`;
+
+test("the sidebar at 1280x620: Not sent is wholly inside the window; Payment not completed marks Sell (points 39 and 50)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SIGNED_IN, env: ENV, startUp: true, eachLoad: EACH_LOAD }, async (app) => {
+    await app.open("refused", 1280, 620);
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-side-nav] [data-sync-chip=notSent]")`), "Not sent in the sidebar");
+    await sleep(300);
+    await shoot(app, "sidebar-not-sent-1280x620");
+    const seen = await app.evaluate(`(() => {
+      const chip = document.querySelector("[data-side-nav] [data-sync-chip=notSent]");
+      const r = chip.getBoundingClientRect();
+      const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const scroller = document.querySelector("[data-side-scroll]");
+      return { top: r.top, bottom: r.bottom, window: innerHeight, reached: chip.contains(over), scrolls: scroller.scrollHeight > scroller.clientHeight, inScroller: scroller.contains(chip) };
+    })()`);
+    assert.ok(seen.top >= 0 && seen.bottom <= seen.window && seen.reached, `whole and in sight (${JSON.stringify(seen)})`);
+    assert.deepEqual([seen.scrolls, seen.inScroller], [true, false], "the rows scroll on this window, Not sent does not go with them");
+
+    await app.evaluate(`sessionStorage.setItem("startOn", JSON.stringify({ route: "MoMoNotCompleted", params: { amountPesewas: 500 } })), true`);
+    await app.reload();
+    await waitFor(() => app.evaluate(`/Payment not completed/.test(document.querySelector("main h1")?.textContent)`), "59");
+    await sleep(300);
+    await shoot(app, "payment-not-completed-1280");
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-side-nav] [aria-current=page]")].map((el) => el.getAttribute("data-side-row"))`), ["Sell"]);
+  });
+});
+
+test("Items at 1280px: the first item is open; Cancel is off, on after a change, and puts the old value back (items_page 1 and 2)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    await openItems(app, "shop", 1280, 720);
+    const pane = `(() => {
+      const form = document.querySelector("[data-items-pane]");
+      const place = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, off: el.disabled }; };
+      return { title: form.querySelector("#item-pane-title").textContent.trim(), first: document.querySelector("[data-item-row]").getAttribute("aria-current"), name: form.querySelector("input").value, left: form.getBoundingClientRect().left, right: form.getBoundingClientRect().right, remove: place(form.querySelector("[data-delete-item]")), cancel: place(form.querySelector("[data-cancel-item]")), save: place(form.querySelector("button[type=submit]")) };
+    })()`;
+    const before = await app.evaluate(pane);
+    assert.deepEqual([before.title, before.first, before.name, before.cancel.off], ["Edit item · Bread", "true", "Bread", true]);
+    assert.ok(before.remove.left - before.left < 30 && before.right - before.save.right < 30, "Delete item at the left end, Save at the right");
+    assert.ok(before.cancel.left - before.remove.right >= 16 && before.save.left - before.cancel.right >= 11.5 && before.save.left - before.cancel.right <= 16, `Cancel beside Save (${JSON.stringify(before)})`);
+    assert.ok(Math.abs(before.cancel.top - before.remove.top) < 4 && Math.abs(before.save.top - before.remove.top) < 4, "in one row");
+    await app.evaluate(`document.querySelector("[data-items-pane] input").focus(), true`);
+    await app.type("s");
+    await waitFor(async () => (await app.evaluate(pane)).cancel.off === false, "Cancel is on");
+    await shoot(app, "items-cancel-on-1280");
+    assert.notEqual((await app.evaluate(pane)).name, "Bread");
+    await app.click("^Cancel$");
+    await waitFor(async () => (await app.evaluate(pane)).cancel.off, "Cancel is off again");
+    assert.equal((await app.evaluate(pane)).name, "Bread");
+    assert.equal(await app.evaluate(`/Choose an item/.test(document.body.innerText)`), false, "no hint line");
+  });
+});
+
+test("Items with no items at 340, 360, 1024 and 1280px: one panel, two equal buttons and nothing else (items_page 3)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [PHONE, [360, 740], [1024, 768], [1280, 720]]) {
+      const at = `${width}px`;
+      await openItems(app, "empty", width, height);
+      await shoot(app, `items-empty-${width}`);
+      const seen = await app.evaluate(`(() => {
+        const main = document.querySelector("main");
+        const place = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, cut: el.scrollWidth > el.clientWidth + 1 }; };
+        const buttons = [...main.querySelectorAll("button")].filter((b) => b.getClientRects().length);
+        return { inputs: main.querySelectorAll("input").length, tiles: main.querySelectorAll("[data-item-filter]").length, names: buttons.map((b) => b.textContent.trim()), buttons: buttons.map(place), panel: place(document.querySelector("[data-items-none-panel]")), main: place(main), words: main.querySelector("[data-empty-hint]").textContent };
+      })()`);
+      assert.deepEqual([seen.inputs, seen.tiles, seen.names], [0, 0, ["Add from starter list", "+ New item"]], at);
+      assert.equal(seen.words, "You have no items yet. Add one or choose from the starter list.");
+      const [starter, add] = seen.buttons;
+      assert.ok(Math.abs(starter.width - add.width) < 0.5 && Math.abs(starter.height - add.height) < 0.5 && add.height >= 55.5 && !starter.cut && !add.cut, `${at}: equal buttons (${JSON.stringify(seen.buttons)})`);
+      assert.ok(Math.abs(seen.panel.left + seen.panel.right - seen.main.left - seen.main.right) < 2, `${at}: the panel is centred`);
+      if (width < 768) assert.ok(add.top >= starter.bottom, `${at}: one under the other`);
+      else {
+        assert.ok(Math.abs(add.top - starter.top) < 1 && add.left > starter.right, `${at}: beside each other`);
+        assert.ok(Math.abs(seen.panel.width - 700) < 1, `${at}: a 700px panel (${seen.panel.width})`);
+      }
+      await noSidewaysScroll(app, at);
+    }
+  });
+});
+
+test("more than 20 items and an empty None left at 360px: no Add from starter list (items_page 4)", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    await openItems(app, "shop", 360, 740);
+    const starter = `/Add from starter list/.test(document.querySelector("main").textContent)`;
+    assert.equal(await app.evaluate(starter), false, "24 items");
+    await app.click("None left$");
+    await waitFor(() => app.evaluate(`!document.querySelector("main [data-item-name]")`), "nothing under None left");
+    await shoot(app, "items-none-left-360");
+    assert.equal(await app.evaluate(starter), false, "under the empty line");
   });
 });
 
