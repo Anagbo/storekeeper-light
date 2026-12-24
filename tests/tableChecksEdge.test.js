@@ -92,7 +92,20 @@ const ROWS = (selector) => `(() => {
     return a === 0 ? null : [r, g, b];
   };
   const outside = (el) => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()].some((r) => r.width && (r.left < 0 || r.right > innerWidth)); };
+  // The boxes of the row's texts, line by line; two texts that share more than 2px across and 4px down lie over each other.
+  const covered = (row) => {
+    const boxes = [];
+    const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(walk.currentNode);
+      for (const r of range.getClientRects()) if (r.width > 1) boxes.push({ node: walk.currentNode, r });
+    }
+    return boxes.some((a, i) => boxes.slice(i + 1).some((b) => a.node !== b.node
+      && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4));
+  };
   return {
+    covered: rows.filter(covered).map((row) => row.textContent),
     sideways: document.documentElement.scrollWidth - innerWidth,
     heads: [...(rows[0].closest("table")?.querySelectorAll("thead th") ?? [])].map((head) => head.textContent),
     rows: rows.map((row) => ({ text: row.textContent, striped: !!row.closest(".row-stripes"), colour: colour(row), height: row.getBoundingClientRect().height, outside: outside(row) }))
@@ -151,6 +164,7 @@ test("Counted items, the payments of My plan and the shared phone at 340 and 128
           if (SHOTS) writeFileSync(join(SHOTS, `${name}-${width}-${palette}.png`), Buffer.from(await capture(app), "base64"));
           assert.ok(page.sideways <= 0, `${at}: no sideways scroll`);
           assert.ok(!page.rows.some(({ outside }) => outside), `${at}: no word outside the screen`);
+          assert.deepEqual(page.covered, [], `${at}: no words over other words`);
           CHECKS[name]?.(at, page, width, palette);
         }
       }
@@ -162,7 +176,7 @@ test("the Stock page in all eight palettes on one sheet, and the index (SHOTS)",
   mkdirSync(SHOTS, { recursive: true });
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
     const pictures = {};
-    for (const [width, height] of [[1280, 1000], [340, 1900]]) {
+    for (const [width, height] of [[1280, 1000], [340, 2150]]) {
       await app.open("shop", width, height);
       await details("HowMyStockFared")(app);
       await waitFor(() => app.evaluate(ROWS("[data-run-out-row]")), `Stock, ${width}px`);
@@ -180,7 +194,7 @@ test("the Stock page in all eight palettes on one sheet, and the index (SHOTS)",
       await Promise.all([...document.images].map((image) => image.decode()));
       return true;
     })()`);
-    const height = await app.evaluate("Math.ceil(document.body.getBoundingClientRect().height) + 40");
+    const height = await app.evaluate("Math.ceil(document.body.lastElementChild.getBoundingClientRect().bottom) + 20");
     await app.send("Emulation.setDeviceMetricsOverride", { width: 2648, height, deviceScaleFactor: 1, mobile: false });
     writeFileSync(join(SHOTS, "stock-eight-palettes.png"), Buffer.from(await capture(app), "base64"));
   });

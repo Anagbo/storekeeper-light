@@ -104,9 +104,10 @@ export function MyPlan({
     <PosCard readOnly className="p-0">
       {payments.length === 0
         ? <p className="p-4">No payments yet.</p>
-        : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="row-stripes divide-y divide-edge-soft [--stripe-reach:0px] last:[&>:last-child]:rounded-b-[15px]">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0"><p className="font-name">{planMethodLabel(payment.method)}</p><p className="text-helper text-slate-700">{formatDate(payment.createdAt)}</p></div>
-            <div className="flex shrink-0 flex-col items-end gap-1"><span className="whitespace-nowrap font-amount">{formatGhs(payment.amountPesewas)}</span>{planStatusLabel(payment.status) && <PosStatusTag compact tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag>}</div>
+        : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="row-stripes divide-y divide-edge-soft [--stripe-reach:0px] last:[&>:last-child]:rounded-b-[15px]">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex flex-col gap-1 px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3"><p className="min-w-0 font-name">{planMethodLabel(payment.method)}</p><span className="shrink-0 whitespace-nowrap font-amount">{formatGhs(payment.amountPesewas)}</span></div>
+            {/* A long status goes to a line of its own, never over the date. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><p className="text-helper text-slate-700">{formatDate(payment.createdAt)}</p>{planStatusLabel(payment.status) && <span className="ml-auto flex shrink-0"><PosStatusTag compact tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag></span>}</div>
           </div>)}</div>}</LimitedList>}
     </PosCard>
   </>;
