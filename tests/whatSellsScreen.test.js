@@ -72,7 +72,9 @@ async function shop() {
 const RECENT = days(5, 2);
 // Under the headings Item, Sold and Sales (rules_global.column_headings): the rows have the values only.
 const BEST = [["Rice", "2", "₵100.00"], ["Oil", "1", "₵30.00"], ["Soap", "20", "₵20.00"], ["Sales with no item", "", "₵9.50"]];
-const SLOW = () => [["Tea", "4 left", "Never sold"], ["Milk", "4 bottles left", `Last sold ${shownDate(45)}`]];
+// Under Item, Left and Last sold (point 9).
+const SLOW = () => [["Tea", "4", "Never sold"], ["Milk", "4 bottles", shownDate(45)]];
+const heads = (name) => [...walk(card(name))].filter((node) => node.type === "th" && node.props.scope === "col").map(clean);
 
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
 const card = (name) => marked("data-what-sells-list").find((node) => node.props["data-what-sells-list"] === name);
@@ -98,6 +100,7 @@ for (const width of [340, 800, 1280]) {
     await open(RECENT, { width });
     assert.deepEqual(rows("best"), BEST);
     assert.deepEqual(rows("slow"), SLOW());
+    assert.deepEqual([heads("best"), heads("slow")], [["Item", "Sold", "Sales"], ["Item", "Left", "Last sold"]]);
     assert.match(says("best"), /^Best sellers ?Biggest first/);
     assert.match(says("slow"), /^Not sold in 30 days/);
     assert.doesNotMatch(app.text(), LOADING);

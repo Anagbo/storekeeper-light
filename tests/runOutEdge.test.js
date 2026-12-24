@@ -38,7 +38,7 @@ const MEASURE = (count) => `(() => {
   const own = box(card);
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
-    first: rows[0].textContent.replace(/\\s+/g, " ").trim(),
+    first: [...rows[0].cells].map((cell) => cell.textContent.trim()),
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
     small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map((el) => el.textContent.trim()),
     outside: rows.flatMap((row) => { const r = box(row); return [...row.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < r.left - 0.5 || b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5; }).map((el) => el.textContent.trim()); }),
@@ -76,7 +76,8 @@ test("the card Running out soon in Edge at 340, 800 and 1280", { skip: browser ?
         return card;
       };
       const card = await check(5);
-      assert.equal(card.first, `${NAME} 10 About 3 days left 9999.5 bottles left`, at);
+      // Item, Days left, Left (rules_global.column_headings point 9).
+      assert.deepEqual(card.first, [`${NAME} 10`, "About 3", "9999.5 bottles"], at);
       assert.ok(card.more.height >= 48, `${at}: Show more is 48px or taller (${card.more.height})`);
       // rules_global.list_limit: the list column's width on the phone, 240px at most on wide.
       assert.ok(width === 340 || card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);

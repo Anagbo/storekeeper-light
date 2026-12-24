@@ -35,6 +35,14 @@ async function seedLists(name, big) {
   }
   const saleItems = items.map(([item, price]) => ({ productId: item.id, name: item.name, unit: "piece", quantityMilli: 1000, unitPricePesewas: price, total_amount: price }));
   await recordCashSale({ amountPesewas: saleItems.reduce((sum, line) => sum + line.total_amount, 0), attemptId: "heads", now, saleItems });
+  // Delivered 40 days ago: two never sold (Not sold in 30 days), two sold on three days with 3 days left (Running out soon).
+  for (const [itemName, unit, sells] of [["Golden Harvest Parboiled Rice Family 5kg", "piece", 0], ["Cooking oil", "bottle", 0], ["Sunlight Washing Powder Lemon Fresh 500g", "piece", 3], ["Sugar", "kg", 3]]) {
+    const item = await createProduct({ name: itemName, pricePesewas: 500, stock: { trackStock: true, unit, countedQuantityMilli: null } });
+    await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: 10_000, unitCostPesewas: 100 }], now: now - 40 * day });
+    for (let back = sells; back > 0; back -= 1) {
+      await recordCashSale({ amountPesewas: 1500, attemptId: `${itemName}-${back}`, now: now - back * day, saleItems: [{ productId: item.id, name: itemName, unit, quantityMilli: 3000, unitPricePesewas: 500, total_amount: 1500 }] });
+    }
+  }
   // Five people in two ranges; the first two have paid half today. The first has the long name and amounts, the last a
   // word of 12 letters, the longest that has to stay whole (point 11).
   for (const [who, amountPesewas, back] of [[name, big * 2, 101], ["Akosua", 18_000, 100], ["Nana Akosua", 4500, 3], ["Kwabena Mensah", 1500, 3], ["Christabella", 1000, 3]]) {
@@ -153,6 +161,8 @@ const TOTAL = `(() => {
 const LISTS = (phone) => [
   ["MyMoney", '[data-card="sales-by-seller"]', ["Seller", "Sales", "Amount"], 3, 48],
   ["WhatSells", '[data-what-sells-list="best"]', ["Item", "Sold", "Sales"], 5, 40], // the fifth: Sales with no item, of the two sellers
+  ["WhatSells", '[data-what-sells-list="slow"]', ["Item", "Left", "Last sold"], 2, 40],
+  ["HowMyStockFared", "[data-run-out-list]", ["Item", "Days left", "Left"], 2, 40],
   ["CustomersAndSellers", "[data-owed-age-list]", phone ? ["How long", "Name", "Amount"] : ["How long", "Name", "Owing since", "Amount"], 5, 40],
   ["CustomersAndSellers", "[data-customers-list]", phone ? ["Name", "Paid"] : ["Name", "Paid", "Last visit"], 2, 40],
   ["CustomersAndSellers", '[data-money-card="sellers"]', ["Seller", "Sales", "Amount"], 3, 40],
@@ -176,6 +186,7 @@ test("one heading row, values without their words, the Stock table and striped D
       const BIG = SHOPS[shop][1];
       for (const [group, card, heads, count, least] of LISTS(width === 340)) {
         const at = `${width}px, ${shop}, ${card}`;
+        const money = heads.some((head) => ["Sales", "Amount", "Paid"].includes(head));
         await app.tab("Money");
         if (group !== "MyMoney") {
           await press(app, "[data-more-details-row]");
@@ -215,7 +226,7 @@ test("one heading row, values without their words, the Stock table and striped D
           assert.ok(row.height >= least, `${at}, ${row.name}: ${least}px or taller (${row.height})`);
           assert.ok(row.leadInside && row.nameInside, `${at}, ${row.name}: its words are inside the card`);
           for (const word of heads) assert.ok(!row.rest.includes(word), `${at}, ${row.name}: ${word} is not repeated`);
-          assert.ok(row.values.some(({ text }) => AMOUNT.test(text)), `${at}, ${row.name}: its amount`);
+          if (money) assert.ok(row.values.some(({ text }) => AMOUNT.test(text)), `${at}, ${row.name}: its amount`);
           const before = heads.length - row.values.length;
           row.values.forEach((value, index) => {
             if (value.text === "") return; // Sales with no item has no quantity, a delivery with nothing lost no Lost.
@@ -223,9 +234,9 @@ test("one heading row, values without their words, the Stock table and striped D
             assert.ok(Math.abs(value.right - page.heads[before + index].right) <= 1, `${at}, ${row.name}: ${value.text} ends under ${heads[before + index]}`);
           });
         }
-        assert.ok(page.rows.some(({ name, values }) => name === LONG && values.some(({ text }) => text === BIG)), `${at}: the long name with the long amount`);
+        if (money) assert.ok(page.rows.some(({ name, values }) => name === LONG && values.some(({ text }) => text === BIG)), `${at}: the long name with the long amount`);
         if (heads[0] === "How long") assert.deepEqual(page.rows.map(({ lead, name }) => [lead, name]), [["More than 90 days", LONG], ["More than 90 days", "Akosua"], ["7 days or less", "Nana Akosua"], ["7 days or less", "Kwabena Mensah"], ["7 days or less", "Christabella"]], at);
-        if (group === "HowMyStockFared") {
+        if (card === "[data-stock-table]") {
           assert.deepEqual(await app.evaluate(ROW_TAPS), [true, true, true], `${at}: the whole row is the button`);
           const { name } = page.rows[0];
           await press(app, "[data-stock-row]");

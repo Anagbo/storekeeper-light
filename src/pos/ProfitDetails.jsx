@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ChevronRight } from "lucide-react";
 import { formatQuantity } from "../lib/quantity.js";
 import { useBackHandler } from "./browserBack.js";
+import { ColumnRow, ColumnTable } from "./DetailsList.jsx";
 import { Amount, amountText } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
@@ -47,6 +48,12 @@ function DetailRow({ name, quantityMilli, unit, line, right, ...rest }) {
   );
 }
 
+// rules_global.column_headings point 9: Item, Quantity, Sold, Paid for one, Profit. A phone has no room for five
+// columns: there Item and Profit are the columns, and the other three stand under the name with their words.
+function CountedFact({ word, children }) {
+  return <span data-counted-fact="" className="whitespace-nowrap">{word} {children}</span>;
+}
+
 function SectionTitle({ id, children }) {
   return <CardTitle id={id} tone="text-[#0F172A]" className="pt-1">{children}</CardTitle>;
 }
@@ -79,7 +86,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
         aria-modal="true"
         aria-labelledby="profit-details-title"
         onKeyDown={handleKeyDown}
-        className={`safe-bottom relative flex max-h-full w-full min-w-0 flex-col gap-2 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[560px] rounded-[28px] border border-edge" : SHEET_EDGE}`}
+        className={`safe-bottom relative flex max-h-full w-full min-w-0 flex-col gap-2 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[720px] rounded-[28px] border border-edge" : SHEET_EDGE}`}
       >
         {!wide && <SheetHandle />}
         <div className="flex min-w-0 flex-col">
@@ -92,19 +99,27 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
           <section aria-labelledby="profit-details-counted" className="flex min-w-0 flex-col">
             <SectionTitle id="profit-details-counted">{t("money.profitDetailsCounted")}</SectionTitle>
             <LimitedList rows={details.counted}>{(shownRows) => (
-            <ul className="row-stripes flex min-w-0 flex-col">
-              {shownRows.map((row) => (
-                <DetailRow
-                  key={row.key}
-                  data-counted-row=""
-                  name={row.name}
-                  quantityMilli={row.quantityMilli}
-                  unit={row.unit}
-                  line={amountText("money.profitDetailsSoldCost", { sold: row.soldPesewas, cost: row.costEachPesewas }, hidden)}
-                  right={amountRight(row.profitPesewas)}
-                />
-              ))}
-            </ul>
+            <ColumnTable heads={[t("items.nameFallback"), ...(wide ? [t("deliveries.quantity"), t("deliveries.sold"), t("stock.paidForOne")] : []), t("deliveries.profit")]}>
+              {shownRows.map((row) => {
+                const quantity = formatQuantity(row.quantityMilli, row.unit);
+                const sold = <Amount hidden={hidden} pesewas={row.soldPesewas} />;
+                const paid = <Amount hidden={hidden} pesewas={row.costEachPesewas} />;
+                const profit = <Signed hidden={hidden} pesewas={row.profitPesewas} />;
+                return (
+                  <ColumnRow
+                    key={row.key}
+                    data-counted-row=""
+                    name={row.name}
+                    values={wide ? [quantity, sold, paid, profit] : [profit]}
+                    below={!wide && <span className={`flex flex-wrap gap-x-3 ${HELPER}`}>
+                      <CountedFact word={t("deliveries.quantity")}>{quantity}</CountedFact>
+                      <CountedFact word={t("deliveries.sold")}>{sold}</CountedFact>
+                      <CountedFact word={t("stock.paidForOne")}>{paid}</CountedFact>
+                    </span>}
+                  />
+                );
+              })}
+            </ColumnTable>
             )}</LimitedList>
           </section>
         )}

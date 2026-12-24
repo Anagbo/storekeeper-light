@@ -81,7 +81,6 @@ const STRIPED = {
   "pos/MyMoney.jsx": 2, // Money in, Money spent, Where your money should be; the rows under the line of Money in
   "pos/MyMoneyBreakdowns.jsx": 2, // Sales by shop, Where the money went
   "pos/PlanScreens.jsx": 1, // the payments of My plan on the phone
-  "pos/ProfitDetails.jsx": 1, // the counted items
   "pos/SaleRecorded.jsx": 1, // the item lines
   "pos/WhatSellsMoney.jsx": 1 // How sales were paid
 };
@@ -100,16 +99,18 @@ test("no list has a stripe of its own: every one comes from the class row-stripe
 // rules_global.column_headings points 2, 3, 7 and 8: the lists with headings and their words. The owner confirmed Seller,
 // Amount and Name on 24 Dec 2026; the others were on a screen before. Another word needs the owner.
 const COLUMNS = {
-  "pos/BestCustomers.jsx": ["Name", "Paid", "Last visit"],
-  "pos/HowMyStockFared.jsx": ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"],
-  "pos/MyMoneyBreakdowns.jsx": ["Seller", "Sales", "Amount"],
-  "pos/OwedByAge.jsx": ["How long", "Name", "Owing since", "Amount"],
-  "pos/SellersCard.jsx": ["Seller", "Sales", "Amount"],
-  "pos/WhatSells.jsx": ["Item", "Sold", "Sales"]
+  "pos/BestCustomers.jsx": [["Name", "Paid", "Last visit"]],
+  "pos/HowMyStockFared.jsx": [["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"]],
+  "pos/MyMoneyBreakdowns.jsx": [["Seller", "Sales", "Amount"]],
+  "pos/OwedByAge.jsx": [["How long", "Name", "Owing since", "Amount"]],
+  "pos/ProfitDetails.jsx": [["Item", "Quantity", "Sold", "Paid for one", "Profit"]], // point 9, as the next two
+  "pos/RunningOutSoon.jsx": [["Item", "Days left", "Left"]],
+  "pos/SellersCard.jsx": [["Seller", "Sales", "Amount"]],
+  "pos/WhatSells.jsx": [["Item", "Sold", "Sales"], ["Item", "Left", "Last sold"]] // the second: Not sold in 30 days
 };
 const CONFIRMED = ["Seller", "Amount", "Name"];
 // Words of the same card before: in its title, or on each of its rows.
-const SAME_CARD = ["How long", "Owing since", "Last visit"];
+const SAME_CARD = ["How long", "Owing since", "Last visit", "Last sold"];
 
 test("the column headings are words of the app, except the three the owner confirmed", () => {
   const found = sources.flatMap(([file, code]) => [...code.matchAll(/(?:heads=\{|const heads = )\[(.*)\][};]/g)].map(([, heads]) => {
@@ -117,8 +118,10 @@ test("the column headings are words of the app, except the three the owner confi
     assert.doesNotMatch(heads.replace(/t\("[\w.]+"\)/g, ""), /["'`]/, `${file}: every heading comes from the words list`);
     return [file, [...heads.matchAll(/t\("([\w.]+)"\)/g)].map(([, key]) => [key, posText(key)])];
   }));
-  assert.equal(found.length, sources.filter(([file, code]) => file !== "pos/DetailsList.jsx" && /heads=\{/.test(code)).length, "the headings of every table were read");
-  assert.deepEqual(Object.fromEntries(found.map(([file, heads]) => [file, heads.map(([, word]) => word)]).sort()), COLUMNS);
+  assert.equal(found.length, sources.filter(([file]) => file !== "pos/DetailsList.jsx").flatMap(([, code]) => code.match(/heads=\{/g) ?? []).length, "the headings of every table were read");
+  const tables = {};
+  for (const [file, heads] of found) (tables[file] ??= []).push(heads.map(([, word]) => word));
+  assert.deepEqual(tables, COLUMNS);
   // On another screen: another file shows the same key.
   const others = sources.filter(([file]) => !(file in COLUMNS) && file !== "pos/i18n.js").map(([, code]) => code).join("\n");
   for (const [key, word] of found.flatMap(([, heads]) => heads)) {

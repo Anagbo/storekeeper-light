@@ -82,7 +82,9 @@ for (const [layout, width] of WIDTHS) {
     const gone = await moving("Gone", 10, 3);
     await m.products.removeProduct(gone.id);
     await openStock({ width });
-    assert.deepEqual(rows(), [["Salt", "Less than 1 day left", "1 left"], ["Soap", "About 1 day left", "1 left"], ["Rice", "About 3 days left", "1 left"]]);
+    // rules_global.column_headings point 9: the words stand once, in the headings.
+    assert.deepEqual([...walk(card())].filter((node) => node.type === "th" && node.props.scope === "col").map(tidy), ["Item", "Days left", "Left"]);
+    assert.deepEqual(rows(), [["Salt", "Less than 1", "1"], ["Soap", "About 1", "1"], ["Rice", "About 3", "1"]]);
     const own = tidy(card());
     assert.ok(own.startsWith(`Running out soon ${NOTE}`) || own.startsWith(`Running out soon${NOTE}`), own);
     const text = app.text();
@@ -115,7 +117,7 @@ test("Hide amounts keeps the card as it is", async () => {
   await moving("Rice", 10, 3);
   await m.preferences.saveHideAmounts(true);
   await openStock();
-  assert.deepEqual(rows(), [["Rice", "About 3 days left", "1 left"]]);
+  assert.deepEqual(rows(), [["Rice", "About 3", "1"]]);
 });
 
 test("Show more: 5 items at first, then 5 more, on the card", async () => {

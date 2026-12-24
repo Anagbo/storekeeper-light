@@ -34,7 +34,7 @@ export default function MoneyOnShelf({ items, names, setting, wide }) {
       </>}
       loaded={{ value: true }}
       rows={rows.map(({ id, name, pesewas }) => (
-        <FactRow key={id} id={id} name={name} mark={MARK} wide={wide} beside facts={[[null, <Amount pesewas={pesewas} hidden={hidden} />]]} />
+        <FactRow key={id} id={id} name={name} mark={MARK} amount={<Amount pesewas={pesewas} hidden={hidden} />} />
       ))}
     />
   );

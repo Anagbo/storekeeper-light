@@ -9,7 +9,7 @@ import { formatQuantity } from "../lib/quantity.js";
 import { bestSellersOf, slowMoversOf } from "../utils/whatSells.js";
 import { BusiestTimes } from "./BusiestTimes.jsx";
 import { loadBusiestTimes } from "./busiestTimes.js";
-import { ColumnRow, FactRow, ListCard, useRead } from "./DetailsList.jsx";
+import { ColumnRow, ListCard, useRead } from "./DetailsList.jsx";
 import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
@@ -58,23 +58,20 @@ function BestSellers({ loaded, list, setting }) {
   );
 }
 
-function NotSold({ loaded, list, wide }) {
+function NotSold({ loaded, list }) {
   return (
     <ListCard
       name="slow"
       heading={t("whatSells.slow")}
       loaded={loaded}
       empty={list && !list.rows.length ? t(list.countsStock ? "whatSells.slowEmpty" : "whatSells.slowNoStock") : null}
+      heads={[t("items.nameFallback"), t("deliveries.left"), t("whatSells.lastSold")]}
       rows={list?.rows.map(({ productId, name, unit, onHandMilli, lastSaleAt }) => (
-        <FactRow
+        <ColumnRow
           key={productId}
-          id={productId}
+          data-what-sells-row={productId}
           name={name}
-          wide={wide}
-          facts={[
-            [t("stock.left", { quantity: formatQuantity(onHandMilli, unit) }), null],
-            lastSaleAt === null ? [t("whatSells.neverSold"), null] : [t("whatSells.lastSold"), formatDate(lastSaleAt)]
-          ]}
+          values={[formatQuantity(onHandMilli, unit), <span className="font-body">{lastSaleAt === null ? t("whatSells.neverSold") : formatDate(lastSaleAt)}</span>]}
         />
       ))}
     />
@@ -147,8 +144,7 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
         <HowSalesWerePaid loaded={money} setting={hideSetting} />
         {/* Keyed by the period: another period starts again at the first page. */}
         <BestSellers key={`${start}-${end}`} loaded={sales} list={best} setting={hideSetting} />
-        {/* Half the page has no room for a name, what is left and a date on one line. */}
-        <NotSold loaded={stock} list={slow} wide={wide && !wideMyMoney} />
+        <NotSold loaded={stock} list={slow} />
       </div>
       <BusiestTimes loaded={busiest} wide={wide} sideBySide={wideMyMoney} />
     </PosPage>

@@ -339,9 +339,9 @@ const ENGLISH = Object.freeze({
   "shelf.noCost": "{n} items with no cost are not counted.",
   "runOut.heading": "Running out soon",
   "runOut.note": "Based on what you sold in the last 30 days.",
-  "runOut.lessThanDay": "Less than 1 day left",
-  "runOut.oneDay": "About 1 day left",
-  "runOut.days": "About {n} days left",
+  // Under the heading Days left (rules_global.column_headings point 9).
+  "runOut.lessThanDay": "Less than 1",
+  "runOut.days": "About {n}",
   "runOut.empty": "Nothing looks like running out in the next 14 days.",
   "runOut.noData": "Not enough sales yet to tell how long your stock will last.",
   // The bottom bar's and the sidebar's name of the page (rules_global.wide_v2 E).
@@ -867,7 +867,6 @@ const ENGLISH = Object.freeze({
   "money.profitDetails": "Profit details",
   "money.profitDetailsCounted": "Counted (cost known)",
   "money.profitDetailsNotCounted": "Not counted",
-  "money.profitDetailsSoldCost": "Sold {sold}, cost {cost} each",
   "money.profitDetailsCostNotSet": "Cost not set, sold {sold}",
   "money.profitDetailsAddCost": "Add cost",
   "money.profitDetailsAddCostFor": "Add cost: {item}",

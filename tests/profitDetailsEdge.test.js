@@ -31,16 +31,21 @@ const MEASURE = `(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
   const visible = (el) => el.getClientRects().length > 0;
   const long = [...dialog.querySelectorAll("[data-counted-row]")].find((row) => row.textContent.includes(${JSON.stringify(LONG.slice(0, 20))}));
-  const name = long?.querySelector("span span");
-  const amount = long?.querySelector("strong");
+  const name = long?.querySelector("[data-row-name]");
+  const amount = long && [...long.querySelectorAll("[data-row-fact]")].at(-1);
+  const texts = (el, selector) => [...el.querySelectorAll(selector)].map((node) => node.textContent.replace(/\\s+/g, " ").trim());
   return {
+    // The counted items (rules_global.column_headings point 9): the headings, and of each row the name, the values and,
+    // on the phone, what stands under the name.
+    heads: texts(dialog, "[data-column-heads] th"),
+    counted: [...dialog.querySelectorAll("[data-counted-row]")].map((row) => [...texts(row, "[data-row-name]"), ...texts(row, "[data-row-fact]"), ...texts(row, "[data-counted-fact]")]),
     innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth,
     dialog: box(dialog),
     innerDialogWidth: dialog.clientWidth - parseFloat(getComputedStyle(dialog).paddingLeft) - parseFloat(getComputedStyle(dialog).paddingRight),
     text: dialog.innerText,
     overflows: [...dialog.querySelectorAll("*")].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible").length,
     outside: [...dialog.querySelectorAll("*")].filter(visible).map(box).filter((b) => b.l < box(dialog).l - 0.5 || b.r > box(dialog).r + 0.5).length,
-    rows: [...dialog.querySelectorAll("li")].map((li) => box(li).h),
+    rows: [...dialog.querySelectorAll("li, [data-counted-row]")].map((li) => box(li).h),
     buttons: [...dialog.querySelectorAll("button")].map((b) => ({ text: b.textContent.trim(), name: b.getAttribute("aria-label") || b.textContent.trim(), ...box(b) })),
     long: long ? { row: box(long), nameLines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)), amount: box(amount) } : null,
     soldLine: (() => {
@@ -103,7 +108,10 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       assert.ok(m.line.h >= 48 && m.line.chevron, `${at}: the line is a 48px row with a chevron`);
       assert.match(m.text, /^Profit details\n+Today\n/, `${at}: title and period`);
       assert.match(m.text, /Counted \(cost known\)/);
-      assert.match(m.text, /Bread × 2\nSold (?:GH)?₵\s?10\.00, cost (?:GH)?₵\s?3\.00 each/, `${at}: quantity and the small line`);
+      const bread = ({ counted }) => counted.find(([name]) => name === "Bread");
+      const [four, ten, three] = ["4.00", "10.00", "3.00"].map((amount) => `${SCREEN_SYMBOL}${amount}`);
+      assert.deepEqual(m.heads, width >= 1024 ? ["Item", "Quantity", "Sold", "Paid for one", "Profit"] : ["Item", "Profit"], `${at}: the headings`);
+      assert.deepEqual(bread(m), width >= 1024 ? ["Bread", "2", ten, three, four] : ["Bread", four, "Quantity 2", `Sold ${ten}`, `Paid for one ${three}`], `${at}: the figures of a counted item`);
       // Bread (5.00 - 3.00) x 2 and the long-named item 1,234.50 - 1,000.00: the card amount.
       assert.match(m.text, /Profit counted\s*(?:GH)?₵\s?238\.50/, `${at}: Profit counted is the card amount`);
       assert.doesNotMatch(m.text, /Corrected/, `${at}: no Corrected row when nothing was corrected`);
@@ -126,7 +134,8 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       if (width === 340) assert.ok(m.long.nameLines >= 2, `${at}: the long name wraps`);
       assert.ok(m.long.amount.r <= m.long.row.r + 0.5 && m.long.amount.l >= m.long.row.l, `${at}: the long name does not push the amount out`);
       if (width >= 1024) {
-        assert.ok(m.dialog.w <= 560.5 && m.dialog.l > 0 && m.dialog.b < m.innerHeight, `${at}: a small dialog, not a bottom sheet`);
+        // 720px: five columns with their amounts (rules_global.column_headings point 9).
+        assert.ok(m.dialog.w <= 720.5 && m.dialog.l > 0 && m.dialog.b < m.innerHeight, `${at}: a small dialog, not a bottom sheet`);
       } else {
         assert.ok(Math.abs(m.dialog.b - m.innerHeight) < 1 && Math.abs(m.dialog.w - m.innerWidth) < 1, `${at}: a bottom sheet`);
       }
@@ -143,7 +152,8 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       await waitFor(() => app.evaluate(`!!${SHEET}`), `${at}: the sheet again`);
       const hidden = await app.evaluate(MEASURE);
       assert.doesNotMatch(hidden.text, /\d\.\d\d/, `${at}: no amount shows`);
-      assert.match(hidden.text, new RegExp(`Bread × 2\\nSold ${SCREEN_SYMBOL} ••••, cost ${SCREEN_SYMBOL} ••••`), `${at}: names and quantities stay`);
+      const dots = `${SCREEN_SYMBOL} ••••`;
+      assert.deepEqual(bread(hidden), width >= 1024 ? ["Bread", "2", dots, dots, dots] : ["Bread", dots, "Quantity 2", `Sold ${dots}`, `Paid for one ${dots}`], `${at}: names and quantities stay`);
       assert.match(hidden.text, new RegExp(`Sugar × 1\\nCost not set, sold\\s+${SCREEN_SYMBOL} ••••`), `${at}: the sold amount is hidden too`);
       await app.click("^Close$");
       await waitFor(() => app.evaluate(`!${SHEET}`), `${at}: Close closes the sheet`);

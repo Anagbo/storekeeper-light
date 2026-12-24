@@ -58,7 +58,7 @@ test("Edge 340px: Add cost on Bread from Profit details counts the earlier Bread
     await app.click("^Profit counts 2 of 9 sales lines$");
     const sheet = await waitFor(() => app.evaluate(`${SHEET}?.innerText ?? false`), "the sheet again");
     const counted = sheet.split(/Not counted/)[0];
-    assert.match(counted, /Bread × 1\nSold (?:GH)?₵\s?5\.00, cost (?:GH)?₵\s?4\.00 each/, "Bread is under Counted at 4.00 each");
+    assert.match(counted, /Bread\s+Quantity 1\s+Sold (?:GH)?₵\s?5\.00\s+Paid for one (?:GH)?₵\s?4\.00/, "Bread is under Counted at 4.00 each");
     assert.match(sheet, /Profit counted\s*(?:GH)?₵\s?1\.50/);
     assert.doesNotMatch(sheet, /Cost not set/, "no item is left without a cost");
   });

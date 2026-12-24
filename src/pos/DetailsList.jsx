@@ -102,24 +102,13 @@ export function ColumnRow({ name, values, lead = null, below = null, plain = fal
   );
 }
 
-// One row: a name, then its facts as [label, value]; a fact may be only one of the two. Phone: the facts under
-// the name. Wide: one line, and in a card of half the page the facts go under a name that leaves them no room.
-// plain: the row that is no item, one line everywhere. beside: a row of one amount (Money on your shelf): the amount
-// always at the right of the name, at every width; a long name wraps beside it.
-export function FactRow({ id, name, mark = "what-sells", plain = false, beside = false, facts, wide }) {
-  const inline = beside || (plain && !wide);
-  const row = inline ? `items-center ${plain ? "gap-6" : "gap-3"}` : wide ? "flex-wrap items-center gap-x-6 gap-y-1" : "flex-col justify-center gap-1";
-  const side = inline ? "shrink-0 justify-end gap-x-6" : wide ? "ml-auto max-w-full justify-end gap-x-6" : "justify-between gap-x-3";
+// A row of a name and one amount, with no heading (Money on your shelf): the amount at the right of the name at every
+// width; a long name wraps beside it.
+export function FactRow({ id, name, mark, amount }) {
   return (
-    <li {...{ [`data-${mark}-row`]: id }} tabIndex={-1} className={`flex min-h-12 min-w-0 py-2 text-[17px] leading-snug text-[#0F172A] ${row}`}>
-      <span data-row-name="" className={`min-w-0 [overflow-wrap:anywhere] ${inline ? "flex-1" : ""} ${plain ? "font-body" : "font-name"}`}>{name}</span>{" "}
-      <span className={`flex min-w-0 flex-wrap items-baseline gap-y-1 ${side}`}>
-        {facts.map(([label, value], index) => (
-          <span key={index} data-row-fact="" className={`whitespace-nowrap font-body ${index === facts.length - 1 ? "ml-auto" : ""}`}>
-            {label}{label && value ? " " : ""}{value && <span className="font-amount tabular-nums">{value}</span>}{" "}
-          </span>
-        ))}
-      </span>
+    <li {...{ [`data-${mark}-row`]: id }} tabIndex={-1} className="flex min-h-12 min-w-0 items-center gap-3 py-2 text-[17px] leading-snug text-[#0F172A]">
+      <span data-row-name="" className="min-w-0 flex-1 font-name [overflow-wrap:anywhere]">{name}</span>{" "}
+      <span data-row-fact="" className="shrink-0 whitespace-nowrap font-amount tabular-nums">{amount}</span>
     </li>
   );
 }

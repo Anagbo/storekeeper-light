@@ -42,7 +42,8 @@ const daysAgo = (days) => {
   const date = new Date(Date.now() - days * 86_400_000);
   return [date.getDate(), date.getMonth() + 1].map((number) => String(number).padStart(2, "0")).concat(date.getFullYear()).join("/");
 };
-const slow = () => [["Tea", "7 left", "Never sold"], [`${NAME} Beans`, "1234.5 kg left", `Last sold ${daysAgo(40)}`]];
+// Under Item, Left and Last sold (point 9).
+const slow = () => [["Tea", "7", "Never sold"], [`${NAME} Beans`, "1234.5 kg", daysAgo(40)]];
 
 // The page (`main`): its lists and controls, and what is outside the screen, outside its row or too small.
 const PAGE = (ready) => `(() => {

@@ -152,7 +152,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
       {items && names && (
         <div data-stock-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2 [&>*:only-child]:col-span-2" : "grid-cols-1"}`}>
           {loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
-          <RunningOutSoon items={items} names={names} wide={wide} />
+          <RunningOutSoon items={items} names={names} />
         </div>
       )}
     </PosPage>
