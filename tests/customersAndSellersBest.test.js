@@ -62,7 +62,12 @@ const card = () => marked("data-customers-list")[0];
 // Every card of the screen, in order (by-age is Who owes you, by how long).
 const cards = () => [...walk(app.view.tree)].filter((node) => typeof node.type === "string")
   .map((node) => node.props?.["data-owed-age-list"] ?? node.props?.["data-customers-list"] ?? node.props?.["data-money-card"]).filter(Boolean);
-const rows = () => marked("data-customers-row", card()).map((row) => [...marked("data-row-name", row), ...marked("data-row-fact", row)].map(clean));
+// The last visit is a column of its own from 1024px; below that it stands under the name, with its words (column_headings
+// point 10).
+const rows = () => marked("data-customers-row", card()).map((row) => [
+  ...[...marked("data-row-name", row), ...marked("data-row-fact", row)].map(clean),
+  ...marked("data-last-visit", row).map((line) => clean(line).replace(/^Last visit /, ""))
+]);
 
 async function open(options) {
   app = await openAs(m, shopId, "owner", options);
@@ -82,6 +87,20 @@ for (const width of [340, 1280]) {
     assert.deepEqual(cards(), ["by-age", "paid-most", "spending"], "one seller only: no sellers card");
     assert.deepEqual(marked("data-what-sells-list"), []);
     assert.deepEqual(marked("data-bar", card()), []);
+  });
+}
+
+for (const [width, heads, lines] of [
+  [340, ["Name", "Paid"], ["Last visit 19/12/2026", "Last visit 19/12/2026"]],
+  [1000, ["Name", "Paid"], ["Last visit 19/12/2026", "Last visit 19/12/2026"]],
+  [1024, ["Name", "Paid", "Last visit"], []]
+]) {
+  test(`${width}px: the headings ${heads.join(", ")}`, async () => {
+    await shop();
+    await open({ width });
+    assert.deepEqual([...walk(card())].filter((node) => node.type === "th" && node.props.scope === "col").map(clean), heads);
+    assert.deepEqual(marked("data-last-visit", card()).map(clean), lines);
+    for (const line of marked("data-last-visit", card())) assert.match(line.props.className, /\btext-helper\b/, "the 13px helper");
   });
 }
 

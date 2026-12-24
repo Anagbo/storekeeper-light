@@ -40,7 +40,9 @@ const PAGE = (count) => `(() => {
     rows: [...card.querySelectorAll("[data-customers-row]")].map((row) => {
       const name = row.querySelector("[data-row-name]");
       const facts = [...row.querySelectorAll("[data-row-fact]")];
-      return { name: text(name), height: box(row).height, nameHeight: box(name).height, facts: facts.map(text),
+      return { name: text(name), height: box(row).height, nameHeight: box(name).height,
+        // On the phone the last visit is a line under the name (column_headings point 10).
+        facts: [...facts.map(text), ...[...row.querySelectorAll("[data-last-visit]")].map(text)],
         oneLine: facts.every((fact) => new Set([...fact.getClientRects()].map((r) => Math.round(r.top))).size === 1),
         beside: box(name).right <= box(facts[0]).left };
     }),
@@ -86,10 +88,11 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
       };
       const first = await check(5);
       const date = await app.evaluate(`(() => { const d = new Date(); return [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, "0")).join("/") + "/" + d.getFullYear(); })()`);
+      const visit = width === 340 ? `Last visit ${date}` : date;
       assert.deepEqual(first.rows.slice(0, 3).map(({ name, facts }) => [name, ...facts]), [
-        ["Akosua Frimpomaa Owusu-Ansah Boateng", "₵9,999,999.00", date],
-        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "₵5,000,000.00", date],
-        ["Customer 1", "₵98.00", date]
+        ["Akosua Frimpomaa Owusu-Ansah Boateng", "₵9,999,999.00", visit],
+        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "₵5,000,000.00", visit],
+        ["Customer 1", "₵98.00", visit]
       ], at);
       if (width === 340) assert.ok(first.rows[1].nameHeight > first.rows[2].nameHeight * 1.5, `${at}: a long name wraps`);
       assert.ok(first.more.height >= 48 && (width === 340 || first.more.width <= 240), `${at}: Show more (${first.more.width} x ${first.more.height})`);
