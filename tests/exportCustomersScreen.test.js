@@ -13,7 +13,7 @@ afterEach(() => app.end());
 const spend = (amountPesewas, day, more = {}) => app.m.suppliers.recordExpense({ category: "transport", amountPesewas, paidAmountPesewas: amountPesewas, paidWith: "cash", now: at(`2026-12-${day}T09:30:00`), ...more });
 
 for (const width of [undefined, 1280]) {
-  test(`${width ? "wide: the buttons are beside the title" : "phone: the buttons are the last controls"}; Excel and CSV are Money spent of the period; nothing is written`, async () => {
+  test(`${width ? "wide: the buttons are beside the title" : "phone: the buttons are the first controls under the title"}; Excel and CSV are Money spent of the period; nothing is written`, async () => {
     await app.m.shops.saveShopName("Kejetia");
     await spend(1_500, 17, { note: "Taxi" });
     await spend(700, 18, { category: "rent", paidWith: "momo" });

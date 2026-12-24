@@ -23,7 +23,7 @@ import { useStockBatches } from "./useStockBatches.js";
 // rules_global.analysis_screens point 3 and stock_leftovers point 1: the Stock screen of More details: Money on your
 // shelf (only for a person who may see costs), Running out soon, then How my stock fared. Owner only, as More
 // details. The period chooses the deliveries by the day they arrived; their figures are as of now, so another
-// period reads nothing again. Last (wide: beside the title), the stock of now as a file (ExportButtons), read and made only
+// period reads nothing again. Under the title (wide: beside it), the stock of now as a file (ExportButtons), read and made only
 // when it is asked for.
 
 const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
@@ -128,6 +128,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
   return (
     <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-3"}`}>
       <ScreenHeader title={t("details.stock")} onBack={onBack} wide={wide} right={wide ? exportButtons : null} rightWidth={EXPORT_WIDTH_PX} />
+      {!wide && exportButtons}
       {/* Wide (wide_v2 F): the two cards beside each other; a card that is alone has the whole width. */}
       {items && names && (
         <div data-stock-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2 [&>*:only-child]:col-span-2" : "grid-cols-1"}`}>
@@ -144,7 +145,6 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
       {rows?.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("stockFared.empty")}</p>}
       {rows?.length > 0 && <DeliveryList key={periodKey} rows={rows} start={params.stockPage?.periodKey === periodKey ? params.stockPage.shownRows : undefined}
         seesCost={loaded.seesCost} hidden={hidden} wide={wide} columns={wideMyMoney} onOpen={open} />}
-      {!wide && exportButtons}
     </PosPage>
   );
 }

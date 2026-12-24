@@ -7,7 +7,7 @@ import { browser, EXCEL_FILE, waitFor, withEdgeApp } from "./helpers/edgeApp.js"
 import { fillOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// The export in real Edge: Excel and CSV at the bottom of What sells, and of My money under All shops, at 340px and
+// The export in real Edge: Excel and CSV at the top of What sells, and of My money under All shops, at 340px and
 // 1280px, a tap that puts a file on the disk, and the Excel look row of Settings at 340px, closed, open and locked.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const ALL = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
@@ -55,14 +55,15 @@ const BUTTONS = `(() => {
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     return { text: el.textContent, size: getComputedStyle(el).fontSize, height: r.height, width: r.width, top: r.top, x, y, over: el.scrollWidth > el.clientWidth, reached: el.contains(document.elementFromPoint(x, y)) };
   });
-  const cards = [...document.querySelectorAll("main [data-card], main [data-shop-row]")].map((el) => el.getBoundingClientRect().bottom);
-  return { found, buttons, inHeader: !!root.closest("[data-header-right]"), last: cards.every((bottom) => bottom <= root.getBoundingClientRect().top) };
+  return { found, buttons, inHeader: !!root.closest("[data-header-right]"), underTitle: root.previousElementSibling?.matches("[data-header-bar]") === true };
 })()`;
-function checkButtons({ found, buttons }, width, at) {
+// The phone: the line under the title, 48px high (sweep_30b point 24; before, last on the page and 56px). Wide: beside it.
+function checkButtons({ found, buttons, inHeader, underTitle }, width, at) {
   assert.deepEqual(found, GOOD, at);
+  assert.deepEqual([underTitle, inHeader], [width !== 1280, width === 1280], `${at}: under the title; wide beside it`);
   assert.deepEqual(buttons.map(({ text }) => text), ["Excel", "CSV"], at);
   for (const { text, size, height: tall, over, reached, width: wide, top } of buttons) {
-    assert.deepEqual([size, tall, over, reached, top], ["17px", 56, false, true, buttons[0].top], `${at}: ${text}`);
+    assert.deepEqual([size, tall, over, reached, top], ["17px", width === 1280 ? 56 : 48, false, true, buttons[0].top], `${at}: ${text}`);
     // 120px each beside the title on wide.
     if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);
   }
@@ -139,7 +140,7 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
       // ENV has subscriptions on, so the locked row has My plan too.
       assert.deepEqual(await settings("locked"), { found: GOOD, disabled: true, text: "Excel look The colours of the Excel files you download. Plain Your plan does not include this. My plan", low: [], options: [] }, "locked");
 
-      // My money: the same two buttons under everything else, only while All shops is chosen; a file of both shops.
+      // My money: the same two buttons, only while All shops is chosen; a file of both shops.
       for (const [width, height] of [[340, 740], [1280, 800]]) {
         const at = `My money, ${width}px`;
         await app.open("twoShops", width, height);
@@ -150,8 +151,6 @@ test("Excel and CSV on What sells save a file; the Excel look row", { skip, time
         await app.click("^All shops$");
         const page = await waitFor(() => app.evaluate(BUTTONS), `${at}: the buttons`);
         checkButtons(page, width, at);
-        // rules_global.wide_v2 F (23 Dec 2026): beside the title on wide.
-        assert.deepEqual([page.last, page.inHeader], width === 1280 ? [false, true] : [true, false], `${at}: under every card and row; wide beside the title`);
         const today = await app.evaluate(TODAY);
         const csv = await tapForFile(app, page.buttons[1], join(folder, `all-csv-${width}`), ".csv");
         assert.equal(csv.name, `Daily summary ${today} to ${today}.csv`, at);

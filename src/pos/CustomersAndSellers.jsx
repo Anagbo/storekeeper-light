@@ -28,7 +28,7 @@ import { loadStaffNames } from "./staffNames.js";
 // rules_global.group_c: the third screen of More details. Owner only, as What sells, with its period picker.
 // Open shop only. The sales of the period are read once, for every card that needs them; each card loads apart.
 // The first card, who owes you, is about now and has a read of its own.
-// Under them (wide: beside the title) the Money spent of the same period as a file (ExportButtons), read and made only when it is asked for.
+// Under the title (wide: beside it) the Money spent of the same period as a file (ExportButtons), read and made only when it is asked for.
 
 // Both periods' spending, with the days that name them. Figures that cannot be worked out never take the
 // screen down.
@@ -119,6 +119,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
   return (
     <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-3"}`}>
       <ScreenHeader title={t("details.customers")} onBack={onBack} wide={wide} right={wide ? exportButtons : null} rightWidth={EXPORT_WIDTH_PX} />
+      {!wide && exportButtons}
       {shown && (
         <>
           <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} inRow={wide} />
@@ -136,7 +137,6 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
               <SpendingAgainst key={`spending-${start}-${end}`} loaded={spending} now={period.now} setting={hideSetting} />
             </div>
           </div>
-          {!wide && exportButtons}
         </>
       )}
     </PosPage>

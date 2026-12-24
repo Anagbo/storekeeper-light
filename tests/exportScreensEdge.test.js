@@ -7,7 +7,7 @@ import { browser, EXCEL_FILE, sleep, waitFor, withEdgeApp } from "./helpers/edge
 import { headingsOf, readBook, shownIn } from "./helpers/exportSample.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// Excel and CSV at the bottom of Stock and of Customers and sellers in real Edge, at 340px and 1280px: a tap puts a file on
+// Excel and CSV at the top of Stock and of Customers and sellers in real Edge, at 340px and 1280px: a tap puts a file on
 // the disk, a salesperson does not reach them, and a shop with too many sales gets the words and not the library. What
 // sells and My money: tests/exportEdge.test.js.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
@@ -47,21 +47,21 @@ const BUTTONS = `(() => {
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     return { text: el.textContent, size: getComputedStyle(el).fontSize, height: r.height, width: r.width, top: r.top, x, y, over: el.scrollWidth > el.clientWidth, out: r.left < inside.left - 0.5 || r.right > inside.right + 0.5, reached: el.contains(document.elementFromPoint(x, y)) };
   });
-  const controls = [...main.querySelectorAll("button, a[href]")].filter((el) => el.offsetParent);
   const line = root.querySelector("[role=alert]");
   return {
-    buttons, sideways: document.documentElement.scrollWidth > innerWidth, last: controls.slice(-2).every((el) => root.contains(el)), inHeader: !!root.closest("[data-header-right]"),
+    buttons, sideways: document.documentElement.scrollWidth > innerWidth, underTitle: root.previousElementSibling?.matches("[data-header-bar]") === true, atRight: Math.abs(root.getBoundingClientRect().right - buttons[1].x - buttons[1].width / 2) <= 1, inHeader: !!root.closest("[data-header-right]"),
     line: line && { text: line.textContent, size: getComputedStyle(line).fontSize, over: line.scrollWidth > line.clientWidth, under: line.getBoundingClientRect().top >= buttons[0].top + buttons[0].height }
   };
 })()`;
 const LIBRARY_LOADS = `performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(${JSON.stringify(EXCEL_FILE)})).length`;
 const TODAY = `(() => { const now = new Date(); return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-"); })()`;
 
-// The phone has them last on the screen; wide beside the title (rules_global.wide_v2 F, 23 Dec 2026).
-function checkButtons({ buttons, sideways, last, inHeader }, width, at) {
-  assert.deepEqual([sideways, last, inHeader, buttons.map(({ text }) => text)], [false, width !== 1280, width === 1280, ["Excel", "CSV"]], at);
+// The phone has them on the line under the title, at the right, 48px high (sweep_30b point 24, 24 Dec 2026; before they
+// were last on the screen, 56px); wide beside the title (rules_global.wide_v2 F, 23 Dec 2026).
+function checkButtons({ buttons, sideways, underTitle, atRight, inHeader }, width, at) {
+  assert.deepEqual([sideways, underTitle, atRight, inHeader, buttons.map(({ text }) => text)], [false, width !== 1280, true, width === 1280, ["Excel", "CSV"]], at);
   for (const { text, size, height, over, out, reached, width: wide, top } of buttons) {
-    assert.deepEqual([size, height, over, out, reached, top], ["17px", 56, false, false, true, buttons[0].top], `${at}: ${text}`);
+    assert.deepEqual([size, height, over, out, reached, top], ["17px", width === 1280 ? 56 : 48, false, false, true, buttons[0].top], `${at}: ${text}`);
     if (width === 1280) assert.ok(wide <= 240, `${at}: ${text} is not stretched (${wide})`);
   }
 }

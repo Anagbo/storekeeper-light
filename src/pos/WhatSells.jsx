@@ -27,7 +27,7 @@ import { AgainstBefore, HowSalesWerePaid } from "./WhatSellsMoney.jsx";
 // last 8 whole weeks, whatever the period is (rules_global.busiest_times). Owner only, as More details. Each
 // part has its own loading line and waits only for the records it needs, so a slow one never holds another: the
 // sales of the period are read once for three of them. No cost and no profit: the stock is read without its costs.
-// Under them (wide: beside the title) the Daily summary and the sales of the same period as a file (ExportButtons), read
+// Under the title (wide: beside it) the Daily summary and the sales of the same period as a file (ExportButtons), read
 // and made only when it is asked for.
 
 const HELPER = "text-helper font-body leading-snug text-[#475569]";
@@ -145,6 +145,7 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
     // Wide (wide_v2 F): the money cards and the two lists in two columns, the charts across the full width.
     <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-3"}`}>
       <ScreenHeader title={t("details.whatSells")} onBack={onBack} wide={wide} right={wide ? exportButtons : null} rightWidth={EXPORT_WIDTH_PX} />
+      {!wide && exportButtons}
       <PeriodChoice period={period} onOtherDates={() => setSheetOpen(true)} inRow={wide} />
       {sheetOpen && <OtherDatesSheet wide={wideMyMoney} onChoose={(kind, custom) => { setSheetOpen(false); period.chooseRange(kind, custom); }} onClose={() => setSheetOpen(false)} />}
       <div data-money-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -156,7 +157,6 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
         <NotSold loaded={stock} list={slow} wide={wide && !wideMyMoney} />
       </div>
       <BusiestTimes loaded={busiest} wide={wide} sideBySide={wideMyMoney} />
-      {!wide && exportButtons}
     </PosPage>
   );
 }

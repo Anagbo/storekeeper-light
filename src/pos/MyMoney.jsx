@@ -202,7 +202,8 @@ export default function MyMoney({
       rightWidth={layout.wide && ready && allShops ? EXPORT_WIDTH_PX + 12 + 48 : undefined}
       right={<>
         {/* rules_global.export_standard, DAILY SUMMARY BUILD DECISIONS 4: under All shops the file has every shop of the
-            total; the open shop's own file is on What sells. Wide (wide_v2 F): beside the title; the phone has it last. */}
+            total; the open shop's own file is on What sells. Wide (wide_v2 F): beside the title; the phone has it on the line
+            under the title (sweep_30b point 24). */}
         {layout.wide && ready && allShops && <ExportButtons screen="allShops" period={periodObject} combined={shopsInfo} wide className="mr-3" />}
         <HideAmountsButton hidden={hidden} onToggle={toggleHidden} disabled={!ready} className={`border-transparent ${SECONDARY_TINT}`} />
       </>}
@@ -236,6 +237,7 @@ export default function MyMoney({
     <PosPage wide={layout.wide} rail={layout.mode === "rail"} style={layout.wide ? undefined : { paddingTop: 10 }} className={`${w("grid min-h-0 grid-cols-2 content-start items-stretch gap-5", "flex flex-col gap-2.5")} ${layout.wide ? "tabular-nums" : ""}`}>
       <div data-wide-header="" className={`flex min-w-0 flex-col ${w("col-span-2 gap-4", "gap-2.5")}`}>
       {titleRow}
+      {!layout.wide && ready && allShops && <ExportButtons screen="allShops" period={periodObject} combined={shopsInfo} />}
       {/* rules_global.money_controls: the period row, then the shop row, then Other dates. */}
       <PeriodChoice period={periodChoice} onOtherDates={() => setSheetOpen(true)} shopRow={shopRow} inRow={wide} />
       </div>
@@ -447,8 +449,6 @@ export default function MyMoney({
       })()}
       {/* rules_global.analysis_screens point 1: the last row of the page. Its screens are of the open shop,
           so it is not under All shops. */}
-      {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={`${layout.wide ? "max-w-[420px]" : ""} ${w("order-8 col-span-2")}`} />}
-      {!layout.wide && ready && allShops && <ExportButtons screen="allShops" period={periodObject} combined={shopsInfo} />}
-    </PosPage>
+      {ready && !allShops && <MoreDetailsRow onOpen={() => onNavigate("MoreDetails")} className={`${layout.wide ? "max-w-[420px]" : ""} ${w("order-8 col-span-2")}`} />}    </PosPage>
   );
 }
