@@ -94,14 +94,16 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   ) : nextReason ? reasonLine : null;
 
   return (
-    <PosPage className="flex flex-col gap-3 overflow-x-clip! overflow-y-visible! pb-0! lg:pb-0!">
+    // The room at the top is that of 15 (Sell.jsx), so Items and Amount do not move from one mode to the other
+    // (rules_global.items_page point 12, on the phone too since 24 Dec 2026).
+    <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 overflow-x-clip! overflow-y-visible! pb-0! lg:pb-0!">
       <div className="contents" inert={showSheet} {...typingHandlers}>
         {/* layout_v2 point 7: no title row on the Sell tab root (the tab is the title); the heading stays for a
             screen reader, visually hidden, with its existing words. */}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">{t("sellItems.title")}</h1>
         {/* rules_global.sale_strip_placement 2: the top placement, under the header above the inputs. It hides
             while Find item has focus, as the bottom one does with its bar. */}
-        {topStrip && <div data-sale-strip-top="" className={typing ? "hidden" : "-mt-5"}>{topStrip}</div>}
+        {topStrip && <div data-sale-strip-top="" className={typing ? "hidden" : "-mt-[14px]"}>{topStrip}</div>}
         {topNote}
         {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
         <ItemSearch query={sale.query} onChange={sale.setQuery} />

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { cornerTicks } from "./helpers/cornerTicks.js";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS as LOOK_SEEDS } from "./helpers/lookChecks.js";
 import { onHome, toHome, until, withSetupShops } from "./helpers/setupCardEdge.js";
@@ -219,9 +220,9 @@ const MODE = `(() => {
   const [items, amount] = [...group.querySelectorAll("[role=radio]")];
   return { mode: group.querySelector("[aria-checked=true]").textContent.trim(), tick: !!group.querySelector("[aria-checked=true] [data-chip-tick]"), search: !!group.nextElementSibling.querySelector("input"), items: box(items), amount: box(amount), below: box(group.nextElementSibling) };
 })()`;
-test("Sell at 1024 and 1280px: Items and Amount are two halves of what is below them, in both modes; 360px as before (point 10)", { skip, timeout: 300_000 }, async () => {
+test("Sell at 1024 and 1280px: Items and Amount are two halves of what is below them, in both modes; they stay where they are there and at 340 and 360px (points 10 and 12)", { skip, timeout: 300_000 }, async () => {
   await inShops(async (app) => {
-    for (const [width, height] of [[360, 740], [1024, 768], [1280, 720]]) {
+    for (const [width, height] of [[340, 667], [360, 740], [1024, 768], [1280, 720]]) {
       await open(app, "owner", width, height);
       await app.toSell();
       let before = null;
@@ -239,10 +240,9 @@ test("Sell at 1024 and 1280px: Items and Amount are two halves of what is below 
         assert.equal(seen.search, mode === "Items", `${at}: Find item is below on Items`);
         assert.ok(Math.abs(seen.amount.left - seen.items.right - (width < 768 ? 4 : 12)) < 0.5, `${at}: the gap (${JSON.stringify(seen)})`);
         await noSidewaysScroll(app, at);
-        // Point 12, wide only: neither button moves or changes width when the mode changes.
-        if (width < 768) continue;
+        // Point 12, on the phone too since 24 Dec 2026 13:41: neither button moves or changes size when the mode changes.
         before ??= seen;
-        for (const button of ["items", "amount"]) for (const edge of ["left", "width", "top"]) assert.ok(Math.abs(seen[button][edge] - before[button][edge]) < 0.5, `${at}: ${button} keeps its ${edge} (${JSON.stringify({ before, seen })})`);
+        for (const button of ["items", "amount"]) for (const edge of ["left", "width", "top", "height"]) assert.ok(Math.abs(seen[button][edge] - before[button][edge]) < 0.5, `${at}: ${button} keeps its ${edge} (${JSON.stringify({ before, seen })})`);
       }
     }
   });
@@ -307,39 +307,7 @@ test("the credit screens and the signature, loaded when they are opened, work at
   });
 });
 
-// Every chip and tile that has a corner tick when it is chosen, on the page or sheet now open. One that is not chosen gets
-// the tick it would have, for the measure only (choosing moves nothing, sweep_30b point 3). words: the boxes of the drawn
-// text, cut to what an ellipsis leaves.
-const TICKS = `(() => {
-  const found = [];
-  for (const button of document.querySelectorAll("[data-chip], [data-payment-tile], [data-look=add][aria-pressed], [data-look=add][role=radio], [role=radiogroup] [role=radio], button[aria-pressed]:has([data-mode-tick]), [data-range-chip]")) {
-    if (!button.getClientRects().length || button.closest("[inert]") || button.disabled) continue;
-    let tick = button.querySelector("[data-chip-tick], [data-tile-tick], [data-mode-tick], [data-range-tick]");
-    const own = !!tick;
-    if (!tick && button.matches("[data-option-card], [role=radio]:not([data-look])")) continue;
-    if (!tick) {
-      tick = document.createElement("span");
-      tick.className = "h-4 w-4 " + (!button.matches("[data-chip]") ? "absolute right-1 top-1" : button.classList.contains("rounded-full!") ? "absolute right-2 -top-1" : "absolute right-0 -top-1");
-      button.append(tick);
-    }
-    const t = tick.getBoundingClientRect();
-    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
-    const words = [];
-    while (walker.nextNode()) {
-      const parent = walker.currentNode.parentElement;
-      if (!walker.currentNode.textContent.trim() || parent.closest(".sr-only") || tick.contains(parent)) continue;
-      const clip = getComputedStyle(parent).overflowX === "hidden" ? parent.getBoundingClientRect() : null;
-      const range = document.createRange();
-      range.selectNodeContents(walker.currentNode);
-      for (const r of range.getClientRects()) words.push({ left: r.left, right: clip ? Math.min(r.right, clip.right) : r.right, top: r.top, bottom: r.bottom });
-    }
-    const covers = words.some((r) => Math.min(r.right, t.right) - Math.max(r.left, t.left) > 0.5 && Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top) > 0.5);
-    const box = button.getBoundingClientRect();
-    found.push({ name: button.innerText.replace(/\\s+/g, " ").trim(), covers, lines: new Set(words.map((r) => Math.round(r.top))).size, height: Math.round(box.height), room: Math.round(Math.min(...words.map((r) => box.right - r.right))) });
-    if (!own) tick.remove();
-  }
-  return found;
-})()`;
+// The screens S3b did not open are in tests/phoneDownloadEdge.test.js.
 const LITTLE = ["sell:amount", "^5$", "^Owe$", "Kojo Boateng", "^Next", "A little at a time"];
 const TICK_SCREENS = [
   ["My money, the periods", ["tab:Money"]],
@@ -376,7 +344,7 @@ test("a corner tick never covers the words of its chip or tile at 340 and 360px 
       }
       await sleep(400);
       if (steps === LITTLE) await shoot(app, `a-little-at-a-time-${width}`);
-      const ticks = await app.evaluate(TICKS);
+      const ticks = await cornerTicks(app);
       if (!ticks.length) covered.push(`${name} at ${width}px: no chip or tile to check`);
       checked.push(`${width} ${name}: ${ticks.map((one) => `${one.name} (${one.lines}, ${one.height}, ${one.room})`).join("; ")}`);
       covered.push(...ticks.filter((one) => one.covers).map((one) => `${name} at ${width}px: ${one.name}`));
