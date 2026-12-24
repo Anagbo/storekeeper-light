@@ -51,17 +51,18 @@ async function shop() {
   });
   await reversal("paid", 600);
 }
+// Under the headings Seller, Sales and Amount (rules_global.column_headings): the rows have the values only.
 const ROWS = [
-  ["You", "₵70.00", ["2 sales"]],
-  ["Ama", "₵40.00", ["1 sale", "Undone sales: 1"]],
-  ["Kofi", "₵20.00", ["1 sale", "Undone payments: 1"]]
+  ["You", ["2", "₵70.00"], []],
+  ["Ama", ["1", "₵40.00"], ["Undone sales: 1"]],
+  ["Kofi", ["1", "₵20.00"], ["Undone payments: 1"]]
 ];
 
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
 const clean = (node) => textOf(node).replace(/\s+/g, " ").trim();
 const card = () => marked("data-money-card").find((node) => node.props["data-money-card"] === "sellers");
 const rows = () => marked("data-seller-row", card()).map((row) => [
-  clean(marked("data-row-name", row)[0]), clean([...walk(row)].find((node) => node.type === "strong")), marked("data-seller-fact", row).map(clean)
+  clean(marked("data-row-name", row)[0]), marked("data-row-fact", row).map(clean), marked("data-seller-fact", row).map(clean)
 ]);
 
 async function open(options) {
@@ -115,7 +116,7 @@ test("Hide amounts: dots for every amount; names and counts stay", async () => {
   await shop();
   await m.preferences.saveHideAmounts(true);
   await open();
-  assert.deepEqual(rows(), ROWS.map(([name, , facts]) => [name, "₵ ••••", facts]));
+  assert.deepEqual(rows(), ROWS.map(([name, [count], facts]) => [name, [count, "₵ ••••"], facts]));
   assert.doesNotMatch(app.text(), /₵\d/);
 });
 

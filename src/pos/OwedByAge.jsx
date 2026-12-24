@@ -1,6 +1,6 @@
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
-import { FactRow, ListCard } from "./DetailsList.jsx";
+import { ColumnRow, ListCard } from "./DetailsList.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { CardTitle } from "./ScreenHeader.jsx";
@@ -14,7 +14,7 @@ const BAND_NAMES = { over90: "details.over90Days", to90: "details.to90Days", to3
 
 // loaded.value: what owedByAge gives. setting: the Hide amounts setting, undefined while it is read (then the
 // amounts are hidden).
-export function OwedByAge({ loaded, setting, wide }) {
+export function OwedByAge({ loaded, setting }) {
   const hidden = setting !== false;
   const { totalPesewas, bands, uncounted } = loaded?.value ?? {};
   return (
@@ -33,6 +33,8 @@ export function OwedByAge({ loaded, setting, wide }) {
           <strong className="ml-auto whitespace-nowrap text-[20px] font-amount tabular-nums"><Amount pesewas={totalPesewas} hidden={hidden} /></strong>
         </p>
       </>}
+      heads={[t("staff.name"), t("details.owingSince"), t("expense.amount")]}
+      longest={Math.max(0, ...(bands ?? []).flatMap(({ people }) => people.map(({ pesewas }) => pesewas)))}
       groups={bands?.map((band) => ({
         id: band.id,
         head: (
@@ -42,13 +44,11 @@ export function OwedByAge({ loaded, setting, wide }) {
           </CardTitle>
         ),
         rows: band.people.map(({ id, name, pesewas, sinceDay }) => (
-          <FactRow
+          <ColumnRow
             key={id}
-            mark={MARK}
-            id={id}
+            data-owed-age-row={id}
             name={displayName(name)}
-            wide={wide}
-            facts={[[null, <Amount pesewas={pesewas} hidden={hidden} />], ...(sinceDay ? [[t("details.owingSince", { date: formatDate(sinceDay) }), null]] : [])]}
+            values={[sinceDay ? <span className="font-body">{formatDate(sinceDay)}</span> : null, <Amount pesewas={pesewas} hidden={hidden} />]}
           />
         ))
       }))}

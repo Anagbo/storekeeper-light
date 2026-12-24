@@ -1,4 +1,5 @@
 import { displayName } from "../lib/displayName.js";
+import { ColumnRow, ColumnRows, ColumnTable } from "./DetailsList.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
@@ -22,23 +23,26 @@ export function SellersCard({ loaded, setting, lockNote }) {
         <LoadLine loaded={loaded} failed={t("details.loadFailed")} />
         {loaded?.value && <>
           {setting === true && <p data-amounts-hidden="" className="text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
-          <LimitedList rows={rows}>{(shownRows) => (
-          <ul className="row-stripes mt-1 flex min-w-0 flex-col divide-y divide-edge">
-            {shownRows.map((row) => {
-              const id = row.sellerId ?? row.group;
-              return (
-                <li key={id} data-seller-row={id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-2 leading-snug">
-                  <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
-                    <span data-row-name="" className="min-w-0 font-name [overflow-wrap:anywhere]">{row.group ? row.name : displayName(row.name)}</span>{" "}
-                    <strong className="ml-auto whitespace-nowrap font-amount tabular-nums"><Amount pesewas={row.pesewas} hidden={hidden} /></strong>
-                  </span>
-                  <span data-seller-fact="" className="font-body">{row.count === 1 ? t("money.salesCountOne") : t("money.salesCount", { n: row.count })}</span>
-                  {row.undoneSales > 0 && <span data-seller-fact="" className="font-body">{t("details.undoneSales", { n: row.undoneSales })}</span>}
-                  {row.undonePayments > 0 && <span data-seller-fact="" className="font-body">{t("details.undonePayments", { n: row.undonePayments })}</span>}
-                </li>
-              );
-            })}
-          </ul>
+          <LimitedList rows={rows} rowSelector="[data-seller-row]">{(shownRows) => (
+          <ColumnTable heads={[t("details.seller"), t("deliveries.sales"), t("expense.amount")]}>
+            <ColumnRows>
+              {shownRows.map((row) => {
+                const id = row.sellerId ?? row.group;
+                return (
+                  <ColumnRow
+                    key={id}
+                    data-seller-row={id}
+                    name={row.group ? row.name : displayName(row.name)}
+                    values={[row.count, <Amount pesewas={row.pesewas} hidden={hidden} />]}
+                    below={<>
+                      {row.undoneSales > 0 && <span data-seller-fact="" className="block font-body">{t("details.undoneSales", { n: row.undoneSales })}</span>}
+                      {row.undonePayments > 0 && <span data-seller-fact="" className="block font-body">{t("details.undonePayments", { n: row.undonePayments })}</span>}
+                    </>}
+                  />
+                );
+              })}
+            </ColumnRows>
+          </ColumnTable>
           )}</LimitedList>
         </>}
         {uncountedSales > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedSales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncountedSales })}</p>}

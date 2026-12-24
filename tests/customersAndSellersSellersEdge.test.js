@@ -46,9 +46,11 @@ const PAGE = `(() => {
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth, width: own.width,
     rows: [...card.querySelectorAll("[data-seller-row]")].map((row) => {
-      const amount = row.querySelector("strong");
-      return { name: text(row.querySelector("[data-row-name]")), amount: text(amount), height: box(row).height,
-        amountLines: new Set([...amount.getClientRects()].map((r) => Math.round(r.top))).size,
+      const [count, amount] = row.querySelectorAll("[data-row-fact]");
+      const words = document.createRange();
+      words.selectNodeContents(amount);
+      return { name: text(row.querySelector("[data-row-name]")), count: text(count), amount: text(amount), height: box(row).height,
+        amountLines: new Set([...words.getClientRects()].map((r) => Math.round(r.bottom))).size,
         facts: [...row.querySelectorAll("[data-seller-fact]")].map(text) };
     }),
     outside: inside.filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline"; }).map(text),
@@ -70,10 +72,11 @@ test("the sellers card in Edge at 340 and 1280: it fits with long names and amou
         const { data } = await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
         writeFileSync(join(SHOTS, `sellers-${width}.png`), Buffer.from(data, "base64"));
       }
-      assert.deepEqual(page.rows.map(({ name, amount, facts }) => [name, amount, facts]), [
-        ["You", "₵9,999,999.00", ["1 sale"]],
-        ["Akosua Frimpomaa Owusu-Ansah", "₵5,000,000.00", ["1 sale"]],
-        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "₵4,000,000.00", ["1 sale", "Undone sales: 1", "Undone payments: 1"]]
+      // Under the headings Seller, Sales and Amount (rules_global.column_headings): the rows have the values only.
+      assert.deepEqual(page.rows.map(({ name, count, amount, facts }) => [name, count, amount, facts]), [
+        ["You", "1", "₵9,999,999.00", []],
+        ["Akosua Frimpomaa Owusu-Ansah", "1", "₵5,000,000.00", []],
+        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "1", "₵4,000,000.00", ["Undone sales: 1", "Undone payments: 1"]]
       ], at);
       assert.ok(page.scrollWidth <= page.innerWidth, `${at}: no sideways scroll (${page.scrollWidth})`);
       assert.deepEqual(page.outside, [], `${at}: nothing outside the card or cut`);

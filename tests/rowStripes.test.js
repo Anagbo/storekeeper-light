@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { posText } from "../src/pos/i18n.js";
 import { PALETTES, paletteVariables } from "../src/theme/palettes.js";
 import { applyRowStripe, devRowStripe, resolveRowStripe } from "../src/theme/rowStripe.js";
 import { contrast } from "./helpers/colourContrast.js";
@@ -75,13 +76,13 @@ const sources = readdirSync(root, { recursive: true })
 // open something, or with a button in a row, does not come here.
 const STRIPED = {
   "pos/ColumnChart.jsx": 1, // Sold each day, Busiest days and hours, as a list
-  "pos/DetailsList.jsx": 2, // Stock, What sells, Best customers, Who owes you by how long
+  "pos/DetailsList.jsx": 2, // Stock, What sells, Best customers; the lists with column headings (COLUMNS below)
+  "pos/ItemDeliveries.jsx": 1, // the lines in each card of an item's Deliveries (column_headings point 5)
   "pos/MyMoney.jsx": 2, // Money in, Money spent, Where your money should be; the rows under the line of Money in
   "pos/MyMoneyBreakdowns.jsx": 3, // Sales by seller, Sales by shop, Where the money went
   "pos/PlanScreens.jsx": 1, // the payments of My plan on the phone
   "pos/ProfitDetails.jsx": 1, // the counted items
   "pos/SaleRecorded.jsx": 1, // the item lines
-  "pos/SellersCard.jsx": 1, // Sales by seller on Customers and sellers
   "pos/WhatSellsMoney.jsx": 1 // How sales were paid
 };
 
@@ -96,7 +97,31 @@ test("no list has a stripe of its own: every one comes from the class row-stripe
   assert.deepEqual(hits, []);
 });
 
-// The words a read-only row has: the neutral texts and the status colours. (Not the disabled grey: no such row.)
+// rules_global.column_headings points 2 and 3: the lists with headings and their words. Item, Sold, Sales and Owing
+// since were on a screen before; the owner confirmed the other three on 24 Dec 2026. Another word needs the owner.
+const COLUMNS = {
+  "pos/OwedByAge.jsx": ["Name", "Owing since", "Amount"],
+  "pos/SellersCard.jsx": ["Seller", "Sales", "Amount"],
+  "pos/WhatSells.jsx": ["Item", "Sold", "Sales"]
+};
+const CONFIRMED = ["Seller", "Amount", "Name"];
+
+test("the column headings are words of the app, except the three the owner confirmed", () => {
+  const found = sources.flatMap(([file, code]) => [...code.matchAll(/heads=\{\[(.*?)\]\}/g)].map(([, heads]) => [file, heads.split(", ").map((head) => {
+    const key = /^t\("([\w.]+)"\)$/.exec(head)?.[1];
+    assert.ok(key, `${file}: ${head} comes from the words list`);
+    return [key, posText(key)];
+  })]));
+  assert.deepEqual(Object.fromEntries(found.map(([file, heads]) => [file, heads.map(([, word]) => word)]).sort()), COLUMNS);
+  // On another screen: another file shows the same key.
+  const others = sources.filter(([file]) => !(file in COLUMNS) && file !== "pos/i18n.js").map(([, code]) => code).join("\n");
+  for (const [key, word] of found.flatMap(([, heads]) => heads)) {
+    if (CONFIRMED.includes(word) || word === "Owing since") continue; // Owing since stood on each row of this same card.
+    assert.ok(others.includes(`"${key}"`), `${word} is on another screen`);
+  }
+});
+
+// The words a read-only row has:the neutral texts and the status colours. (Not the disabled grey: no such row.)
 const WORDS = ["#0F172A", "#334155", "#475569", "#03543F", "#92400E", "#B91C1C"];
 
 for (const key of Object.keys(PALETTES)) {

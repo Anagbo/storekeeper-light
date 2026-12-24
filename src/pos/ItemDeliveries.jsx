@@ -90,9 +90,10 @@ function BatchCard({ data, heading, headingId, quantity, note = null, lines, chi
         <span data-delivery-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{quantity}</span>
       </CardTitle>
       {note}
-      <dl className="mt-2 flex flex-col gap-1">
+      {/* rules_global.column_headings point 5: striped here, 40px a row; the cards of the Stock page are not (they open something). */}
+      <dl className="row-stripes mt-2 flex flex-col">
         {lines.map(([label, value]) => (
-          <div key={label} data-delivery-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
+          <div key={label} data-delivery-line={label} className="flex min-h-10 min-w-0 flex-wrap items-center justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
             <dt className="font-body">{label}</dt>
             {value !== null && <dd className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</dd>}
           </div>

@@ -127,7 +127,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
               the two customer cards at the left, the sellers and the spending at the right. */}
           <div data-money-cards="" className={`grid min-w-0 items-start ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2" : "grid-cols-1"}`}>
             <div className={column}>
-              <OwedByAge loaded={owed} setting={hideSetting} wide={oneLine} />
+              <OwedByAge loaded={owed} setting={hideSetting} />
               {/* Keyed by the period: another period starts again at the first page. */}
               <BestCustomers key={`${start}-${end}`} loaded={customers} setting={hideSetting} wide={oneLine} />
             </div>

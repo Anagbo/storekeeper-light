@@ -96,17 +96,17 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         for (const row of page.rows) {
           assert.ok(row.height >= 48, `${at}: ${row.name} is 48px or taller (${row.height})`);
           assert.ok(row.oneLine, `${at}: the amount and the date of ${row.name} do not break`);
-          // rules_global.wide_v2 F (23 Dec 2026): in a card of half the page the facts are under the name.
-          if (width === 1280) assert.ok(!row.beside, `${at}: the facts of ${row.name} under the name`);
+          // rules_global.column_headings (24 Dec 2026): in columns, so beside the name, in half a page too.
+          assert.ok(row.beside, `${at}: the facts of ${row.name} beside the name`);
         }
         return page;
       };
       const first = await check(5);
       const since = await app.evaluate(`(() => { const now = new Date(); const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 120); return [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, "0")).join("/") + "/" + d.getFullYear(); })()`);
       assert.deepEqual(first.rows.slice(0, 3).map(({ name, facts }) => [name, ...facts]), [
-        ["Akosua Frimpomaa Owusu-Ansah Boateng", "₵9,999,999.00", `Owing since ${since}`],
-        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "₵5,000,000.00", `Owing since ${since}`],
-        ["Customer 1", "₵98.00"]
+        ["Akosua Frimpomaa Owusu-Ansah Boateng", since, "₵9,999,999.00"],
+        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", since, "₵5,000,000.00"],
+        ["Customer 1", "", "₵98.00"]
       ], at);
       if (width === 340) assert.ok(first.rows[1].nameHeight > first.rows[2].nameHeight * 1.5, `${at}: a long name wraps`);
       assert.ok(first.more.height >= 48 && (width === 340 || first.more.width <= 240), `${at}: Show more (${first.more.width} x ${first.more.height})`);

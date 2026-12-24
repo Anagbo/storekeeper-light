@@ -10,7 +10,8 @@ import { stripeOf } from "./helpers/rowStripe.js";
 
 // SLOW tier. rules_global.row_stripes in real Edge at 340px: Stock, What sells, Customers and sellers and My money have
 // a white first row and a tinted second one, in the colour of the palette that is on; Items and Owed, whose rows open
-// something, have no tint. SHOTS=<folder> also makes the pictures and index.html, the palettes side by side.
+// something, have no tint. SHOTS=<folder> also makes the pictures and index.html, the palettes side by side; its last
+// two rows are the pictures of columnHeadingsEdge.test.js, made with the same folder.
 const SHOTS = process.env.SHOTS;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 
@@ -99,7 +100,7 @@ function checkStripes(at, page, stripe) {
 
 test("at 340 every second row of the read-only lists has the palette's stripe, and Items and Owed have none", { skip }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
-    const screens = [["Stock", () => details(app, "HowMyStockFared"), 2], ["What sells", () => details(app, "WhatSells"), 2], ["Customers and sellers", () => details(app, "CustomersAndSellers"), 2], 
+    const screens = [["Stock", () => details(app, "HowMyStockFared"), 2], ["What sells", () => details(app, "WhatSells"), 2], ["Customers and sellers", () => details(app, "CustomersAndSellers"), 2],
       // Today’s only sale with items, opened from Today’s transactions.
       ["Sale recorded", async () => { await app.menuRow("Today"); await press(app, "main [role=listitem] button, main button[role=listitem]"); }, 1],
       ["My money", () => app.tab("Money"), 4]];
@@ -157,5 +158,6 @@ test("the pictures of every palette (SHOTS)", { skip: skip || (SHOTS ? false : "
 ${row("Stock, eight palettes at 5", palettes("stock"))}${row("What sells, eight palettes at 5", palettes("what-sells"))}
 ${row("Stock, Earth at 0, 5, 10 and 15", strengthsOf("stock"))}${row("What sells, Earth at 0, 5, 10 and 15", strengthsOf("what-sells"))}
 ${row("Customers and sellers", two("customers"))}<section class="wide">${row("Stock at 1280", two("stock-wide"))}</section>
+${["340", "1280"].map((width) => `<section class="${width === "340" ? "" : "wide"}">${row(`Column headings and Deliveries at ${width}, long name and amount`, ["WhatSells", "CustomersAndSellers", "deliveries"].map((name) => figure("columns", name, width, name)))}</section>`).join("")}
 `);
 });

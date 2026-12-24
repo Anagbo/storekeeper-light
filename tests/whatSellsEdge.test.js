@@ -36,7 +36,8 @@ async function seedSales(name) {
   await sell("edge-1", ago(40), [line(beans, "kg", 1, 500)]);
   await sell("edge-2", now, [line(rice, "bottle", 12, 99_999_900), line(soap, "piece", 3, 200), { productId: null, name: "Other amount", subtitle: "From Sell", unit: "piece", quantityMilli: 1000, unitPricePesewas: 150, total_amount: 150 }]);
 }
-const BEST = [[NAME, "Sold 12 bottles", "Sales ₵11,999,988.00"], ["Soap", "Sold 3", "Sales ₵6.00"], ["Sales with no item", "₵1.50"]];
+// Under the headings Item, Sold and Sales (rules_global.column_headings): the rows have the values only.
+const BEST = [[NAME, "12 bottles", "₵11,999,988.00"], ["Soap", "3", "₵6.00"], ["Sales with no item", "", "₵1.50"]];
 const daysAgo = (days) => {
   const date = new Date(Date.now() - days * 86_400_000);
   return [date.getDate(), date.getMonth() + 1].map((number) => String(number).padStart(2, "0")).concat(date.getFullYear()).join("/");

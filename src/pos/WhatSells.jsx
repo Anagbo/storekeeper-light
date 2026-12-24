@@ -9,7 +9,7 @@ import { formatQuantity } from "../lib/quantity.js";
 import { bestSellersOf, slowMoversOf } from "../utils/whatSells.js";
 import { BusiestTimes } from "./BusiestTimes.jsx";
 import { loadBusiestTimes } from "./busiestTimes.js";
-import { FactRow, ListCard, useRead } from "./DetailsList.jsx";
+import { ColumnRow, FactRow, ListCard, useRead } from "./DetailsList.jsx";
 import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
@@ -39,7 +39,7 @@ const loadItems = () => db.products.toArray().catch((error) => {
   return null;
 });
 
-function BestSellers({ loaded, list, setting, wide }) {
+function BestSellers({ loaded, list, setting }) {
   const hidden = setting !== false;
   const sales = (pesewas) => <Amount pesewas={pesewas} hidden={hidden} />;
   return (
@@ -49,16 +49,12 @@ function BestSellers({ loaded, list, setting, wide }) {
       loaded={loaded}
       empty={list && !list.rows.length && list.noItemPesewas === 0n ? t("whatSells.bestEmpty") : null}
       above={<p className={HELPER}>{t("money.biggestFirst")}{setting === true && <span data-amounts-hidden="" className="block">{t("money.amountsHidden")}</span>}</p>}
+      heads={[t("items.nameFallback"), t("deliveries.sold"), t("deliveries.sales")]}
+      longest={list?.noItemPesewas > (list?.rows[0]?.salesPesewas ?? 0) ? list.noItemPesewas : list?.rows[0]?.salesPesewas}
       rows={list?.rows.map(({ productId, name, unit, quantityMilli, salesPesewas }) => (
-        <FactRow
-          key={productId}
-          id={productId}
-          name={name}
-          wide={wide}
-          facts={[...(quantityMilli === null ? [] : [[t("deliveries.sold"), formatQuantity(quantityMilli, unit)]]), [t("deliveries.sales"), sales(salesPesewas)]]}
-        />
+        <ColumnRow key={productId} data-what-sells-row={productId} name={name} values={[quantityMilli === null ? null : formatQuantity(quantityMilli, unit), sales(salesPesewas)]} />
       ))}
-      last={list?.noItemPesewas > 0n && <FactRow key="no-item" id="no-item" name={t("whatSells.noItem")} plain wide={wide} facts={[[null, sales(list.noItemPesewas)]]} />}
+      last={list?.noItemPesewas > 0n && <ColumnRow key="no-item" data-what-sells-row="no-item" name={t("whatSells.noItem")} plain values={[null, sales(list.noItemPesewas)]} />}
     />
   );
 }
@@ -151,7 +147,7 @@ export default function WhatSells({ params = {}, onBack, onUpdateParams }) {
         <AgainstBefore loaded={against} now={period.now} setting={hideSetting} />
         <HowSalesWerePaid loaded={money} setting={hideSetting} />
         {/* Keyed by the period: another period starts again at the first page. */}
-        <BestSellers key={`${start}-${end}`} loaded={sales} list={best} setting={hideSetting} wide={wide} />
+        <BestSellers key={`${start}-${end}`} loaded={sales} list={best} setting={hideSetting} />
         {/* Half the page has no room for a name, what is left and a date on one line. */}
         <NotSold loaded={stock} list={slow} wide={wide && !wideMyMoney} />
       </div>

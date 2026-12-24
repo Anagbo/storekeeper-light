@@ -70,7 +70,8 @@ async function shop() {
   return { soap, rice, milk, tea, salt, oil };
 }
 const RECENT = days(5, 2);
-const BEST = [["Rice", "Sold 2", "Sales ₵100.00"], ["Oil", "Sold 1", "Sales ₵30.00"], ["Soap", "Sold 20", "Sales ₵20.00"], ["Sales with no item", "₵9.50"]];
+// Under the headings Item, Sold and Sales (rules_global.column_headings): the rows have the values only.
+const BEST = [["Rice", "2", "₵100.00"], ["Oil", "1", "₵30.00"], ["Soap", "20", "₵20.00"], ["Sales with no item", "", "₵9.50"]];
 const SLOW = () => [["Tea", "4 left", "Never sold"], ["Milk", "4 bottles left", `Last sold ${shownDate(45)}`]];
 
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
@@ -131,12 +132,12 @@ test("period: opens on Today; another period changes Best sellers only; it is ke
   await sell(1, [[rice, 1, 700]]);
   await open();
   const selected = () => marked("data-periods").flatMap((node) => [...walk(node)]).filter((node) => node.type === "button" && node.props["aria-pressed"] === true).map(clean);
-  assert.deepEqual(rows("best"), [["Soap", "Sold 1", "Sales ₵1.00"]]);
+  assert.deepEqual(rows("best"), [["Soap", "1", "₵1.00"]]);
   assert.deepEqual(selected(), ["Today"]);
   assert.deepEqual(rows("slow"), SLOW());
   await app.tap("Other dates");
   await app.tap("Yesterday");
-  assert.deepEqual(rows("best"), [["Rice", "Sold 1", "Sales ₵7.00"]]);
+  assert.deepEqual(rows("best"), [["Rice", "1", "₵7.00"]]);
   assert.deepEqual(rows("slow"), SLOW());
   await app.openMenu();
   marked("data-account-row").find((node) => node.props["data-account-row"] === "SettingsProfitTools").props.onClick();
@@ -145,7 +146,7 @@ test("period: opens on Today; another period changes Best sellers only; it is ke
   await app.tap("Back");
   assert.equal(app.route, "WhatSells");
   assert.deepEqual(selected(), []);
-  assert.deepEqual(rows("best"), [["Rice", "Sold 1", "Sales ₵7.00"]]);
+  assert.deepEqual(rows("best"), [["Rice", "1", "₵7.00"]]);
 });
 
 test("an undone sale counts in neither list, also when the undo is after the period", async () => {
@@ -164,7 +165,7 @@ test("mixed unit: the item keeps its Sales and has no quantity", async () => {
   const { rice } = await shop();
   await m.products.updateProduct(rice.id, { name: "Rice", price: "5", stock: { trackStock: true, unit: "kg", lowStockAtMilli: null, countedQuantityMilli: null } });
   await open(RECENT);
-  assert.deepEqual(rows("best"), [["Rice", "Sales ₵100.00"], ...BEST.slice(1)]);
+  assert.deepEqual(rows("best"), [["Rice", "", "₵100.00"], ...BEST.slice(1)]);
 });
 
 test("Hide amounts: every amount is hidden and it says so; names, order, quantities and dates stay", async () => {
@@ -197,7 +198,7 @@ test("empty: no item counts stock; only sales with no item are still sales", asy
   close();
   await sell(0, [], { keypad: 700 });
   await open();
-  assert.deepEqual(rows("best"), [["Sales with no item", "₵7.00"]]);
+  assert.deepEqual(rows("best"), [["Sales with no item", "", "₵7.00"]]);
 });
 
 // The one empty line is true in all three: nothing in stock, only new stock, everything sold recently.
