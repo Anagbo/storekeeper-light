@@ -33,7 +33,11 @@ test("every quoted line in the wiring for 74 to 79 and 93, the Home notice and t
   texts.push(...wiring.screens["22"].rules.filter((rule) => rule.includes("Connect my shop")), wiring.rules_global.sync_status, wiring.rules_global.resend_progress_line);
   const quotes = quotesOf(texts);
   assert.ok(quotes.length >= 15, `found ${quotes.length} quoted lines`);
-  const missing = quotes.filter((quote) => !values.includes(normalize(quote)) && !NOT_BUILT_YET.sentences.includes(quote));
+  // sweep_30b point 8 (owner, 23 Dec 2026) removed “On this device” (status.savedOnDeviceShort): no screen showed it.
+  // rules_global.sync_status still quotes it.
+  const REMOVED = ["On this device"];
+  assert.match(wiring.rules_global.sweep_30b, /8 remove status\.savedOnDeviceShort/);
+  const missing = quotes.filter((quote) => !values.includes(normalize(quote)) && !NOT_BUILT_YET.sentences.includes(quote) && !REMOVED.includes(quote));
   assert.deepEqual(missing, []);
 });
 

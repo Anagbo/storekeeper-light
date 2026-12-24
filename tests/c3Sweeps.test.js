@@ -8,6 +8,7 @@ import { toInternationalPhone } from "../src/lib/phoneNumber.js";
 import { saveReceivingNumber } from "../src/pos/momoConfig.js";
 import { normalizeWhatsAppPhone } from "../src/utils/whatsapp.js";
 import { flushEffects, loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
+import { drawSettings } from "./helpers/settingsPage.js";
 
 // C3 sweeps: phone numbers on screen go through formatPhoneForDisplay; WhatsApp takes its number from
 // phoneNumber.js with the same rule as before; a field error is linked to its field.
@@ -60,6 +61,7 @@ test("MoMo number (63) links to its error", async () => {
 
 test("Settings shop name links to its error", async () => {
   const view = await open("src/pos/SettingsScreens.jsx", "SettingsProfitTools", { shopName: "Ama Shop", params: { shopNameDraft: "" } });
+  await drawSettings(view); // the rows are drawn once every answer is read (sweep_30b point 25)
   assertNotMarked(inputs(view.tree)[0]);
   submit(view);
   assertLinked(view, inputs(view.tree)[0], /shop name/);

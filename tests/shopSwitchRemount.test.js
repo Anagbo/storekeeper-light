@@ -18,7 +18,8 @@ function installWindow() {
     clearInterval() {},
     matchMedia() { return { matches: false, addEventListener() {}, removeEventListener() {} }; }
   };
-  globalThis.document ??= { visibilityState: "visible", addEventListener() {}, removeEventListener() {} };
+  // documentElement: the app paints the shop's palette on it.
+  globalThis.document ??= { visibilityState: "visible", addEventListener() {}, removeEventListener() {}, documentElement: { style: { setProperty() {}, removeProperty() {} } } };
 }
 
 async function settle(view, rounds = 30) {

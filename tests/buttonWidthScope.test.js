@@ -46,7 +46,8 @@ const allowed = {
     ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]
   ],
   "LimitedList.jsx": [
-    ["const size =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
+    // sweep_30b point 43: one shared size (listButtonSize), the same 240px.
+    ["export const listButtonSize =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
   ],
   "DebtCollection.jsx": [
     ["const COLLECT_WIDTH", "w-60", "wide Owed pane Collect (wide_v2 C)"]

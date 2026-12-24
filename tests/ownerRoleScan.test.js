@@ -42,6 +42,7 @@ const ALLOWED = [
   ["pos/SettingsScreens.jsx", "const signedInAs = owner && locked && !auth.name ?", "the account's name; locked without a name, the role, never the number (point 4)"],
   ["pos/SettingsScreens.jsx", "{owner && !locked && auth.name && auth.phone &&", "the owner's phone number: not while locked (point 4)"],
   ["pos/SettingsScreens.jsx", "{owner && !asking && (", "New recovery code (asks the account PIN): its row is not drawn while locked (point 4)"],
+  ["pos/SettingsScreens.jsx", "&& (!owner || (requireItems &&", "which answers the page waits for before it draws its rows (sweep_30b point 25); shows nothing itself"],
   ["pos/SettingsScreens.jsx", "const requireItemsRow = owner && requireItems && (", "drawn only after the screen's change_shop_settings check"],
   ["pos/SettingsScreens.jsx", "seesProfit || owner", "drawn only after the screen's change_shop_settings check"],
   ["pos/TodaysTransactions.jsx", "const owner = isOwner();", "refreshing the staff names, and which sales are the person's own"],

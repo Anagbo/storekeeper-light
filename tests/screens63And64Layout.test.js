@@ -69,7 +69,8 @@ test("63: the three network buttons share one row (a three-column grid that cann
   assert.ok(classes(row).includes("grid") && classes(row).includes("grid-cols-3"), "one row of three equal columns");
   assert.ok(!classes(row).includes("flex-wrap"), "never wraps to a second row");
   for (const button of buttons) {
-    assert.ok(classes(button).includes("min-w-0"), "a button may shrink to its column");
+    // sweep_30b point 45 (23 Dec 2026): a chip is never narrower than 48px, half of a column at 340px (was min-w-0).
+    assert.ok(classes(button).includes("min-w-12"), "a button may shrink to its column");
     assert.ok(!classes(button).some((name) => name.startsWith("min-w-[")), "no fixed minimum width that would force a wrap");
     assert.ok(classes(button).some((name) => name === "text-[17px]"), "17px, which still fits AirtelTigo in a column at 340px");
   }
