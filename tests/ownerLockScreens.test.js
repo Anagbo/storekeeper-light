@@ -98,6 +98,8 @@ test("phone: Lock is under Settings and above Sign out, with its helper; locked,
   await app.openMenu();
   assert.deepEqual(accountRows(), ["shop", "SettingsProfitTools", "unlock"]);
   assert.equal(textOf(find("data-account-row", "unlock")), "Unlock");
+  // Locked, Settings has only the account rows, so not the owner's line (rules_global.items_page point 8).
+  assert.equal(textOf(find("data-account-row", "SettingsProfitTools")), "Settings");
 });
 
 test("sidebar and rail: Lock, then Unlock; the sidebar has the word alone (wide_v2 A), the rail the word as its name", async () => {

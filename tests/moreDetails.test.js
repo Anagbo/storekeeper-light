@@ -93,6 +93,23 @@ test("account sheet: under the person and shop, above Settings, with its line; o
   app.expectAtHome();
 });
 
+// rules_global.items_page point 8 (24 Dec 2026, the owner's words). The line of a locked phone: ownerLockScreens.test.js.
+test("account sheet: Settings has its line for the owner alone; the sidebar has none", async () => {
+  const words = (name) => textOf(marked(name).find((node) => node.props[name] === "SettingsProfitTools")).replace(/\s+/g, " ").trim();
+  for (const [options, expected] of [[{}, "Settings Shop, sellers, how you sell"], [{ role: "salesperson" }, "Settings"], [{ without: ["manage_staff"] }, "Settings"]]) {
+    await open(options);
+    await app.openMenu();
+    assert.equal(words("data-account-row"), expected, JSON.stringify(options));
+    if (expected !== "Settings") {
+      const line = (route) => marked("data-account-detail", marked("data-account-row").find((node) => node.props["data-account-row"] === route))[0].props.className;
+      assert.equal(line("SettingsProfitTools"), line("MoreDetails"), "built like the line of More details");
+    }
+    close();
+  }
+  await open({ width: 1280 });
+  assert.equal(words("data-side-row"), "Settings");
+});
+
 test("sidebar and rail: right under My money; no second line (wide_v2 A); opens the same list", async () => {
   for (const [width, words] of [[1280, "More details"], [800, ""]]) {
     await open({ width });

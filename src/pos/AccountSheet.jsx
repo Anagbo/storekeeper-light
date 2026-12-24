@@ -20,10 +20,11 @@ import { LOCK_ROWS } from "./useLockRow.js";
 // same as the Switch chip on 15), Lock or Unlock (rules_global.owner_lock), Sign out or Sign in (SignOutDialog as today). It never lists Home,
 // Today's transactions, My money or Items: those are tabs, or live inside a tab.
 // More details (rules_global.analysis_screens) lives inside no tab, so it has its row here, above Settings.
-// ownerAlone: also hidden while somebody else is chosen on a shared phone.
+// ownerAlone: also hidden while somebody else is chosen on a shared phone. ownerDetail: the same for its line alone: the
+// line of Settings names what only the owner finds there (rules_global.items_page point 8).
 export const ACCOUNT_ROWS = Object.freeze([
   { route: "MoreDetails", label: "details.title", detail: "details.menuDetail", icon: TrendingUp, ownerAlone: true },
-  { route: "SettingsProfitTools", label: "menu.settings", icon: Settings }
+  { route: "SettingsProfitTools", label: "menu.settings", detail: "menu.settingsDetail", ownerDetail: true, icon: Settings }
 ]);
 
 const ROW = "flex min-h-14 w-full items-center gap-3.5 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring";
@@ -41,6 +42,8 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
   const LockIcon = lockRow === "unlock" ? LockOpen : Lock;
   const allowed = useCanCheck();
   const owner = useIsOwner();
+  // Not on a locked phone either: its Settings has only the account rows (allowed says no to manage_staff there).
+  const ownersLine = owner && ownerAlone && allowed("manage_staff");
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
   const { shared } = useSellerList();
   const signedIn = auth.state === "signedIn";
@@ -118,12 +121,12 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           ) : (
             <div data-account-row="shop" className={ROW}>{personAndShop}</div>
           )}
-          {rowsFor(ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone).map(({ route, label, detail, icon: Icon }) => (
+          {rowsFor(ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone).map(({ route, label, detail, ownerDetail, icon: Icon }) => (
             <button key={route} type="button" data-account-row={route} onClick={() => onChoose(route)} aria-current={route === current ? "page" : undefined} className={`${ROW} text-[19px] font-button`}>
               <Icon size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 {t(label)}
-                {detail && <>{" "}<span data-account-detail="" className="block text-helper font-body leading-snug text-[#475569]">{t(detail)}</span></>}
+                {detail && (!ownerDetail || ownersLine) && <>{" "}<span data-account-detail="" className="block text-helper font-body leading-snug text-[#475569]">{t(detail)}</span></>}
               </span>
             </button>
           ))}

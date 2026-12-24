@@ -259,7 +259,10 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
       click: (source) => waitFor(() => evaluate(`(() => {
         const re = new RegExp(${JSON.stringify(source)});
         const name = (el) => (el.getAttribute("aria-label") || el.textContent).replace(/\\s+/g, " ").trim();
-        const el = [...document.querySelectorAll("button, a[href]")].find((b) => (re.test(b.textContent.replace(/\\s+/g, " ").trim()) || re.test(name(b))) && b.offsetParent && !b.disabled && !b.closest("[inert]"));
+        // A row of the account sheet also answers to its word alone, without the hint line under it (rules_global.items_page
+        // point 8: Settings has one for the owner).
+        const word = (el) => { const hint = el.querySelector("[data-account-detail]"); return hint ? el.textContent.replace(hint.textContent, "").trim() : null; };
+        const el = [...document.querySelectorAll("button, a[href]")].find((b) => (re.test(b.textContent.replace(/\\s+/g, " ").trim()) || re.test(name(b)) || (word(b) !== null && re.test(word(b)))) && b.offsetParent && !b.disabled && !b.closest("[inert]"));
         if (!el) {
           // rules_global.sell_tiles_four: an item tile ("^Rice, ") that is not among the four is behind Show more, as for a person.
           const more = document.querySelector("[data-sell-tiles-toggle]");

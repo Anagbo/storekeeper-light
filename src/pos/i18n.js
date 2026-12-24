@@ -550,6 +550,7 @@ const ENGLISH = Object.freeze({
   "settings.saveFailed": "The shop name could not be saved. Check device storage and try again.",
   "settings.shopDetailsSaved": "Shop details saved.",
   "menu.settings": "Settings",
+  "menu.settingsDetail": "Shop, sellers, how you sell",
   "menu.backHome": "Back to Home",
   "sell.backHome": "Back to Home",
   "sell.title": "Sell",
