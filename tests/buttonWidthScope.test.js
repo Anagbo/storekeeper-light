@@ -79,7 +79,9 @@ const allowed = {
   ],
   // wide_v2 B, C: the one size of the main button of every form lives here (PosActionBar), not on the screens.
   "../styles.css": [
-    ["min-width: 240px;", "width: 240px", "the main button of the shared wide action bar"]
+    ["min-width: 240px;", "width: 240px", "the main button of the shared wide action bar"],
+    ["min-width: 160px;", "width: 160px", "Save beside Delete item and Cancel on wide Edit item, at least (items_page)"],
+    ["max-width: 240px;", "max-width: 240px", "Save beside Delete item and Cancel on wide Edit item, at most (items_page)"]
   ]
 };
 

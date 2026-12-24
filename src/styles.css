@@ -385,6 +385,13 @@ button {
 [data-action-buttons] > :is(button[data-look="main"], button:only-child) {
   min-width: 240px;
 }
+/* With Delete item and Cancel beside it (40) Save takes the room there is, up to its 240px: at 1280px, with a scrollbar,
+   the three stay in one row. */
+[data-action-buttons] > [data-delete-item] ~ button[data-look="main"] {
+  flex: 1 1 160px;
+  min-width: 160px;
+  max-width: 240px;
+}
 [data-action-reason] > * {
   margin: 0;
   text-align: right;

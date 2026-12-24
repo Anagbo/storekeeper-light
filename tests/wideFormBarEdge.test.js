@@ -106,14 +106,16 @@ const measure = (scope, scrolled) => `(() => {
 const PANEL_BAR = '[data-action-bar="panel"]';
 
 // What every bar keeps, with the page at its top and at its end.
-async function goodBar(app, where, { scope = PANEL_BAR, panel = 640 } = {}) {
+// shares: the main button shares a narrow row with two others (40: Delete item and Cancel) and is 160 to 240px.
+async function goodBar(app, where, { scope = PANEL_BAR, panel = 640, shares = false } = {}) {
   let first = null;
   for (const scrolled of [0, 1]) {
     const seen = await app.evaluate(measure(scope, scrolled));
     const at = `${where}${scrolled ? ", scrolled to the end" : ""}`;
     assert.ok(seen.bar, `${at}: there is an action bar. The page showed: ${seen.page}`);
     const width = Math.max(240, seen.natural);
-    assert.ok(Math.abs(seen.main.width - width) <= 1.5, `${at}: “${seen.label}” is 240px, or as wide as its words (${seen.natural}): ${seen.main.width}`);
+    if (shares) assert.ok(seen.others.length === 2 && seen.main.width >= 200 && seen.main.width <= 240.5 && seen.others.every((other) => Math.abs(other.top + other.height / 2 - seen.main.top - seen.main.height / 2) < 4), `${at}: three buttons in one row, “${seen.label}” up to 240px: ${seen.main.width}`);
+    else assert.ok(Math.abs(seen.main.width - width) <= 1.5, `${at}: “${seen.label}” is 240px, or as wide as its words (${seen.natural}): ${seen.main.width}`);
     assert.ok(seen.main.width <= 400, `${at}: “${seen.label}” is not stretched: ${seen.main.width}`);
     assert.ok(seen.main.height >= 55.5, `${at}: “${seen.label}” is 56px tall: ${seen.main.height}`);
     assert.ok(Math.abs(seen.main.right - seen.inner) <= 1.5, `${at}: “${seen.label}” is at the right of the bar: ${seen.main.right} of ${seen.inner}`);
@@ -222,7 +224,8 @@ const GREEN = `[...document.querySelectorAll('main button[data-look="main"]')].f
 
 test("Settings Shop, 40 and 41: the bar of a pane, and one green button while an item form is open", { skip, timeout: 300_000 }, async () => {
   const oneGreen = async (app, where) => {
-    const seen = await goodBar(app, where, { scope: "[data-items-detail] [data-action-bar]" });
+    // 40 has Delete item and Cancel too (rules_global.items_page point 2, 24 Dec 2026).
+    const seen = await goodBar(app, where, { scope: "[data-items-detail] [data-action-bar]", shares: where.startsWith("40") });
     assert.deepEqual(await app.evaluate(GREEN), [seen.label], `${where}: only the form’s Save is green`);
     assert.ok(seen.main.bottom <= seen.window, `${where}: Save is inside the window at the top of the page: ${seen.main.bottom} of ${seen.window}`);
     return seen;
