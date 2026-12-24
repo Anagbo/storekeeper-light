@@ -106,7 +106,8 @@ function itemPriceText(item, edits) {
   return price !== null ? formatGhs(price) : t(edits ? "items.setPrice" : "items.noPrice");
 }
 
-function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
+// The phone's Items is a tab, like Sell: no Back (sweep_30b point 22).
+function MyItems({ params = {}, onNavigate, onUpdateParams }) {
   const edits = useCan("edit_items");
   const seesCost = useSeesRowCosts();
   const counts = useCan("count_stock");
@@ -134,7 +135,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
 
   return (
     <PosPage className={`flex flex-col gap-3 ${products.length > 0 ? BOTTOM_ROW_PAGE : ""}`}>
-      <ScreenHeader title={t("items.title")} onBack={onBack} wide={wide} />
+      <ScreenHeader title={t("items.title")} wide={wide} />
       {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look. */}
       {!empty && edits && <AddButton data-new-item="" aria-label={t("items.new")} className={wide ? "max-w-60 self-center" : ""} onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>}
       {!edits && <ViewOnlyNote />}
@@ -941,7 +942,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
 
 export default function ItemScreens({ route, params = {}, onBack, onNavigate, onReturnToItems, onCompleteSetup, onUpdateParams, wide = false, layoutMode = "phone" }) {
   if (wide && route === "MyItems") return <ItemsWide mode={layoutMode} params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
-  if (route === "MyItems") return <MyItems params={params} onBack={onBack} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
+  if (route === "MyItems") return <MyItems params={params} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />;
   if (route === "NewItem") return <ItemEditor onBack={onBack} onSave={createProduct} onNavigate={onNavigate} setupFlow={params.setupFlow === true} onCompleteSetup={onCompleteSetup} />;
   // Wide: 40 and 42 become 39 with the item selected (PosApp); nothing is drawn for the moment between.
   if (wide && (route === "EditItem" || route === "DeleteItem")) return null;

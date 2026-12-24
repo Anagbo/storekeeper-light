@@ -384,13 +384,13 @@ async function myMoney(layout) {
   return view;
 }
 
-// wide_v2 H: My money hands its Back to the header on every width; whether a wide page shows it is the shell's one
-// rule (wideBackRule.test.js, wideFrameEdge.test.js), not My money's.
-test("33: Back is handed over on every width; the phone arrangement up to 1023px, D7 from 1024px (one decision: getLayout)", async () => {
+// wide_v2 H: My money hands its Back to the header on wide; whether a wide page shows it is the shell's one rule
+// (wideBackRule.test.js, wideFrameEdge.test.js), not My money's. The phone has none: a tab, like Sell (sweep_30b point 22).
+test("33: Back is handed over on wide, none on the phone; the phone arrangement up to 1023px, D7 from 1024px (one decision: getLayout)", async () => {
   const backOf = (view) => [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["aria-label"] === "Back");
   const gridOf = (view) => [...walk(view.tree)].find((node) => node.type === "main").props.className;
   const phone = await myMoney(getLayout(360));
-  assert.ok(backOf(phone), "the phone keeps Back");
+  assert.equal(backOf(phone), undefined, "no Back on the phone");
   assert.match(gridOf(phone), /\bflex-col\b/);
   const rail = await myMoney(getLayout(768));
   assert.ok(backOf(rail), "a wide screen hands Back over too");
