@@ -71,7 +71,7 @@ function columnWidth(column, { rows, shops }) {
   if (type === "date") return Math.max(DATE_WIDTH, widthOf(heading));
   if (type === "money") return widthOf(heading, amountTexts(rows, column));
   if (type === "shop") return widthOf(heading, shops);
-  if (type === "text" || type === "quantity") return widthOf(heading, rows.map((row) => String(valueOf(column, row) ?? "")));
+  if (type === "text" || type === "quantity") return widthOf(heading, [...rows, ...(total ? [{ [key]: sumOf(rows, key) }] : [])].map((row) => String(valueOf(column, row) ?? "")));
   if (type === "count") return widthOf(heading, total ? [String(sumOf(rows, key))] : []);
   return widthOf(heading);
 }
@@ -127,9 +127,9 @@ function titleOf({ table, shops }, look) {
 
 const SEPARATOR = "  ·  ";
 export const subtitleLine = (...parts) => parts.join(SEPARATOR);
+export const daysOf = ({ from, to }) => (from === to ? formatDayMonthYear(from) : `${formatDayMonthYear(from)} to ${formatDayMonthYear(to)}`);
 function periodLine({ table, from, to, shops }) {
-  const days = from === to ? formatDayMonthYear(from) : `${formatDayMonthYear(from)} to ${formatDayMonthYear(to)}`;
-  return subtitleLine(days, `${shops.length} ${shops.length === 1 ? "shop" : "shops"}`, table.rowsAre);
+  return subtitleLine(daysOf({ from, to }),`${shops.length} ${shops.length === 1 ? "shop" : "shops"}`, table.rowsAre);
 }
 
 // Under the table. With one shop there is no shop to choose.
@@ -168,8 +168,10 @@ export function tableSheet(book, report, look, styles) {
   const { table, rows, shops } = report;
   const columns = columnsOf(table, report);
   const at = lettersOf(columns);
-  // A table with no rows keeps one line, of dashes, so its formulas and its filter have a range that is not the heading.
-  const last = HEADER_ROW + Math.max(1, rows.length);
+  // A table with no rows keeps one line, of dashes, so its formulas and its filter have a range that is not the heading;
+  // one with headingsAlone is its headings then, with no formula.
+  const lines = rows.length || table.headingsAlone ? rows : [{}];
+  const last = HEADER_ROW + lines.length;
   const sheet = addSheet(book, table.name, { state: "frozen", xSplit: table.frozen, ySplit: HEADER_ROW }, { printTitlesRow: `${HEADER_ROW}:${HEADER_ROW}` });
   textAcross(sheet, 1, titleOf(report, look), styles.title, styles, columns.length);
   textAcross(sheet, 2, table.subtitle?.(report) ?? periodLine(report), styles.subtitle, styles, columns.length);
@@ -177,7 +179,7 @@ export function tableSheet(book, report, look, styles) {
 
   const shopIndex = new Map(shops.map((name, index) => [name, index]));
   const stylesAt = rowStyles(columns, styles);
-  (rows.length ? rows : [{}]).forEach((data, index) => {
+  lines.forEach((data, index) => {
     const number = FIRST_ROW + index;
     const row = sheet.getRow(number);
     if (styles.rowHeight) row.height = styles.rowHeight;
@@ -195,7 +197,7 @@ export function tableSheet(book, report, look, styles) {
     });
   });
 
-  if (columns.some(({ total }) => total)) totalRowUnder(sheet, report, columns, look, styles, last);
+  if (lines.length && columns.some(({ total }) => total)) totalRowUnder(sheet, report, columns, look, styles, last);
 
   columns.forEach((column, position) => {
     const width = columnWidth(column, report);
@@ -212,10 +214,9 @@ function totalRowUnder(sheet, report, columns, look, styles, last) {
   if (styles.totalHeight) sheet.getRow(totalRow).height = styles.totalHeight;
   columns.forEach((column, position) => {
     const letter = letterOf(position);
-    const sum = column.total ? sumOf(report.rows, column.key) : null;
     const value = position === 0 ? (manyShops(report) && !look.plain ? "Total, all shops" : "Total")
-      : sum === null ? null
-        : { formula: `SUBTOTAL(109,${letter}${FIRST_ROW}:${letter}${last})`, result: column.type === "money" ? cedis(sum) : sum };
+      : !column.total ? null
+        : { formula: `SUBTOTAL(109,${letter}${FIRST_ROW}:${letter}${last})`, result: valueOf(column, { [column.key]: sumOf(report.rows, column.key) }) };
     writeCell(sheet.getCell(totalRow, position + 1), value, styleFor(styles.total, column));
   });
   notesOf(report, look).forEach((text, index) => writeCell(sheet.getCell(totalRow + styles.noteGap + 1 + index, 1), text, styles.note));

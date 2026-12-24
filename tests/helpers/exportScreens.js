@@ -4,6 +4,7 @@
 import { dailySummary } from "../../src/export/dailySummary.js";
 import { moneySpentReport } from "../../src/export/moneySpentTable.js";
 import { saleReports } from "../../src/export/saleTables.js";
+import { stockFaredReport } from "../../src/export/stockFaredTable.js";
 import { stockNowReport } from "../../src/export/stockNowTable.js";
 import { recentSales } from "../../src/utils/runOut.js";
 import { allocateStockBatches, collectSaleLines } from "../../src/utils/stockBatches.js";
@@ -111,7 +112,11 @@ export function screenReports({ profit = true, sign = "" } = {}) {
   const stockOfAll = all.shops.map((shop, index) => stockOfShop(shop, FRESHNESS[index]));
   return {
     whatSells: [dailySummary(one), sales, lines],
-    stock: [stockNowReport({ shops: [stockOfShop(own)], now: NOW, profit })],
+    // From 1 December, when the stock came in.
+    stock: [
+      stockFaredReport({ shop: stockOfShop(own), shown: { start: at(1, 0), end: at(22, 0) }, days: { from: "2026-12-01", to: PERIOD.to }, profit }),
+      stockNowReport({ shops: [stockOfShop(own)], now: NOW, profit })
+    ],
     customers: [moneySpentReport(one)],
     allShops: [dailySummary(all), moneySpentReport(all), stockNowReport({ shops: stockOfAll, now: NOW, profit })]
   };

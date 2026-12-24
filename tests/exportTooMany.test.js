@@ -27,7 +27,7 @@ test("the limit counts the rows of Sales and Sale lines together: as many as it 
   await make({ maxRows: 5, format: "csv" });
   await make({ maxRows: 0, screen: "customers" });
   await make({ maxRows: 0, screen: "stock" });
-  assert.deepEqual(app.files.map(({ name }) => name.split(" ")[0]), ["Daily", "Daily", "Money", "Stock"]);
+  assert.deepEqual(app.files.map(({ name }) => name.split(" ")[0]), ["Daily", "Daily", "Money", "How"]);
   assert.equal(app.m.exporting.MAX_SALE_ROWS, 14_000);
 });
 

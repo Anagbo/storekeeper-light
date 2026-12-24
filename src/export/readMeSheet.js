@@ -14,7 +14,9 @@ function coloursText(reports, look) {
   const columns = columnsIn(reports);
   const has = (test) => columns.some(test);
   const flagged = has(({ flagBelow }) => flagBelow);
-  if (look.plain) return `None. Black text on white, grey header${has(({ total }) => total) ? " and total row" : ""}.${flagged ? " A day where Profit counted on is below 70% is shaded grey and bold." : ""}`;
+  // A table that is only its headings has no total row (tableSheet.js).
+  const totals = columnsIn(reports.filter(({ table, rows }) => rows.length || !table.headingsAlone)).some(({ total }) => total);
+  if (look.plain) return `None. Black text on white, grey header${totals ? " and total row" : ""}.${flagged ? " A day where Profit counted on is below 70% is shaded grey and bold." : ""}`;
   const { words } = look;
   const rowColours = look.shops.some(({ fill }) => fill !== "FFFFFF");
   // More sheets may have a Profit of their own, which has no scale.
@@ -55,13 +57,16 @@ function uncountedText(reports) {
   ].join(" ");
 }
 
+// table.about: the words, or what gives them for this file (its days).
+const aboutOf = (report) => (typeof report.table.about === "function" ? report.table.about(report) : report.table.about);
+
 function readMeRows(reports, look, byShop) {
   const uncounted = uncountedText(reports);
   const [first] = reports;
   const filter = `${look.plain ? "Filter by Shop for one shop" : "Filter by Shop to see one shop"}, or leave it to see all shops together.`;
   return [
     ...reports.flatMap((report, index) => [
-      [report.table.name, index === 0 && manyShops(report) ? `${report.table.about} ${filter}` : report.table.about],
+      [report.table.name, index === 0 && manyShops(report) ? `${aboutOf(report)} ${filter}` : aboutOf(report)],
       ...(index === 0 && byShop ? [[byShop, look.plain
         ? "Totals for each shop and for all shops, by formula."
         : "Totals for each shop and for all shops. Formulas: change a number on the first sheet and these update."]] : []),

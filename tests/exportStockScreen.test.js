@@ -4,8 +4,9 @@ import { afterEach, beforeEach, test } from "node:test";
 import { at, exportApp } from "./helpers/exportApp.js";
 import { allTexts, headingsOf, shownIn } from "./helpers/exportSample.js";
 
-// Excel and CSV at the bottom of Stock, on the real PosApp: the table Stock now, as the stock is at the tap. Its figures
-// are checked in tests/exportStockNow.test.js; a real download in tests/exportScreensEdge.test.js.
+// Excel and CSV of Stock, on the real PosApp: the buttons, and the sheet Stock now (the second one since 24 Dec 2026,
+// rules_global.stock_page_order), as the stock is at the tap. The first sheet: tests/exportStockFared.test.js. The figures
+// of Stock now: tests/exportStockNow.test.js; a real download: tests/exportScreensEdge.test.js.
 const WITH_COST = ["Shop", "Item", "Category", "In stock", "Unit", "Price", "Cost for one", "Value at cost", "Days left", "Last sold", "Currency"];
 let app;
 beforeEach(async () => { app = await exportApp(); });
@@ -20,22 +21,23 @@ async function stock() {
 }
 
 for (const width of [undefined, 1280]) {
-  test(`${width ? "wide: the buttons are beside the title" : "phone: one download button, whose sheet has the two"}; Excel and CSV are Stock now of today; nothing is written`, async () => {
+  test(`${width ? "wide: the buttons are beside the title" : "phone: one download button, whose sheet has the two"}; the sheet Stock now is second, as the stock is today; nothing is written`, async () => {
     await stock();
     await app.open("HowMyStockFared", { width });
     assert.deepEqual(app.fileControls(Boolean(width)), width ? ["Excel", "CSV"] : ["Download"]);
     const before = await app.everything();
     const book = await app.book();
-    const [headings, ...rows] = await app.csv();
+    await app.csv();
     assert.deepEqual(await app.everything(), before);
-    assert.deepEqual(app.files.map(({ name }) => name), ["Stock now 2026-12-19.xlsx", "Stock now 2026-12-19.csv"]);
-    assert.deepEqual(book.worksheets.map(({ name }) => name), ["Stock now", "Read me"]);
+    assert.deepEqual(app.files.map(({ name }) => name), ["xlsx", "csv"].map((format) => `How my stock fared 2026-12-17 to 2026-12-18.${format}`));
+    assert.deepEqual(book.worksheets.map(({ name }) => name), ["How my stock fared", "Stock now", "Read me"]);
     const sheet = book.getWorksheet("Stock now");
     assert.deepEqual(headingsOf(sheet, 4), WITH_COST);
     assert.equal(sheet.getCell("A2").value, "19 Dec 2026  ·  Kejetia  ·  2 items");
     assert.deepEqual(["B5", "D5", "B6", "D6", "H7"].map((cell) => shownIn(sheet.getCell(cell))), ["Rice", 3, "Soap", "–", 18]);
-    assert.equal(headings, WITH_COST.join(","));
-    assert.deepEqual(rows, ["Kejetia,Rice,Other,3,Piece,10.00,6.00,18.00,,2026-12-19,GHS", "Kejetia,Soap,Other,,Piece,3.00,,,,,GHS"]);
+    const row = (number) => WITH_COST.map((_, index) => shownIn(sheet.getCell(number, index + 1)));
+    assert.deepEqual(row(5), ["Kejetia", "Rice", "Other", 3, "Piece", 10, 6, 18, "–", new Date("2026-12-19T00:00:00Z"), "GHS"]);
+    assert.deepEqual(row(6), ["Kejetia", "Soap", "Other", "–", "Piece", 3, "–", "–", "–", "–", "GHS"]);
   });
 }
 

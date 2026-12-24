@@ -19,30 +19,13 @@ import RunningOutSoon from "./RunningOutSoon.jsx";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SECONDARY_FILL } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
+import { arrivedIn, deliveriesOf } from "../utils/deliveries.js";
 
 // rules_global.analysis_screens point 3 and stock_page_order point 1: the Stock screen of More details: How my stock
 // fared, then Money on your shelf (only for a person who may see costs), then Running out soon. Owner only, as More
 // details. The period chooses the deliveries by the day they arrived; their figures are as of now, so another
 // period reads nothing again. Beside the title the stock as a file (ExportButtons), read and made only when it is
 // asked for.
-
-const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
-
-// The deliveries of every item that is not removed, newest first: { item, unit, unitChanged, batch }.
-// names: Map(itemId -> name) of those items.
-function deliveriesOf(items, names) {
-  const rows = [];
-  for (const [itemId, { batches, unit, unitChanged }] of items) {
-    if (!names.has(itemId)) continue;
-    for (const batch of batches) {
-      if (batch.source === "delivery") rows.push({ itemId, name: names.get(itemId), unit, unitChanged, batch });
-    }
-  }
-  // Goods that came on one day: the last recorded first, then the item's name and the id, so the order never moves.
-  return rows.sort((left, right) =>
-    right.batch.arrivedAt - left.batch.arrivedAt || right.batch.recordedAt - left.batch.recordedAt ||
-    compare(left.name, right.name) || compare(left.batch.id, right.batch.id));
-}
 
 // The lines of a row: [label, value]. No cost or no right to see it: no Profit at all, never 0.
 function rowLines({ batch, unit }, seesCost, hidden) {
@@ -112,7 +95,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
   const names = useMemo(() => itemNames && new Map(itemNames), [itemNames]);
   const deliveries = useMemo(() => (items && names ? deliveriesOf(items, names) : null), [items, names]);
   const { start, end } = period.periodObject;
-  const rows = deliveries?.filter(({ batch }) => batch.arrivedAt >= start && batch.arrivedAt < end);
+  const rows = deliveries && arrivedIn(deliveries, period.periodObject);
   const failed = shown && loaded?.failed === true;
 
   // A new period starts at the first 10 again.
@@ -123,7 +106,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
     onUpdateParams({ moneyChoice: period.choice, stockPage: { periodKey, shownRows } });
     onNavigate("ItemDeliveries", { itemId });
   }
-  const exportButtons = shown ? <ExportButtons screen="stock" wide={wideMyMoney} /> : null;
+  const exportButtons = shown ? <ExportButtons screen="stock" period={period.periodObject} wide={wideMyMoney} /> : null;
 
   return (
     <PosPage wide={wide} rail={mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-3"}`}>

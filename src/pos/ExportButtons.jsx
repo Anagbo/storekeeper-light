@@ -16,7 +16,7 @@ export const EXPORT_WIDTH_PX = 248;
 
 // The screen's own report as a file (docs/handoff/export-standard.md, BUTTONS): Excel and CSV side by side. While its
 // file is made a button is disabled and keeps its label. screen: "whatSells", "stock", "customers" or "allShops"
-// (exportScreen.js). period: the period object the screen shows; Stock has none for its file. combined: on My money, All
+// (exportScreen.js). period: the period object the screen shows. combined: on My money, All
 // shops, what loadCombinedShops gave; without it the file is of the open shop. wide: from 1024px (layout.wideMyMoney), in
 // the right slot of the screen's header, beside the title (rules_global.wide_v2 F), two buttons of 120px; what went
 // wrong stands under them. Below 1024px one 48px download button on the row of its heading, which opens a sheet with the

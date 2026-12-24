@@ -62,6 +62,7 @@ export async function exportApp() {
       await goTo(app, route, { moneyChoice: choice });
     },
     text: () => app.text(),
+    tree: () => app.view.tree,
     // The controls for a file: the one download button below 1024px (rules_global.phone_download, 24 Dec 2026), Excel and
     // CSV beside the title on wide (rules_global.wide_v2 F, 23 Dec 2026).
     fileControls: (wide) => fileControls(app.view.tree, wide),

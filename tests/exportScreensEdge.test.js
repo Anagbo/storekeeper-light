@@ -17,6 +17,8 @@ async function seedShop() {
   const shopId = await openFreshShop();
   await becomeRole(shopId, "owner");
   const rice = await createProduct({ name: "Rice", pricePesewas: 1000, costPricePesewas: 600, stock: { trackStock: true, unit: "piece", countedQuantityMilli: 5000 } });
+  const { recordStockArrived } = await import("./src/db/stock.js");
+  await recordStockArrived({ lines: [{ productId: rice.id, quantityMilli: 4000, unitCostPesewas: 600 }] });
   await recordCashSale({ amountPesewas: 2000, saleItems: [{ productId: rice.id, name: "Rice", quantityMilli: 2000, unit: "piece", unitPricePesewas: 1000 }], attemptId: "edge-screens" });
   await recordExpense({ category: "transport", amountPesewas: 1500, paidAmountPesewas: 1500, paidWith: "cash", note: "Taxi" });
   return shopId;
@@ -91,7 +93,7 @@ async function openScreen(app, seed, title, width, height) {
 }
 
 const SCREENS = [
-  { key: "stock", title: "^Stock$", heading: "Stock", sheet: "Stock now", file: (today) => `Stock now ${today}`, csv: (today) => new RegExp(`^\\uFEFFShop,Item,.*\\r\\n[^,]+,Rice,[^,]*,3,Piece,10\\.00,6\\.00,18\\.00,,${today},`), cell: ["Value at cost", 18] },
+  { key: "stock", title: "^Stock$", heading: "Stock", sheet: "How my stock fared", more: ["Stock now"], file: (today) => `How my stock fared ${today} to ${today}`, csv: (today) => new RegExp(`^\\uFEFFShop,Item,Arrived,Quantity,Sold,Left,Sales,Profit,Currency\\r\\n[^,]+,Rice,${today},4,0,4,0\\.00,0\\.00,`), cell: ["Quantity", 4] },
   { key: "customers", title: "^Customers and sellers$", heading: "Customers and sellers", sheet: "Money spent", file: (today) => `Money spent ${today} to ${today}`, csv: (today) => new RegExp(`^\\uFEFFDate,Time,Shop,.*\\r\\n${today},\\d\\d:\\d\\d,[^,]+,Transport,,Taxi,15\\.00,`), cell: ["Money spent", 15] }
 ];
 
@@ -99,7 +101,7 @@ test("Excel and CSV on Stock and on Customers and sellers save a file; too many 
   const folder = mkdtempSync(join(tmpdir(), "export-screens-"));
   try {
     await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-      for (const { key, title, heading, sheet, file, csv, cell } of SCREENS) {
+      for (const { key, title, heading, sheet, more = [], file, csv, cell } of SCREENS) {
         for (const [width, height] of [[340, 667], [1280, 800]]) {
           const at = `${sheet}, ${width}px`;
           await openScreen(app, "owner", title, width, height);
@@ -113,7 +115,7 @@ test("Excel and CSV on Stock and on Customers and sellers save a file; too many 
           const excel = await tapForFile(app, 0, join(folder, `${key}-xlsx-${width}`), ".xlsx");
           assert.equal(excel.name, `${file(today)}.xlsx`, at);
           const book = await readBook(excel.bytes);
-          assert.deepEqual(book.worksheets.map(({ name }) => name), [sheet, "Read me"], at);
+          assert.deepEqual(book.worksheets.map(({ name }) => name), [sheet, ...more, "Read me"], at);
           const made = book.getWorksheet(sheet);
           assert.equal(shownIn(made.getCell(5, headingsOf(made, 4).indexOf(cell[0]) + 1)), cell[1], at);
         }

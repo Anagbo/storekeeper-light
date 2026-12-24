@@ -16,6 +16,7 @@ import { dailySummary } from "./dailySummary.js";
 import { moneySpentReport } from "./moneySpentTable.js";
 import { SALE_LINES_TABLE, saleReports, SALES_TABLE } from "./saleTables.js";
 import { saveFile } from "./saveFile.js";
+import { stockFaredReport } from "./stockFaredTable.js";
 import { stockNowReport } from "./stockNowTable.js";
 
 // The most rows of Sales and Sale lines, together, in one Excel file (rules_global.export_standard, AFTER RUN 2). Measured
@@ -108,20 +109,22 @@ const SCREENS = Object.freeze({
   }),
   allShops: overPeriod("Daily summary", (read, tables) => [dailySummary(read), ...(tables === "first" ? [] : [moneySpentReport(read), stockOfShops(read)])], { stock: true }),
   customers: overPeriod("Money spent", (read) => [moneySpentReport(read)]),
-  async stock() {
+  // The deliveries of the period, then the stock of now: both from one read (rules_global.stock_page_order point 2).
+  async stock({ period: shown, tables }) {
     const now = Date.now();
     // The costs of the Stock screen: the same right and the same switch as the profit.
     const profit = await canSeeBatchCosts();
-    const { shop, ...stock } = await loadStockNow({ shopId: getShopState().shopId, withCost: profit, now });
-    const { name, currency } = shopNameAndCurrency(shop);
-    const report = stockNowReport({ shops: [{ ...stock, name: shopLabel(name), currency }], now, profit });
-    return { name: `${report.table.name} ${report.from}`, reports: [report] };
+    const { shop: record, ...stock } = await loadStockNow({ shopId: getShopState().shopId, withCost: profit, now });
+    const { name, currency } = shopNameAndCurrency(record);
+    const shop = { ...stock, name: shopLabel(name), currency };
+    const fared = stockFaredReport({ shop, shown, days: upToToday(shown), profit });
+    return { name: `${fared.table.name} ${fared.from} to ${fared.to}`, reports: [fared, ...(tables === "first" ? [] : [stockNowReport({ shops: [shop], now, profit })])] };
   }
 });
 
 // The tables of a screen, built on this phone and saved as a file. screen: a key of SCREENS. format: "xlsx" (one sheet for
 // each table, drawn in `look`) or "csv" (the first table). period: the one the screen shows ({ kind, from, to, start,
-// end }); the days after today are left out. Stock has none: it is as it is now. combined: see readShops.
+// end }); the days after today are left out. combined: see readShops.
 // The data is read now, once, and nothing is written. The file is handed over only when it is whole; whatever goes wrong
 // before that leaves nothing behind. An Excel file with more than maxRows rows of Sales and Sale lines is not made
 // at all (TooManyRowsError), and that is known before the library is loaded.
