@@ -82,7 +82,23 @@ const RICE_2 = ["Rice", "Arrived 09/11/2026", "5", "Sold 2", "Left 3", "Sales �
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
 const rowButtons = () => marked("data-stock-row");
 const PARTS = ["data-stock-row-name", "data-stock-row-date", "data-stock-row-quantity", "data-stock-row-reason", "data-stock-row-line"];
-const rows = () => rowButtons().map((row) => PARTS.flatMap((name) => marked(name, row)).map((node) => textOf(node).trim()));
+const cards = () => rowButtons().map((row) => PARTS.flatMap((name) => marked(name, row)).map((node) => textOf(node).trim()));
+// From 1024px one table (rules_global.column_headings point 7): each value with the word of its heading before it, as a
+// card says it, so the same lists below are right for both.
+const tables = () => marked("data-stock-table");
+const heads = () => [...walk(marked("data-column-heads", tables()[0])[0])].filter((node) => node.type === "th").map((node) => textOf(node).trim());
+function tableRows() {
+  const [, , , ...words] = heads();
+  return [...walk(tables()[0])].filter((node) => node.type === "tr" && marked("data-row-name", node).length).map((row) => {
+    const text = (name) => marked(name, row).map((node) => textOf(node).trim());
+    const [arrived, quantity, ...figures] = text("data-row-fact");
+    if (quantity === undefined) return [...text("data-row-name"), `Arrived ${arrived}`, ...text("data-row-reason")];
+    return [...text("data-row-name"), `Arrived ${arrived}`, quantity, ...figures.flatMap((value, index) => (value ? [`${words[index]} ${value}`] : []))];
+  });
+}
+const rows = () => (tables().length ? tableRows() : cards());
+// The table has no column for the days to sell out; the item's Deliveries say it.
+const shownAt = (width, list) => (width === 1280 ? list.map((row) => row.filter((text) => !text.startsWith("Days to sell out"))) : list);
 async function openStock(moneyChoice, options) {
   await open(options);
   await goTo(app, "HowMyStockFared", { moneyChoice });
@@ -94,11 +110,14 @@ for (const width of [undefined, 800, 1280]) {
   test(`rows, ${where}: the deliveries of each period worked out by hand, newest first, figures as of now`, async () => {
     await shop();
     await openStock(WEEK_1, { width });
-    assert.deepEqual(rows(), [SOAP, RICE_1]);
+    assert.equal(tables().length, width === 1280 ? 1 : 0, "a table from 1024px, cards below");
+    assert.deepEqual(rows(), shownAt(width, [SOAP, RICE_1]));
+    if (width === 1280) assert.deepEqual(heads(), ["Item", "Arrived", "Quantity", "Sold", "Left", "Sales", "Profit"], "nothing was lost: no Lost");
     assert.match(app.text(), /Oldest stock is counted as sold first\./);
     close();
     await openStock(WEEK_2, { width });
     assert.deepEqual(rows(), [OIL, RICE_2]);
+    if (width === 1280) assert.deepEqual(heads(), ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"]);
   });
 
   test(`a row, ${where}: opens its item's Deliveries; Back returns to the same period`, async () => {
@@ -219,6 +238,24 @@ test("an item whose unit changed after it was sold: its delivery says why and ha
   await m.products.updateProduct(rice.id, { name: "Rice", price: "5", stock: { trackStock: true, unit: "kg", lowStockAtMilli: null, countedQuantityMilli: null } });
   await openStock(WEEK_1);
   assert.deepEqual(rows(), [SOAP, ["Rice", "Arrived 02/11/2026", "You changed the unit of this item, so we cannot show its deliveries."]]);
+});
+
+test("the table, 1280: no right to profit has no Profit column, Hide amounts has dots, a changed unit says why", async () => {
+  const { rice } = await shop();
+  await openStock(WEEK_2, { width: 1280, without: ["view_profit"] });
+  assert.deepEqual(heads(), ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales"]);
+  assert.doesNotMatch(app.text(), /cost|paid|profit/i);
+  close();
+  await m.preferences.saveHideAmounts(true);
+  await openStock(WEEK_2, { width: 1280 });
+  assert.deepEqual(rows(), [OIL, RICE_2].map((row) => row.map((text) => text.replace(/−?₵[\d.]+$/, "₵ ••••"))));
+  close();
+  await m.preferences.saveHideAmounts(false);
+  await m.products.updateProduct(rice.id, { name: "Rice", price: "5", stock: { trackStock: true, unit: "kg", lowStockAtMilli: null, countedQuantityMilli: null } });
+  await openStock(WEEK_1, { width: 1280 });
+  assert.deepEqual(rows(), [SOAP, ["Rice", "Arrived 02/11/2026", "You changed the unit of this item, so we cannot show its deliveries."]]);
+  // Only Soap has figures here, and no cost: no Profit column at all.
+  assert.deepEqual(heads(), ["Item", "Arrived", "Quantity", "Sold", "Left", "Sales"]);
 });
 
 const LOADING = /Loading this screen…/;

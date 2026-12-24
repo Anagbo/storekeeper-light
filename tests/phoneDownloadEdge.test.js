@@ -90,7 +90,7 @@ const shelfRow = (name) => `(() => {
   const a = item.getBoundingClientRect(), b = amount.getBoundingClientRect(), r = row.getBoundingClientRect();
   return { text: row.textContent.replace(/\\s+/g, " ").trim(), nameLines: lines(item), amountLines: lines(amount), beside: a.right <= b.left && a.top < b.bottom && b.top < a.bottom, inside: b.right <= r.right + 0.5 && r.right <= innerWidth };
 })()`;
-const AMA = `[...document.querySelectorAll("[data-owed-age-people]")].flatMap((group) => [...group.querySelectorAll("[data-owed-age-row]")].filter((row) => row.textContent.includes("Ama Boateng")).map((row) => [group.getAttribute("data-owed-age-people"), ...[...row.querySelectorAll("[data-row-fact]")].map((el) => el.textContent.replace(/\\s+/g, " ").trim())]))`;
+const AMA = `[...document.querySelectorAll("[data-owed-age-row]")].filter((row) => row.textContent.includes("Ama Boateng")).map((row) => [...row.querySelectorAll("[data-row-lead], [data-owing-since], [data-row-fact]")].map((el) => el.textContent.replace(/\\s+/g, " ").trim()))`;
 const shownDate = (daysAgo) => { const day = new Date(Date.now() - daysAgo * DAY); return [day.getDate(), day.getMonth() + 1, day.getFullYear()].map((part) => String(part).padStart(2, "0")).join("/"); };
 
 test("the download button and its sheet at 340 and 360px; the shelf rows; a person in two debt groups", { skip, timeout: 300_000 }, async () => {
@@ -107,7 +107,7 @@ test("the download button and its sheet at 340 and 360px; the shelf rows; a pers
           const rice = await app.evaluate(shelfRow("Golden Penny Premium Long Grain Perfumed Rice 25kg bag from Kumasi"));
           assert.ok(rice.nameLines > 1 && rice.amountLines === 1 && rice.beside && rice.inside, `${at}: a long name wraps, the amount stays right (${JSON.stringify(rice)})`);
         }
-        if (screen.name === "customers-and-sellers") assert.deepEqual(await app.evaluate(AMA), [["to30", shownDate(12), "₵10.50"], ["to7", shownDate(3), "₵7.50"]], at);
+        if (screen.name === "customers-and-sellers") assert.deepEqual(await app.evaluate(AMA), [["8 to 30 days", `Owing since ${shownDate(12)}`, "₵10.50"], ["7 days or less", `Owing since ${shownDate(3)}`, "₵7.50"]], at);
         await checkDownload(app, screen.heading, at);
         if (screen.name === "stock") await shoot(app, `stock-how-my-stock-fared-${width}`);
 

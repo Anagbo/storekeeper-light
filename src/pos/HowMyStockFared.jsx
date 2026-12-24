@@ -7,6 +7,7 @@ import { loadHideAmounts } from "../db/preferences.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { formatDate } from "../lib/formatDate.js";
 import { formatQuantity } from "../lib/quantity.js";
+import { ColumnRow, ColumnTable } from "./DetailsList.jsx";
 import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { posText as t } from "./i18n.js";
 import { profitLine, quantityLines, salesLine } from "./ItemDeliveries.jsx";
@@ -14,7 +15,7 @@ import { useLayoutContext } from "./layout.js";
 import MoneyOnShelf from "./MoneyOnShelf.jsx";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
-import { PosPage } from "./PosComponents.jsx";
+import { PosCard, PosPage } from "./PosComponents.jsx";
 import RunningOutSoon from "./RunningOutSoon.jsx";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { SECONDARY_FILL } from "./softTile.js";
@@ -65,17 +66,43 @@ function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
   );
 }
 
-// The deliveries of the period (rules_global.list_limit). start: how many were showing when a row was opened, for Back.
-// columns: the deliveries in two columns, newest first from left to right.
-function DeliveryList({ rows, start, seesCost, hidden, wide, columns, onOpen }) {
+// rules_global.column_headings point 7, from 1024px: one row for each delivery, with the figures of its card
+// (rowLines) under their own words. Lost and Profit are there only when a delivery of the period has one (rows: all of
+// them, so Show more never changes the columns).
+function DeliveryTable({ rows, shownRows, seesCost, hidden, onOpen }) {
+  const lost = rows.some(({ batch, unitChanged }) => !unitChanged && batch.lostMilli > 0);
+  const profit = seesCost && rows.some(({ batch, unitChanged }) => !unitChanged && batch.profitPesewas !== null);
+  const heads = [t("items.nameFallback"), t("deliveries.arrived"), t("deliveries.quantity"), t("deliveries.sold"), ...(lost ? [t("deliveries.lost")] : []), t("deliveries.left"), t("deliveries.sales"), ...(profit ? [t("deliveries.profit")] : [])];
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <LimitedList rows={rows} start={start} rowSelector="[data-stock-row]" describedBy="stock-fared-heading">{(shownRows, shown) => {
-        const cards = shownRows.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />);
-        return columns ? <div className="grid min-w-0 grid-cols-2 gap-4">{cards}</div> : cards;
-      }}</LimitedList>
-    </div>
+    <ColumnTable heads={heads} arrow>
+      {shownRows.map((row) => {
+        const { batch, name, unit, unitChanged, itemId } = row;
+        const figures = new Map(unitChanged ? [] : rowLines(row, seesCost, hidden));
+        const date = `stock-row-date-${batch.id}`;
+        return (
+          <ColumnRow
+            key={batch.id}
+            name={name}
+            values={[<span id={date} className="font-body">{formatDate(batch.arrivedAt)}</span>, formatQuantity(batch.quantityMilli, unit), ...heads.slice(3).map((head) => figures.get(head) ?? null)]}
+            reason={unitChanged ? t("deliveries.unitChanged") : null}
+            open={{ "data-stock-row": batch.id, "aria-describedby": date, onClick: () => onOpen(itemId) }}
+          />
+        );
+      })}
+    </ColumnTable>
   );
+}
+
+// The deliveries of the period (rules_global.list_limit). start: how many were showing when a row was opened, for Back.
+// table: from 1024px, one table in place of the cards.
+function DeliveryList({ rows, start, seesCost, hidden, wide, table, onOpen }) {
+  const list = (
+    <LimitedList rows={rows} start={start} rowSelector="[data-stock-row]" describedBy="stock-fared-heading">{(shownRows, shown) => (table
+      ? <DeliveryTable rows={rows} shownRows={shownRows} seesCost={seesCost} hidden={hidden} onOpen={(itemId) => onOpen(itemId, shown)} />
+      : shownRows.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />)
+    )}</LimitedList>
+  );
+  return table ? <PosCard readOnly data-stock-table="">{list}</PosCard> : <div className="flex min-w-0 flex-col gap-3">{list}</div>;
 }
 
 // Items that are not removed. Live, so one that is removed while the screen is open leaves the list.
@@ -119,7 +146,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
       {!rows && !failed && <p role="status" className="rounded-xl bg-light-press p-3 text-[17px] font-body">{t("app.loadingScreen")}</p>}
       {rows?.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("stockFared.empty")}</p>}
       {rows?.length > 0 && <DeliveryList key={periodKey} rows={rows} start={params.stockPage?.periodKey === periodKey ? params.stockPage.shownRows : undefined}
-        seesCost={loaded.seesCost} hidden={hidden} wide={wide} columns={wideMyMoney} onOpen={open} />}
+        seesCost={loaded.seesCost} hidden={hidden} wide={wide} table={wideMyMoney} onOpen={open} />}
       {/* Under the section (stock_page_order point 1). Wide (wide_v2 F): the two cards beside each other; a card that is
           alone has the whole width. */}
       {items && names && (

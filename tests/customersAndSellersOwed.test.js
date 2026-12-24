@@ -41,25 +41,29 @@ async function shop() {
   const efua = await creditSale("Efua", "", 600, "2026-11-02");
   await m.debts.recordDebtCollection({ debtId: efua.debtId, parts: [{ paymentMethod: "cash", amountPesewas: 600 }], now: at("2026-11-03T09:00:00") });
 }
-// Under the headings Name, Owing since and Amount (rules_global.column_headings): the rows have the values only.
-const BANDS = [
-  ["More than 90 days", "₵30.00", ["Ama Serwaa", "10/08/2026", "₵30.00"]],
-  ["31 to 90 days", "₵170.00", ["Yaw", "02/11/2026", "₵90.00"], ["Esi", "01/11/2026", "₵80.00"]],
-  ["8 to 30 days", "₵50.00", ["Kofi Mensah", "01/12/2026", "₵50.00"]],
-  ["7 days or less", "₵40.00", ["Ama Serwaa", "17/12/2026", "₵40.00"]]
+// One flat table (rules_global.column_headings point 2): How long, Name, Owing since, Amount. The oldest range first,
+// in a range the oldest date first.
+const ROWS = [
+  ["More than 90 days", "Ama Serwaa", "10/08/2026", "₵30.00"],
+  ["31 to 90 days", "Esi", "01/11/2026", "₵80.00"],
+  ["31 to 90 days", "Yaw", "02/11/2026", "₵90.00"],
+  ["8 to 30 days", "Kofi Mensah", "01/12/2026", "₵50.00"],
+  ["7 days or less", "Ama Serwaa", "17/12/2026", "₵40.00"]
 ];
 
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
 const clean = (node) => textOf(node).replace(/\s+/g, " ").trim();
 const card = () => marked("data-owed-age-list")[0];
 const total = () => marked("data-owed-age-total", card()).map(clean);
-const people = (tree = card()) => marked("data-owed-age-row", tree).map((row) => [...marked("data-row-name", row), ...marked("data-row-fact", row)].map(clean));
-const bands = () => marked("data-owed-age-group", card()).map((group) => {
-  const heading = [...walk(group)].find((node) => node.type === "h3");
-  const amount = clean(marked("data-band-total", heading)[0]);
-  // The people of a group are the part of the table after its heading.
-  const own = marked("data-owed-age-people", card()).filter((part) => part.props["data-owed-age-people"] === group.props["data-owed-age-group"]);
-  return [clean(heading).slice(0, -amount.length).trim(), amount, ...own.flatMap(people)];
+const heads = () => marked("data-column-heads", card()).map((row) => [...walk(row)].filter((node) => node.type === "th").map(clean));
+const WIDE_HEADS = ["How long", "Name", "Owing since", "Amount"];
+// The date is in its own column on wide, and under the name on the phone.
+const rows = () => marked("data-owed-age-row", card()).map((row) => {
+  const [lead, name] = ["data-row-lead", "data-row-name"].map((mark) => clean(marked(mark, row)[0]));
+  const facts = marked("data-row-fact", row).map(clean);
+  const under = marked("data-owing-since", row).map(clean);
+  assert.ok(under.length === 0 || (facts.length === 1 && under[0].startsWith("Owing since ")), "the date is in one place");
+  return [lead, name, facts.length === 2 ? facts[0] : (under[0] ?? "").replace("Owing since ", ""), facts.at(-1)];
 });
 
 async function open(options) {
@@ -80,12 +84,14 @@ async function owing(count, day, from = 1) {
 }
 
 for (const width of [340, 1280]) {
-  test(`${width}px: first on the screen: the total, the bands from the oldest, each person with their part in every band they owe in`, async () => {
+  test(`${width}px: first on the screen: the total, then one table from the oldest range, a row for each person in every range they owe in`, async () => {
     await shop();
     await open({ width });
+    // No heading between the people: the title is the only one.
     const parts = [...walk(card())].filter((node) => ["h2", "p", "h3"].includes(node.type)).map(clean);
-    assert.deepEqual(parts.slice(0, 3), ["Who owes you, by how long", "Payments clear the oldest credit first.", "Still owed to you now ₵290.00"]);
-    assert.deepEqual(bands(), BANDS);
+    assert.deepEqual(parts, ["Who owes you, by how long", "Payments clear the oldest credit first.", "Still owed to you now ₵290.00"]);
+    assert.deepEqual(heads(), [width === 340 ? WIDE_HEADS.filter((word) => word !== "Owing since") : WIDE_HEADS]);
+    assert.deepEqual(rows(), ROWS);
     const cards = [...walk(app.view.tree)].filter((node) => typeof node.type === "string")
       .map((node) => node.props?.["data-owed-age-list"] ?? node.props?.["data-customers-list"] ?? node.props?.["data-money-card"]).filter(Boolean);
     assert.equal(cards[0], "by-age");
@@ -107,42 +113,40 @@ test("the total is the Still owed to you now of the Owed screen", async () => {
   assert.deepEqual(total(), ["Still owed to you now ₵290.00"]);
 });
 
-test("no one owes: one line, the line about payments stays, no bands", async () => {
+test("no one owes: one line, the line about payments stays, no table", async () => {
   await m.sales.recordCashSale({ amountPesewas: 50_000, now: at("2026-12-19T09:55:00") });
   await open();
   assert.deepEqual(marked("data-empty-hint", card()).map(clean), ["No one owes you right now."]);
   assert.deepEqual(marked("data-oldest-first", card()).map(clean), ["Payments clear the oldest credit first."]);
-  assert.deepEqual([total(), bands()], [[], []]);
+  assert.deepEqual([total(), heads(), rows()], [[], [], []]);
 });
 
-test("one Show more over all the bands, five at a time; every band and its total show from the start", async () => {
+test("one Show more over all the rows, five at a time; a range with nobody is not there", async () => {
   await owing(8, "2026-08-10");
   await owing(6, "2026-12-17", 9);
   await open();
-  const headings = () => bands().map(([name, amount]) => [name, amount]);
-  const first = headings();
-  assert.deepEqual(first, [["More than 90 days", "₵764.00"], ["31 to 90 days", "₵0.00"], ["8 to 30 days", "₵0.00"], ["7 days or less", "₵531.00"]]);
-  assert.deepEqual(bands().map(([, , ...rows]) => rows.length), [5, 0, 0, 0]);
+  const ranges = () => Object.entries(Object.groupBy(rows(), ([range]) => range)).map(([range, all]) => [range, all.length]);
+  assert.deepEqual(ranges(), [["More than 90 days", 5]]);
   assert.equal(marked("data-show-more", card()).length, 1);
-  assert.deepEqual(people().at(-1), ["Person 5", "10/08/2026", "₵95.00"]);
-  // Another period does not take the card back to its first page.
+  // The same date: the biggest first.
+  assert.deepEqual(rows().at(-1), ["More than 90 days", "Person 5", "10/08/2026", "₵95.00"]);
   await app.tap("Show more");
-  assert.deepEqual(bands().map(([, , ...rows]) => rows.length), [8, 0, 0, 2]);
+  assert.deepEqual(ranges(), [["More than 90 days", 8], ["7 days or less", 2]]);
   await app.tap("Show more");
-  assert.deepEqual(bands().map(([, , ...rows]) => rows.length), [8, 0, 0, 6]);
+  assert.deepEqual(ranges(), [["More than 90 days", 8], ["7 days or less", 6]]);
   assert.deepEqual(marked("data-show-more", card()), []);
+  // Another period does not take the card back to its first page.
   await app.tap("This month");
-  assert.equal(people().length, 14);
-  assert.deepEqual(headings(), first);
+  assert.equal(rows().length, 14);
 });
 
-test("Hide amounts: dots for every amount; bands, names and dates stay", async () => {
+test("Hide amounts: dots for every amount; ranges, names and dates stay", async () => {
   await shop();
   await m.preferences.saveHideAmounts(true);
   await open();
   const dots = "₵ ••••";
   assert.deepEqual(total(), [`Still owed to you now ${dots}`]);
-  assert.deepEqual(bands(), BANDS.map(([name, , ...rows]) => [name, dots, ...rows.map(([who, since]) => [who, since, dots])]));
+  assert.deepEqual(rows(), ROWS.map((row) => [...row.slice(0, 3), dots]));
   assert.deepEqual(marked("data-amounts-hidden", card()).map(clean), ["Amounts are hidden"]);
   assert.deepEqual(marked("data-bar", card()), []);
   assert.doesNotMatch(app.text(), /₵\d/);
@@ -162,7 +166,7 @@ test("no phone number in what the card is given, in the page or in the console",
   let given;
   try {
     await open();
-    assert.deepEqual(bands(), BANDS);
+    assert.deepEqual(rows(), ROWS);
     const seen = new Set();
     given = JSON.stringify([...walk(app.view.tree)].map((node) => node.props), (key, value) => {
       if (value && typeof value === "object") {
@@ -197,7 +201,8 @@ test("a balance its records do not cover: in the oldest band with no date, and t
   await uncovered("old", "Old Debt", 2_500);
   await open();
   assert.deepEqual(total(), ["Still owed to you now ₵315.00"]);
-  assert.deepEqual(bands()[0], ["More than 90 days", "₵55.00", BANDS[0][2], ["Old Debt", "", "₵25.00"]]);
+  await app.tap("Show more");
+  assert.deepEqual(rows(), [ROWS[0], ["More than 90 days", "Old Debt", "", "₵25.00"], ...ROWS.slice(1)]);
   assert.deepEqual(marked("data-no-date", card()).map(clean), [NO_DATE]);
   assert.doesNotMatch(clean(card()), /not counted/);
 });
@@ -247,14 +252,14 @@ test("another period changes nothing on the card and reads no debt again", async
     await app.tap("Today");
   });
   assert.deepEqual([reads.records, reads.debts], [0, 0]);
-  assert.deepEqual(bands(), BANDS);
+  assert.deepEqual(rows(), ROWS);
 });
 
 test("opening the screen reads the records of the people once", async () => {
   await shop();
   app = await openAs(m, shopId, "owner");
   const reads = await readsDuring(() => goTo(app, "CustomersAndSellers"));
-  assert.deepEqual(bands(), BANDS);
+  assert.deepEqual(rows(), ROWS);
   assert.equal(reads.records, 1);
 });
 
@@ -305,7 +310,7 @@ test("the records are slow, then cannot be read: this card is loading, then says
     fail(new Error("test: the read failed"));
     await app.settle();
     assert.match(clean(card()), /Could not load this\. Try again\./);
-    assert.deepEqual([total(), bands()], [[], []]);
+    assert.deepEqual([total(), rows()], [[], []]);
     assert.match(app.text(), /No money spent in this period\./);
   } finally {
     console.error = error;

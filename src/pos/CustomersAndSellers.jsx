@@ -112,8 +112,6 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
     onUpdateParams({ moneyChoice: period.choice });
   }, [period.choice]);
 
-  // A name, an amount and a date do not fit on one line of half the page: every row then has its facts under the name.
-  const oneLine = wide && !wideMyMoney;
   const column = `flex min-w-0 flex-col ${wide ? "gap-4" : "gap-3"}`;
   const exportButtons = shown ? <ExportButtons screen="customers" period={period.periodObject} wide={wideMyMoney} /> : null;
   return (
@@ -129,7 +127,7 @@ export default function CustomersAndSellers({ params = {}, onBack, onUpdateParam
             <div className={column}>
               <OwedByAge loaded={owed} setting={hideSetting} />
               {/* Keyed by the period: another period starts again at the first page. */}
-              <BestCustomers key={`${start}-${end}`} loaded={customers} setting={hideSetting} wide={oneLine} />
+              <BestCustomers key={`${start}-${end}`} loaded={customers} setting={hideSetting} />
             </div>
             <div className={column}>
               <SellersCard key={`sellers-${start}-${end}`} loaded={sellers} setting={hideSetting} lockNote={lockPin?.value === true} />

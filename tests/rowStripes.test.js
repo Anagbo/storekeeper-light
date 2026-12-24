@@ -97,26 +97,31 @@ test("no list has a stripe of its own: every one comes from the class row-stripe
   assert.deepEqual(hits, []);
 });
 
-// rules_global.column_headings points 2 and 3: the lists with headings and their words. Item, Sold, Sales and Owing
-// since were on a screen before; the owner confirmed the other three on 24 Dec 2026. Another word needs the owner.
+// rules_global.column_headings points 2, 3 and 7: the lists with headings and their words. The owner confirmed Seller,
+// Amount and Name on 24 Dec 2026; the others were on a screen before. Another word needs the owner.
 const COLUMNS = {
-  "pos/OwedByAge.jsx": ["Name", "Owing since", "Amount"],
+  "pos/BestCustomers.jsx": ["Name", "Paid", "Last visit"],
+  "pos/HowMyStockFared.jsx": ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"],
+  "pos/OwedByAge.jsx": ["How long", "Name", "Owing since", "Amount"],
   "pos/SellersCard.jsx": ["Seller", "Sales", "Amount"],
   "pos/WhatSells.jsx": ["Item", "Sold", "Sales"]
 };
 const CONFIRMED = ["Seller", "Amount", "Name"];
+// Words of the same card before: in its title, or on each of its rows.
+const SAME_CARD = ["How long", "Owing since", "Last visit"];
 
 test("the column headings are words of the app, except the three the owner confirmed", () => {
-  const found = sources.flatMap(([file, code]) => [...code.matchAll(/heads=\{\[(.*?)\]\}/g)].map(([, heads]) => [file, heads.split(", ").map((head) => {
-    const key = /^t\("([\w.]+)"\)$/.exec(head)?.[1];
-    assert.ok(key, `${file}: ${head} comes from the words list`);
-    return [key, posText(key)];
-  })]));
+  const found = sources.flatMap(([file, code]) => [...code.matchAll(/(?:heads=\{|const heads = )\[(.*)\][};]/g)].map(([, heads]) => {
+    // Nothing but words of the list, and what decides whether a column is there.
+    assert.doesNotMatch(heads.replace(/t\("[\w.]+"\)/g, ""), /["'`]/, `${file}: every heading comes from the words list`);
+    return [file, [...heads.matchAll(/t\("([\w.]+)"\)/g)].map(([, key]) => [key, posText(key)])];
+  }));
+  assert.equal(found.length, sources.filter(([file, code]) => file !== "pos/DetailsList.jsx" && /heads=\{/.test(code)).length, "the headings of every table were read");
   assert.deepEqual(Object.fromEntries(found.map(([file, heads]) => [file, heads.map(([, word]) => word)]).sort()), COLUMNS);
   // On another screen: another file shows the same key.
   const others = sources.filter(([file]) => !(file in COLUMNS) && file !== "pos/i18n.js").map(([, code]) => code).join("\n");
   for (const [key, word] of found.flatMap(([, heads]) => heads)) {
-    if (CONFIRMED.includes(word) || word === "Owing since") continue; // Owing since stood on each row of this same card.
+    if (CONFIRMED.includes(word) || SAME_CARD.includes(word)) continue;
     assert.ok(others.includes(`"${key}"`), `${word} is on another screen`);
   }
 });

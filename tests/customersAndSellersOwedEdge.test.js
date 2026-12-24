@@ -47,11 +47,12 @@ const PAGE = (count) => `(() => {
     noteGap: box(card.querySelector("[data-oldest-first]")).top - box(card.querySelector("h2")).bottom,
     bottom: own.bottom, nextTop: box(document.querySelector("[data-customers-list]")).top,
     total: text(card.querySelector("[data-owed-age-total]")),
-    bands: [...card.querySelectorAll("[data-owed-age-group] h3")].map(text),
+    ranges: rows.map((row) => text(row.querySelector("[data-row-lead]"))),
     rows: rows.map((row) => {
       const name = row.querySelector("[data-row-name]");
       const facts = [...row.querySelectorAll("[data-row-fact]")];
-      return { name: text(name), height: box(row).height, nameHeight: box(name).height, facts: facts.map(text),
+      const under = row.querySelector("[data-owing-since]");
+      return { name: text(name), under: under ? text(under) : "", height: box(row).height, nameHeight: box(name).height, facts: facts.map(text),
         oneLine: facts.every((fact) => new Set([...fact.getClientRects()].map((r) => Math.round(r.top))).size === 1),
         beside: box(name).right <= box(facts[0]).left };
     }),
@@ -92,7 +93,8 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
         assert.ok(page.bottom <= page.nextTop, `${at}: above Customers who paid you most`);
         assert.deepEqual(page.noDate, ["Some money has no date. It is shown under More than 90 days."], at);
         assert.equal(page.total, "Still owed to you now ₵15,000,934.00", at);
-        assert.deepEqual(page.bands, ["More than 90 days ₵15,000,097.00", "31 to 90 days ₵288.00", "8 to 30 days ₵279.00", "7 days or less ₵270.00"], at);
+        // Three people in each range, the oldest range first.
+        assert.deepEqual(page.ranges, ["More than 90 days", "31 to 90 days", "8 to 30 days", "7 days or less"].flatMap((range) => [range, range, range]).slice(0, count), at);
         for (const row of page.rows) {
           assert.ok(row.height >= 48, `${at}: ${row.name} is 48px or taller (${row.height})`);
           assert.ok(row.oneLine, `${at}: the amount and the date of ${row.name} do not break`);
@@ -103,11 +105,13 @@ test("the card in Edge at 340 and 1280: it fits with long names and amounts", { 
       };
       const first = await check(5);
       const since = await app.evaluate(`(() => { const now = new Date(); const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 120); return [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, "0")).join("/") + "/" + d.getFullYear(); })()`);
-      assert.deepEqual(first.rows.slice(0, 3).map(({ name, facts }) => [name, ...facts]), [
-        ["Akosua Frimpomaa Owusu-Ansah Boateng", since, "₵9,999,999.00"],
-        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", since, "₵5,000,000.00"],
+      // Wide: the date in its own column. Phone: under the name.
+      assert.deepEqual(first.rows.slice(0, 3).map(({ name, under, facts }) => [name, width === 340 ? under : facts[0], facts.at(-1)]), [
+        ["Akosua Frimpomaa Owusu-Ansah Boateng", width === 340 ? `Owing since ${since}` : since, "₵9,999,999.00"],
+        ["Kwabenaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", width === 340 ? `Owing since ${since}` : since, "₵5,000,000.00"],
         ["Customer 1", "", "₵98.00"]
       ], at);
+      assert.ok(first.rows.every(({ facts }) => facts.length === (width === 340 ? 1 : 2)), `${at}: its columns`);
       if (width === 340) assert.ok(first.rows[1].nameHeight > first.rows[2].nameHeight * 1.5, `${at}: a long name wraps`);
       assert.ok(first.more.height >= 48 && (width === 340 || first.more.width <= 240), `${at}: Show more (${first.more.width} x ${first.more.height})`);
       await app.click("^Show more$");

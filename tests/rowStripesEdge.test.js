@@ -100,7 +100,7 @@ function checkStripes(at, page, stripe) {
 
 test("at 340 every second row of the read-only lists has the palette's stripe, and Items and Owed have none", { skip }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
-    const screens = [["Stock", () => details(app, "HowMyStockFared"), 2], ["What sells", () => details(app, "WhatSells"), 2], ["Customers and sellers", () => details(app, "CustomersAndSellers"), 2],
+    const screens = [["Stock", () => details(app, "HowMyStockFared"), 2], ["What sells", () => details(app, "WhatSells"), 2], ["Customers and sellers", () => details(app, "CustomersAndSellers"), 1],
       // Today’s only sale with items, opened from Today’s transactions.
       ["Sale recorded", async () => { await app.menuRow("Today"); await press(app, "main [role=listitem] button, main button[role=listitem]"); }, 1],
       ["My money", () => app.tab("Money"), 4]];
@@ -140,7 +140,7 @@ test("the pictures of every palette (SHOTS)", { skip: skip || (SHOTS ? false : "
     ]) {
       await app.open("shop", width, height);
       await details(app, group);
-      await waitFor(async () => longLists(await app.evaluate(LOOK), 2), `${name}: its lists`);
+      await waitFor(async () => longLists(await app.evaluate(LOOK), name === "customers" ? 1 : 2), `${name}: its lists`);
       await sleep(300);
       for (const [palette, percent] of looks) {
         await app.evaluate(`__look(${JSON.stringify(palette)}, ${percent})`);
@@ -158,6 +158,6 @@ test("the pictures of every palette (SHOTS)", { skip: skip || (SHOTS ? false : "
 ${row("Stock, eight palettes at 5", palettes("stock"))}${row("What sells, eight palettes at 5", palettes("what-sells"))}
 ${row("Stock, Earth at 0, 5, 10 and 15", strengthsOf("stock"))}${row("What sells, Earth at 0, 5, 10 and 15", strengthsOf("what-sells"))}
 ${row("Customers and sellers", two("customers"))}<section class="wide">${row("Stock at 1280", two("stock-wide"))}</section>
-${["340", "1280"].map((width) => `<section class="${width === "340" ? "" : "wide"}">${row(`Column headings and Deliveries at ${width}, long name and amount`, ["WhatSells", "CustomersAndSellers", "deliveries"].map((name) => figure("columns", name, width, name)))}</section>`).join("")}
+${["340", "1024", "1280"].map((width) => `<section class="${width === "340" ? "" : "wide"}">${row(`Column headings and Deliveries at ${width}, long name and amount`, ["WhatSells", "CustomersAndSellers", ...(width === "340" ? [] : ["HowMyStockFared"]), "deliveries"].map((name) => figure("columns", name, width, name)))}</section>`).join("")}
 `);
 });

@@ -47,10 +47,15 @@ const PAGE = (ready) => `(() => {
   const leaves = [...main.querySelectorAll("*")].filter((el) => el.offsetParent && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && !el.closest("[data-periods], [data-other-dates]"));
   const rows = [...main.querySelectorAll("[data-stock-row]")];
   const nav = document.querySelector("[data-side-nav]");
+  // From 1024px a table (rules_global.column_headings point 7): each figure with the word of its heading before it.
+  const heads = [...main.querySelectorAll("[data-stock-table] [data-column-heads] th")].map(text).slice(3);
+  const lines = (row) => heads.length
+    ? [...row.closest("tr").querySelectorAll("[data-row-fact]")].slice(2).map((cell, index) => text(cell) && heads[index] + " " + text(cell)).filter(Boolean)
+    : [...row.querySelectorAll("[data-stock-row-line]")].map(text);
   return {
     innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth,
     title: text(main.querySelector("h1")),
-    rows: rows.map((row) => [...row.querySelectorAll("[data-stock-row-line]")].map(text)),
+    rows: rows.map(lines),
     buttons: [...main.querySelectorAll("button")].filter((b) => b.offsetParent).map((b) => ({ text: text(b) || b.getAttribute("aria-label"), ...box(b) })),
     outside: leaves.filter((el) => { const r = box(el); return r.left < (nav ? box(nav).right : 0) - 0.5 || r.right > innerWidth + 0.5; }).map(text),
     outsideRow: rows.flatMap((row) => { const own = box(row); return [...row.querySelectorAll("*")].filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5; }).map(text); }),
@@ -114,7 +119,8 @@ test("My money, More details, Stock, a row, Deliveries and Back in Edge at 340, 
       const stock = await checkPage(app, `document.querySelectorAll("[data-stock-row]").length === 2`, `${at}: the two deliveries`);
       await shot(`stock-${width}`);
       assert.equal(stock.title, "Stock", at);
-      assert.deepEqual(stock.rows, ROWS, at);
+      // The table has no column for the days to sell out.
+      assert.deepEqual(stock.rows, width === 1280 ? ROWS.map((row) => row.filter((text) => !text.startsWith("Days"))) : ROWS, at);
       for (const button of stock.buttons) {
         const least = ["Today", "This week", "This month"].includes(button.text) ? 44 : 48;
         assert.ok(button.height >= least, `${at}: ${button.text} is ${least}px or taller (${button.height})`);

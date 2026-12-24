@@ -6,34 +6,42 @@ import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 import { stripeOf } from "./helpers/rowStripe.js";
 
-// SLOW tier. rules_global.column_headings in real Edge at 340 and 1280: Best sellers, Who owes you by how long and
-// Sales by seller have one heading row and rows with the values only; the lines in the Deliveries cards are striped.
-// Names of 40 characters and amounts of ₵1,234,567.00. SHOTS=<folder> keeps pictures.
+// SLOW tier. rules_global.column_headings in real Edge at 340, 1024 and 1280: Best sellers, Who owes you by how long,
+// Customers who paid you most and Sales by seller have one heading row and rows with the values only; from 1024px the
+// deliveries of the Stock page too, and a row opens its item; the lines in the Deliveries cards are striped. Names of 40 characters and amounts of ₵1,234,567.00. SHOTS=<folder> keeps pictures.
 const SHOTS = process.env.SHOTS;
 const LONG = "Nana Akosua Perfumed Long Grain Rice 5kg";
-const BIG = "₵1,234,567.00";
+// The biggest amount of each shop: a long one, and the longest that still has the ordinary space between the columns.
+const SHOPS = { long: [123_456_700, "₵1,234,567.00"], ordinary: [9_999_900, "₵99,999.00"], six: [99_999_900, "₵999,999.00"] };
 
-async function seedLists(name) {
-  const { recordStockArrived } = await import("./src/db/stock.js");
+async function seedLists(name, big) {
+  const { recordStockArrived, recordStockAdjust } = await import("./src/db/stock.js");
+  const { recordDebtCollection } = await import("./src/db/debts.js");
   const { currentShopDatabase } = await import("./src/db/db.js");
   const shopId = await openFreshShop();
   await becomeRole(shopId, "owner");
   const now = Date.now();
   const day = 86_400_000;
   const items = [];
-  for (const [itemName, price] of [[name, 123_456_700], ["Soap", 600], ["Milk", 500], ["Tea", 400]]) {
-    const item = await createProduct({ name: itemName, pricePesewas: price, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
-    for (const back of [20, 10]) await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: 5000, unitCostPesewas: price - 100 }], now: now - back * day });
+  // Two deliveries today of the long name and of Soap; 1 Soap is lost, so the table of the Stock page has its Lost.
+  for (const [itemName, price] of [[name, big], ["Soap", 600], ["Milk", 500], ["Tea", 400]]) {
+    const counts = price > 500;
+    const item = await createProduct({ name: itemName, pricePesewas: price, ...(counts ? { stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } } : {}) });
+    for (const units of counts ? [5, 6] : []) await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: units * 1000, unitCostPesewas: 100 }], now });
+    if (itemName === "Soap") await recordStockAdjust({ productId: item.id, signedQuantityMilli: -1000, reason: "damaged", now });
     items.push([item, price]);
   }
   const saleItems = items.map(([item, price]) => ({ productId: item.id, name: item.name, unit: "piece", quantityMilli: 1000, unitPricePesewas: price, total_amount: price }));
   await recordCashSale({ amountPesewas: saleItems.reduce((sum, line) => sum + line.total_amount, 0), attemptId: "heads", now, saleItems });
-  // Two people in each of two groups, the first with the long name and the long amount.
-  for (const [who, amountPesewas, back] of [[name, 123_456_700, 100], ["Esi", 9000, 100], ["Kofi", 4500, 3], ["Yaw", 1500, 3]]) await recordCreditSale({ name: who, amountPesewas, creditReason: "Rice", now: now - back * day });
+  // Two people in each of two ranges; the first two have paid half today. The first has the long name and amounts.
+  for (const [who, amountPesewas, back] of [[name, big * 2, 101], ["Esi", 18_000, 100], ["Kofi", 4500, 3], ["Yaw", 1500, 3]]) {
+    const { debtId } = await recordCreditSale({ name: who, amountPesewas, creditReason: "Rice", now: now - back * day });
+    if (back > 90) await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: amountPesewas / 2 }], now });
+  }
   const database = currentShopDatabase();
   await database.syncState.put({ key: "staffNames", staff: [{ userId: "s-1", name }, { userId: "s-2", name: "Ama" }] });
   const sold = (id, soldBy, amountPesewas) => ({ shopId, deviceId: "seed", actorId: "seed-phone", v: 1, id, createdAt: now, updatedAt: now, total_amount: amountPesewas, payment_method: "cash", items_json: "[]", note: "", type: "sale", paymentType: "cash", soldBy, amountPesewas });
-  await database.transactions.bulkAdd([sold("a", "s-1", 123_456_700), sold("b", "s-2", 700)]);
+  await database.transactions.bulkAdd([sold("a", "s-1", big), sold("b", "s-2", 700)]);
 }
 
 const HELPERS = `
@@ -65,11 +73,29 @@ const TABLE = (card) => `(() => {
     sideways, tables: card.querySelectorAll("[data-columns]").length,
     headRows: card.querySelectorAll("[data-column-heads]").length,
     heads: heads.map((head) => ({ word: text(head), scope: head.scope, display: getComputedStyle(head).display, size: getComputedStyle(head).fontSize, lines: lines(head), inside: inside(head), right: right(head), colours: [head, head.parentElement, head.parentElement.parentElement].map(colour) })),
-    groups: [...table.querySelectorAll(".row-stripes")].map((group) => [...group.children].map((row) => ({
-      text: text(row), colour: colour(row), height: row.getBoundingClientRect().height, name: text(row.querySelector("[data-row-name]")),
-      values: [...row.querySelectorAll("[data-row-fact]")].map((cell) => ({ text: text(cell), lines: lines(cell), inside: inside(cell), right: right(cell), cut: cell.scrollWidth > cell.clientWidth + 1 }))
-    })))
+    // A table that is too wide first eats the padding at the right of its card.
+    offCentre: Math.abs((table.getBoundingClientRect().left - own.left) - (own.right - table.getBoundingClientRect().right)),
+    bodies: table.querySelectorAll("tbody.row-stripes").length,
+    rows: [...table.querySelectorAll(".row-stripes > tr")].map((row) => {
+      // All its words but the name, and the date the phone has under a name (point 2).
+      const rest = row.cloneNode(true);
+      rest.querySelectorAll("[data-row-name], [data-owing-since]").forEach((el) => el.remove());
+      const lead = row.querySelector("[data-row-lead]");
+      return {
+        rest: text(rest), colour: colour(row), height: row.getBoundingClientRect().height, name: text(row.querySelector("[data-row-name]")),
+        lead: lead && text(lead), leadInside: !lead || inside(lead), nameInside: inside(row.querySelector("[data-row-name]")),
+        values: [...row.querySelectorAll("[data-row-fact]")].map((cell) => ({ text: text(cell), lines: lines(cell), inside: inside(cell), right: right(cell), cut: cell.scrollWidth > cell.clientWidth + 1 }))
+      };
+    })
   };
+})()`;
+
+// Where a tap at the left, in the middle and at the right of the first row goes: the button of the row, or not.
+const ROW_TAPS = `(() => {
+  const row = document.querySelector("[data-stock-table] .row-stripes > tr");
+  row.scrollIntoView({ block: "center" });
+  const r = row.getBoundingClientRect();
+  return [r.left + 4, (r.left + r.right) / 2, r.right - 4].map((x) => !!document.elementFromPoint(x, (r.top + r.bottom) / 2)?.closest("[data-stock-row]"));
 })()`;
 
 const DELIVERIES = `(() => {
@@ -98,30 +124,39 @@ function checkColours(at, rows) {
   });
 }
 
-const LISTS = [
-  ["WhatSells", '[data-what-sells-list="best"]', ["Item", "Sold", "Sales"], [5]], // the fifth: Sales with no item, of the two sellers
-  ["CustomersAndSellers", "[data-owed-age-list]", ["Name", "Owing since", "Amount"], [2, 2]],
-  ["CustomersAndSellers", '[data-money-card="sellers"]', ["Seller", "Sales", "Amount"], [3]]
+// [the page of More details, the card, its headings, how many rows, the least height of a row]
+const LISTS = (phone) => [
+  ["WhatSells", '[data-what-sells-list="best"]', ["Item", "Sold", "Sales"], 5, 40], // the fifth: Sales with no item, of the two sellers
+  ["CustomersAndSellers", "[data-owed-age-list]", phone ? ["How long", "Name", "Amount"] : ["How long", "Name", "Owing since", "Amount"], 4, 40],
+  ["CustomersAndSellers", "[data-customers-list]", ["Name", "Paid", "Last visit"], 2, 40],
+  ["CustomersAndSellers", '[data-money-card="sellers"]', ["Seller", "Sales", "Amount"], 3, 40],
+  ...(phone ? [] : [["HowMyStockFared", "[data-stock-table]", ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"], 4, 48]])
 ];
+const AMOUNT = /^−?₵[\d,]+\.\d\d$/;
 
-test("one heading row, values without their words, and striped Deliveries cards, at 340 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+test("one heading row, values without their words, the Stock table and striped Deliveries cards, at 340, 1024 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-  await withEdgeApp({ seeds: { lists: `await (${seedLists})(${JSON.stringify(LONG)});` }, env: ENV }, async (app) => {
+  const seeds = Object.fromEntries(Object.entries(SHOPS).map(([shop, [big]]) => [shop, `await (${seedLists})(${JSON.stringify(LONG)}, ${big});`]));
+  await withEdgeApp({ seeds, env: ENV }, async (app) => {
     const shot = async (name) => {
       if (!SHOTS) return;
+      // What was read is painted two frames later.
+      await app.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
       const { data } = await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
       writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
     };
-    for (const [width, height] of [[340, 2000], [1280, 1000]]) {
-      await app.open("lists", width, height);
-      for (const [group, card, heads, sizes] of LISTS) {
-        const at = `${width}px, ${card}`;
+    for (const [width, height, shop] of [[340, 2000, "long"], [1024, 1200, "long"], [1280, 1000, "long"], [340, 2000, "ordinary"], [340, 2000, "six"]]) {
+      await app.open(shop, width, height);
+      const BIG = SHOPS[shop][1];
+      for (const [group, card, heads, count, least] of LISTS(width === 340)) {
+        const at = `${width}px, ${shop}, ${card}`;
         await app.tab("Money");
         await press(app, "[data-more-details-row]");
         await press(app, `[data-details-group="${group}"]`);
         const page = await waitFor(() => app.evaluate(TABLE(card)), at);
-        await shot(`columns-${group}-${width}`);
+        await shot(`columns-${group}-${width}${shop === "long" ? "" : `-${shop}`}`);
         assert.ok(page.sideways <= 0, `${at}: no sideways scroll`);
+        assert.ok(page.offCentre <= 1, `${at}: the table is not wider than its place (${page.offCentre}px)`);
         assert.deepEqual([page.tables, page.headRows], [1, 1], `${at}: one heading row`);
         assert.deepEqual(page.heads.map(({ word }) => word), heads, at);
         for (const head of page.heads) {
@@ -130,22 +165,38 @@ test("one heading row, values without their words, and striped Deliveries cards,
           assert.ok(head.inside, `${at}, ${head.word}: inside the card`);
           assert.deepEqual(head.colours, [null, null, null], `${at}, ${head.word}: not tinted`);
         }
-        assert.deepEqual(page.groups.map((rows) => rows.length), sizes, `${at}: its rows`);
-        for (const rows of page.groups) {
-          checkColours(at, rows);
-          for (const row of rows) {
-            assert.ok(row.text.startsWith(row.name));
-            assert.doesNotMatch(row.text.slice(row.name.length), /Sold|Sales|Owing since/, `${at}, ${row.name}: no repeated word`);
-            assert.match(row.values.at(-1).text, /^₵[\d,]+\.\d\d$/, `${at}, ${row.name}: its amount`);
-            row.values.forEach((value, index) => {
-              if (value.text === "") return; // Sales with no item has no quantity.
-              assert.ok(value.lines === 1 && value.inside && !value.cut, `${at}, ${row.name}: ${value.text} is whole, on one line`);
-              assert.ok(Math.abs(value.right - page.heads[index + 1].right) <= 1, `${at}, ${row.name}: ${value.text} ends under ${heads[index + 1]}`);
-            });
-          }
+        assert.deepEqual([page.bodies, page.rows.length], [1, count], `${at}: its rows, in one part`);
+        checkColours(at, page.rows);
+        for (const row of page.rows) {
+          assert.ok(row.height >= least, `${at}, ${row.name}: ${least}px or taller (${row.height})`);
+          assert.ok(row.leadInside && row.nameInside, `${at}, ${row.name}: its words are inside the card`);
+          for (const word of heads) assert.ok(!row.rest.includes(word), `${at}, ${row.name}: ${word} is not repeated`);
+          assert.ok(row.values.some(({ text }) => AMOUNT.test(text)), `${at}, ${row.name}: its amount`);
+          const before = heads.length - row.values.length;
+          row.values.forEach((value, index) => {
+            if (value.text === "") return; // Sales with no item has no quantity, a delivery with nothing lost no Lost.
+            assert.ok(value.lines === 1 && value.inside && !value.cut, `${at}, ${row.name}: ${value.text} is whole, on one line`);
+            assert.ok(Math.abs(value.right - page.heads[before + index].right) <= 1, `${at}, ${row.name}: ${value.text} ends under ${heads[before + index]}`);
+          });
         }
-        const long = page.groups.flat().find(({ name }) => name === LONG);
-        assert.equal(long?.values.at(-1).text, BIG, `${at}: the long name with the long amount`);
+        assert.ok(page.rows.some(({ name, values }) => name === LONG && values.some(({ text }) => text === BIG)), `${at}: the long name with the long amount`);
+        if (heads[0] === "How long") assert.deepEqual(page.rows.map(({ lead, name }) => [lead, name]), [["More than 90 days", LONG], ["More than 90 days", "Esi"], ["7 days or less", "Kofi"], ["7 days or less", "Yaw"]], at);
+        if (group === "HowMyStockFared") {
+          assert.deepEqual(await app.evaluate(ROW_TAPS), [true, true, true], `${at}: the whole row is the button`);
+          const { name } = page.rows[0];
+          await press(app, "[data-stock-row]");
+          await waitFor(() => app.evaluate(`document.querySelector("[data-deliveries-item]")?.textContent === ${JSON.stringify(name)}`), `${at}: a row opens the deliveries of its item`);
+        }
+      }
+      if (width === 340) {
+        await app.tab("Money");
+        await press(app, "[data-more-details-row]");
+        await press(app, '[data-details-group="HowMyStockFared"]');
+        const cards = await waitFor(() => app.evaluate(`(() => {
+          const cards = [...document.querySelectorAll("button[data-stock-row]")];
+          return cards.length === 4 && { tables: document.querySelectorAll("[data-stock-table]").length, words: cards.every((card) => /Arrived.*Sold.*Left.*Sales/.test(card.textContent)), striped: cards.some((card) => card.closest(".row-stripes") || card.querySelector(".row-stripes")) };
+        })()`), "340px, Stock: its cards");
+        assert.deepEqual(cards, { tables: 0, words: true, striped: false }, "340px, Stock: still cards, not striped");
       }
 
       const at = `${width}px, Deliveries`;
@@ -153,7 +204,7 @@ test("one heading row, values without their words, and striped Deliveries cards,
       await app.click(`^${LONG}`);
       await press(app, "[data-deliveries-row]");
       const page = await waitFor(() => app.evaluate(DELIVERIES), at);
-      await shot(`columns-deliveries-${width}`);
+      if (shop === "long") await shot(`columns-deliveries-${width}`);
       assert.ok(page.sideways <= 0, `${at}: no sideways scroll`);
       for (const { rows, arrived, correct } of page.cards) {
         assert.deepEqual(rows.slice(0, 5).map(({ label }) => label), ["Paid for one", "Sold", "Left", "Sales", "Profit"], at);

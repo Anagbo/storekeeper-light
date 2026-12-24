@@ -1,5 +1,5 @@
 import { displayName } from "../lib/displayName.js";
-import { ColumnRow, ColumnRows, ColumnTable } from "./DetailsList.jsx";
+import { ColumnRow, ColumnTable } from "./DetailsList.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
@@ -25,23 +25,21 @@ export function SellersCard({ loaded, setting, lockNote }) {
           {setting === true && <p data-amounts-hidden="" className="text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
           <LimitedList rows={rows} rowSelector="[data-seller-row]">{(shownRows) => (
           <ColumnTable heads={[t("details.seller"), t("deliveries.sales"), t("expense.amount")]}>
-            <ColumnRows>
-              {shownRows.map((row) => {
-                const id = row.sellerId ?? row.group;
-                return (
-                  <ColumnRow
-                    key={id}
-                    data-seller-row={id}
-                    name={row.group ? row.name : displayName(row.name)}
-                    values={[row.count, <Amount pesewas={row.pesewas} hidden={hidden} />]}
-                    below={<>
-                      {row.undoneSales > 0 && <span data-seller-fact="" className="block font-body">{t("details.undoneSales", { n: row.undoneSales })}</span>}
-                      {row.undonePayments > 0 && <span data-seller-fact="" className="block font-body">{t("details.undonePayments", { n: row.undonePayments })}</span>}
-                    </>}
-                  />
-                );
-              })}
-            </ColumnRows>
+            {shownRows.map((row) => {
+              const id = row.sellerId ?? row.group;
+              return (
+                <ColumnRow
+                  key={id}
+                  data-seller-row={id}
+                  name={row.group ? row.name : displayName(row.name)}
+                  values={[row.count, <Amount pesewas={row.pesewas} hidden={hidden} />]}
+                  below={<>
+                    {row.undoneSales > 0 && <span data-seller-fact="" className="block font-body">{t("details.undoneSales", { n: row.undoneSales })}</span>}
+                    {row.undonePayments > 0 && <span data-seller-fact="" className="block font-body">{t("details.undonePayments", { n: row.undonePayments })}</span>}
+                  </>}
+                />
+              );
+            })}
           </ColumnTable>
           )}</LimitedList>
         </>}

@@ -1,7 +1,7 @@
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
-import { FactRow, ListCard } from "./DetailsList.jsx";
-import { amountText } from "./HiddenAmount.jsx";
+import { ColumnRow, ListCard } from "./DetailsList.jsx";
+import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 
 // rules_global.group_c point 4: the card Customers who paid you most. A name, what they paid in the period and the
@@ -12,7 +12,7 @@ const MARK = "customers";
 
 // loaded.value: what bestCustomers gives. setting: the Hide amounts setting, undefined while it is read (then the
 // amounts are hidden).
-export function BestCustomers({ loaded, setting, wide }) {
+export function BestCustomers({ loaded, setting }) {
   const hidden = setting !== false;
   const { rows, uncountedSales, uncountedRecords } = loaded?.value ?? {};
   return (
@@ -25,14 +25,14 @@ export function BestCustomers({ loaded, setting, wide }) {
       failed={t("details.loadFailed")}
       empty={rows && !rows.length ? t("details.noPayments") : null}
       above={setting === true && <p data-amounts-hidden="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("money.amountsHidden")}</p>}
+      heads={[t("staff.name"), t("kv.paid"), t("details.lastVisit")]}
+      longest={rows?.[0]?.pesewas}
       rows={rows?.map(({ customerId, name, pesewas, lastVisitAt }) => (
-        <FactRow
+        <ColumnRow
           key={customerId}
-          mark={MARK}
-          id={customerId}
+          data-customers-row={customerId}
           name={displayName(name)}
-          wide={wide}
-          facts={[[null, amountText("details.paidAmount", { amount: pesewas }, hidden)], [t("details.lastVisit"), formatDate(lastVisitAt)]]}
+          values={[<Amount pesewas={pesewas} hidden={hidden} />, <span className="font-body">{formatDate(lastVisitAt)}</span>]}
         />
       ))}
       below={<>

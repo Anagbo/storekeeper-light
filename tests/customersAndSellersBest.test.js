@@ -51,8 +51,9 @@ async function shop() {
   await m.sales.recordCashSale({ amountPesewas: 50_000, now: at("2026-12-19T09:55:00") });
 }
 const TODAY = [
-  ["Ama Serwaa", "Paid ₵70.00", "Last visit 19/12/2026"],
-  ["Kofi Mensah", "Paid ₵30.00", "Last visit 19/12/2026"]
+  // Under the headings Name, Paid and Last visit (rules_global.column_headings).
+  ["Ama Serwaa", "₵70.00", "19/12/2026"],
+  ["Kofi Mensah", "₵30.00", "19/12/2026"]
 ];
 
 const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => typeof node.type === "string" && node.props?.[name] !== undefined);
@@ -76,7 +77,7 @@ for (const width of [340, 1280]) {
     assert.equal(clean([...walk(card())].find((node) => node.type === "h2")), "Customers who paid you most");
     assert.deepEqual(rows(), TODAY);
     // The line about who is listed stands directly under the title.
-    const parts = [...walk(card())].filter((node) => node.type === "h2" || node.type === "p" || node.type === "ol").map((node) => (node.type === "ol" ? "rows" : clean(node)));
+    const parts = [...walk(card())].filter((node) => node.type === "h2" || node.type === "p" || node.type === "table").map((node) => (node.type === "table" ? "rows" : clean(node)));
     assert.deepEqual(parts, ["Customers who paid you most", ONLY_CREDIT, "rows"]);
     assert.deepEqual(cards(), ["by-age", "paid-most", "spending"], "one seller only: no sellers card");
     assert.deepEqual(marked("data-what-sells-list"), []);
@@ -91,7 +92,7 @@ test("another period: only what was paid in it, with the last visit in it", asyn
   await open();
   assert.deepEqual(rows(), TODAY);
   await app.tap("This month");
-  assert.deepEqual(rows(), [["Old debt", "Paid ₵99.00", "Last visit 02/12/2026"], ...TODAY]);
+  assert.deepEqual(rows(), [["Old debt", "₵99.00", "02/12/2026"], ...TODAY]);
 });
 
 test("nothing paid by a customer: one line, and who is listed still shows", async () => {
@@ -111,7 +112,7 @@ test("more than ten customers: five, then five more; another period starts at fi
   }
   await open();
   assert.equal(rows().length, 5);
-  assert.deepEqual(rows()[0], ["Person 1", "Paid ₵99.00", "Last visit 19/12/2026"]);
+  assert.deepEqual(rows()[0], ["Person 1", "₵99.00", "19/12/2026"]);
   await app.tap("Show more");
   assert.equal(rows().length, 10);
   await app.tap("Show more");
@@ -125,7 +126,7 @@ test("Hide amounts: dots for the money, no amount anywhere; names and dates stay
   await shop();
   await m.preferences.saveHideAmounts(true);
   await open();
-  assert.deepEqual(rows(), TODAY.map(([name, , visit]) => [name, "Paid ₵ ••••", visit]));
+  assert.deepEqual(rows(), TODAY.map(([name, , visit]) => [name, "₵ ••••", visit]));
   assert.deepEqual(marked("data-amounts-hidden", card()).map(clean), ["Amounts are hidden"]);
   assert.deepEqual(marked("data-bar", card()), []);
   assert.doesNotMatch(app.text(), /₵\d/);
