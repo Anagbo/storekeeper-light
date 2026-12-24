@@ -139,7 +139,12 @@ export const TILE_PROBE = `[...document.querySelectorAll("[data-item-tile]")].fi
   const cs = getComputedStyle(t); const r = t.getBoundingClientRect();
   const av = [t.querySelector("[data-tile-avatar]")].find((el) => el?.getClientRects().length); const avs = av && getComputedStyle(av); const avr = av?.getBoundingClientRect();
   const name = t.querySelector("[data-tile-name]"); const chip = t.querySelector("[data-stock-chip]"); const price = t.querySelector("[data-tile-price]");
-  return { name: t.dataset.itemTile, left: Math.round(r.left), top: r.top, bottom: r.bottom, height: r.height, width: r.width,
+  // The lines shown, whether a longer name ends in … (a clamp that hides the rest), and the lines the whole name needs.
+  const ns = getComputedStyle(name); const lineOf = () => Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight));
+  const nameLines = lineOf(); const nameEllipsis = ns.webkitLineClamp !== "none" && ns.overflowY === "hidden";
+  const kept = name.getAttribute("style"); name.style.webkitLineClamp = "none"; name.style.display = "block"; const nameNeeds = lineOf();
+  if (kept === null) name.removeAttribute("style"); else name.setAttribute("style", kept);
+  return { nameLines, nameEllipsis, nameNeeds, name: t.dataset.itemTile, left: Math.round(r.left), top: r.top, bottom: r.bottom, height: r.height, width: r.width,
     borderWidth: parseFloat(cs.borderTopWidth), borderColor: cs.borderTopColor, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
     screen: innerWidth,
     avatar: av ? { w: avr.width, h: avr.height, radius: avs.borderTopLeftRadius, bg: avs.backgroundColor, color: avs.color } : null,
@@ -151,7 +156,9 @@ export const TILE_PROBE = `[...document.querySelectorAll("[data-item-tile]")].fi
 
 // An unselected Sell tile: a 1px #E2E8F0 hairline (never a 2px dark border), no avatar on the phone and the 34px
 // tinted one on wide, the price in dark green, a stock chip that never wraps, nothing cut, at least 48px high (62px or more by design).
-export function assertSoftTile(tile, label) {
+// sellName: the name of a Sell tile, which sweep_30b point 23 lets end in … after two lines ("Sell tile names at most
+// two lines then …"). Every other tile (Stock arrived) keeps the whole name.
+export function assertSoftTile(tile, label, { sellName = false } = {}) {
   assert.equal(tile.borderWidth, 1, `${label}: a 1px border`);
   assert.equal(tile.borderColor, HAIRLINE, `${label}: the #E2E8F0 hairline`);
   // The phone Sell grid (below 768px) has no avatar at any width (owner, 22 Dec 2026); wide Sell keeps the 34px one.
@@ -165,7 +172,13 @@ export function assertSoftTile(tile, label) {
   }
   assert.equal(tile.priceColor, TINT_TEXT, `${label}: the price is dark green`);
   assert.ok(tile.height >= 62, `${label}: at least 62px high (${tile.height})`);
-  assert.equal(tile.nameCut, false, `${label}: the name is never cut`);
+  if (sellName) {
+    assert.ok(tile.nameLines <= 2, `${label}: the name takes at most two lines (${tile.nameLines})`);
+    assert.equal(tile.nameCut, tile.nameNeeds > 2, `${label}: the name is cut only when it needs more than two lines (needs ${tile.nameNeeds}, cut ${tile.nameCut})`);
+    if (tile.nameCut) assert.equal(tile.nameEllipsis, true, `${label}: a longer name ends in …`);
+  } else {
+    assert.equal(tile.nameCut, false, `${label}: the name is never cut`);
+  }
   assert.equal(tile.overflowX, false, `${label}: nothing past the tile`);
   if (tile.chip) {
     assert.equal(tile.chip.whiteSpace, "nowrap", `${label}: the stock chip never wraps`);

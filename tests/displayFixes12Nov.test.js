@@ -258,8 +258,9 @@ test("displayName: Title Case also capitalises the letter after a hyphen; stored
 test("a hyphenated customer shows Title Case on 30 and the stored name is unchanged", async () => {
   const transaction = sale({ customer_name: "FRIMPOMAA-BOATENG", customerName: "FRIMPOMAA-BOATENG" });
   const text = await screen30({ transaction, creditResult: { previousDebtPesewas: 0, totalDebtPesewas: 500 } });
-  // Owe line on 30 (17 Nov 2026): the name is cut at 10 characters with an ellipsis.
-  assert.match(text, /Frimpomaa-… owesfrom this sale(?<!GH)₵5\.00/);
+  // Owe line on 30: the whole name, on two lines when long (sweep_30b point 42: "names on two lines instead of cut";
+  // it replaces the cut at 10 characters of 17 Nov 2026).
+  assert.match(text, /Frimpomaa-Boateng owesfrom this sale(?<!GH)₵5\.00/);
   const short = await screen30({ transaction: sale({ customer_name: "ama serwaa", customerName: "ama serwaa" }), creditResult: { previousDebtPesewas: 0, totalDebtPesewas: 500 } });
   assert.match(short, /Ama Serwaa owesfrom this sale/, "10 characters: not cut");
   assert.equal(transaction.customer_name, "FRIMPOMAA-BOATENG");

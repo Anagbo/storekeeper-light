@@ -98,7 +98,8 @@ test("My money at 340, 800 and 1280: the shared header, section headings over th
       const at = `My money ${width}`;
       await openMoney(app, width, height);
       const header = await app.evaluate(HEADER_STATE);
-      assert.equal(checkHeader(header, at, { back: width < 768 }), "centred", `${at}: My money is centred`);
+      // sweep_30b point 22: "no Back on My money and Items (tab screens), like Sell". Wide layouts had none already.
+      assert.equal(checkHeader(header, at, { back: false }), "centred", `${at}: My money is centred`);
       assert.equal(header.title, "My money");
       const state = await app.evaluate(MONEY_STATE);
       assert.equal(state.overflow, false, `${at}: no sideways scroll`);

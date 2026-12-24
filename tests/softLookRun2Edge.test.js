@@ -8,7 +8,7 @@ import {
 } from "./helpers/softLook.js";
 
 // Run 2 of the soft look (rules_global.visual_system points 5, 7, 8, 13, 14), real Edge at 340 and 360:
-// Sell item tiles (hairline, no avatar on the phone and 34px on wide, nowrap stock chip, names never cut, two columns), the search field and
+// Sell item tiles (hairline, no avatar on the phone and 34px on wide, nowrap stock chip, names at most two lines, two columns), the search field and
 // date field (1px #64748B, one 2px focus ring), Sale recorded (Send alone, Copy and Done in one 56px row, New
 // sale the one filled button), no dashed buttons, and every chip row (view chips are mint with the 2px border
 // and a tick when selected; the rows still fit at 48px with nothing cut).
@@ -69,11 +69,11 @@ test("wide Sell item tiles keep the 34px tinted avatar (1024px)", { skip: SKIP, 
     await app.allItems();
     await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length >= 6`), "the item tiles");
     await sleep(300);
-    for (const tile of await app.evaluate(TILE_PROBE)) assertSoftTile(tile, `1024: ${tile.name}`);
+    for (const tile of await app.evaluate(TILE_PROBE)) assertSoftTile(tile, `1024: ${tile.name}`, { sellName: true });
   });
 });
 
-test("Sell item tiles: hairline, no avatar, nowrap stock chip, names never cut, two columns; selected keeps its 2px border and badge (340, 360, 393px)", { skip: SKIP, timeout: 600_000 }, async () => {
+test("Sell item tiles: hairline, no avatar, nowrap stock chip, names at most two lines then …, two columns; selected keeps its 2px border and badge (340, 360, 393px)", { skip: SKIP, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [...WIDTHS, 393]) {
       await app.open("shop", width, 740);
@@ -82,14 +82,15 @@ test("Sell item tiles: hairline, no avatar, nowrap stock chip, names never cut, 
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-tile]").length >= 6`), "the item tiles");
       await sleep(300);
       const tiles = await app.evaluate(TILE_PROBE);
-      for (const tile of tiles) assertSoftTile(tile, `${width}: ${tile.name}`);
+      for (const tile of tiles) assertSoftTile(tile, `${width}: ${tile.name}`, { sellName: true });
       assert.deepEqual([...new Set(tiles.map((tile) => tile.left))].length, 2, `${width}: two columns`);
       // A tile shares its row with its neighbour, so the row's tallest tile sets the height; the shortest row is
       // far below the old 101px (measured: 62 to 70px without a stock chip on a wide tile, 89 with the chip under the price at 340).
       const shortest = Math.min(...tiles.map((tile) => tile.height));
       assert.ok(shortest <= 92, `${width}: the shortest row is compact, well under the old 101px (${shortest})`);
       const long = tiles.find((tile) => /^Extra long/.test(tile.name));
-      assert.equal(long.nameCut, false, `${width}: the 40-character name is not cut`);
+      // sweep_30b point 23: "Sell tile names at most two lines then …" (assertSoftTile checks the … itself).
+      assert.equal(long.nameLines, 2, `${width}: the 40-character name takes two lines`);
       assert.equal(tiles.find((tile) => /^Motorbike/.test(tile.name)).nameCut, false, `${width}: Motorbike tyre 130/70-12 is not cut`);
       for (const tile of tiles) assert.ok(tile.height >= 48, `${width}: ${tile.name} keeps a 48px target`);
       // Selected: choose Coffee (the keypad opens, Add 1), the tile gets the 2px border and the x-N badge.
