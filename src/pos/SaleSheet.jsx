@@ -53,7 +53,7 @@ export default function SaleSheet({ cart, error, barRef, onUpdateCart, onQuantit
       style={maxHeight === null ? undefined : { maxHeight }}
     >
       <SheetHandle />
-      <SheetHeader title={t("sellItems.thisSale")} titleId="sale-sheet-title" onClose={onClose} closeLabel={t("money.profitDetailsClose")} closeRef={closeRef} closeProps={{ "data-close-sale-sheet": "" }} className="px-4 pb-2 pt-3" />
+      <SheetHeader title={t("sellItems.thisSale")} titleId="sale-sheet-title" onClose={onClose} closeLabel={t("collect.close")} closeRef={closeRef} closeProps={{ "data-close-sale-sheet": "" }} className="px-4 pb-2 pt-3" />
       <div data-sale-sheet-lines="" className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-3">
         <SaleLines cart={cart} onUpdateCart={onUpdateCart} onQuantity={onQuantity} />
         {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}

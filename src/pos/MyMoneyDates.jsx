@@ -155,7 +155,7 @@ export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onCl
         className={`safe-bottom relative flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${wide ? "max-w-[440px] rounded-[28px] border border-edge" : SHEET_EDGE}`}
       >
         {!wide && <SheetHandle />}
-        <SheetHeader title={t("money.otherDatesTitle")} titleId="other-dates-title" onClose={onClose} closeLabel={t("money.closeOtherDates")} />
+        <SheetHeader title={t("money.otherDatesTitle")} titleId="other-dates-title" onClose={onClose} closeLabel={t("collect.close")} />
         {QUICK_RANGES.map(([kind, label], index) => (
           <button key={kind} ref={index === 0 ? firstRef : undefined} type="button" data-quick-range={kind} onClick={() => onChoose(kind)} className={rowClass}>
             <span className="min-w-0">{t(label)}</span>

@@ -33,7 +33,7 @@ export function DownloadSheet({ onClose, children }) {
         className={`safe-bottom relative flex max-h-full w-full min-w-0 flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl ${SHEET_EDGE}`}
       >
         <SheetHandle />
-        <SheetHeader title={t("export.download")} titleId="download-title" onClose={onClose} closeLabel={t("money.closeOtherDates")} />
+        <SheetHeader title={t("export.download")} titleId="download-title" onClose={onClose} closeLabel={t("collect.close")} />
         {children}
       </section>
     </div>
