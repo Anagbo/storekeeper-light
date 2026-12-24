@@ -99,7 +99,8 @@ export function PeriodChoice({ period, onOtherDates, shopRow = null, inRow = fal
   );
   return (
     <div data-period-choice="" className={`flex min-w-0 ${inRow ? "flex-row flex-wrap items-end gap-x-5 gap-y-2" : "flex-col gap-2"} ${className}`}>
-      {inRow ? <div className="flex w-[420px] min-w-0 flex-col gap-1">{periods}</div> : periods}
+      {/* With the 320px shop dropdown (sweep_30b point U13) the buttons are 360px, so the three stay on one row at 1024px. */}
+      {inRow ? <div className={`flex min-w-0 flex-col gap-1 ${shopRow ? "w-[360px]" : "w-[420px]"}`}>{periods}</div> : periods}
       {shopRow}
       <OtherDatesRow onOpen={onOtherDates} />
     </div>

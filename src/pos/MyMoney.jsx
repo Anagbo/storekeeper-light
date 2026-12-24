@@ -189,7 +189,7 @@ export default function MyMoney({
         .map((shop) => ({ value: shop.id, label: shop.id === shopsInfo.openId ? openName : shopLabel(shop.name, shop.parked) }))
         .sort((a, b) => a.label.localeCompare(b.label))]}
       onChoose={(value) => (value === "all" ? setView("all") : chooseShopRow({ id: value, open: value === shopsInfo.openId }))}
-      className={wide ? "w-[240px] shrink-0" : layout.wide ? "w-full max-w-[240px]" : "w-full"}
+      className={wide ? "w-[320px] shrink-0" : layout.wide ? "w-full max-w-[320px]" : "w-full"}
     />
   );
   const titleRow = (

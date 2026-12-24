@@ -114,7 +114,8 @@ test("three shops: order, list, totals, keyboard, outside tap, long name", { ski
       let m = await app.evaluate(MEASURE);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
       // The width first: a wider button also wraps the row, and the width is what is wrong then.
-      if (width >= 768) assert.ok(m.shop.width <= 240 && m.shop.width >= 200, `${at}: the button is ${m.shop.width}px`);
+      // sweep_30b point U13 (24 Dec 2026): 320px on wide, it was 240 and cut "Ama’s Provision Store".
+      if (width >= 768) assert.ok(m.shop.width <= 320.5 && m.shop.width >= 280,`${at}: the button is ${m.shop.width}px`);
       assert.ok(m.periods.top >= m.title.bottom - 0.5, `${at}: the period row under the title`);
       if (width >= 1024) {
         assert.ok(m.periods.right <= m.shop.left && m.shop.right <= m.other.left, `${at}: period, shop, Other dates from left to right`);
