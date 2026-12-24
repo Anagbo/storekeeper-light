@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadJsx, render, setLiveQuery, walk } from "./helpers/renderJsx.js";
+import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
@@ -29,9 +29,11 @@ test("Next sits in the sticky bar at the end of the page, which has no bottom pa
   assert.ok(bar, "the bar is there");
   for (const name of ["sticky", "bottom-0", "flex", "border-t", "px-4", "-mx-4", "bg-white"]) assert.ok(classes(bar).includes(name), name);
   // The summary of the sale sheet (ITEM 13) is the only other control in the bar.
-  const buttons = [...walk(bar)].filter((node) => node.type === "button" && node.props["data-sale-summary"] === undefined).map((node) => [node.props["aria-label"], [node.props.children].flat(Infinity).join("")].join(" "));
-  assert.equal(buttons.length, 1, "only Next: no Back, nothing added to the bar");
-  assert.ok(buttons.some((label) => /Next · (GH)?₵5\.00/.test(label)), buttons.join(" | "));
+  // The words are read as rendered: sweep_30b point 11 ("large totals on the Sell bar on two lines") draws them with a
+  // component of their own, so the button's children are no longer plain text.
+  const buttons = [...walk(bar)].filter((node) => node.type === "button" && node.props["data-sale-summary"] === undefined).map((node) => [node.props["aria-label"], textOf(node)].join(" "));
+  assert.equal(buttons.length, 1, `only Next: no Back, nothing added to the bar (found: ${buttons.join(" | ")})`);
+  assert.ok(buttons.some((label) => /Next · (GH)?₵5\.00/.test(label)), `the main button reads "Next · ₵5.00" (found: "${buttons.join(" | ")}")`);
   const main = [...walk(tree)].find((node) => node.type === "main");
   for (const name of ["pb-0!", "overflow-x-clip!", "overflow-y-visible!"]) assert.ok(classes(main).includes(name), `the page: ${name}`);
 });
