@@ -75,18 +75,20 @@ async function checkPage(app, ready, at) {
   return page;
 }
 
-// The three period buttons: each one's width, text size, lines and the free space on each side of its word.
+// The three period buttons: each one's width, text size, lines and the free space on each side of its word. The words
+// only: the chosen chip's tick is in its corner (sweep_30b point 3), not a line of text and not beside the word.
 const PERIODS = `(() => {
   const buttons = [...document.querySelectorAll("main [data-periods] button")];
   if (buttons.length !== 3 || document.fonts.status !== "loaded") return null;
   return buttons.map((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const word = range.getBoundingClientRect();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rects = [];
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) { const range = document.createRange(); range.selectNodeContents(node); rects.push(...range.getClientRects()); }
+    const word = { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)) };
     const own = el.getBoundingClientRect();
     return {
       text: el.textContent, width: own.width, size: getComputedStyle(el).fontSize,
-      lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
+      lines: new Set(rects.map((r) => Math.round(r.top))).size,
+      offCentre: Math.abs((word.left - own.left) - (own.right - word.right)),
       free: Math.min(word.left - own.left - el.clientLeft, own.right - el.clientLeft - word.right),
       over: el.scrollWidth - el.clientWidth
     };
@@ -100,6 +102,7 @@ async function checkPeriods(app, t, screen) {
   for (const b of buttons) {
     assert.equal(b.size, "17px", `${screen}: ${b.text}`);
     assert.equal(b.lines, 1, `${screen}: ${b.text} on one line`);
+    assert.ok(b.offCentre <= 1, `${screen}: the tick does not move ${b.text} (${b.offCentre}px off centre)`);
     assert.ok(b.over <= 0, `${screen}: ${b.text} does not overflow`);
     assert.ok(Math.abs(b.width - buttons[0].width) < 1, `${screen}: equal widths`);
     assert.ok(b.free >= 4, `${screen}: ${b.text} has 4px or more free on each side (${b.free})`);

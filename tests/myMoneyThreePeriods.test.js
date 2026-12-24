@@ -318,9 +318,12 @@ test("33 at 340, 360 and 393px: the three period buttons are equal and one line 
     widths: [340, 360, 393],
     measure: `(frame, win, doc) => {
       const buttons = [...doc.querySelectorAll('[data-periods] button')];
-      const lines = (el) => { const range = doc.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size; };
+      // The words only: the chosen chip's tick is in its corner (sweep_30b point 3), not a line of text.
+      const words = (el) => { const walk = doc.createTreeWalker(el, 4), rects = []; for (let node = walk.nextNode(); node; node = walk.nextNode()) { const range = doc.createRange(); range.selectNodeContents(node); rects.push(...range.getClientRects()); } return rects; };
+      const lines = (el) => new Set(words(el).map((r) => Math.round(r.top))).size;
+      const offCentre = (el) => { const own = el.getBoundingClientRect(), rects = words(el); return Math.abs((Math.min(...rects.map((r) => r.left)) - own.left) - (own.right - Math.max(...rects.map((r) => r.right)))); };
       return {
-        buttons: buttons.map((el) => ({ text: el.textContent, width: el.getBoundingClientRect().width, top: el.getBoundingClientRect().top, lines: lines(el), fontSize: win.getComputedStyle(el).fontSize, clipped: el.scrollWidth > el.clientWidth + 0.5, client: el.clientWidth, scroll: el.scrollWidth })),
+        buttons: buttons.map((el) => ({ text: el.textContent, width: el.getBoundingClientRect().width, top: el.getBoundingClientRect().top, lines: lines(el), offCentre: offCentre(el), fontSize: win.getComputedStyle(el).fontSize, clipped: el.scrollWidth > el.clientWidth + 0.5, client: el.clientWidth, scroll: el.scrollWidth })),
         pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth
       };
     }`
@@ -331,6 +334,7 @@ test("33 at 340, 360 and 393px: the three period buttons are equal and one line 
     assert.deepEqual(result.buttons.map((b) => b.text), ["Today", "This week", "This month"]);
     for (const b of result.buttons) {
       assert.equal(b.lines, 1, `${where}: ${b.text} on one line`);
+      assert.ok(b.offCentre <= 1, `${where}: the tick does not move ${b.text} (${b.offCentre}px off centre)`);
       assert.equal(b.clipped, false, `${where}: ${b.text} not clipped (${b.scroll}px of text in ${b.client}px)`);
       assert.equal(b.fontSize, "17px", `${where}: ${b.text} is 17px`);
       assert.ok(Math.abs(b.width - result.buttons[0].width) < 1, `${where}: equal widths`);
