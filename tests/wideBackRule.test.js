@@ -91,7 +91,11 @@ test("the marked row: the section of the page shown", () => {
     ["Sell", stack(["CustomerSignature", { next: { route: "CreditSaved", params: {} } }])],
     ["PeopleWhoOweYou", stack("Home", "PeopleWhoOweYou", "DebtorDetail", "CustomerSignature")],
     ["Home", stack("Home", "SpentMoney", "StockOnCredit")],
-    ["MyMoney", stack("MyMoney", ["NotSent", BY_SIDEBAR])],
+    // sweep_30b point 50 (24 Dec 2026): 59 is a sale also when no page of the sale is below it.
+    ["Sell", stack("SellWithItems", "MoMoPayment", "MoMoNotCompleted")],
+    ["Sell", stack("Home", "MoMoNotCompleted")],
+    ["Sell", stack("MoMoNotCompleted")],
+    ["MyMoney", stack("MyMoney", "NotSent")],
     [null, stack("Home", ["SignIn", BY_SIDEBAR])]
   ];
   for (const [row, state] of cases) assert.equal(sideSection(state), row, [...state.history.map((entry) => entry.current), state.current].join(" > "));

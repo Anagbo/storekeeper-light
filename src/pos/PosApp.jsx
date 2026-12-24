@@ -337,8 +337,8 @@ export default function PosApp() {
   const openSyncChip = (kind) => {
     const target = syncChipRoute(kind);
     if (!target || target === routeRef.current.current || (isLocked() && closedWhileLocked(target))) return;
-    // On wide the chip is in the sidebar, so the page it opens is opened from the sidebar.
-    navigate(target, layout.wide ? { [VIA_SIDEBAR]: true } : {});
+    // On wide too the page it opens has Back: Not sent has no row in the sidebar (sweep_30b point 50).
+    navigate(target);
   };
   const {
     subscriptionExpiry,

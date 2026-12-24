@@ -155,6 +155,13 @@ test("(b) Back only on a page opened from another page, and the sidebar marks th
       await onPage(app, "New item$");
       // On wide 40 and 41 are a pane of Items, not a page of their own.
       await pageIs(app, at("41 in Items"), { title: "^Items$", back: false, marked: "MyItems" });
+      // sweep_30b point 50 (24 Dec 2026): Not sent has no row of its own in the sidebar, so it has Back, and Back works.
+      await row(app, "MyMoney");
+      await pageIs(app, at("My money before 79"), { title: "^My money$", back: false, marked: "MyMoney" });
+      await app.evaluate(`document.querySelector("[data-side-nav] [data-sync-chip=notSent]").click(), true`);
+      await pageIs(app, at("79 from My money"), { title: "^Not sent$", back: true, marked: "MyMoney" });
+      await onPage(app, "^Back$");
+      await pageIs(app, at("My money after 79"), { title: "^My money$", back: false, marked: "MyMoney" });
       await row(app, "SettingsProfitTools");
       await onPage(app, "^Staff and devices");
       // 82 is a pane of Settings since W3 (rules_global.wide_v2 F): no page of its own, so no Back. 84 opened from it is a page.

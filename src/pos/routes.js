@@ -819,6 +819,8 @@ const FROM_BELOW = "below";
 const SIDE_SECTIONS = Object.freeze({
   Home: "Home", SpentMoney: "Home", StockOnCredit: "Home",
   Sell: "Sell", SellWithItems: "Sell", ReviewAndPay: "Sell", HowMuchIsItem: "Sell", HowManyItem: "Sell", CreditSaved: "Sell",
+  // 59 is always a sale (its button is Cancel sale), whatever it was opened on (sweep_30b point 50).
+  MoMoNotCompleted: "Sell",
   PeopleWhoOweYou: "PeopleWhoOweYou", DebtorDetail: "PeopleWhoOweYou", ManualDebtAmount: "PeopleWhoOweYou", ManualDebtSaved: "PeopleWhoOweYou",
   CollectPayPart: "PeopleWhoOweYou", PaymentReceived: "PeopleWhoOweYou", CustomerRecordView: "PeopleWhoOweYou",
   TodaysTransactions: "TodaysTransactions",
@@ -831,7 +833,7 @@ const SIDE_SECTIONS = Object.freeze({
   StaffAndDevices: "SettingsProfitTools", AddSalesperson: "SettingsProfitTools", StaffMember: "SettingsProfitTools", StaffPhone: "SettingsProfitTools",
   AddShop: "SettingsProfitTools", ConnectShop: "SettingsProfitTools", RecoveryCode: "SettingsProfitTools",
   WhoOwesYou: FROM_BELOW, NewPerson: FROM_BELOW, WhenWillTheyPay: FROM_BELOW, ALittleAtATime: FROM_BELOW,
-  MoMoChoice: FROM_BELOW, MoMoDirect: FROM_BELOW, MoMoPayment: FROM_BELOW, MoMoWaiting: FROM_BELOW, MoMoCode: FROM_BELOW, MoMoNotCompleted: FROM_BELOW,
+  MoMoChoice: FROM_BELOW, MoMoDirect: FROM_BELOW, MoMoPayment: FROM_BELOW, MoMoWaiting: FROM_BELOW, MoMoCode: FROM_BELOW,
   PaymentSettings: FROM_BELOW, MoMoSetup: FROM_BELOW, StockArrived: FROM_BELOW, ItemDeliveries: FROM_BELOW, NotSent: FROM_BELOW,
   CollectPayment: FROM_BELOW, CustomerSignature: FROM_BELOW, SplitPayment: FROM_BELOW, SaleRecorded: FROM_BELOW,
   HowDoYouWantToSell: null, WhatDoYouSell: null, MoreCategories: null, SignIn: null, ReconnectShop: null, ForgotPin: null, ChoosePin: null
