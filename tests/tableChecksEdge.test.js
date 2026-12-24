@@ -1,0 +1,193 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { PALETTES } from "../src/theme/palettes.js";
+import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { LONG, seedLists } from "./helpers/headingsShop.js";
+import { ENV } from "./helpers/lookChecks.js";
+import { stripeOf } from "./helpers/rowStripe.js";
+
+// SLOW tier. rules_global.row_stripes and column_headings in real Edge at 340 and 1280, in Green and in Earth: the
+// counted items of Profit details, the payments of My plan (striped on the phone, tiles on wide) and the shared phone's
+// own page (no stripe: its rows open something). SHOTS=<folder> also makes the pictures of every list with headings, the
+// Stock page in all eight palettes on one sheet, and index.html.
+const SHOTS = process.env.SHOTS;
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const LOOKS = [["default", "Green"], ["earth", "Earth"]];
+
+const SEEDS = {
+  // Names of 40 characters beside ordinary ones, amounts of ₵99,999.00, and five payments of the plan.
+  shop: `await (${seedLists})(${JSON.stringify(LONG)}, 9999900);
+  const { currentShopDatabase } = await import("./src/db/db.js");
+  const day = 86400000;
+  await currentShopDatabase().planPayments.bulkAdd([["cash", 5000, "confirmed"], ["momo_direct", 9999900, "confirmed"], ["momo_paystack", 5000, "failed"], ["cash", 5000, "reversed"], ["momo_direct", 5000, "waiting"]]
+    .map(([method, amountPesewas, status], index) => ({ id: "plan-" + index, planId: "monthly", method, amountPesewas, reference: "", status, confirmedBy: "", createdAt: Date.now() - (150 - index * 30) * day })));`,
+  // The owner's own phone and one that three people share, against a fake server in the page.
+  phone: `const shopId = await openFreshShop();
+  const { appDb, getDevice } = await import("./src/db/appDb.js");
+  const auth = await import("./src/sync/auth.js");
+  await appDb.meta.put({ key: "auth", refreshToken: "stub-refresh", refreshExpiresAt: Date.now() + 86400000, userId: "owner-1", role: "owner", shopIds: [shopId], phone: "+233244123456", name: "Ama Mensah" });
+  await rememberShopAccounts([shopId], { userId: "owner-1", role: "owner" }, { replace: true });
+  await auth.setApiUrl("http://fake.test");
+  const { deviceId } = await getDevice();
+  const people = [["u-2", "Kwabena Mensah"], ["u-3", "Nana Akosua"], ["u-4", ${JSON.stringify(LONG)}]];
+  const json = (status, body) => ({ ok: status < 300, status, text: async () => JSON.stringify(body) });
+  auth.setAuthFetch(async (url) => {
+    const path = new URL(url).pathname;
+    const shop = "/v1/shops/" + shopId;
+    if (path === "/v1/auth/refresh") return json(200, { accessToken: "a", refreshToken: "stub-refresh", accessExpiresAt: Date.now() + 900000, refreshExpiresAt: Date.now() + 86400000, userId: "owner-1", role: "owner", shopIds: [shopId] });
+    if (path === shop + "/staff") return json(200, people.map(([userId, name], index) => ({ userId, name, phone: "+23320876543" + index, role: "salesperson", devices: [] })));
+    if (path === "/v1/devices") return json(200, [
+      { id: deviceId, name: "Tecno Spark 10", lastSeenAt: Date.now(), revokedAt: null, shared: false, sellerCount: 0, users: [{ userId: "owner-1", userName: "Ama Mensah", role: "owner" }] },
+      { id: "d-2", name: "Samsung A14", lastSeenAt: Date.now() - 60000, revokedAt: null, shared: true, sellerCount: 3, signedInUserId: "u-2", users: people.map(([userId, userName]) => ({ userId, userName, role: "salesperson" })) }
+    ]);
+    if (path === shop + "/devices/d-2/sellers") return json(200, { deviceId: "d-2", shopId, shared: true, sellers: people.map(([userId, name], index) => ({ userId, name, pinSet: index !== 1 })) });
+    return json(404, { error: "not_found" });
+  });`
+};
+const EACH_LOAD = `const { applyPalette } = await import("./src/theme/applyPalette.js");
+window.__palette = (palette) => { applyPalette(palette); return true; };`;
+
+const press = (app, selector) => waitFor(() => app.evaluate(`(() => {
+  const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((node) => node.offsetParent);
+  el?.click();
+  return !!el;
+})()`), selector);
+const details = (group) => async (app) => {
+  await app.tab("Money");
+  await press(app, "[data-more-details-row]");
+  await press(app, `[data-details-group="${group}"]`);
+};
+const settings = (...taps) => async (app, width) => {
+  if (width < 768) await app.openMenu("^Open menu$|^Menu$");
+  await app.click("^Settings$");
+  for (const name of taps) await app.click(name);
+};
+
+// [name, its words, seed, how it is opened, what has to be there]
+const VIEWS = [
+  ["counted-items", "Profit details, Counted items", "shop", async (app) => { await app.tab("Money"); await press(app, "[data-profit-counts]"); }, "[data-profit-details-sheet] [data-counted-row]"],
+  ["plan-payments", "My plan, payments", "shop", settings("^My plan"), "[data-row=payment]"],
+  ["staff-phone", "The shared phone", "phone", settings("^Staff and devices", "^Shared phone, "), "[data-staff-row]"],
+  ["who-owes-you", "Who owes you, by how long", "shop", details("CustomersAndSellers"), "[data-owed-age-row]"],
+  ["paid-you-most", "Customers who paid you most", "shop", details("CustomersAndSellers"), "[data-customers-row]"],
+  ["sellers-customers-page", "Sales by seller, Customers and sellers", "shop", details("CustomersAndSellers"), '[data-money-card="sellers"] [data-seller-row]'],
+  ["sellers-my-money", "Sales by seller, My money", "shop", (app) => app.tab("Money"), '[data-card="sales-by-seller"] [data-seller-row]'],
+  ["not-sold", "Not sold in 30 days", "shop", details("WhatSells"), '[data-what-sells-list="slow"] [data-what-sells-row]'],
+  ["running-out", "Running out soon", "shop", details("HowMyStockFared"), "[data-run-out-row]"]
+];
+
+// The rows of a view: their own colour, height, and whether a word of them is outside the screen.
+const ROWS = (selector) => `(() => {
+  const rows = [...document.querySelectorAll(${JSON.stringify(selector)})].filter((el) => el.getClientRects().length);
+  if (!rows.length || document.fonts.status !== "loaded") return null;
+  document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+  const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const colour = (el) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = getComputedStyle(el).backgroundColor;
+    pen.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+    return a === 0 ? null : [r, g, b];
+  };
+  const outside = (el) => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()].some((r) => r.width && (r.left < 0 || r.right > innerWidth)); };
+  return {
+    sideways: document.documentElement.scrollWidth - innerWidth,
+    heads: [...(rows[0].closest("table")?.querySelectorAll("thead th") ?? [])].map((head) => head.textContent),
+    rows: rows.map((row) => ({ text: row.textContent, striped: !!row.closest(".row-stripes"), colour: colour(row), height: row.getBoundingClientRect().height, outside: outside(row) }))
+  };
+})()`;
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+function checkStripes(at, rows, palette) {
+  const stripe = rgb(stripeOf(palette, 5));
+  rows.forEach(({ striped, colour, height }, index) => {
+    const row = `${at}, row ${index + 1}`;
+    assert.ok(striped, `${row}: in a striped list`);
+    if (index % 2) assert.ok(colour?.every((value, i) => Math.abs(value - stripe[i]) <= 1), `${row}: ${colour} is the stripe ${stripe}`);
+    else assert.equal(colour, null, `${row} is plain`);
+    assert.ok(height >= 40, `${row}: ${height}px high`);
+  });
+}
+const CHECKS = {
+  "counted-items": (at, { heads, rows }, width, palette) => {
+    assert.deepEqual(heads, width === 340 ? ["Item", "Profit"] : ["Item", "Quantity", "Sold", "Paid for one", "Profit"], at);
+    assert.equal(rows.length, 2, at);
+    assert.ok(rows.some(({ text }) => text.includes(LONG) && text.includes("₵99,999.00")), `${at}: the long name with the long amount`);
+    checkStripes(at, rows, palette);
+  },
+  "plan-payments": (at, { rows }, width, palette) => {
+    assert.equal(rows.length, 5, at);
+    if (width === 340) checkStripes(at, rows, palette);
+    else assert.ok(rows.every(({ striped }) => !striped), `${at}: tiles, no stripes`);
+  },
+  "staff-phone": (at, { rows }) => {
+    assert.equal(rows.length, 3, at);
+    for (const { striped, height, text } of rows) assert.deepEqual([striped, height >= 48], [false, true], `${at}: ${text}, no stripe and 48px or taller`);
+  }
+};
+
+const painted = (app) => app.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+async function capture(app) {
+  await painted(app);
+  return (await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).data;
+}
+
+test("Counted items, the payments of My plan and the shared phone at 340 and 1280, in Green and Earth", { skip, timeout: 600_000 }, async () => {
+  if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+  await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
+    // Without pictures only the three screens that no other Edge test of these rules opens.
+    for (const [name, , seed, open, rows] of VIEWS.filter(([name]) => SHOTS || CHECKS[name])) {
+      for (const [width, height] of [[340, 1000], [1280, 900]]) {
+        await app.open(seed, width, height);
+        await open(app, width);
+        await waitFor(() => app.evaluate(ROWS(rows)), `${name}, ${width}px`);
+        await app.evaluate(`document.querySelector(${JSON.stringify(rows)}).scrollIntoView({ block: "center" })`);
+        for (const [palette] of LOOKS) {
+          const at = `${name}, ${width}px, ${palette}`;
+          await app.evaluate(`__palette(${JSON.stringify(palette)})`);
+          const page = await app.evaluate(ROWS(rows));
+          if (SHOTS) writeFileSync(join(SHOTS, `${name}-${width}-${palette}.png`), Buffer.from(await capture(app), "base64"));
+          assert.ok(page.sideways <= 0, `${at}: no sideways scroll`);
+          assert.ok(!page.rows.some(({ outside }) => outside), `${at}: no word outside the screen`);
+          CHECKS[name]?.(at, page, width, palette);
+        }
+      }
+    }
+  });
+});
+
+test("the Stock page in all eight palettes on one sheet, and the index (SHOTS)", { skip: skip || (SHOTS ? false : "set SHOTS=<folder> for the pictures"), timeout: 300_000 }, async () => {
+  mkdirSync(SHOTS, { recursive: true });
+  await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
+    const pictures = {};
+    for (const [width, height] of [[1280, 1000], [340, 1900]]) {
+      await app.open("shop", width, height);
+      await details("HowMyStockFared")(app);
+      await waitFor(() => app.evaluate(ROWS("[data-run-out-row]")), `Stock, ${width}px`);
+      for (const palette of Object.keys(PALETTES)) {
+        await app.evaluate(`__palette(${JSON.stringify(palette)})`);
+        pictures[`${width}-${palette}`] = await capture(app);
+      }
+    }
+    const figures = (width) => `<div>${Object.keys(PALETTES).map((palette) => `<figure class="w${width}"><figcaption>${palette}</figcaption><img src="data:image/png;base64,${pictures[`${width}-${palette}`]}"></figure>`).join("")}</div>`;
+    const sheet = `<style>body{margin:20px;background:#fff;font:600 20px system-ui}div{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:24px}figure{margin:0}img{display:block;width:100%;border:1px solid #ccc}.w1280{width:640px}.w340{width:310px}</style>${figures(1280)}${figures(340)}`;
+    await app.send("Emulation.setDeviceMetricsOverride", { width: 2648, height: 3000, deviceScaleFactor: 1, mobile: false });
+    await app.evaluate(`(async () => {
+      document.head.innerHTML = "";
+      document.body.innerHTML = ${JSON.stringify(sheet)};
+      await Promise.all([...document.images].map((image) => image.decode()));
+      return true;
+    })()`);
+    const height = await app.evaluate("Math.ceil(document.body.getBoundingClientRect().height) + 40");
+    await app.send("Emulation.setDeviceMetricsOverride", { width: 2648, height, deviceScaleFactor: 1, mobile: false });
+    writeFileSync(join(SHOTS, "stock-eight-palettes.png"), Buffer.from(await capture(app), "base64"));
+  });
+  const row = ([name, words]) => `<h2>${words}</h2>${[340, 1280].map((width) => `<div class="w${width}">${LOOKS.map(([palette, title]) => `<figure><figcaption>${title}, ${width}px</figcaption><img src="${name}-${width}-${palette}.png" alt="${words}, ${title}, ${width}px"></figure>`).join("")}</div>`).join("")}`;
+  writeFileSync(join(SHOTS, "index.html"), `<!doctype html><meta charset="utf-8"><title>Column headings, S5b</title>
+<style>body{font:17px system-ui;margin:24px}div{display:flex;gap:16px;overflow-x:auto;align-items:flex-start;margin-bottom:16px}figure{margin:0;flex:none}figcaption{font-weight:600;padding:8px 0}img{width:340px;border:1px solid #ccc}.w1280 img{width:900px}.sheet{width:100%}</style>
+${VIEWS.map(row).join("\n")}
+<h2>Stock in all eight palettes, after the headings</h2><img class="sheet" src="stock-eight-palettes.png" alt="Stock in all eight palettes">
+`);
+});
