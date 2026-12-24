@@ -755,7 +755,8 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         </>
       )}
       {!wide && <>
-      <div className={`grid gap-2 ${receiptsOn && canUndo ? "grid-cols-2" : "grid-cols-1"}`}>
+      {/* sweep_30b point 19: under each other, so "Undo · 10s" and "WhatsApp · 10s" stay on one line each at 340. */}
+      <div className="grid grid-cols-1 gap-2">
         {canUndo && <PosSecondaryButton type="button" disabled={busy || remainingSeconds <= 0 || undone} onClick={() => void undo()} tone="danger" aria-label={t("collect.undo")}>
           <Undo2 size={22} aria-hidden="true" /> {t("collect.undo")}{countdown}
         </PosSecondaryButton>}
