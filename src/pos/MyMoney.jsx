@@ -47,9 +47,11 @@ const WIDE_NOTE = "text-[17px] leading-snug";
 // One label and amount on a line; the amount never wraps or shrinks. The label is grey and the value heavier
 // (rules_global.screen_hierarchy 2c). `tone` colours the whole row and makes the label the name weight (Debts paid,
 // On credit; otherwise body): text only, no fill and no border.
+// 40px at least, so every second one reads as a band (rules_global.row_stripes point 5); the rows stand in <Rows>.
+const Rows = ({ children }) => <div className="row-stripes flex min-w-0 flex-col">{children}</div>;
 function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }) {
   return (
-    <p {...rest} className={`flex min-w-0 items-baseline justify-between gap-3 text-[17px] sm:text-lg ${tone}`}>
+    <p {...rest} className={`flex min-h-10 min-w-0 items-center justify-between gap-3 text-[17px] sm:text-lg ${tone}`}>
       <span className={`min-w-0 ${tone ? "font-name" : "font-body text-[#475569]"}`}>{label}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount">{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={amountPesewas} /></strong>
     </p>
@@ -276,10 +278,12 @@ export default function MyMoney({
           const moneyInCard = (
             <section data-card="money-in" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
               <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneyIn}>{t("money.moneyIn")}</TitleAndTotal>
-              <Row data-row="cash-in" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashIn} />
-              <Row data-row="momo-in" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoIn} />
+              <Rows>
+                <Row data-row="cash-in" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashIn} />
+                <Row data-row="momo-in" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoIn} />
+              </Rows>
               {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0) && (
-                <div data-line="money-in-extras" className="mt-1 flex flex-col gap-1 border-t-[3px] border-edge-mid pt-1.5">
+                <div data-line="money-in-extras" className="row-stripes mt-1 flex flex-col border-t-[3px] border-edge-mid pt-1.5">
                   {summary.collectedIn > 0 && <Row data-row="debts-paid" tone="text-status-green-900" label={t("money.debtsPaid")} hidden={hidden} amountPesewas={summary.collectedIn} />}
                   {summary.givenOnCredit > 0 && <Row data-row="on-credit" tone="text-[#475569]" label={t("money.onCredit")} hidden={hidden} amountPesewas={summary.givenOnCredit} />}
                   {/* money_rules.corrected: debts lowered by a correction in the period; not money, never in the total. */}
@@ -292,9 +296,11 @@ export default function MyMoney({
           const moneySpentCard = (
             <section data-card="money-spent" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
               <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneySpent}>{t("money.moneySpent")}</TitleAndTotal>
-              <Row data-row="cash-spent" label={t("money.paidInCash")} hidden={hidden} amountPesewas={summary.spentCash} />
-              <Row data-row="momo-spent" label={t("money.paidByMomo")} hidden={hidden} amountPesewas={summary.spentMomo} />
-              {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-spent" label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
+              <Rows>
+                <Row data-row="cash-spent" label={t("money.paidInCash")} hidden={hidden} amountPesewas={summary.spentCash} />
+                <Row data-row="momo-spent" label={t("money.paidByMomo")} hidden={hidden} amountPesewas={summary.spentMomo} />
+                {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-spent" label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
+              </Rows>
             </section>);
 
           // (4) Where your money should be, this period only.
@@ -302,9 +308,11 @@ export default function MyMoney({
             <section data-card="should-have-left" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
               {/* The total (Cash + MoMo) is on its own line under the heading, on the phone and on wide. */}
               <TitleAndTotal wide={wide} stacked hidden={hidden} amountPesewas={shouldBeTotal}>{t("money.shouldHaveLeft")}</TitleAndTotal>
-              <Row data-row="cash-left" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashShouldHave} />
-              <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
-              {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
+              <Rows>
+                <Row data-row="cash-left" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashShouldHave} />
+                <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
+                {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
+              </Rows>
               <p className="text-helper leading-snug text-slate-700">{t("money.shouldHaveLeftCaption")}</p>
             </section>);
 

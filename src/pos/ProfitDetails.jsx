@@ -92,7 +92,7 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
           <section aria-labelledby="profit-details-counted" className="flex min-w-0 flex-col">
             <SectionTitle id="profit-details-counted">{t("money.profitDetailsCounted")}</SectionTitle>
             <LimitedList rows={details.counted}>{(shownRows) => (
-            <ul className="flex min-w-0 flex-col">
+            <ul className="row-stripes flex min-w-0 flex-col">
               {shownRows.map((row) => (
                 <DetailRow
                   key={row.key}

@@ -102,7 +102,7 @@ export function SalesBySeller({ breakdown, hidden, wide = false, className = "" 
     <section data-card="sales-by-seller" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
       <Heading wide={wide}>{t("money.salesBySeller")}</Heading>
       <LimitedList rows={breakdown.rows}>{(shownRows) => (
-      <ul className="flex min-w-0 flex-col">
+      <ul className="row-stripes flex min-w-0 flex-col">
         {shownRows.map((row) => (
           <li key={row.group ?? row.sellerId} data-seller-row={row.group ?? row.sellerId} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 py-1 ${rowText(wide)}`}>
             <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -130,7 +130,7 @@ export function SalesByShop({ breakdown, hidden, wide = false, className = "" })
       <Heading wide={wide}>{t("money.salesByShop")}</Heading>
       {hidden && <p data-amounts-hidden="" className={HELPER}>{t("money.amountsHidden")}</p>}
       <LimitedList rows={breakdown.rows}>{(shownRows) => (
-      <ul className="flex min-w-0 flex-col">
+      <ul className="row-stripes flex min-w-0 flex-col">
         {shownRows.map((row) => (
           <li key={row.id} data-shop-sales-row={row.id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
             <span className={`flex min-w-0 items-baseline justify-between gap-3 ${text}`}>
@@ -162,7 +162,7 @@ export function WhereMoneyWent({ spending, hidden, wide = false, className = "" 
         <>
           {hidden && <p data-amounts-hidden="" className={`${HELPER}`}>{t("money.amountsHidden")}</p>}
           <LimitedList rows={rows}>{(shownRows) => (
-          <ul className="flex min-w-0 flex-col">
+          <ul className="row-stripes flex min-w-0 flex-col">
             {shownRows.map((row) => (
               <li key={row.category} data-spent-row={row.category} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
                 <span className={`flex min-w-0 items-baseline justify-between gap-3 ${rowText(wide)}`}>

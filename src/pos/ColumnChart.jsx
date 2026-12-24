@@ -15,7 +15,7 @@ export const NAMED_COLUMNS = 7;
 // The plain rows, one per column (name, value): the Show as a list view, and what screen readers get.
 export function RowListRows({ rows, format, text, id, className = "" }) {
   return (
-    <ul id={id} data-day-list="" className={`flex min-w-0 flex-col ${className}`}>
+    <ul id={id} data-day-list="" className={`row-stripes flex min-w-0 flex-col ${className}`}>
       {rows.map((row) => (
         <li key={row.key} data-day-row={row.key} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 py-1 ${text}`}>
           <span className="min-w-0 font-body">{row.listName}</span>

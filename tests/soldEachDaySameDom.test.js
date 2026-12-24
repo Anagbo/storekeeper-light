@@ -64,7 +64,9 @@ test("Sold each day: the same DOM as before the move, for a month, a week and a 
   const before = JSON.parse(readFileSync(FIXTURE, "utf8").replaceAll(" bg-[#03543F]", " bg-chart-main").replaceAll(" bg-[#94A3B8]", " bg-chart-empty").replaceAll("border-[#E2E8F0]", "border-edge").replaceAll("border-[#CBD5E1]", "border-edge-strong").replaceAll("outline-emerald-800", "outline-primary-ring").replaceAll("ring-[#03543F]/40", "ring-primary-alt/40")
     // sweep_30b (23 Dec 2026): point 1, the outline of Show more is #94A3B8; point 43, its row is the shared ListButtons
     // (the same classes in another order).
-    .replaceAll("border! border-edge-strong!", "border! border-edge-deep!").replaceAll("mt-3 flex w-full min-w-0 flex-wrap gap-2", "flex w-full min-w-0 flex-wrap gap-2 mt-3"));
+    .replaceAll("border! border-edge-strong!", "border! border-edge-deep!").replaceAll("mt-3 flex w-full min-w-0 flex-wrap gap-2", "flex w-full min-w-0 flex-wrap gap-2 mt-3")
+    // row_stripes (24 Dec 2026): every second row of the list is tinted.
+    .replaceAll('<ul className=\\"flex min-w-0 flex-col', '<ul className=\\"row-stripes flex min-w-0 flex-col'));
   assert.deepEqual(Object.keys(now), Object.keys(before));
   for (const name of Object.keys(before)) assert.deepEqual(now[name], before[name], name);
 });
