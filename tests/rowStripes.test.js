@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PALETTES, paletteVariables } from "../src/theme/palettes.js";
 import { applyRowStripe, devRowStripe, resolveRowStripe } from "../src/theme/rowStripe.js";
@@ -53,7 +53,7 @@ test("?stripe=N is remembered on that phone, ?stripe=default clears it, an unkno
 test("the stripe role is the primary over white at S, in styles.css only, with 5 percent as the start", () => {
   assert.equal(THEME_COLOURS["--color-stripe"], "color-mix(in srgb, var(--color-primary) var(--row-stripe), white)");
   assert.match(css, /:root \{\s*--row-stripe: 5%;\s*\}/);
-  assert.match(css, /\.row-stripes > :nth-child\(even\) \{\s*background-color: var\(--color-stripe\);\s*\}/);
+  assert.ok(/\.row-stripes > :nth-child\(even\) \{\s*background-color: var\(--color-stripe\);\s*box-shadow: [^;]*var\(--color-stripe\);\s*\}/.test(css), "the one rule of the class row-stripes");
   // A palette that set its own would no longer follow its primary.
   for (const key of Object.keys(PALETTES)) assert.equal("--color-stripe" in paletteVariables(key), false, key);
 });
@@ -63,6 +63,37 @@ test("the mix: 0 is white, 100 the primary, and the numbers in between", () => {
   assert.equal(stripeOf("earth", 100), "#92400E");
   assert.equal(stripeOf("earth", 5), "#FAF5F3");
   assert.equal(stripeOf("earth", 15), "#EFE2DB");
+});
+
+const root = new URL("../src/", import.meta.url);
+const sources = readdirSync(root, { recursive: true })
+  .map((entry) => String(entry).replaceAll("\\", "/"))
+  .filter((file) => /\.(jsx?|css)$/.test(file))
+  .map((file) => [file, readFileSync(new URL(file, root), "utf8")]);
+
+// The owner's list of read-only lists (24 Dec 2026), as how many times a file has the class. A list with rows that
+// open something, or with a button in a row, does not come here.
+const STRIPED = {
+  "pos/ColumnChart.jsx": 1, // Sold each day, Busiest days and hours, as a list
+  "pos/DetailsList.jsx": 2, // Stock, What sells, Best customers, Who owes you by how long
+  "pos/MyMoney.jsx": 2, // Money in, Money spent, Where your money should be; the rows under the line of Money in
+  "pos/MyMoneyBreakdowns.jsx": 3, // Sales by seller, Sales by shop, Where the money went
+  "pos/PlanScreens.jsx": 1, // the payments of My plan on the phone
+  "pos/ProfitDetails.jsx": 1, // the counted items
+  "pos/SaleRecorded.jsx": 1, // the item lines
+  "pos/SellersCard.jsx": 1, // Sales by seller on Customers and sellers
+  "pos/WhatSellsMoney.jsx": 1 // How sales were paid
+};
+
+test("only the read-only lists are striped", () => {
+  const found = sources.filter(([file]) => file.endsWith(".jsx")).map(([file, code]) => [file, code.match(/(?<![\w-])row-stripes(?![\w-])/g)?.length ?? 0]).filter(([, count]) => count);
+  assert.deepEqual(Object.fromEntries(found.sort()), STRIPED);
+});
+
+test("no list has a stripe of its own: every one comes from the class row-stripes", () => {
+  const own = /(?<![\w-])(?:even|odd|nth-[\w[\]()+-]+):|nth-(?:last-)?(?:child|of-type)|bg-stripe|--color-stripe/;
+  const hits = sources.filter(([file]) => file !== "styles.css").flatMap(([file, code]) => code.split("\n").flatMap((line, index) => (own.test(line) && !/^\s*\/\//.test(line) ? [`${file}:${index + 1}`] : [])));
+  assert.deepEqual(hits, []);
 });
 
 // The words a read-only row has: the neutral texts and the status colours. (Not the disabled grey: no such row.)

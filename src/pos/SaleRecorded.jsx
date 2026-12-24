@@ -160,15 +160,19 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
       </section>
 
       <PosCard readOnly className="space-y-2">
-        {details.items.length ? details.items.map((item, index) => (
-          <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-lg">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
-              {item.subtitle && <span className="block text-helper font-body text-[#475569]">{item.subtitle}</span>}
-            </span>
-            <strong className="shrink-0 font-amount">{formatGhs(item.amountPesewas)}</strong>
+        {details.items.length ? (
+          <div data-sale-lines="" className="row-stripes">
+            {details.items.map((item, index) => (
+              <div key={`${item.name}-${index}`} className="flex min-h-10 justify-between gap-3 py-1.5 text-lg">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
+                  {item.subtitle && <span className="block text-helper font-body text-[#475569]">{item.subtitle}</span>}
+                </span>
+                <strong className="shrink-0 font-amount">{formatGhs(item.amountPesewas)}</strong>
+              </div>
+            ))}
           </div>
-        )) : (
+        ) : (
           <div className="flex justify-between gap-3 text-lg">
             <span>{t("saleRecorded.sale")}</span>
             <strong className="font-amount">{formatGhs(details.amountPesewas)}</strong>

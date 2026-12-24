@@ -104,7 +104,7 @@ export function MyPlan({
     <PosCard readOnly className="p-0">
       {payments.length === 0
         ? <p className="p-4">No payments yet.</p>
-        : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="divide-y divide-edge-soft">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex items-center justify-between gap-3 px-4 py-3">
+        : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="row-stripes divide-y divide-edge-soft [--stripe-reach:0px] last:[&>:last-child]:rounded-b-[15px]">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0"><p className="font-name">{planMethodLabel(payment.method)}</p><p className="text-helper text-slate-700">{formatDate(payment.createdAt)}</p></div>
             <div className="flex shrink-0 flex-col items-end gap-1"><span className="whitespace-nowrap font-amount">{formatGhs(payment.amountPesewas)}</span>{planStatusLabel(payment.status) && <PosStatusTag compact tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag>}</div>
           </div>)}</div>}</LimitedList>}
