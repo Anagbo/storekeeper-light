@@ -2,13 +2,13 @@ import { useEffect, useRef } from "react";
 import { ChevronRight } from "lucide-react";
 import { formatQuantity } from "../lib/quantity.js";
 import { useBackHandler } from "./browserBack.js";
-import { ColumnRow, ColumnTable } from "./DetailsList.jsx";
 import { Amount, amountText } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
+import { StripCard, StripTable } from "./Strips.jsx";
 
 // Wiring 33 PROFIT DETAILS (8 Dec 2026): the line "Profit counts N of M sales lines" on the profit card
 // is a 48px tappable row with a chevron; it opens a sheet (bottom sheet on the phone, small dialog on
@@ -96,32 +96,28 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
         </div>
 
         {rows && details.counted.length > 0 && (
-          <section aria-labelledby="profit-details-counted" className="flex min-w-0 flex-col">
-            <SectionTitle id="profit-details-counted">{t("money.profitDetailsCounted")}</SectionTitle>
+          <StripCard aria-labelledby="profit-details-counted" title={t("money.profitDetailsCounted")} titleProps={{ as: "h3", id: "profit-details-counted" }}>
             <LimitedList rows={details.counted}>{(shownRows) => (
-            <ColumnTable heads={[t("items.nameFallback"), ...(wide ? [t("deliveries.quantity"), t("deliveries.sold"), t("stock.paidForOne")] : []), t("deliveries.profit")]}>
-              {shownRows.map((row) => {
-                const quantity = formatQuantity(row.quantityMilli, row.unit);
-                const sold = <Amount hidden={hidden} pesewas={row.soldPesewas} />;
-                const paid = <Amount hidden={hidden} pesewas={row.costEachPesewas} />;
-                const profit = <Signed hidden={hidden} pesewas={row.profitPesewas} />;
-                return (
-                  <ColumnRow
-                    key={row.key}
-                    data-counted-row=""
-                    name={row.name}
-                    values={wide ? [quantity, sold, paid, profit] : [profit]}
-                    below={!wide && <span className={`flex flex-wrap gap-x-3 ${HELPER}`}>
+              <StripTable
+                columns={[{ id: "item", head: t("items.nameFallback") }, ...(wide ? [{ id: "quantity", head: t("deliveries.quantity") }, { id: "sold", head: t("deliveries.sold") }, { id: "paid", head: t("stock.paidForOne") }] : []), { id: "profit", head: t("deliveries.profit") }]}
+                rows={shownRows.map((row) => {
+                  const quantity = formatQuantity(row.quantityMilli, row.unit);
+                  const sold = <Amount hidden={hidden} pesewas={row.soldPesewas} />;
+                  const paid = <Amount hidden={hidden} pesewas={row.costEachPesewas} />;
+                  return {
+                    key: row.key,
+                    "data-counted-row": "",
+                    cells: { item: row.name, quantity, sold, paid, profit: <Signed hidden={hidden} pesewas={row.profitPesewas} /> },
+                    helper: !wide && <span className="flex flex-wrap gap-x-3">
                       <CountedFact word={t("deliveries.quantity")}>{quantity}</CountedFact>
                       <CountedFact word={t("deliveries.sold")}>{sold}</CountedFact>
                       <CountedFact word={t("stock.paidForOne")}>{paid}</CountedFact>
-                    </span>}
-                  />
-                );
-              })}
-            </ColumnTable>
+                    </span>
+                  };
+                })}
+              />
             )}</LimitedList>
-          </section>
+          </StripCard>
         )}
 
         <ul className="flex min-w-0 flex-col border-t-[3px] border-edge-mid">

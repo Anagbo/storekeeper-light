@@ -17,7 +17,8 @@ const sale = (items, extra = {}) => ({
 async function lines(transaction) {
   const { default: SaleRecorded } = await loadJsx("src/pos/SaleRecorded.jsx");
   const view = render({ type: SaleRecorded, props: { transaction, shopName: "Shop", onDone() {}, onNewSale() {} } });
-  return [...walk(view.tree)].filter((node) => node.type === "div" && /justify-between/.test(node.props?.className ?? "")).map(textOf);
+  // The item lines are strips (rules_global.strips), the payment lines are rows of their own.
+  return [...walk(view.tree)].filter((node) => (node.type === "tr" && node.props["data-sale-line"] !== undefined) || (node.type === "div" && /justify-between/.test(node.props?.className ?? ""))).map(textOf);
 }
 
 test("30: item lines carry GH₵ like every other amount", async () => {

@@ -15,6 +15,7 @@ import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { DISABLED_ROW, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_DIVIDERS } from "./softTile.js";
+import { StripCard, StripTable } from "./Strips.jsx";
 import WideDialog from "./WideDialog.jsx";
 
 const NETWORKS = ["MTN", "Telecel", "AirtelTigo"];
@@ -101,15 +102,22 @@ export function MyPlan({
       <PosPrimaryButton type="button" onClick={() => onNavigate("PlanPayMethod")} className="mt-1 h-14 min-h-0">Pay now</PosPrimaryButton>
     </PosCard>
     <SectionHeading>Payments</SectionHeading>
-    <PosCard readOnly className="p-0">
-      {payments.length === 0
-        ? <p className="p-4">No payments yet.</p>
-        : <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => <div className="row-stripes divide-y divide-edge-soft [--stripe-reach:0px] last:[&>:last-child]:rounded-b-[15px]">{shownRows.map((payment) => <div key={payment.id} data-row="payment" className="flex flex-col gap-1 px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3"><p className="min-w-0 font-name">{planMethodLabel(payment.method)}</p><span className="shrink-0 whitespace-nowrap font-amount">{formatGhs(payment.amountPesewas)}</span></div>
-            {/* A long status goes to a line of its own, never over the date. */}
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><p className="text-helper text-slate-700">{formatDate(payment.createdAt)}</p>{planStatusLabel(payment.status) && <span className="ml-auto flex shrink-0"><PosStatusTag compact tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag></span>}</div>
-          </div>)}</div>}</LimitedList>}
-    </PosCard>
+    {payments.length === 0
+      ? <PosCard readOnly className="p-0"><p className="p-4">No payments yet.</p></PosCard>
+      : <StripCard data-plan-payments="">
+        <LimitedList rows={payments} rowSelector="[data-row=payment]">{(shownRows) => (
+          <StripTable
+            columns={[{ id: "method" }, { id: "amount" }]}
+            rows={shownRows.map((payment) => ({
+              key: payment.id,
+              "data-row": "payment",
+              cells: { method: planMethodLabel(payment.method), amount: formatGhs(payment.amountPesewas) },
+              // A long status goes to a line of its own, never over the date.
+              helper: <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span>{formatDate(payment.createdAt)}</span>{planStatusLabel(payment.status) && <span className="flex min-w-0"><PosStatusTag compact tone={PLAN_STATUS_TONES[payment.status] ?? "neutral"}>{planStatusLabel(payment.status)}</PosStatusTag></span>}</span>
+            }))}
+          />
+        )}</LimitedList>
+      </StripCard>}
   </>;
   return <PosPage className="flex flex-col gap-3">
     <ScreenHeader title="My plan" onBack={onBack} />

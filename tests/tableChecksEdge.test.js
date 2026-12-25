@@ -108,19 +108,21 @@ const ROWS = (selector) => `(() => {
     covered: rows.filter(covered).map((row) => row.textContent),
     sideways: document.documentElement.scrollWidth - innerWidth,
     heads: [...(rows[0].closest("table")?.querySelectorAll("thead th") ?? [])].map((head) => head.textContent),
-    rows: rows.map((row) => ({ text: row.textContent, striped: !!row.closest(".row-stripes"), colour: colour(row), height: row.getBoundingClientRect().height, outside: outside(row) }))
+    rows: rows.map((row) => ({ text: row.textContent, strip: !!row.closest("[data-strips]"), colour: colour(row), cells: [...(row.cells ?? [])].map(colour), card: row.closest("[data-strip-card]") && colour(row.closest("[data-strip-card]")), height: row.getBoundingClientRect().height, outside: outside(row) }))
   };
 })()`;
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-function checkStripes(at, rows, palette) {
-  const stripe = rgb(stripeOf(palette, 5));
-  rows.forEach(({ striped, colour, height }, index) => {
+// rules_global.strips: white strips on a card in the palette's tint.
+function checkRows(at, rows, palette) {
+  const tint = rgb(stripeOf(palette, 7));
+  rows.forEach(({ strip, colour, cells, card, height }, index) => {
     const row = `${at}, row ${index + 1}`;
-    assert.ok(striped, `${row}: in a striped list`);
-    if (index % 2) assert.ok(colour?.every((value, i) => Math.abs(value - stripe[i]) <= 1), `${row}: ${colour} is the stripe ${stripe}`);
-    else assert.equal(colour, null, `${row} is plain`);
-    assert.ok(height >= 40, `${row}: ${height}px high`);
+    assert.ok(strip, `${row}: a strip`);
+    assert.ok(card?.every((value, i) => Math.abs(value - tint[i]) <= 1), `${row}: its card ${card} is the tint ${tint}`);
+    assert.equal(colour, null, `${row}: no colour behind the strip`);
+    for (const cell of cells) assert.deepEqual(cell, [255, 255, 255], `${row}: white`);
+    assert.ok(height >= 43.5, `${row}: ${height}px high`);
   });
 }
 const CHECKS = {
@@ -128,16 +130,16 @@ const CHECKS = {
     assert.deepEqual(heads, width === 340 ? ["Item", "Profit"] : ["Item", "Quantity", "Sold", "Paid for one", "Profit"], at);
     assert.equal(rows.length, 2, at);
     assert.ok(rows.some(({ text }) => text.includes(LONG) && text.includes("₵99,999.00")), `${at}: the long name with the long amount`);
-    checkStripes(at, rows, palette);
+    checkRows(at, rows, palette);
   },
   "plan-payments": (at, { rows }, width, palette) => {
     assert.equal(rows.length, 5, at);
-    if (width === 340) checkStripes(at, rows, palette);
-    else assert.ok(rows.every(({ striped }) => !striped), `${at}: tiles, no stripes`);
+    if (width === 340) checkRows(at, rows, palette);
+    else assert.ok(rows.every(({ strip }) => !strip), `${at}: tiles, no strips`);
   },
   "staff-phone": (at, { rows }) => {
     assert.equal(rows.length, 3, at);
-    for (const { striped, height, text } of rows) assert.deepEqual([striped, height >= 48], [false, true], `${at}: ${text}, no stripe and 48px or taller`);
+    for (const { strip, height, text } of rows) assert.deepEqual([strip, height >= 48], [false, true], `${at}: ${text}, no strip and 48px or taller`);
   }
 };
 
@@ -172,20 +174,23 @@ test("Counted items, the payments of My plan and the shared phone at 340 and 128
   });
 });
 
-test("the Stock page in all eight palettes on one sheet, and the index (SHOTS)", { skip: skip || (SHOTS ? false : "set SHOTS=<folder> for the pictures"), timeout: 300_000 }, async () => {
+test("Stock and My money in all eight palettes on one sheet, and the index (SHOTS)", { skip: skip || (SHOTS ? false : "set SHOTS=<folder> for the pictures"), timeout: 300_000 }, async () => {
   mkdirSync(SHOTS, { recursive: true });
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
     const pictures = {};
-    for (const [width, height] of [[1280, 1000], [340, 2150]]) {
+    for (const [name, open, rows, sizes] of [
+      ["Stock", details("HowMyStockFared"), "[data-run-out-row]", [[1280, 1000], [340, 2150]]],
+      ["My money", (page) => page.tab("Money"), '[data-card="sales-by-seller"] [data-seller-row]', [[1280, 1700], [340, 2900]]]
+    ]) for (const [width, height] of sizes) {
       await app.open("shop", width, height);
-      await details("HowMyStockFared")(app);
-      await waitFor(() => app.evaluate(ROWS("[data-run-out-row]")), `Stock, ${width}px`);
+      await open(app);
+      await waitFor(() => app.evaluate(ROWS(rows)), `${name}, ${width}px`);
       for (const palette of Object.keys(PALETTES)) {
         await app.evaluate(`__palette(${JSON.stringify(palette)})`);
-        pictures[`${width}-${palette}`] = await capture(app);
+        pictures[`${name}-${width}-${palette}`] = await capture(app);
       }
     }
-    const figures = (width) => `<div>${Object.keys(PALETTES).map((palette) => `<figure class="w${width}"><figcaption>${palette}</figcaption><img src="data:image/png;base64,${pictures[`${width}-${palette}`]}"></figure>`).join("")}</div>`;
+    const figures = (width) => ["Stock", "My money"].map((name) => `<div>${Object.keys(PALETTES).map((palette) => `<figure class="w${width}"><figcaption>${name}, ${palette}</figcaption><img src="data:image/png;base64,${pictures[`${name}-${width}-${palette}`]}"></figure>`).join("")}</div>`).join("");
     const sheet = `<style>body{margin:20px;background:#fff;font:600 20px system-ui}div{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:24px}figure{margin:0}img{display:block;width:100%;border:1px solid #ccc}.w1280{width:640px}.w340{width:310px}</style>${figures(1280)}${figures(340)}`;
     await app.send("Emulation.setDeviceMetricsOverride", { width: 2648, height: 3000, deviceScaleFactor: 1, mobile: false });
     await app.evaluate(`(async () => {
@@ -196,12 +201,12 @@ test("the Stock page in all eight palettes on one sheet, and the index (SHOTS)",
     })()`);
     const height = await app.evaluate("Math.ceil(document.body.lastElementChild.getBoundingClientRect().bottom) + 20");
     await app.send("Emulation.setDeviceMetricsOverride", { width: 2648, height, deviceScaleFactor: 1, mobile: false });
-    writeFileSync(join(SHOTS, "stock-eight-palettes.png"), Buffer.from(await capture(app), "base64"));
+    writeFileSync(join(SHOTS, "eight-palettes.png"), Buffer.from(await capture(app), "base64"));
   });
   const row = ([name, words]) => `<h2>${words}</h2>${[340, 1280].map((width) => `<div class="w${width}">${LOOKS.map(([palette, title]) => `<figure><figcaption>${title}, ${width}px</figcaption><img src="${name}-${width}-${palette}.png" alt="${words}, ${title}, ${width}px"></figure>`).join("")}</div>`).join("")}`;
-  writeFileSync(join(SHOTS, "index.html"), `<!doctype html><meta charset="utf-8"><title>Column headings, S5b</title>
+  writeFileSync(join(SHOTS, "index.html"), `<!doctype html><meta charset="utf-8"><title>Lists with headings, in strips</title>
 <style>body{font:17px system-ui;margin:24px}div{display:flex;gap:16px;overflow-x:auto;align-items:flex-start;margin-bottom:16px}figure{margin:0;flex:none}figcaption{font-weight:600;padding:8px 0}img{width:340px;border:1px solid #ccc}.w1280 img{width:900px}.sheet{width:100%}</style>
 ${VIEWS.map(row).join("\n")}
-<h2>Stock in all eight palettes, after the headings</h2><img class="sheet" src="stock-eight-palettes.png" alt="Stock in all eight palettes">
+<h2>Stock and My money in all eight palettes</h2><img class="sheet" src="eight-palettes.png" alt="Stock and My money in all eight palettes">
 `);
 });

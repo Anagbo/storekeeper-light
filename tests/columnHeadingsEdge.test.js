@@ -5,7 +5,6 @@ import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { LONG, seedLists } from "./helpers/headingsShop.js";
 import { ENV } from "./helpers/lookChecks.js";
-import { stripeOf } from "./helpers/rowStripe.js";
 
 // SLOW tier. rules_global.column_headings in real Edge at 340, 1024 and 1280: Best sellers, Who owes you by how long,
 // Customers who paid you most and Sales by seller (here and on My money) have one heading row and rows with the values
@@ -34,7 +33,7 @@ const HELPERS = `
 
 const TABLE = (card) => `(() => {
   const card = document.querySelector(${JSON.stringify(card)});
-  const table = card?.querySelector("[data-columns]");
+  const table = card?.querySelector("[data-strips]");
   if (!table || document.fonts.status !== "loaded") return null;
   ${HELPERS}
   const own = card.getBoundingClientRect();
@@ -54,19 +53,19 @@ const TABLE = (card) => `(() => {
     return found;
   };
   return {
-    sideways, tables: card.querySelectorAll("[data-columns]").length,
+    sideways, tables: card.querySelectorAll("[data-strips]").length,
     headRows: card.querySelectorAll("[data-column-heads]").length,
     heads: heads.map((head) => ({ word: text(head), scope: head.scope, display: getComputedStyle(head).display, size: getComputedStyle(head).fontSize, lines: lines(head), inside: inside(head), right: right(head), colours: [head, head.parentElement, head.parentElement.parentElement].map(colour) })),
     // A table that is too wide first eats the padding at the right of its card.
     offCentre: Math.abs((table.getBoundingClientRect().left - own.left) - (own.right - table.getBoundingClientRect().right)),
-    bodies: table.querySelectorAll("tbody.row-stripes").length,
-    rows: [...table.querySelectorAll(".row-stripes > tr")].map((row) => {
+    bodies: table.querySelectorAll("tbody").length,
+    rows: [...table.querySelectorAll("tbody > tr")].map((row) => {
       // All its words but the name, and the date the phone has under a name (points 2 and 10).
       const rest = row.cloneNode(true);
       rest.querySelectorAll("[data-row-name], [data-owing-since], [data-last-visit]").forEach((el) => el.remove());
       const lead = row.querySelector("[data-row-lead]");
       return {
-        rest: text(rest), colour: colour(row), height: row.getBoundingClientRect().height, name: text(row.querySelector("[data-row-name]")),
+        rest: text(rest), colour: colour(row), cells: [...row.cells].map(colour), height: row.getBoundingClientRect().height, name: text(row.querySelector("[data-row-name]")),
         broken: [lead, row.querySelector("[data-row-name]")].flatMap((el) => (el ? broken(el) : [])),
         edges: [...row.cells].map((cell) => cell.getBoundingClientRect().right),
         lead: lead && text(lead), leadInside: !lead || inside(lead), nameInside: inside(row.querySelector("[data-row-name]")),
@@ -78,7 +77,7 @@ const TABLE = (card) => `(() => {
 
 // Where a tap at the left, in the middle and at the right of the first row goes: the button of the row, or not.
 const ROW_TAPS = `(() => {
-  const row = document.querySelector("[data-stock-table] .row-stripes > tr");
+  const row = document.querySelector("[data-stock-table] tbody > tr");
   row.scrollIntoView({ block: "center" });
   const r = row.getBoundingClientRect();
   return [r.left + 4, (r.left + r.right) / 2, r.right - 4].map((x) => !!document.elementFromPoint(x, (r.top + r.bottom) / 2)?.closest("[data-stock-row]"));
@@ -89,9 +88,9 @@ const DELIVERIES = `(() => {
   if (cards.length !== 2) return null;
   ${HELPERS}
   return { sideways, cards: cards.map((card) => ({
-    rows: [...card.querySelectorAll("[data-delivery-line]")].map((row) => ({ label: row.dataset.deliveryLine, colour: colour(row), height: row.getBoundingClientRect().height })),
+    rows: [...card.querySelectorAll("[data-delivery-line]")].map((row) => ({ label: row.dataset.deliveryLine, colour: colour(row), cells: [...row.cells].map(colour), height: row.getBoundingClientRect().height })),
     arrived: colour(card.querySelector("h2")),
-    correct: { found: !!card.querySelector("[data-correct-delivery]"), striped: !!card.querySelector("[data-correct-delivery]")?.closest(".row-stripes") }
+    correct: { found: !!card.querySelector("[data-correct-delivery]"), striped: !!card.querySelector("[data-correct-delivery]")?.closest("[data-strips]") }
   })) };
 })()`;
 
@@ -101,12 +100,12 @@ const press = (app, selector) => waitFor(() => app.evaluate(`(() => {
   return !!el;
 })()`), selector);
 
-const STRIPE = [1, 3, 5].map((i) => parseInt(stripeOf("default", 5).slice(i, i + 2), 16));
+// rules_global.strips: every row is a white strip.
 function checkColours(at, rows) {
-  rows.forEach(({ colour, height }, index) => {
-    if (index % 2) assert.ok(colour?.every((value, i) => Math.abs(value - STRIPE[i]) <= 1), `${at}, row ${index + 1}: ${colour} is the stripe ${STRIPE}`);
-    else assert.equal(colour, null, `${at}, row ${index + 1} is plain`);
-    assert.ok(height >= 40, `${at}, row ${index + 1}: ${height}px high`);
+  rows.forEach(({ colour, cells, height }, index) => {
+    assert.equal(colour, null, `${at}, row ${index + 1}: no colour behind its strip`);
+    for (const cell of cells) assert.deepEqual(cell, [255, 255, 255], `${at}, row ${index + 1}: white`);
+    assert.ok(height >= 43.5, `${at}, row ${index + 1}: ${height}px high`);
   });
 }
 
@@ -120,14 +119,14 @@ const TOTAL = `(() => {
 
 // [the page of More details, or My money itself; the card, its headings, how many rows, the least height of a row]
 const LISTS = (phone) => [
-  ["MyMoney", '[data-card="sales-by-seller"]', ["Seller", "Sales", "Amount"], 3, 48],
+  ["MyMoney", '[data-card="sales-by-seller"]', ["Seller", "Sales", "Amount"], 3, 43.5],
   ["WhatSells", '[data-what-sells-list="best"]', ["Item", "Sold", "Sales"], 5, 40], // the fifth: Sales with no item, of the two sellers
   ["WhatSells", '[data-what-sells-list="slow"]', ["Item", "Left", "Last sold"], 2, 40],
   ["HowMyStockFared", "[data-run-out-list]", ["Item", "Days left", "Left"], 2, 40],
   ["CustomersAndSellers", "[data-owed-age-list]", phone ? ["How long", "Name", "Amount"] : ["How long", "Name", "Owing since", "Amount"], 5, 40],
   ["CustomersAndSellers", "[data-customers-list]", phone ? ["Name", "Paid"] : ["Name", "Paid", "Last visit"], 2, 40],
   ["CustomersAndSellers", '[data-money-card="sellers"]', ["Seller", "Sales", "Amount"], 3, 40],
-  ...(phone ? [] : [["HowMyStockFared", "[data-stock-table]", ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"], 4, 48]])
+  ...(phone ? [] : [["HowMyStockFared", "[data-stock-table]", ["Item", "Arrived", "Quantity", "Sold", "Lost", "Left", "Sales", "Profit"], 4, 55.5]])
 ];
 const AMOUNT = /^−?₵[\d,]+\.\d\d$/;
 
@@ -166,7 +165,7 @@ test("one heading row, values without their words, the Stock table and striped D
         assert.deepEqual([page.tables, page.headRows], [1, 1], `${at}: one heading row`);
         assert.deepEqual(page.heads.map(({ word }) => word), heads, at);
         for (const head of page.heads) {
-          assert.deepEqual([head.scope, head.display, head.size], ["col", "table-cell", "17px"], `${at}, ${head.word}: a column header`);
+          assert.deepEqual([head.scope, head.display, head.size], ["col", "table-cell", "15px"], `${at}, ${head.word}: a column header`);
           assert.equal(head.lines, 1, `${at}, ${head.word}: does not wrap`);
           assert.ok(head.inside, `${at}, ${head.word}: inside the card`);
           assert.deepEqual(head.colours, [null, null, null], `${at}, ${head.word}: not tinted`);
@@ -210,9 +209,9 @@ test("one heading row, values without their words, the Stock table and striped D
         await press(app, '[data-details-group="HowMyStockFared"]');
         const cards = await waitFor(() => app.evaluate(`(() => {
           const cards = [...document.querySelectorAll("button[data-stock-row]")];
-          return cards.length === 4 && { tables: document.querySelectorAll("[data-stock-table]").length, words: cards.every((card) => /Arrived.*Sold.*Left.*Sales/.test(card.textContent)), striped: cards.some((card) => card.closest(".row-stripes") || card.querySelector(".row-stripes")) };
+          return cards.length === 4 && { tables: document.querySelectorAll("[data-stock-table]").length, words: cards.every((card) => /Arrived.*Sold.*Left.*Sales/.test(card.textContent)), striped: cards.some((card) => card.closest("[data-strip-card]") || card.querySelector("[data-strips]")) };
         })()`), "340px, Stock: its cards");
-        assert.deepEqual(cards, { tables: 0, words: true, striped: false }, "340px, Stock: still cards, not striped");
+        assert.deepEqual(cards, { tables: 0, words: true, striped: false }, "340px, Stock: still cards, no strips");
       }
 
       const at = `${width}px, Deliveries`;

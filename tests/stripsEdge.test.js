@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { posText } from "../src/pos/i18n.js";
 import { seedBusiest } from "./helpers/busiestShop.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { LONG, seedLists } from "./helpers/headingsShop.js";
@@ -18,7 +19,10 @@ const SEEDS = {
   busiest: `await (${seedBusiest})();`,
   shop: `await (${seedLists})(${JSON.stringify(LONG)}, 9999900);
   const now = Date.now();
-  for (const [category, amountPesewas] of [["rent", 9999900], ["transport", 1500], ["utilities", 700]]) await recordExpense({ amountPesewas, paidAmountPesewas: amountPesewas, category, paidWith: "cash", now });`,
+  for (const [category, amountPesewas] of [["rent", 9999900], ["transport", 1500], ["utilities", 700]]) await recordExpense({ amountPesewas, paidAmountPesewas: amountPesewas, category, paidWith: "cash", now });
+  const { currentShopDatabase } = await import("./src/db/db.js");
+  await currentShopDatabase().planPayments.bulkAdd([["cash", 5000, "confirmed"], ["momo_direct", 9999900, "confirmed"], ["momo_paystack", 5000, "failed"], ["cash", 5000, "reversed"], ["momo_direct", 5000, "waiting"]]
+    .map(([method, amountPesewas, status], index) => ({ id: "plan-" + index, planId: "monthly", method, amountPesewas, reference: "", status, confirmedBy: "", createdAt: now - (150 - index * 30) * 86400000 })));`,
   // Three shops: 99,999.00 in the open one, 2,500.00 in one with a long name, and nothing in the third.
   shops: `const shopId = await openFreshShop();
   const { createShop, saveShopName } = await import("./src/db/shops.js");
@@ -61,6 +65,20 @@ const details = (group) => async (app) => {
   await press(app, "[data-more-details-row]");
   await press(app, `[data-details-group="${group}"]`);
 };
+// Opens that sale on Today’s transactions; until its row is there, the next rows are asked for.
+const SALE_ROW = `(() => {
+  const row = [...document.querySelectorAll("main [role=listitem] button, main button[role=listitem]")].find((el) => el.offsetParent && el.textContent.includes("100,014.00"));
+  (row ?? document.querySelector("main [data-show-more]"))?.click();
+  return !!row;
+})()`;
+// On wide the transactions are a table that opens nothing: the sale is opened on the phone, then the window is widened.
+async function openSale(app, width) {
+  if (width > 340) await app.open("shop", 340, 1600);
+  await app.menuRow("Today");
+  await waitFor(() => app.evaluate(SALE_ROW), "the sale of the four items");
+  await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-card]")`), "Sale recorded");
+  if (width > 340) await app.send("Emulation.setDeviceMetricsOverride", { width, height: 1600, deviceScaleFactor: 2, mobile: false });
+}
 const EACH_LOAD = `const { applyPalette } = await import("./src/theme/applyPalette.js");
 const { applyRowStripe } = await import("./src/theme/rowStripe.js");
 window.__look = (palette, percent) => { applyPalette(palette); applyRowStripe(String(percent)); return true; };`;
@@ -75,6 +93,13 @@ const PAGES = [
   ["stock", "shop", details("HowMyStockFared"), { "Money on your shelf": 5, "Running out soon": 2 }, { stockTable: 4 }],
   ["what-sells", "shop", details("WhatSells"), { "How sales were paid": 2, "Best sellers": 5, "Not sold in 30 days": 2 }],
   ["customers", "shop", details("CustomersAndSellers"), { "Customers who paid you most": 2, "Who owes you, by how long": 5, "Sales by seller": 3 }],
+  ["counted-items", "shop", async (app) => { await app.tab("Money"); await press(app, "[data-profit-counts]"); }, { [posText("money.profitDetailsCounted")]: 2 }],
+  // Today’s sale of the four items.
+  ["sale-recorded", "shop", openSale, { saleCard: 4 }],
+  // The two deliveries of the long name: six lines in the one that sold, five in the other.
+  ["deliveries", "shop", async (app) => { await app.tab("Items"); await app.click(`^${LONG}`); await press(app, "[data-deliveries-row]"); }, { delivery: 11 }],
+  // On wide the payments are tiles in Settings.
+  ["plan-payments", "shop", async (app) => { await app.openMenu("^Open menu$|^Menu$"); await app.click("^Settings$"); await app.click("^My plan"); }, { planPayments: 5 }, null],
   // Both charts as lists.
   ["busiest", "busiest", async (app) => { await details("WhatSells")(app); for (const part of ["days", "hours"]) await press(app, `[data-busiest-chart=${part}] [data-list-toggle]`); }, { "Busiest days and hours": 10 }]
 ];
@@ -119,6 +144,7 @@ test("every strip list at 340 and 1280, in Green, Earth, without a tint and at t
     // PAGES=stock,sellers: only these, while working on them.
     for (const [name, seed, open, cards, wideCards = {}] of PAGES.filter(([page]) => !process.env.PAGES || process.env.PAGES.split(",").includes(page))) {
       for (const [width, height] of [[340, 2600], [1280, 1600]]) {
+        if (width === 1280 && wideCards === null) continue; // On the phone only.
         const wanted = { ...cards, ...(width === 1280 ? wideCards : {}) };
         await app.open(seed, width, height);
         await open(app, width);

@@ -11,6 +11,7 @@ import { formatGhs } from "../lib/money.js";
 import { PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
 import { enterMeansNewSale } from "./resultKeys.js";
 import { ScreenHeader } from "./ScreenHeader.jsx";
+import { StripCard, StripTable } from "./Strips.jsx";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import { getSaleReceiptDetails } from "./saleReceipt.js";
@@ -145,6 +146,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   const earlierBalance = creditResult?.previousDebtPesewas > 0 && Number.isSafeInteger(creditResult?.totalDebtPesewas);
   const isSplit = details.paymentMethod === "split";
   const customerName = transaction?.customer_name ?? transaction?.customerName ?? "";
+  const SaleCard = details.items.length ? StripCard : PosCard;
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -159,20 +161,19 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         <p className="text-helper text-slate-700">{dateLabel} · {time}</p>
       </section>
 
-      <PosCard readOnly className="space-y-2">
+      {/* The item lines are strips (rules_global.strips); how it was paid stands under them on the tint. A sale with no
+          items has no list, and its card is as it was. */}
+      <SaleCard {...(details.items.length ? { className: "gap-2" } : { readOnly: true, className: "space-y-2" })} data-sale-card="">
         {details.items.length ? (
-          // A line is 28px, so 6px above and under make the 40px of rules_global.row_stripes point 5.
-          <div className="row-stripes">
-            {details.items.map((item, index) => (
-              <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-lg py-1.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
-                  {item.subtitle && <span className="block text-helper font-body text-[#475569]">{item.subtitle}</span>}
-                </span>
-                <strong className="shrink-0 font-amount">{formatGhs(item.amountPesewas)}</strong>
-              </div>
-            ))}
-          </div>
+          <StripTable
+            columns={[{ id: "item" }, { id: "amount" }]}
+            rows={details.items.map((item, index) => ({
+              key: `${item.name}-${index}`,
+              "data-sale-line": "",
+              cells: { item: `${item.name} × ${formatQuantity(item.quantityMilli, item.unit)}`, amount: formatGhs(item.amountPesewas) },
+              helper: item.subtitle
+            }))}
+          />
         ) : (
           <div className="flex justify-between gap-3 text-lg">
             <span>{t("saleRecorded.sale")}</span>
@@ -223,7 +224,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               </div>
             )}
         </div>
-      </PosCard>
+      </SaleCard>
 
       <UndoSale undo={undo} viewMode={viewMode} />
 

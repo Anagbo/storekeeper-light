@@ -55,7 +55,7 @@ const SCREEN = `(() => {
     outside: [...leaves, ...cards].filter((el) => !inside(el, { left: 0, right: innerWidth })).map(text),
     outsideCard: cards.flatMap((card) => [...card.querySelectorAll("*")].filter((el) => !inside(el, card.getBoundingClientRect())).map(text)),
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
-    small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
+    small: leaves.filter((el) => !el.closest(".text-helper, [data-strips]") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
     note: text(document.querySelector("[data-deliveries-note]"))
   };
 })()`;

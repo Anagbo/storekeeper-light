@@ -45,7 +45,8 @@ const MEASURE = `(() => {
     text: dialog.innerText,
     overflows: [...dialog.querySelectorAll("*")].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible").length,
     outside: [...dialog.querySelectorAll("*")].filter(visible).map(box).filter((b) => b.l < box(dialog).l - 0.5 || b.r > box(dialog).r + 0.5).length,
-    rows: [...dialog.querySelectorAll("li, [data-counted-row]")].map((li) => box(li).h),
+    rows: [...dialog.querySelectorAll("li")].map((li) => box(li).h),
+    strips: [...dialog.querySelectorAll("[data-counted-row]")].map((row) => box(row).h),
     buttons: [...dialog.querySelectorAll("button")].map((b) => ({ text: b.textContent.trim(), name: b.getAttribute("aria-label") || b.textContent.trim(), ...box(b) })),
     long: long ? { row: box(long), nameLines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)), amount: box(amount) } : null,
     soldLine: (() => {
@@ -126,6 +127,7 @@ test("Profit details in Edge at 340, 768 and 1280: layout, Hide amounts, Back, C
       assert.equal(m.outside, 0, `${at}: nothing sticks out of the sheet`);
       assert.ok(m.dialog.l >= 0 && m.dialog.r <= m.innerWidth + 0.5 && m.dialog.b <= m.innerHeight + 0.5, `${at}: the sheet is on the screen`);
       for (const h of m.rows) assert.ok(h >= 47.5, `${at}: every row is 48px or taller (${h})`);
+      assert.ok(m.strips.length && m.strips.every((h) => h >= 43.5), `${at}: a strip is 44px or taller (${m.strips})`);
       for (const b of m.buttons) assert.ok(b.h >= 47.5, `${at}: ${b.text} is 48px or taller`);
       // sweep_30b U23 (23 Dec 2026): one Close, the X at the top; no second one at the bottom.
       const closes = m.buttons.filter((b) => b.name === "Close");

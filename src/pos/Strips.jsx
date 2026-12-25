@@ -18,7 +18,7 @@ const INSET = "[&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)]";
 export function StripCard({ as: Tag = "section", title = null, titleProps = {}, figure = null, figureProps = {}, className = "", children, ...rest }) {
   const { as: TitleTag = "h2", ...titleRest } = titleProps;
   return (
-    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] ${INSET} ${className}`}>
+    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 ${INSET} ${className}`}>
       {title !== null && figure === null && <CardTitle as={TitleTag} {...titleRest}>{title}</CardTitle>}
       {figure !== null && (
         <div data-title-row="" className="flex min-w-0 items-baseline justify-between gap-3">

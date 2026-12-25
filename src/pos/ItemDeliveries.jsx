@@ -16,8 +16,9 @@ import { Amount, HiddenAmount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import { LimitedList } from "./LimitedList.jsx";
-import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
+import { StripCard, StripTable } from "./Strips.jsx";
 import { useClosesForOtherSeller, useOtherSellerChosen } from "./otherSeller.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
@@ -84,23 +85,19 @@ function stockLines(batch, unit, seesCost, hidden) {
 // headingId: for a control in the card (children) that the heading describes.
 function BatchCard({ data, heading, headingId, quantity, note = null, lines, children }) {
   return (
-    <PosCard readOnly {...data}>
+    <StripCard {...data}>
       <CardTitle as="h2" id={headingId} className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span>{heading}</span>
         <span data-delivery-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{quantity}</span>
       </CardTitle>
       {note}
-      {/* rules_global.column_headings point 5: striped here, 40px a row; the cards of the Stock page are not (they open something). */}
-      <dl className="row-stripes mt-2 flex flex-col">
-        {lines.map(([label, value]) => (
-          <div key={label} data-delivery-line={label} className="flex min-h-10 min-w-0 flex-wrap items-center justify-between gap-x-3 text-[17px] leading-snug text-[#0F172A]">
-            <dt className="font-body">{label}</dt>
-            {value !== null && <dd className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</dd>}
-          </div>
-        ))}
-      </dl>
-      {children}
-    </PosCard>
+      {/* rules_global.strips point 5: strips here; the cards of the Stock page have none (they open something). */}
+      <StripTable
+        columns={[{ id: "label" }, { id: "value" }]}
+        rows={lines.map(([label, value]) => ({ key: label, "data-delivery-line": label, plain: true, cells: { label, value } }))}
+      />
+      {children && <div className="mb-1 flex min-w-0 flex-col">{children}</div>}
+    </StripCard>
   );
 }
 

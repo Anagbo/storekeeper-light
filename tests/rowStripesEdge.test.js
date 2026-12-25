@@ -7,10 +7,11 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 import { CLOCK, picture } from "./helpers/paletteScreens.js";
 import { stripeOf } from "./helpers/rowStripe.js";
+import { checkStrips, stripCounts, STRIPS } from "./helpers/stripChecks.js";
 
-// SLOW tier. rules_global.row_stripes in real Edge at 340px: Stock, What sells, Customers and sellers and My money have
-// a white first row and a tinted second one, in the colour of the palette that is on; Items and Owed, whose rows open
-// something, have no tint. SHOTS=<folder> also makes the pictures and index.html, the palettes side by side; its last
+// SLOW tier. rules_global.strips in real Edge at 340px, with ordinary goods: Stock, What sells, Customers and sellers,
+// Sale recorded and My money have white strips on a card in the tint of the palette that is on (rules_global.strips took
+// the place of the stripes); Items and Owed, whose rows open something, have no strips and no tint. SHOTS=<folder> also makes the pictures and index.html, the palettes side by side; its last
 // two rows are the pictures of columnHeadingsEdge.test.js, made with the same folder.
 const SHOTS = process.env.SHOTS;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
@@ -56,7 +57,7 @@ async function details(app, group) {
   await press(app, `[data-details-group="${group}"]`);
 }
 
-// Every striped list that shows, its rows' own background as [red, green, blue], or null for none; and every background on the page.
+// The words of the page and every background on it, as [red, green, blue].
 const LOOK = `(() => {
   document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
   const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
@@ -68,37 +69,18 @@ const LOOK = `(() => {
     return a === 0 ? null : [r, g, b];
   };
   const main = document.querySelector("main");
-  const lists = [...main.querySelectorAll(".row-stripes")].filter((el) => el.offsetParent && !el.closest(".sr-only"));
   return {
     text: main.textContent,
-    lists: lists.map((list) => ({
-      name: list.closest("section")?.querySelector("h1, h2, h3, p")?.textContent ?? "",
-      controls: list.querySelectorAll("button, a[href]").length,
-      rows: [...list.children].map((row) => ({ colour: colour(row), height: row.getBoundingClientRect().height }))
-    })),
-    backgrounds: [...main.querySelectorAll("*")].filter((el) => el.offsetParent).map(colour).filter(Boolean),
-    sideways: document.documentElement.scrollWidth - innerWidth
+    lists: main.querySelectorAll("[data-strip-card], [data-strips]").length,
+    backgrounds: [...main.querySelectorAll("*")].filter((el) => el.offsetParent).map(colour).filter(Boolean)
   };
 })()`;
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const same = (a, b) => a !== null && a.every((value, i) => Math.abs(value - b[i]) <= 1);
-const longLists = (page, count) => page.lists.filter(({ rows }) => rows.length > 1).length >= count;
+const longLists = (page, count) => page && page.cards.filter(({ tables }) => tables.some(({ strips }) => strips.length > 1)).length >= count;
 
-function checkStripes(at, page, stripe) {
-  assert.ok(page.sideways <= 0, `${at}: no sideways scroll`);
-  for (const { name, rows, controls } of page.lists) {
-    assert.equal(controls, 0, `${at}, ${name}: nothing to tap in a striped list`);
-    rows.forEach(({ colour, height }, index) => {
-      const row = `${at}, ${name}, row ${index + 1}`;
-      if (index % 2) assert.ok(same(colour, stripe), `${row}: ${colour} is the stripe ${stripe}`);
-      else assert.equal(colour, null, `${row} is plain`);
-      assert.ok(height >= 40, `${row}: ${height}px high`);
-    });
-  }
-}
-
-test("at 340 every second row of the read-only lists has the palette's stripe, and Items and Owed have none", { skip }, async () => {
+test("at 340 the read-only lists are white strips on the palette's tint, and Items and Owed have none", { skip }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
     const screens = [["Stock", () => details(app, "HowMyStockFared"), 2], ["What sells", () => details(app, "WhatSells"), 2], ["Customers and sellers", () => details(app, "CustomersAndSellers"), 1],
       // Today’s only sale with items, opened from Today’s transactions.
@@ -107,22 +89,22 @@ test("at 340 every second row of the read-only lists has the palette's stripe, a
     for (const [at, open, lists] of screens) {
       await app.open("shop", 340, 900);
       await open();
-      await waitFor(async () => longLists(await app.evaluate(LOOK), lists), `${at}: its lists`);
-      for (const [palette, percent] of [["default", 5], ["earth", 5], ["charcoal", 15], ["default", 0], ["default", 5]]) {
+      await waitFor(async () => longLists(await app.evaluate(STRIPS), lists), `${at}: its lists`);
+      for (const [palette, percent] of [["default", 7], ["earth", 7], ["charcoal", 15], ["default", 0], ["default", 7]]) {
         await app.evaluate(`__look(${JSON.stringify(palette)}, ${percent})`);
-        checkStripes(`${at}, ${palette} at ${percent}`, await app.evaluate(LOOK), rgb(stripeOf(palette, percent)));
+        checkStrips(`${at}, ${palette} at ${percent}`, await app.evaluate(STRIPS), { palette, percent });
       }
       if (at === "Stock") {
         await press(app, "[data-show-more]");
-        const more = await waitFor(async () => { const page = await app.evaluate(LOOK); return page.lists.some(({ rows }) => rows.length > 5) && page; }, "Stock: more rows");
-        checkStripes("Stock, after Show more", more, rgb(stripeOf("default", 5)));
+        const more = await waitFor(async () => { const page = await app.evaluate(STRIPS); return Object.values(stripCounts(page)).some((count) => count > 5) && page; }, "Stock: more rows");
+        checkStrips("Stock, after Show more", more);
       }
     }
     for (const [tab, name] of [["Items", "Rice"], ["Owed", "Amoto"]]) {
       await app.tab(tab);
       const page = await waitFor(async () => { const now = await app.evaluate(LOOK); return now.text.includes(name) && now; }, `${tab}: its rows`);
-      assert.equal(page.lists.length, 0, `${tab}: no striped list`);
-      assert.ok(!page.backgrounds.some((colour) => same(colour, rgb(stripeOf("default", 5)))), `${tab}: the stripe colour is nowhere`);
+      assert.equal(page.lists, 0, `${tab}: no strips`);
+      assert.ok(!page.backgrounds.some((colour) => same(colour, rgb(stripeOf("default", 7)))), `${tab}: the tint is nowhere`);
     }
   });
 });
@@ -130,17 +112,17 @@ test("at 340 every second row of the read-only lists has the palette's stripe, a
 test("the pictures of every palette (SHOTS)", { skip: skip || (SHOTS ? false : "set SHOTS=<folder> for the pictures") }, async () => {
   mkdirSync(SHOTS, { recursive: true });
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
-    const all = Object.keys(PALETTES).map((palette) => [palette, 5]);
+    const all = Object.keys(PALETTES).map((palette) => [palette, 7]);
     const strengths = [0, 10, 15].map((percent) => ["earth", percent]);
     for (const [name, group, width, height, looks] of [
       ["stock", "HowMyStockFared", 340, 1500, [...all, ...strengths]],
       ["what-sells", "WhatSells", 340, 1900, [...all, ...strengths]],
-      ["customers", "CustomersAndSellers", 340, 2100, [["default", 5], ["charcoal", 5]]],
-      ["stock-wide", "HowMyStockFared", 1280, 900, [["default", 5], ["charcoal", 5]]]
+      ["customers", "CustomersAndSellers", 340, 2100, [["default", 7], ["charcoal", 7]]],
+      ["stock-wide", "HowMyStockFared", 1280, 900, [["default", 7], ["charcoal", 7]]]
     ]) {
       await app.open("shop", width, height);
       await details(app, group);
-      await waitFor(async () => longLists(await app.evaluate(LOOK), name === "customers" ? 1 : 2), `${name}: its lists`);
+      await waitFor(async () => longLists(await app.evaluate(STRIPS), name === "customers" ? 1 : 2), `${name}: its lists`);
       await sleep(300);
       for (const [palette, percent] of looks) {
         await app.evaluate(`__look(${JSON.stringify(palette)}, ${percent})`);
@@ -150,13 +132,13 @@ test("the pictures of every palette (SHOTS)", { skip: skip || (SHOTS ? false : "
   });
   const figure = (name, palette, percent, words) => `<figure><figcaption>${words}</figcaption><img src="${name}-${palette}-${percent}.png" alt="${name}, ${words}"></figure>`;
   const row = (title, figures) => `<h2>${title}</h2><div>${figures.join("")}</div>`;
-  const palettes = (name) => Object.keys(PALETTES).map((palette) => figure(name, palette, 5, palette));
-  const strengthsOf = (name) => [0, 5, 10, 15].map((percent) => figure(name, "earth", percent, `earth, ${percent}`));
-  const two = (name) => ["default", "charcoal"].map((palette) => figure(name, palette, 5, palette));
+  const palettes = (name) => Object.keys(PALETTES).map((palette) => figure(name, palette, 7, palette));
+  const strengthsOf = (name) => [0, 7, 10, 15].map((percent) => figure(name, "earth", percent, `earth, ${percent}`));
+  const two = (name) => ["default", "charcoal"].map((palette) => figure(name, palette, 7, palette));
   writeFileSync(join(SHOTS, "index.html"), `<!doctype html><meta charset="utf-8"><title>Row stripes</title>
 <style>body{font:17px system-ui;margin:24px}div{display:flex;gap:16px;overflow-x:auto;align-items:flex-start}figure{margin:0;flex:none}figcaption{font-weight:600;padding:8px 0}img{width:340px;border:1px solid #ccc}.wide img{width:900px}</style>
-${row("Stock, eight palettes at 5", palettes("stock"))}${row("What sells, eight palettes at 5", palettes("what-sells"))}
-${row("Stock, Earth at 0, 5, 10 and 15", strengthsOf("stock"))}${row("What sells, Earth at 0, 5, 10 and 15", strengthsOf("what-sells"))}
+${row("Stock, eight palettes at 7", palettes("stock"))}${row("What sells, eight palettes at 7", palettes("what-sells"))}
+${row("Stock, Earth at 0, 7, 10 and 15", strengthsOf("stock"))}${row("What sells, Earth at 0, 7, 10 and 15", strengthsOf("what-sells"))}
 ${row("Customers and sellers", two("customers"))}<section class="wide">${row("Stock at 1280", two("stock-wide"))}</section>
 ${["340", "1024", "1280"].map((width) => `<section class="${width === "340" ? "" : "wide"}">${row(`Column headings and Deliveries at ${width}, long name and amount`, ["WhatSells", "CustomersAndSellers", "MyMoney", ...(width === "340" ? [] : ["HowMyStockFared"]), "deliveries"].map((name) => figure("columns", name, width, name)))}</section>`).join("")}
 `);

@@ -75,10 +75,7 @@ const sources = readdirSync(root, { recursive: true })
 // The owner's list of read-only lists (24 Dec 2026), as how many times a file has the class. A list with rows that
 // open something, or with a button in a row, does not come here.
 const STRIPED = {
-  "pos/DetailsList.jsx": 2, // Stock, What sells, Best customers; the lists with column headings (COLUMNS below)
-  "pos/ItemDeliveries.jsx": 1, // the lines in each card of an item's Deliveries (column_headings point 5)
-  "pos/PlanScreens.jsx": 1, // the payments of My plan on the phone
-  "pos/SaleRecorded.jsx": 1 // the item lines
+  "pos/DetailsList.jsx": 2 // no list uses it any more
 };
 
 test("only the read-only lists are striped", () => {

@@ -43,7 +43,8 @@ export const STRIPS = `(() => {
         ...[...el.querySelectorAll("*")].filter((part) => { const r = part.getBoundingClientRect(); return r.width && !part.closest(".sr-only") && (r.left < own.left - 0.5 || r.right > own.right + 0.5); }).map((part) => part.outerHTML.slice(0, 90))];
       return {
         // A card without a title goes by its mark (data-stock-table: "stockTable").
-        name: card.querySelector("[data-card-title]") ? text(card.querySelector("[data-card-title]")) : Object.keys(card.dataset).find((mark) => mark !== "stripCard"), colour: back(card), corner: getComputedStyle(card).borderTopLeftRadius, outside: outside(card),
+        // So does a delivery, whose title is its date.
+        name: card.dataset.delivery ? "delivery" : card.querySelector("[data-card-title]") ? text(card.querySelector("[data-card-title]")) : Object.keys(card.dataset).find((mark) => mark !== "stripCard"), colour: back(card), corner: getComputedStyle(card).borderTopLeftRadius, outside: outside(card),
         // Point 8: the title and the one figure of the card. first: the middle of the title's first line and of the figure.
         titleRow: ((row) => {
           if (!row) return null;
@@ -153,5 +154,9 @@ export function checkStrips(at, page, { palette = "default", percent = 7, ordina
   }
 }
 
-// The strip cards of a page by their title: { title: how many strips }.
-export const stripCounts = (page) => Object.fromEntries(page.cards.map(({ name, tables }) => [name, tables.reduce((sum, { strips }) => sum + strips.length, 0)]));
+// The strip cards of a page by their title: { title: how many strips }; cards of the same name are counted together.
+export function stripCounts(page) {
+  const counts = {};
+  for (const { name, tables } of page.cards) counts[name] = (counts[name] ?? 0) + tables.reduce((sum, { strips }) => sum + strips.length, 0);
+  return counts;
+}
