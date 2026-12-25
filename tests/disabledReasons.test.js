@@ -134,8 +134,25 @@ for (const row of CASES) {
   });
 }
 
-// Wiring 53 OLD DEBTS ONLY, REASON REQUIRED (25 Dec 2026). With only the reason missing Next is off without a line:
-// the words are the owner's to write (no existing ones fit).
+// Wiring 53 OLD DEBTS ONLY, REASON REQUIRED and DISABLED NEXT LINE (25 Dec 2026): with the amount there and the
+// reason missing the line says so; with both missing the amount line shows alone.
+test("53: the line under Next and Change: the amount first, then Enter what it was for, never both", async () => {
+  const dated = { id: "c1", name: "Kofi", debt: { id: "d1", amountPesewas: 4000, status: "unpaid", isInstallmentPlan: false, dueDate: "2027-01-05" } };
+  for (const [params, words] of [
+    [{ debtAmountText: "", note: "" }, "Enter an amount"],
+    [{ debtAmountText: "5", note: "  " }, "Enter what it was for"],
+    [{ debtAmountText: "5", note: "Rice" }, ""]
+  ]) {
+    const view = await manualDebt({ ...params, customer: dated });
+    assert.equal(mainButton(view.tree).props.disabled, words !== "");
+    for (const id of ["manual-debt-next-why", "manual-debt-change-why"]) {
+      const lines = all(view.tree).filter((node) => node.props.id === id);
+      assert.deepEqual(lines.map(textOf), words ? [words] : [], `${id}: "${words}"`);
+    }
+    assert.equal(mainButton(view.tree).props["aria-describedby"], words ? "manual-debt-next-why" : undefined);
+  }
+});
+
 test("53: What for? is required: Next is off until it holds a letter; no \"(optional)\" is left", async () => {
   const field = (view) => all(view.tree).find((node) => node.type === "input" && node.props.placeholder === "What for?");
   const type = (view, value) => { field(view).props.onChange({ target: { value } }); view.rerender(); };
@@ -147,7 +164,7 @@ test("53: What for? is required: Next is off until it holds a letter; no \"(opti
     for (const [value, disabled] of [["", true], ["   ", true], ["Rice", false], ["", true]]) {
       type(view, value);
       assert.equal(mainButton(view.tree).props.disabled, disabled, `${customer.name}: "${value}"`);
-      assert.equal(mainButton(view.tree).props["aria-describedby"], undefined);
+      assert.equal(mainButton(view.tree).props["aria-describedby"], disabled ? "manual-debt-next-why" : undefined);
     }
   }
 });

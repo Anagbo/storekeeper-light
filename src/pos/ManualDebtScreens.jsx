@@ -136,12 +136,13 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
 
   // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
   // (PosBottomRow); wide layouts keep Back in the header.
-  // rules_global.disabled_control_reason: Next off for want of an amount says so, in the existing words. Off only for
-  // want of "What for?" it has no line yet: no existing words fit, the owner writes them.
-  const needsAmount = !saving && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0);
-  const amountReason = needsAmount ? <p id="manual-debt-next-why" data-field-reason="" className="text-center text-helper font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
+  // rules_global.disabled_control_reason: Next and Change off say what is missing, the amount first, then "What for?"
+  // (DISABLED NEXT LINE); never both lines.
+  const missing = !amountValid ? t("expense.enterAmountHint") : note.trim() === "" ? t("manualDebt.enterWhatFor") : "";
+  const nextWhy = !saving && missing !== "";
+  const nextReason = nextWhy ? <p id="manual-debt-next-why" data-field-reason="" className="text-center text-helper font-body text-[#475569]">{missing}</p> : null;
   const nextButton = (
-    <PosPrimaryButton type="button" disabled={saving || !complete} aria-describedby={needsAmount ? "manual-debt-next-why" : undefined} onClick={continueFlow}>
+    <PosPrimaryButton type="button" disabled={saving || !complete} aria-describedby={nextWhy ? "manual-debt-next-why" : undefined} onClick={continueFlow}>
       Next
     </PosPrimaryButton>
   );
@@ -226,12 +227,12 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           ) : hasPlanRecord && (
             <p className="mt-2 text-lg font-name text-status-red-950">{t("manualDebt.invalidTerms")}</p>
           )}
-          {/* Change at the bottom of the card, full width, 52px, the "other" look; disabled until an amount is
-              typed; goes to 18 with the amount and note. */}
+          {/* Change at the bottom of the card, full width, 52px, the "other" look; disabled until an amount and
+              "What for?" are there; goes to 18 with the amount and note. */}
           <PosSecondaryButton
             type="button"
             disabled={!complete}
-            aria-describedby={!amountValid ? "manual-debt-change-why" : undefined}
+            aria-describedby={missing ? "manual-debt-change-why" : undefined}
             className="mt-3 w-full"
             onClick={() => {
               if (complete) onNavigate("WhenWillTheyPay", { ...params, amountPesewas, note, takenOn });
@@ -239,10 +240,10 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
           >
             {t("manualDebt.change")}
           </PosSecondaryButton>
-          {!amountValid && <p id="manual-debt-change-why" data-field-reason="" className="mt-1 text-center text-helper font-body text-[#475569]">{t("expense.enterAmountHint")}</p>}
+          {missing && <p id="manual-debt-change-why" data-field-reason="" className="mt-1 text-center text-helper font-body text-[#475569]">{missing}</p>}
         </section>
       )}
-      {wide ? <PosActionBar reason={amountReason}>{nextButton}</PosActionBar> : <PosBottomRow onBack={onBack} reason={amountReason}>{nextButton}</PosBottomRow>}
+      {wide ? <PosActionBar reason={nextReason}>{nextButton}</PosActionBar> : <PosBottomRow onBack={onBack} reason={nextReason}>{nextButton}</PosBottomRow>}
     </PosPage>
   );
 }
