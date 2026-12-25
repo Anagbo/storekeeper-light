@@ -4,34 +4,17 @@
 // browser fails to start, the child is awaited before its temp folder is removed, and a folder left
 // behind is a warning, never a failure. The font is the app's bundled Inter (appCss inlines it).
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { appCss, browser, exitedWithin } from "./browserLayout.js";
+import { connectPage, findAppPage, launchOptions, LAUNCH_WAIT_MS, newBrowserFolder, SEED_WAIT_MS, sleep, waitFor } from "./edgeSession.js";
 
-export { browser };
+export { browser, connectPage, findAppPage, launchOptions, newBrowserFolder, sleep, waitFor };
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-
-export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Waits for a slow machine (the full suite starts many browsers): the browser start (DevTools port and page
-// target) and the seeded app get more time than the 20s default; the browser start is tried twice.
-const LAUNCH_WAIT_MS = 45_000;
-const SEED_WAIT_MS = 60_000;
-
-export async function waitFor(check, what, ms = 20_000) {
-  const end = Date.now() + ms;
-  for (;;) {
-    const value = await check();
-    if (value) return value;
-    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
-    await sleep(100);
-  }
-}
 
 // `seed` is the body of an async function run in the page before PosApp renders, with db, the
 // preferences, debts, products and suppliers writers in scope; ?case=<name> picks it. A seed may also
@@ -121,50 +104,25 @@ function excelFile() {
   return excelLibrary;
 }
 
-async function launch(dir, attempt = 1) {
-  const profile = join(dir, `profile${attempt}`);
-  const child = spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
+// The page the browser gets on the test server before the first open: empty, so nothing of the app runs yet.
+const START_PATH = "/__start";
+const START_PAGE = `<!doctype html><html><head><link rel="icon" href="data:,"></head><body></body></html>`;
+
+async function launch(dir, attempt, address) {
+  const { profile, args } = launchOptions(dir, attempt);
+  const child = spawn(browser, args, { stdio: "ignore" });
   const exited = new Promise((resolve) => child.once("exit", resolve));
   try {
     const portFile = join(profile, "DevToolsActivePort");
     const port = await waitFor(() => existsSync(portFile) && readFileSync(portFile, "utf8").split(/\r?\n/)[0], "the DevTools port", LAUNCH_WAIT_MS);
-    const page = await waitFor(async () => {
-      try {
-        const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-        return list.find((target) => target.type === "page");
-      } catch {
-        return null;
-      }
-    }, "a page target", LAUNCH_WAIT_MS);
-    const socket = new WebSocket(page.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-    let nextId = 0;
-    const pending = new Map();
-    socket.onmessage = (message) => {
-      const data = JSON.parse(message.data);
-      if (data.id && pending.has(data.id)) {
-        const { resolve, reject } = pending.get(data.id);
-        pending.delete(data.id);
-        if (data.error) reject(new Error(`${data.error.message}`));
-        else resolve(data.result);
-      }
-    };
-    const send = (method, params = {}) => new Promise((resolve, reject) => {
-      nextId += 1;
-      pending.set(nextId, { resolve, reject });
-      socket.send(JSON.stringify({ id: nextId, method, params }));
-    });
-    const evaluate = async (expression) => {
-      const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-      return result.result.value;
-    };
+    const page = await findAppPage({ port, address });
+    const session = await connectPage({ page, port });
     const close = async () => {
-      try { socket.close(); } catch { /* already closed */ }
+      session.disconnect();
       child.kill();
       await exitedWithin(exited);
     };
-    return { send, evaluate, close };
+    return { ...session, close };
   } catch (error) {
     // A failed start: stop the browser and remove its profile so the retry starts clean.
     child.kill();
@@ -178,12 +136,17 @@ async function launch(dir, attempt = 1) {
 // with that seed at that viewport; app.click(source) clicks the first visible, enabled button or link
 // whose text (or aria-label) matches the regex source, once the screen shows it.
 export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad = "", site = null }, run) {
-  const dir = mkdtempSync(join(tmpdir(), "edge-app-"));
+  const dir = newBrowserFolder();
   const script = await bundle(seeds, env, startUp, eachLoad, Boolean(site));
   const css = site ? "" : await appCss();
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${css}</style></head><body><div id="root"></div><script type="module" src="${site ? SEED_PATH : ""}/app.js"></script></body></html>`;
   const server = createServer((request, response) => {
-    if (site && !request.url.startsWith(SEED_PATH)) {
+    if (request.url === START_PATH) {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(START_PAGE);
+      return;
+    }
+    if (site&& !request.url.startsWith(SEED_PATH)) {
       site.handle(request, response).catch((error) => { console.warn(`the site could not answer ${request.url}: ${error.message}`); response.destroy(); });
       return;
     }
@@ -208,7 +171,7 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
   try {
     for (let attempt = 1; ; attempt += 1) {
       try {
-        session = await launch(dir, attempt);
+        session = await launch(dir, attempt, `${base.slice(0, -1)}${START_PATH}`);
         break;
       } catch (error) {
         if (attempt >= 2) throw error;
@@ -217,28 +180,28 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
       }
     }
     await session.send("Page.enable");
-    const { send, evaluate } = session;
+    // This waitFor also names the browser's open pages when it gives up.
+    const { send, evaluate, waitFor, load } = session;
+    const emptyPage = () => load([["Page.navigate", { url: "about:blank" }]], (peek) => peek("location.href === 'about:blank'").catch(() => false), "the empty page", 20_000);
     const app = {
       send,
       evaluate,
       async open(caseName, width, height) {
-        await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
-        await send("Page.navigate", { url: `${base}${site ? SEED_PATH.slice(1) : ""}?case=${encodeURIComponent(caseName)}` });
-        await waitFor(() => evaluate(`window.__seeded === true${site ? "" : " && !!document.querySelector('main')"}`), "the seeded app", SEED_WAIT_MS);
-        await evaluate("document.fonts.ready.then(() => true)");
+        await load([
+          ["Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true }],
+          ["Page.navigate", { url: `${base}${site ? SEED_PATH.slice(1) : ""}?case=${encodeURIComponent(caseName)}` }]
+        ], (peek) => peek(`window.__seeded === true${site ? "" : " && !!document.querySelector('main')"}`), "the seeded app");
+        await evaluate("document.fonts.ready.then(() => true)", SEED_WAIT_MS);
       },
       // Only with `site`: the production build, opened (or opened again) on the phone's data as it is.
       async visit() {
-        await send("Page.navigate", { url: "about:blank" });
-        await waitFor(() => evaluate("location.href === 'about:blank'").catch(() => false), "the empty page");
-        await send("Page.navigate", { url: base });
-        await waitFor(() => evaluate("!!document.querySelector('main')").catch(() => false), "the built app", SEED_WAIT_MS);
+        await emptyPage();
+        await load([["Page.navigate", { url: base }]], (peek) => peek("!!document.querySelector('main')").catch(() => false), "the built app");
       },
       // Only with `site`: the app is closed, and the phone has put its service worker to rest (a browser does that some time
       // after the last page went; only then does a waiting new version take over).
       async closeApp() {
-        await send("Page.navigate", { url: "about:blank" });
-        await waitFor(() => evaluate("location.href === 'about:blank'").catch(() => false), "the empty page");
+        await emptyPage();
         await send("ServiceWorker.enable");
         await send("ServiceWorker.stopAllWorkers");
         await send("ServiceWorker.disable");
@@ -251,10 +214,9 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
       },
       // A real page reload on the same data (only with startUp: PosApp alone has no start of its own).
       async reload() {
-        await evaluate(`history.replaceState(null, "", location.search + (location.search.includes("keep") ? "" : "&keep=1")), window.__seeded = false, true`);
-        await send("Page.reload");
-        await waitFor(() => evaluate("window.__seeded === true && !!document.querySelector('main')").catch(() => false), "the reloaded app", SEED_WAIT_MS);
-        await evaluate("document.fonts.ready.then(() => true)");
+        await evaluate(`history.replaceState(null, "", location.search + (location.search.includes("keep") ? "" : "&keep=1")), window.__seeded = false, true`, SEED_WAIT_MS);
+        await load([["Page.reload"]], (peek) => peek("window.__seeded === true && !!document.querySelector('main')").catch(() => false), "the reloaded app");
+        await evaluate("document.fonts.ready.then(() => true)", SEED_WAIT_MS);
       },
       click: (source) => waitFor(() => evaluate(`(() => {
         const re = new RegExp(${JSON.stringify(source)});
