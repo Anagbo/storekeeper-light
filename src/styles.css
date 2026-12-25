@@ -455,12 +455,35 @@ button {
   display: block;
   text-align: center;
 }
-/* 29 and 43: the person's receipt pair and a card's Get signature and Invoice are one column width in the pane, on the
-   page and inside the card, whatever the box around them measures. */
-[data-button-row="person"] > button {
-  flex-basis: 200px;
-  max-width: 100%;
+/* WIDE PERSON GRID (wiring 29 and 43, wide only): every action button of the person is one column wide (200px, a
+   little less only where the box has no room for it), in the pane, on the page and inside a history card. data-columns
+   says how many stand in a row: 2 in the pane, 3 on the page; every row, the last one too, is centred. */
+[data-button-row="person"] > :is(button, a),
+[data-button-row="person"] > [data-own-row] > button {
+  flex: 0 0 min(200px, calc((100% - 12px) / 2));
+  align-self: stretch;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  overflow-wrap: anywhere;
   white-space: normal;
+}
+[data-button-row="person"][data-columns] {
+  width: 100%;
+  max-width: 412px;
+  margin-inline: auto;
+}
+[data-button-row="person"][data-columns="3"] {
+  max-width: 624px;
+}
+[data-button-row="person"][data-columns="3"] > :is(button, a) {
+  flex-basis: min(200px, calc((100% - 24px) / 3));
+}
+[data-button-row="person"] > [data-own-row] {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: center;
 }
 /* "Receipt for GH₵12,345.00 payment" stays on two lines in 200px: its icon stands in the first line of the words
    instead of taking a column beside both lines. */

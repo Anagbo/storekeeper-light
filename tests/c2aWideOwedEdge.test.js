@@ -66,7 +66,7 @@ const TABLE = `(() => {
   return { header: th.textContent, lines: tops.size, row: row.innerText, scroll: document.documentElement.scrollWidth <= innerWidth };
 })()`;
 
-const PANE = `[...document.querySelectorAll("[data-owed-detail] [data-row=debtor-secondary] button, [data-owed-detail] [data-row=debtor-receipt] button")].map((b) => ({ text: b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, fits: b.scrollWidth <= b.clientWidth + 0.5 }))`;
+const PANE = `[...document.querySelectorAll("[data-owed-detail] [data-debtor-pane] button")].map((b) => ({ text: b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, fits: b.scrollWidth <= b.clientWidth + 0.5 })).filter((b) => /^(Edit contact|Correct balance|Show .* the record|Receipt for .* payment|Copy receipt)$/.test(b.text))`;
 
 test("C2a 1 to 3 at 768 and 1280", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
@@ -89,11 +89,12 @@ test("C2a 1 to 3 at 768 and 1280", { skip: browser ? false : "no Chrome or Edge 
       }
       await app.open("c2a", width, 900);
       await app.steps(["^Owed$"]);
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-row=debtor-receipt]")`), `${width}: the pane`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-balance-receipt]")`), `${width}: the pane`);
       await sleep(300);
       const buttons = await app.evaluate(PANE);
       assert.equal(buttons.length, 5, `${width}: Edit contact, Correct balance, the record, the receipt, Copy`);
-      // Screen 32 SECOND FIX: no 240px cap in this pane. The buttons fill it on the rail, and half of it from 1024.
+      // WIDE PERSON GRID: the five fill the narrow rail pane at 768, and are one 200px column each at 1280.
+      assert.ok(buttons.every((b) => width === 1280 ? Math.abs(b.w - 200) <= 0.5 : b.w > 240), `${width}: ${buttons.map((b) => Math.round(b.w))}`);
       for (const b of buttons) assert.ok(b.h >= 48 && b.fits, `${width}: ${b.text} ${b.w}x${b.h}`);
     }
   });

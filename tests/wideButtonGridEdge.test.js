@@ -89,11 +89,16 @@ const FLOWS = {
     await app.shows("Get signature");
   },
   // Wide only: the person as a page of its own, reached from 28's See {Name}'s details.
-  "29page": async (app) => {
-    await app.steps(["^Owed$", "^E?Esi", "^Collect( from|$)", "^Received$", "^See Esi"]);
-    await app.shows("Get signature");
-  }
+  "29page": (app) => personPage(app, "Esi", "^E?Esi"),
+  "43page": (app) => personPage(app, "Yaw", "^Y?Yaw")
 };
+
+// Part of the balance is collected, so the person still owes and every button of the page is there.
+async function personPage(app, name, row) {
+  await app.steps(["^Owed$", row, "^Collect( from|$)"]);
+  await app.steps(["^Pay part$", "^1$", "^0$", "^Received$", `^See ${name}`]);
+  await app.shows("Get signature");
+}
 
 async function open(app, screen, width, height, seed = "shop") {
   await app.open(seed, width, height);
@@ -148,42 +153,129 @@ function assertAddGroup(group, at) {
   assert.ok(group.plusInset > 24, `${at}: the + is not at the button's left edge (${group.plusInset}px)`);
 }
 
-// 29 and 43: the person's receipt pair and the card's two buttons, and every button of the page for the message.
+// WIDE PERSON GRID (wiring 29 and 43, 25 Dec 2026): every action button of the person, in DOM order (the focus
+// order), in the pane or on the page. The page's Back and the header card's Edit contact are not among them.
 const PERSON = `(() => {
-  const shown = [...document.querySelectorAll("button")].filter((b) => b.offsetParent);
-  const said = (words) => shown.find((b) => b.textContent.trim() === words);
-  const box = (b) => { if (!b) return null; const r = b.getBoundingClientRect(); return { left: r.left, right: r.right, top: Math.round(r.top), width: r.width, height: r.height }; };
+  const root = document.querySelector("[data-debtor-pane]") ?? document.querySelector("[data-row=debtor-actions]").parentElement;
+  const style = getComputedStyle(root);
+  const box = root.getBoundingClientRect();
+  const left = box.left + parseFloat(style.paddingLeft);
+  const right = box.right - parseFloat(style.paddingRight);
   return {
+    left, right, centre: (left + right) / 2,
     overflow: document.documentElement.scrollWidth > innerWidth,
-    send: box(document.querySelector("[data-balance-receipt]")),
-    copy: box(said("Copy receipt")),
-    signature: box(said("Get signature")),
-    invoice: box(document.querySelector("[data-invoice-button]"))
+    buttons: [...root.querySelectorAll("button, a[href^='tel:']")]
+      .filter((b) => b.offsetParent && !b.closest("[role=dialog], [data-row=debtor-header]") && b.textContent.trim())
+      .map((b) => {
+        const r = b.getBoundingClientRect();
+        return { text: b.textContent.trim(), left: r.left, right: r.right, top: Math.round(r.top), width: r.width, height: r.height,
+          fits: b.scrollWidth <= b.clientWidth + 0.5, cls: b.className.trim().replace(/\\s+/g, " ") };
+      })
   };
 })()`;
-const PERSON_BUTTONS = ["send", "copy", "signature", "invoice"];
 
-test("29 and 43: Send receipt, Copy receipt, Get signature and Invoice are one width on wide (768, 1280, pane and page); the phone is full width (340)", { skip, timeout: 600_000 }, async () => {
+const receipt = "Receipt for ₵10.00 payment";
+const CARD = ["Get signature", "Invoice"];
+// The pane at two columns, the page at three, and the phone's order (the pane below two columns adds Edit contact).
+const PANE_ROWS = (reminder, name) => [["Collect", reminder], ["Call", "Edit contact"], ["Correct balance", `Show ${name} the record`], [receipt, "Copy receipt"], ["+ Add to debt"], CARD];
+const PAGE_ROWS = (reminder, name) => [["Collect", reminder, "Call"], [`Show ${name} the record`, "Correct balance", "+ Add to debt"], [receipt, "Copy receipt"], CARD, ["Done"]];
+const STACK = (late, name, pane) => [
+  ...(late ? [["Send reminder on WhatsApp"], ["Collect", "Call"]] : [["Collect", "Reminder", "Call"]]),
+  ...[`Show ${name} the record`, receipt, "Copy receipt", ...(pane ? ["Edit contact"] : []), "Correct balance", "+ Add to debt", ...CARD, ...(pane ? [] : ["Done"])].map((text) => [text])
+];
+const PEOPLE = [
+  { screen: "29", name: "Esi", reminder: "Reminder", late: false },
+  { screen: "43", name: "Yaw", reminder: "Send reminder on WhatsApp", late: true }
+];
+
+function assertOrder(m, expected, at) {
+  const lines = names(rows(m.buttons));
+  assert.deepEqual(lines, expected, `${at}: the order from the top`);
+  assert.deepEqual(m.buttons.map((b) => b.text), lines.flat(), `${at}: the focus order follows the visual order`);
+  assert.equal(m.overflow, false, `${at}: nothing overflows`);
+  for (const b of m.buttons) assert.ok(b.fits && b.height >= 47.5, `${at}: "${b.text}" fits its button, 48px or more (${b.height})`);
+}
+
+// One column width for every button, every row centred.
+function assertColumns(m, at) {
+  const width = m.buttons[0].width;
+  for (const line of rows(m.buttons)) {
+    const said = `${at}: ${line.map((b) => `${b.text} ${b.width.toFixed(1)}`).join(" | ")}`;
+    for (const b of line) {
+      assert.ok(Math.abs(b.width - width) <= 0.5, `${said}: one width for every button (${width})`);
+      assert.ok(b.width >= 159.5 && b.width <= 240.5, `${said}: 160px to 240px`);
+    }
+    const centre = (line[0].left + line.at(-1).right) / 2;
+    assert.ok(Math.abs(centre - m.centre) <= 2, `${said}: centred (${centre} against ${m.centre})`);
+  }
+}
+
+test("29 and 43 on wide, the pane with two columns (1280, 1024): one column width, every row centred, the contract's order", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    const found = [];
-    for (const [width, height, screens] of [[340, 1900, ["29", "43"]], [768, 1400, ["29", "43"]], [1280, 1200, ["29", "43", "29page"]]]) {
-      for (const screen of screens) {
+    for (const [width, height] of [[1280, 1500], [1024, 1500]]) {
+      for (const { screen, name, reminder } of PEOPLE) {
+        const at = `${screen} pane at ${width}`;
         await open(app, screen, width, height, "people");
-        await shoot(app, `fix2-${screen}-${width}`);
-        found.push({ at: `${screen} at ${width}`, width, m: await app.evaluate(PERSON) });
+        await shoot(app, `fix3-${screen}-${width}`);
+        const m = await app.evaluate(PERSON);
+        assertOrder(m, PANE_ROWS(reminder, name), at);
+        assertColumns(m, at);
       }
     }
-    for (const { at, width, m } of found) {
-      const said = `${at}: ${JSON.stringify(m)}`;
-      assert.equal(m.overflow, false, `${at}: nothing overflows`);
-      for (const name of PERSON_BUTTONS) assert.ok(m[name] && m[name].height >= 47.5, `${said}: ${name} is there, 48px or more`);
-      if (width < 768) {
-        for (const name of PERSON_BUTTONS) assert.ok(m[name].width > 240.5, `${said}: ${name} is full width on the phone`);
-        continue;
+  });
+});
+
+test("29 and 43 on wide, the pane too narrow for two columns (768): the phone's arrangement, the pane's width", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const { screen, name, late } of PEOPLE) {
+      const at = `${screen} pane at 768`;
+      await open(app, screen, 768, 1600, "people");
+      await shoot(app, `fix3-${screen}-768`);
+      const m = await app.evaluate(PERSON);
+      assertOrder(m, STACK(late, name, true), at);
+      const pane = m.right - m.left;
+      const inCard = m.buttons.filter((b) => CARD.includes(b.text));
+      assert.ok(Math.abs(inCard[0].width - inCard[1].width) <= 0.5 && inCard[0].width > 240.5, `${at}: the card's buttons are the card's width (${inCard.map((b) => b.width)})`);
+      for (const line of rows(m.buttons.filter((b) => !CARD.includes(b.text)))) {
+        const said = `${at}: ${line.map((b) => `${b.text} ${b.width.toFixed(1)}`).join(" | ")} in ${pane.toFixed(1)}`;
+        assert.ok(Math.abs(line[0].left - m.left) <= 0.5 && Math.abs(line.at(-1).right - m.right) <= 0.5, `${said}: the pane's width`);
+        for (const b of line) assert.ok(Math.abs(b.width - line[0].width) <= 0.5, `${said}: equal columns`);
       }
-      for (const name of PERSON_BUTTONS) {
-        assert.ok(Math.abs(m[name].width - m.send.width) <= 0.5, `${said}: ${name} has the one width`);
-        assert.ok(m[name].width >= 159.5 && m[name].width <= 240.5, `${said}: ${name} is 160px to 240px`);
+    }
+  });
+});
+
+test("29 and 43 as a page on wide (768, 1280): three equal columns, then Done, one width, centred", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of [768, 1280]) {
+      for (const { screen, name, reminder } of PEOPLE) {
+        const at = `${screen} page at ${width}`;
+        await open(app, `${screen}page`, width, 1700, "people");
+        if (width === 1280) await shoot(app, `fix3-${screen}-page-${width}`);
+        const m = await app.evaluate(PERSON);
+        assertOrder(m, PAGE_ROWS(reminder, name), at);
+        assertColumns(m, at);
+      }
+    }
+  });
+});
+
+// The phone is not changed by the wide grid. With LAYOUT_SHOTS_DIR every button's box and classes are written out,
+// to compare a run before a change with a run after it.
+test("29 and 43 on the phone (340, 360, 393): the actions in one row, every other button full width, in the phone's order", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 1900], [360, 1900], [393, 1900]]) {
+      for (const { screen, name, late } of PEOPLE) {
+        const at = `${screen} at ${width}`;
+        await open(app, screen, width, height, "people");
+        if (width === 340) await shoot(app, `fix3-${screen}-${width}`);
+        const m = await app.evaluate(PERSON);
+        if (SHOTS) writeFileSync(join(SHOTS, `phone-${screen}-${width}.json`), JSON.stringify(m, null, 1));
+        assertOrder(m, STACK(late, name, false), at);
+        for (const line of rows(m.buttons)) {
+          if (line.length === 1) assert.ok(line[0].width > 240.5, `${at}: "${line[0].text}" is full width (${line[0].width})`);
+          else for (const b of line) assert.ok(Math.abs(b.width - line[0].width) <= 0.5, `${at}: equal columns`);
+        }
       }
     }
   });
@@ -196,22 +288,22 @@ test("30, 31 and 28 on wide: one column width, every row centred, Done left of N
       assertGrid(m, `31 at ${width}`);
       assert.deepEqual(names(rows(m.buttons)), [["Send receipt", "Copy receipt", "Invoice"], ["+ Add phone number", "See Ama’s details"], ["Done"]], `31 at ${width}`);
       if (width === 1280) {
-        await shoot(app, "fix2-31-1280");
+        await shoot(app, "fix3-31-1280");
         assertAddGroup(await app.evaluate(ADD_GROUP), "31 at 1280");
       }
 
       m = await open(app, "30", width, height);
       assertGrid(m, `30 at ${width}`);
       assert.deepEqual(names(rows(m.buttons)).filter((line) => line.join() !== "Undo"), [["Send receipt", "Copy receipt", "Invoice"], ["Done", "New sale"]], `30 at ${width}`);
-      if (width === 1280) await shoot(app, "fix2-30-1280");
+      if (width === 1280) await shoot(app, "fix3-30-1280");
 
       m = await open(app, "saved", width, height);
-      if (width === 1280) await shoot(app, "fix2-saved-1280");
+      if (width === 1280) await shoot(app, "fix3-saved-1280");
       assertGrid(m, `Add debt saved at ${width}`);
       assert.deepEqual(names(rows(m.buttons)), [["Send receipt", "Copy receipt"], ["+ Add phone number", "See Ama’s details"], ["Done"]], `Add debt saved at ${width}`);
 
       m = await open(app, "28", width, height);
-      if (width === 1280) await shoot(app, "fix2-28-1280");
+      if (width === 1280) await shoot(app, "fix3-28-1280");
       assertGrid(m, `28 at ${width}`);
       assert.deepEqual(rows(m.buttons).map((line) => line.length), [1, 2, 2, 1], `28 at ${width}: ${JSON.stringify(names(rows(m.buttons)))}`);
     }
@@ -245,7 +337,7 @@ test("30, 31, 28 and Add debt saved on the phone: full width, one above the othe
         assert.equal(m.overflow, false, `${at}: nothing overflows`);
         const full = Math.max(...m.buttons.map((b) => b.width));
         assert.ok(full > 240.5, `${at}: full width is ${full}`);
-        if (width === 340) await shoot(app, `fix2-${screen}-340`);
+        if (width === 340) await shoot(app, `fix3-${screen}-340`);
         for (const line of rows(m.buttons)) {
           assert.equal(line.length, 1, `${at}: one above the other (${line.map((b) => b.text).join(" | ")})`);
           assert.ok(Math.abs(line[0].width - full) <= 0.5, `${at}: "${line[0].text}" is full width (${line[0].width} of ${full})`);

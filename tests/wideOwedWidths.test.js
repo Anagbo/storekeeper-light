@@ -52,7 +52,9 @@ test("Owed at phone and wide sizes: fits, amounts whole, labels on one line, foc
       for (const a of m.amounts) assert.ok(a.lines === 1 && !a.clipped && a.l >= 0 && a.r <= m.innerWidth, `${at}: amount ${a.text} whole on one line (${a.lines} lines, clipped ${a.clipped})`);
       for (const c of m.controls) {
         assert.ok(!c.overflow && c.r <= m.innerWidth + 0.5, `${at}: "${c.label}" not clipped`);
-        assert.ok(c.lines <= 1, `${at}: "${c.label}" label on one line (${c.lines})`);
+        // WIDE PERSON GRID: in the pane's 200px column (from 1024) the long reminder label may take two lines.
+        const most = width >= 1024 && c.label === "Send reminder on WhatsApp" ? 2 : 1;
+        assert.ok(c.lines <= most, `${at}: "${c.label}" label on one line (${c.lines})`);
         assert.ok(c.h >= 48, `${at}: "${c.label}" 48px or taller (${c.h})`);
       }
       if (width < 768) continue;

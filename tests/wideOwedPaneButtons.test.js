@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
-// Wide Owed detail pane (E): Collect, Reminder and Call with the icon beside the label, then one column of Edit
-// contact, Correct balance, Show {Name} the record, the receipt button and Copy receipt. Nothing clips, and
+// Wide Owed detail pane (wiring WIDE PERSON GRID, 25 Dec 2026): from 1024 two columns of 200px, every row centred,
+// the icon beside the label; below that the phone's arrangement at the pane's width. Nothing clips, and
 // "Receipt for GH₵12,345.00 payment" may take two lines.
 const SEEDS = { owed: `await setPreference("posSetupCompleted", true);
   const { recordDebtPayment } = await import("./src/db/debts.js");
@@ -14,31 +14,21 @@ SEEDS.nophone = SEEDS.owed.replace(`phone: "0244123456", `, "");
 SEEDS.late = SEEDS.owed.replace("Date.now() + 9 * 86400000", "Date.now() - 3 * 86400000");
 const MEASURE = `(() => {
   const pane = document.querySelector("[data-owed-detail]");
-  const r = (el) => { const b = el.getBoundingClientRect(); return { t: Math.round(b.top), l: Math.round(b.left), w: Math.round(b.width), h: Math.round(b.height), r: b.right }; };
-  const lines = (el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || 20));
-  const rowOf = (sel) => pane.querySelector(sel);
-  const row1 = [...pane.querySelectorAll("[data-row=debtor-actions] :is(button, a)")];
-  const row2 = [...pane.querySelectorAll("[data-row=debtor-secondary] > *")];
-  const row3 = [...pane.querySelectorAll("[data-row=debtor-receipt] button")];
   const all = [...pane.querySelectorAll("button, a[href]")].filter((el) => el.getClientRects().length);
+  const named = (name) => all.find((el) => el.textContent.trim() === name);
   const grey = [...pane.querySelectorAll("p")].find((p) => /owes/.test(p.textContent));
   return {
-    pane: r(pane),
-    row1: row1.map((el) => ({ ...r(el), flexDir: getComputedStyle(el).flexDirection })),
-    row2: row2.map((el) => r(el)), row3: row3.map((el) => r(el)),
+    actions: [named("Collect"), named("Reminder"), named("Call")].filter(Boolean).map((el) => getComputedStyle(el).flexDirection),
     overflow: all.filter((el) => el.scrollWidth > el.clientWidth + 0.5 || el.getBoundingClientRect().right > pane.getBoundingClientRect().right + 0.5).map((el) => el.textContent.trim()),
     wrapped: all.filter((el) => { const kids = [...el.querySelectorAll("span")]; return kids.some((k) => k.getBoundingClientRect().height > parseFloat(getComputedStyle(k).lineHeight || 20) * 1.5); }).map((el) => el.textContent.trim()),
     greySize: grey && getComputedStyle(grey).fontSize,
-    receipt: row3[0]?.textContent.trim(),
+    receipt: pane.querySelector("[data-balance-receipt]")?.textContent.trim(),
   };
 })()`;
 
 // The same people before they have paid anything: no receipt buttons.
 for (const seed of ["owed", "nophone", "late"]) SEEDS[`${seed}Unpaid`] = SEEDS[seed].replace(/\n\s*await recordDebtPayment\(.*$/, "");
 
-// Screen 32, SECOND FIX (corrected): on the rail (below 1024) the buttons are one column, 8px apart, the pane's
-// inner width, and Collect, Reminder and Call are stacked. From 1024 (wide_v2 C, W2) no button is stretched: Collect is
-// 240px, the others are as wide as their words, in rows, in the same order.
 const SPEC = `(() => {
   const pane = document.querySelector("[data-owed-detail]");
   const cs = getComputedStyle(pane);
@@ -50,9 +40,7 @@ const SPEC = `(() => {
   return {
     left, right, inner: right - left,
     every: all("button, a[href]"),
-    five: all(":is([data-row=debtor-secondary], [data-row=debtor-receipt]) button"),
-    actions: all("[data-row=debtor-actions] :is(button, a)"),
-    gap: parseFloat(getComputedStyle(pane.querySelector("[data-row=debtor-actions]")).columnGap),
+    person: all("[data-debtor-pane] :is(button, a[href])"),
     offline: all("[data-receipt-offline]")[0]
   };
 })()`;
@@ -62,47 +50,17 @@ const PAGE = `(() => {
   return { scrollWidth: document.documentElement.scrollWidth, addRight: add.getBoundingClientRect().right, addCut: add.scrollWidth > add.clientWidth + 0.5 };
 })()`;
 
-const PAIR = /^Receipt for .* payment$|^Copy receipt$/;
-const isPair = (b) => PAIR.test(b.name.replace(/\s+/g, " "));
+const short = (name) => name.replace(/\s+/g, " ").replace(/^Receipt for .* payment$/, "Receipt");
+const IN_CARD = /^(Get signature|Invoice)$/;
 
-// LAYOUT FIX 2 (25 Dec 2026), every wide width: the receipt and Copy receipt are on the 200px column grid, side by
-// side and centred, or under each other and centred where the pane cannot hold both.
-function assertPair(m, at) {
-  const [receipt, copy] = m.five.filter(isPair);
-  const middle = (m.left + m.right) / 2;
-  for (const b of [receipt, copy]) assert.ok(Math.abs(b.w - 200) <= 0.5 && b.h >= 48, `${at}: ${b.name} is one column wide (${b.w})`);
-  if (Math.abs(receipt.t - copy.t) <= 1) assert.ok(Math.abs((receipt.l + copy.r) / 2 - middle) <= 1, `${at}: the pair is centred`);
-  else {
-    assert.ok(copy.t >= receipt.b - 0.5, `${at}: Copy receipt is under the receipt`);
-    for (const b of [receipt, copy]) assert.ok(Math.abs((b.l + b.r) / 2 - middle) <= 1, `${at}: ${b.name} is centred`);
+// The buttons as the eye reads them: one list per line.
+function lines(buttons) {
+  const rows = [];
+  for (const b of [...buttons].sort((a, c) => a.t - c.t || a.l - c.l)) {
+    if (rows.length && Math.abs(rows.at(-1)[0].t - b.t) <= 1) rows.at(-1).push(b);
+    else rows.push([b]);
   }
-}
-
-// From 1024 (wide_v2 C): Edit contact, Correct balance, the receipt, Copy receipt, the record in that order. All but
-// the receipt pair are as wide as their words, in rows from the left; a button goes to the next row only when it does
-// not fit, and the record starts a new row under the pair.
-function assertRows(m, at, paid) {
-  const names = m.five.map((b) => b.name.replace(/\s+/g, " "));
-  const expected = [/^Edit contact$/, /^Correct balance$/, ...(paid ? [/^Receipt for .* payment$/, /^Copy receipt$/] : []), /^Show Ama Boateng the record$/];
-  assert.equal(names.length, expected.length, `${at}: ${names.join(", ")}`);
-  expected.forEach((name, i) => assert.match(names[i], name, `${at}: order`));
-  if (paid) assertPair(m, at);
-  const others = m.five.filter((b) => !isPair(b));
-  assert.ok(Math.abs(others[0].l - m.left) <= 1, `${at}: from the left`);
-  others.forEach((b, i) => {
-    assert.ok(b.h >= 48 && Math.abs(b.h - others[0].h) <= 1, `${at}: one height (${others.map((x) => Math.round(x.h)).join(", ")})`);
-    assert.ok(b.w <= 360, `${at}: ${b.name} is as wide as its words (${b.w})`);
-    if (i === 0) return;
-    const before = others[i - 1];
-    if (paid && i === others.length - 1) {
-      const copy = m.five[m.five.length - 2];
-      assert.ok(Math.abs(b.l - m.left) <= 1 && b.t >= copy.b - 0.5, `${at}: ${b.name} starts a row under the pair`);
-    } else if (Math.abs(b.t - before.t) <= 1) assert.ok(Math.abs(b.l - before.r - m.gap) <= 1, `${at}: ${b.name} ${m.gap}px after ${before.name}`);
-    else {
-      assert.ok(Math.abs(b.l - m.left) <= 1 && Math.abs(b.t - before.b - m.gap) <= 1, `${at}: ${b.name} starts the next row`);
-      assert.ok(before.r + m.gap + b.w > m.right - 1, `${at}: ${b.name} did not fit beside ${before.name}`);
-    }
-  });
+  return rows;
 }
 
 for (const [seed, who] of [["owed", "with a phone number"], ["nophone", "with no phone number"], ["late", "who is late"]]) {
@@ -123,29 +81,33 @@ for (const [seed, who] of [["owed", "with a phone number"], ["nophone", "with no
           assert.ok(page.addRight <= width && !page.addCut, `${at}: Add debt inside the window (${page.addRight})`);
         }
 
-        if (width < 1024) {
-          assert.equal(m.five.length, 5, `${at}: Edit contact, Correct balance, the record, receipt, Copy receipt`);
-          const column = m.five.filter((b) => !isPair(b));
-          assert.ok(column.every((b) => Math.abs(b.w - m.inner) <= 1), `${at}: all ${m.inner}px (${column.map((b) => Math.round(b.w)).join(", ")})`);
-          assert.ok(column.every((b) => Math.abs(b.l - m.left) <= 1 && b.h >= 48), `${at}: left aligned, 48px or taller`);
-          assert.ok(column.slice(1).every((b, i) => Math.abs(b.t - column[i].b - 8) <= 1), `${at}: one column, 8px apart (${column.slice(1).map((b, i) => Math.round(b.t - column[i].b)).join(", ")})`);
-          assert.ok(Math.abs(m.five[3].t - m.five[2].b - 8) <= 1, `${at}: the pair 8px under the record`);
-          assertPair(m, at);
-        } else {
-          assertRows(m, at, paid);
-        }
+        const late = seed === "late";
+        const reminder = late ? "Send reminder on WhatsApp" : "Reminder";
+        const call = seed === "nophone" ? [] : ["Call"];
+        const receipts = paid ? ["Receipt", "Copy receipt"] : [];
+        const record = "Show Ama Boateng the record";
+        const person = m.person.filter((b) => !IN_CARD.test(b.name));
+        const middle = (m.left + m.right) / 2;
+        assert.ok(m.person.every((b) => b.h >= 48), `${at}: 48px or taller`);
 
-        // A late person's WhatsApp reminder is the wide button above this row.
-        assert.deepEqual(m.actions.map((b) => b.name), { owed: ["Collect", "Reminder", "Call"], nophone: ["Collect", "Reminder"], late: ["Collect", "Call"] }[seed], `${width}: the actions`);
-        const [collect, second, call] = m.actions;
         if (width < 1024) {
-          assert.ok(m.actions.every((b) => Math.abs(b.w - m.inner) <= 1), `${width}: each the pane's width (${m.actions.map((b) => Math.round(b.w)).join(", ")})`);
-          assert.ok(m.actions.slice(1).every((b, i) => b.t >= m.actions[i].b - 0.5), `${width}: stacked`);
+          const expected = [...(late ? [[reminder]] : []), ["Collect", ...(late ? [] : [reminder]), ...call],
+            ...[record, ...receipts, "Edit contact", "Correct balance", "+ Add to debt"].map((name) => [name])];
+          assert.deepEqual(lines(person).map((row) => row.map((b) => short(b.name))), expected, `${at}: the phone's order`);
+          for (const row of lines(person)) {
+            assert.ok(Math.abs(row[0].l - m.left) <= 1 && Math.abs(row.at(-1).r - m.right) <= 1, `${at}: ${row.map((b) => b.name)} the pane's width`);
+            assert.ok(row.every((b) => Math.abs(b.w - row[0].w) <= 0.5), `${at}: equal columns`);
+          }
         } else {
-          // wide_v2 C: Collect 240px; Reminder and Call as wide as their words and always in one row together.
-          assert.ok(Math.abs(collect.w - 240) <= 0.5 && Math.abs(collect.l - m.left) <= 1, `${width}: Collect 240px at the left (${collect.w})`);
-          assert.ok(m.actions.slice(1).every((b) => b.w < 200 && b.h >= 48), `${width}: the others by their words (${m.actions.map((b) => Math.round(b.w)).join(", ")})`);
-          if (call) assert.ok(Math.abs(second.t - call.t) <= 0.5, `${width}: Call is never alone on a row`);
+          // Two columns; a button that is not there leaves no cell; "+ Add to debt" has the last row.
+          const cells = ["Collect", reminder, ...call, "Edit contact", "Correct balance", record, ...receipts];
+          const expected = [];
+          for (let i = 0; i < cells.length; i += 2) expected.push(cells.slice(i, i + 2));
+          expected.push(["+ Add to debt"]);
+          assert.deepEqual(lines(person).map((row) => row.map((b) => short(b.name))), expected, `${at}: the order`);
+          assert.deepEqual(person.map((b) => short(b.name)), expected.flat(), `${at}: the focus order`);
+          assert.ok(m.person.every((b) => Math.abs(b.w - 200) <= 0.5), `${at}: one column width (${m.person.map((b) => Math.round(b.w)).join(", ")})`);
+          for (const row of lines(m.person)) assert.ok(Math.abs((row[0].l + row.at(-1).r) / 2 - middle) <= 1, `${at}: ${row.map((b) => b.name)} centred`);
         }
       }
     });
@@ -162,9 +124,12 @@ test("wide Owed pane offline: the line is full width directly under the receipt 
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-receipt-offline]")`), `${width}: the offline line`);
       await sleep(300);
       const m = await app.evaluate(SPEC);
-      const [, , , copy, record] = m.five;
-      assert.ok(Math.abs(m.offline.l - m.left) <= 1 && Math.abs(m.offline.r - m.right) <= 1, `${width}: full width`);
-      assert.ok(Math.abs(m.offline.t - copy.b - m.gap) <= 1 && record.t >= m.offline.b, `${width}: directly under the receipt buttons`);
+      const receipt = m.person.find((b) => short(b.name) === "Receipt");
+      const copy = m.person.find((b) => b.name === "Copy receipt");
+      const add = m.person.find((b) => b.name === "+ Add to debt");
+      assert.ok(Math.abs(receipt.t - copy.t) <= 1, `${width}: the pair in one row`);
+      assert.ok(m.offline.l <= receipt.l + 1 && m.offline.r >= copy.r - 1, `${width}: the line spans both columns`);
+      assert.ok(Math.abs(m.offline.t - copy.b - 8) <= 1 && add.t >= m.offline.b, `${width}: 8px under the receipt buttons`);
     }
   });
 });
@@ -195,8 +160,9 @@ test("the receipt button looks like the other outlined buttons, on the phone and
       const [receipt, copy, record] = await app.evaluate(LOOKS);
       assert.match(receipt.look, /^other /, `${width}: the shared other button`);
       assert.deepEqual([copy.look, record.look], [receipt.look, receipt.look], `${width}: one look`);
-      // One height everywhere. On the phone one width; on wide the pair shares its grid column (LAYOUT FIX 2).
-      assert.ok([copy, record].every((b) => Math.abs(b.height - receipt.height) <= 1) && Math.abs(copy.width - receipt.width) <= 1 && (width >= 768 || Math.abs(record.width - receipt.width) <= 1), `${width}: one size (${[receipt, copy, record].map((b) => `${b.width}x${b.height}`).join(", ")})`);
+      // One width everywhere. One height too, except in the two-column grid (from 1024), where the height is one per row
+      // and the record button is in another row, where a long name takes a second line.
+      assert.ok([copy, record].every((b) => Math.abs(b.width - receipt.width) <= 1) && Math.abs(copy.height - receipt.height) <= 1 && (width >= 1024 || Math.abs(record.height - receipt.height) <= 1), `${width}: one size (${[receipt, copy, record].map((b) => `${b.width}x${b.height}`).join(", ")})`);
       assert.ok(receipt.height >= 48, `${width}: 48px or taller`);
       assert.ok(!receipt.cut && receipt.lines <= 2, `${width}: two lines at most, nothing cut (${receipt.lines})`);
     }
@@ -209,7 +175,7 @@ test("wide Owed pane: grouped rows, nothing wraps or clips at 768 and 1024", { s
       const at = `${width}x${height}`;
       await app.open("owed", width, height);
       await app.steps(["^Owed$"]);
-      await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-row=debtor-receipt]")`), `${at}: the pane with a receipt`);
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-owed-detail] [data-balance-receipt]")`), `${at}: the pane with a receipt`);
       await sleep(300);
       const m = await app.evaluate(MEASURE);
       assert.deepEqual(m.overflow, [], `${at}: nothing clipped`);
@@ -217,10 +183,8 @@ test("wide Owed pane: grouped rows, nothing wraps or clips at 768 and 1024", { s
       if (width < 1024) assert.deepEqual(m.wrapped.filter((text) => !text.startsWith("Receipt for ")), [], `${at}: no other label wraps`);
       assert.equal(m.greySize, "17px", `${at}: grey label 17px`);
       assert.match(m.receipt, /Receipt for (?<!GH)₵12,345\.00 payment/);
-      assert.equal(m.row1.length, 3, `${at}: Collect, Reminder, Call`);
-      assert.ok(m.row1.every((b) => b.flexDir === "row"), `${at}: icon beside label`);
-      if (width < 1024) assert.equal(m.row2.length, 3, `${at}: three row-2 buttons`);
-      assert.equal(m.row3.length, 2);
+      // The phone's arrangement has the icon above the label, the grid beside it.
+      assert.deepEqual(m.actions, Array(3).fill(width < 1024 ? "column" : "row"), `${at}: Collect, Reminder, Call`);
     }
   });
 });

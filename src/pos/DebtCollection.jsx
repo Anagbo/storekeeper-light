@@ -72,17 +72,11 @@ function EmbeddedPane({ children }) {
   return <div data-debtor-pane="" className={`flex min-w-0 flex-col gap-3`}>{children}</div>;
 }
 
-// The pane's actions. Below 1024 (the narrow rail pane, screen 32 SECOND FIX) they are stacked, the pane's width.
-// From 1024 (rules_global.wide_v2 C): Collect 240px, Reminder and Call as wide as their words, wrapping together, so
-// Call is never alone on a row. Call only with a valid number.
-const ACTION_BUTTON_WIDE = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-[17px] font-button leading-tight whitespace-nowrap";
-const COLLECT_WIDTH = "w-60";
-const ACTION_WIDTH = "px-4!";
-// The pane's own buttons under the actions. Below 1024: one column, the pane's width, one line. From 1024: rows of
-// buttons as wide as their words, in the contract's order.
-const PANE_BUTTON_STACKED = "w-full min-w-0 whitespace-nowrap";
-const PANE_BUTTON_ROW = "w-auto! max-w-full min-w-0 whitespace-nowrap px-4!";
+// Collect, Reminder and Call as cells of the WIDE PERSON GRID (icon beside the label, one column wide). Elsewhere (the
+// phone, and the pane too narrow for two columns) they are the phone's row, icon above the label.
+const GRID_ACTION_BUTTON = "flex min-h-16 min-w-0 flex-row items-center justify-center gap-2 rounded-2xl border-2 px-1.5 py-2 text-[17px] font-button leading-tight [&>svg]:shrink-0";
 const ACTION_BUTTON ="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-[17px] font-button leading-tight whitespace-nowrap sm:h-[72px] sm:text-[17px]";
+const ACTION_COLUMNS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
 
 function WhatsAppIcon({ size = 28 }) {
   return (
@@ -804,17 +798,17 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
 }
 
 // `embedded` (wide_layout.screens "32, 29, 43 Owed", D3): the detail pane beside the Owed list. No Back
-// and no Done (nothing was left); Edit contact and Correct balance are secondary buttons under the Last
-// reminder row; Call only with a valid number. Every other control, rule and destination is the phone's.
+// and no Done (nothing was left); Edit contact stands among the buttons; Call only with a valid number.
+// Every other control, rule and destination is the phone's.
 export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCustomerContact, shopName, embedded = false }) {
   // Corrections are correct_debts, Add to debt is add_manual_debt (a salesperson has neither).
   const canCorrect = useCan("correct_debts");
   const canAddDebt = useCan("add_manual_debt");
-  // The pane below 1024 (layout.js: the same breakpoint as the wide My money): its buttons are stacked, full width.
+  // WIDE PERSON GRID (wiring 29 and 43): three columns on the wide page; two in the pane from 1024 (layout.js, the
+  // breakpoint of the wide My money). Below that two 200px columns do not fit and the pane is the phone's arrangement.
   const { wide, wideMyMoney } = useLayoutContext();
-  const stacked = !wideMyMoney;
-  const inRows = embedded && !stacked;
-  const paneButton = stacked ? PANE_BUTTON_STACKED : PANE_BUTTON_ROW;
+  const columns = embedded ? (wideMyMoney ? 2 : 0) : (wide ? 3 : 0);
+  const grid = columns > 0;
   const [contactEditorOpen, setContactEditorOpen] = useState(false);
   const editContactOpened = useRef(false);
   const [correctionOpen, setCorrectionOpen] = useState(false);
@@ -917,25 +911,14 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const receiptLabel = latestPayment ? t("collect.receiptForPayment", { amount: formatGhs(latestPayment.amountPesewas) }) : "";
   // The same "other" button as Copy receipt (8 Dec 2026). A long label takes a second line, never cut;
   // no top or bottom padding, so two lines stay as tall as the one-line buttons beside it.
-  // 29 and 43 on wide, in the pane and on the page: the receipt pair and a card's Get signature and Invoice stand on
-  // the WIDE BUTTON GRID (styles.css data-button-row="person"). The phone keeps its full-width stack. In the 200px
-  // column the sides are 4px, so "GH₵12,345.00 payment" stays on one line.
-  const onGrid = wide || embedded;
+  // In the grid's 200px column the sides are 4px, so "GH₵12,345.00 payment" stays on one line.
   const balanceReceiptButton = balanceReceiptText && (
-    <PosSecondaryButton type="button" data-balance-receipt="" onClick={() => void balanceActions.send()} className={`w-full min-w-0 py-0! ${onGrid ? "px-1!" : "px-2!"}`}>
+    <PosSecondaryButton type="button" data-balance-receipt="" onClick={() => void balanceActions.send()} className={`w-full min-w-0 py-0! ${grid ? "px-1!" : "px-2!"}`}>
       <ReceiptText size={20} aria-hidden="true" className="shrink-0" /> <span className="min-w-0 text-balance">{receiptLabel}</span>
     </PosSecondaryButton>
   );
-  const receiptRow = onGrid && balanceReceiptText && (
-    // In the pane below 1024 (one column, 8px apart) -mt-1 keeps 8px, not the page's 12px, above the pair.
-    <div data-row="debtor-receipt" className={`flex w-full min-w-0 flex-col ${inRows ? "gap-3" : `gap-2${embedded ? " -mt-1" : ""}`}`}>
-      <div data-button-row="person">
-        {balanceReceiptButton}
-        <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
-      </div>
-      <ReceiptOfflineLine online={balanceActions.online} wide />
-      <ReceiptFailedLine failed={balanceActions.failed} wide />
-    </div>
+  const copyReceiptButton = balanceReceiptText && (
+    <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
   );
   // A paid debt is due on no date (a payment no longer clears the agreed due date, data model 1H-2).
   const dueDate = data?.debt?.status === "paid" ? "" : data?.debt?.isInstallmentPlan ? data.debt.nextDueDate : data?.debt?.dueDate;
@@ -944,7 +927,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   // Soft tiles (23 Nov 2026): "Last reminder · today 14:05", centred, a grey helper line, value bold, 8px under the
   // WhatsApp reminder button (43: the wide button; 29: under the action row). Hidden when none.
   const lastReminderLine = lastReminder && (
-    <p data-row="last-reminder" className={`${isLate ? "mt-1" : "-mt-1"} ${inRows ? "text-left" : "text-center"} text-helper text-slate-600`}>
+    <p data-row="last-reminder" className={`${isLate && !grid ? "mt-1" : "-mt-1"} text-center text-helper text-slate-600`}>
       {t("kv.lastReminder")} · <strong data-last-reminder="" className="font-name">{lastReminder}</strong>
     </p>
   );
@@ -1049,14 +1032,14 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       data-show-record=""
       aria-label={t("record.show", { name: displayName(data.name) })}
       onClick={() => onNavigate("CustomerRecordView", { customerId: data.customerId, customerName: data.name })}
-      className={`${embedded ? paneButton : "w-full min-w-0"} whitespace-normal! ${inRows ? "" : "px-3!"}`}
+      className="w-full min-w-0 whitespace-normal! px-3!"
     >
       {/* The whole name: a long one takes the words on to a second line (sweep_30b point U30(4)). */}
       <span className="min-w-0 text-balance leading-tight [overflow-wrap:anywhere]">Show {displayName(data.name)} the record</span>
     </PosSecondaryButton>
   );
-  // Beside Collect: Reminder (29; 43 has the wide WhatsApp reminder above) and Call.
-  const actionClass = `${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} ${inRows ? ACTION_WIDTH : ""}`;
+  // Beside Collect: Reminder (29) and Call. 43 has the wide WhatsApp reminder above; in the grid it takes Reminder's cell.
+  const actionClass = grid ? GRID_ACTION_BUTTON : ACTION_BUTTON;
   const reminderButton = data && !isLate && reminderControl({
     label: "Reminder",
     ariaLabel: `WhatsApp reminder for ${displayName(data.name)}`,
@@ -1070,11 +1053,55 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     : !embedded && <button type="button" disabled aria-disabled="true" className={`${actionClass} cursor-not-allowed border-transparent bg-[#E2E8F0] text-[#64748B]`}>
         <Phone size={26} aria-hidden="true" /><span>{t("collect.call")}</span>
       </button>;
+  const lateReminder = isLate && reminderText && reminderControl({
+    label: t("collect.remindOnWhatsApp"),
+    className: grid
+      ? `${actionClass} ${ACTION_SECONDARY}`
+      : `flex h-16 w-full items-center justify-center rounded-[18px] border-[3px] border-transparent ${SECONDARY_TINT} font-button ${embedded ? "gap-2 text-[17px] whitespace-nowrap px-1.5" : "gap-2.5 px-3 text-lg"}`,
+    children: grid
+      // 8rem: the wrapped label's box is close to its words, so the icon centres with them.
+      ? <><WhatsAppIcon size={26} /><span className="min-w-0 max-w-32 text-balance">{t("collect.remindOnWhatsApp")}</span></>
+      : <><WhatsAppIcon /> {t("collect.remindOnWhatsApp")}</>
+  });
+  const collectButton = data && (
+    <button type="button" disabled={data.balancePesewas <= 0 || !data.debt?.id} onClick={() => onCollect({ ...data.debt, customerName: data.name })} className={`${actionClass} ${ACTION_PRIMARY}`}>
+      <Banknote size={26} aria-hidden="true" /><span>{t("collect.collect")}</span>
+    </button>
+  );
   const Page = embedded ? EmbeddedPane : PosPage;
   const correctBalanceShown = canCorrect && data && singleDebtMatchesTotal;
   const correctBalanceButton = correctBalanceShown && (
-    <PosSecondaryButton type="button" onClick={() => openCorrection()} disabled={!data.debt?.id || data.balancePesewas <= 0} className={embedded ? paneButton : "mt-2 w-full"}>
+    <PosSecondaryButton type="button" onClick={() => openCorrection()} disabled={!data.debt?.id || data.balancePesewas <= 0} className={embedded ? "w-full" : "mt-2 w-full"}>
       Correct balance
+    </PosSecondaryButton>
+  );
+  const editContactButton = embedded && (
+    <PosSecondaryButton type="button" onClick={() => setContactEditorOpen(true)} className={grid ? "w-full" : "mt-2 w-full"}>
+      <UserRoundPen size={20} aria-hidden="true" />{t("collect.editContact")}
+    </PosSecondaryButton>
+  );
+  const addDebtButton = data && canAddDebt && (
+    <AddButton
+      onClick={() => onNavigate("ManualDebtAmount", {
+        manualDebt: true,
+        customer: {
+          id: data.customerId,
+          name: data.name,
+          phone: data.phone,
+          ghanaCardNumber: data.ghanaCardNumber,
+          totalDebtPesewas: data.balancePesewas,
+          debt: data.debt
+        },
+        debtId: data.debt?.id
+      })}
+    >
+      Add to debt
+    </AddButton>
+  );
+  const actionCount = [collectButton, reminderButton, callButton].filter(Boolean).length;
+  const doneButton = !embedded && (
+    <PosSecondaryButton type="button" data-person-done="" onClick={onBack} className="min-h-14! w-full">
+      {t("collect.done")}
     </PosSecondaryButton>
   );
   return (
@@ -1105,60 +1132,60 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               ? <p className="mt-1 font-name text-slate-900">{dueLine}</p>
               : dueLabel?.startsWith("Late ") && <p className="mt-1 font-name text-slate-900">{dueLabel}</p>}
           </section>
-          {/* 43: the wide WhatsApp reminder on top (with or without a saved number). */}
-          {isLate && reminderText && (
-            <div className="flex flex-col gap-1">
-              {reminderControl({
-                label: t("collect.remindOnWhatsApp"),
-                className: `flex h-16 ${inRows ? "max-w-full self-start" : "w-full"} items-center justify-center rounded-[18px] border-[3px] border-transparent ${SECONDARY_TINT} font-button ${embedded ? `gap-2 text-[17px] whitespace-nowrap ${inRows ? "px-4" : "px-1.5"}` : "gap-2.5 px-3 text-lg"}`,
-                children: <><WhatsAppIcon /> {t("collect.remindOnWhatsApp")}</>
-              })}
-              {lastReminderLine}
+          {/* Wiring 29/43/54 "Key-value rows" (16 Nov 2026): the "Last reminder" line is under the action
+              buttons. Per person; it says when the reminder was handed to WhatsApp, never that it was
+              delivered. No reminder yet: no line (rule on 43). */}
+          {grid ? (
+            // WIDE PERSON GRID (25 Dec 2026): every action button of the person is one cell of one centred grid,
+            // two columns in the pane and three on the page (styles.css data-button-row="person"). A button that
+            // is not there leaves no cell. The DOM order is the order seen, so it is the focus order.
+            <div data-row="debtor-actions" data-button-row="person" data-columns={columns}>
+              {collectButton}
+              {isLate ? lateReminder : reminderButton}
+              {columns === 2 && <>{lastReminderLine}{callButton}{editContactButton}{correctBalanceButton}{showRecordButton}</>}
+              {columns === 3 && <>{callButton}{lastReminderLine}{showRecordButton}{correctBalanceButton}{addDebtButton}</>}
+              {balanceReceiptButton}
+              {copyReceiptButton}
+              {balanceReceiptText && <ReceiptOfflineLine online={balanceActions.online} className="-mt-1" wide />}
+              {balanceReceiptText && <ReceiptFailedLine failed={balanceActions.failed} wide />}
+              {/* In the pane "+ Add to debt" has the last row to itself. */}
+              {columns === 2 && addDebtButton && <div data-own-row="">{addDebtButton}</div>}
             </div>
-          )}
-          {/* Action buttons (wiring 29 and 43): one row that never wraps at 340px and wider, icon above
-              the label, 48px or taller. 29: Collect | WhatsApp | Call. 43: Collect | Call. Call is greyed
-              and disabled without a valid phone. Add contact is not here (Edit contact in the header). */}
-          {/* D3: Call only with a valid number (no greyed Call in the pane). */}
-          <div data-row="debtor-actions" className={inRows ? "flex flex-wrap gap-3" : `grid gap-2 sm:gap-3 ${embedded ? "grid-cols-1" : isLate ? "grid-cols-2" : "grid-cols-3"}`}>
-            <button type="button" disabled={data.balancePesewas <= 0 || !data.debt?.id} onClick={() => onCollect({ ...data.debt, customerName: data.name })} className={`${embedded ? ACTION_BUTTON_WIDE : ACTION_BUTTON} ${inRows ? COLLECT_WIDTH : ""} ${ACTION_PRIMARY}`}>
-              <Banknote size={26} aria-hidden="true" /><span>{t("collect.collect")}</span>
-            </button>
-            {!inRows && reminderButton}
-            {!inRows && callButton}
-            {inRows && (reminderButton || callButton) && <div className="flex gap-3">{reminderButton}{callButton}</div>}
-          </div>
-          {/* Wiring 29/43/54 "Key-value rows" (16 Nov 2026): a "Last reminder" row in the same place as the old
-              line, under the action buttons. Per person; it says when the reminder was handed to WhatsApp,
-              never that it was delivered. No reminder yet: no row (rule on 43). */}
-          {!isLate && lastReminderLine}
-          {/* wide_layout.approved_additions (D3): Edit contact and Correct balance, secondary buttons under the
-              Last reminder row. Same labels and handlers as the phone. From 1024 (screen 32) the receipt pair is
-              among these rows, before the record. */}
-          {embedded && (
-            <div data-row="debtor-secondary" className={inRows ? "flex min-w-0 flex-wrap gap-3" : "flex min-w-0 flex-col items-start gap-2"}>
-              <PosSecondaryButton type="button" onClick={() => setContactEditorOpen(true)} className={paneButton}>
-                <UserRoundPen size={20} aria-hidden="true" />{t("collect.editContact")}
-              </PosSecondaryButton>
-              {correctBalanceButton}
-              {inRows && receiptRow}
-              {showRecordButton}
-            </div>
-          )}
-          {/* Wiring 29/43 (16 Nov 2026): "Show {Name} the record" under the Last reminder line opens 73,
-              look-only, for the customer to read. */}
-          {!embedded && showRecordButton}
-          {balanceReceiptText && !inRows && (onGrid ? receiptRow : (
+          ) : (
             <>
-              <div className="flex flex-col gap-2">
-                {balanceReceiptButton}
-                <ReceiptOfflineLine online={balanceActions.online} />
+              {/* 43: the wide WhatsApp reminder on top (with or without a saved number). */}
+              {lateReminder && (
+                <div className="flex flex-col gap-1">
+                  {lateReminder}
+                  {lastReminderLine}
+                </div>
+              )}
+              {/* Action buttons (wiring 29 and 43): one row that never wraps at 340px and wider, icon above
+                  the label, 48px or taller. 29: Collect | WhatsApp | Call. 43: Collect | Call. Call is greyed
+                  and disabled without a valid phone (D3: in the pane it is left out, no empty column). */}
+              <div data-row="debtor-actions" className={`grid gap-2 ${embedded ? "" : "sm:gap-3 "}${ACTION_COLUMNS[actionCount]}`}>
+                {collectButton}
+                {reminderButton}
+                {callButton}
               </div>
-              <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
-              <ReceiptFailedLine failed={balanceActions.failed} />
+              {!isLate && lastReminderLine}
+              {/* Wiring 29/43 (16 Nov 2026): "Show {Name} the record" under the Last reminder line opens 73,
+                  look-only, for the customer to read. */}
+              {showRecordButton}
+              {balanceReceiptText && (
+                <>
+                  <div className="flex flex-col gap-2">
+                    {balanceReceiptButton}
+                    <ReceiptOfflineLine online={balanceActions.online} />
+                  </div>
+                  {copyReceiptButton}
+                  <ReceiptFailedLine failed={balanceActions.failed} />
+                </>
+              )}
+              {editContactButton}
+              {correctBalanceButton}
             </>
-          ))}
-          {!embedded && correctBalanceButton}
+          )}
           {data.debt?.isInstallmentPlan && (
             <section className={`flex flex-col gap-1.5 ${embedded ? SOFT_TILE_FILL : SOFT_TILE} px-3.5 py-2.5`}>
               <div className="flex items-center justify-between gap-2">
@@ -1220,26 +1247,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             </section>
           )}
           <section>
-            {/* rules_global.button_system.add: "+ Add to debt" is the shared AddButton, full width and 52px, on
-                its own line above the What happened heading. */}
+            {/* rules_global.button_system.add: "+ Add to debt" is the shared AddButton, 52px; outside the wide
+                grid it is full width, on its own line above the What happened heading. */}
             <div className="mb-2 flex flex-col gap-2">
-              {canAddDebt && <AddButton
-                className={inRows ? "w-auto! self-start" : ""}
-                onClick={() => onNavigate("ManualDebtAmount", {
-                  manualDebt: true,
-                  customer: {
-                    id: data.customerId,
-                    name: data.name,
-                    phone: data.phone,
-                    ghanaCardNumber: data.ghanaCardNumber,
-                    totalDebtPesewas: data.balancePesewas,
-                    debt: data.debt
-                  },
-                  debtId: data.debt?.id
-                })}
-              >
-                Add to debt
-              </AddButton>}
+              {!grid && addDebtButton}
               <SectionHeading className="pb-0!">{t("collect.onTimeHistory")}</SectionHeading>
             </div>
             {data.history.length ? (
@@ -1256,7 +1267,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                     </AddButton>
                   ) : null;
                   const invoice = event.invoiceNo
-                    ? <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} fullWidth={!onGrid} className={onGrid ? "" : "mt-1"} />
+                    ? <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} fullWidth={!grid} className={grid ? "" : "mt-1"} />
                     : null;
                   return (
                     <EventRows
@@ -1264,9 +1275,9 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                       event={event}
                       onWhite={embedded}
                       creditTitle={event.type === "addon" ? t("collect.creditAdded") : t("collect.creditTaken")}
-                      signatureAction={onGrid ? null : signature}
-                      // WIDE BUTTON GRID: on wide the two stand in one centred row of the card.
-                      invoiceAction={onGrid && (signature || invoice) ? <div data-button-row="person" className="mt-1">{signature}{invoice}</div> : invoice}
+                      signatureAction={grid ? null : signature}
+                      // WIDE PERSON GRID: the two are one row of two columns of the card, at the same width.
+                      invoiceAction={grid && (signature || invoice) ? <div data-button-row="person" className="mt-1">{signature}{invoice}</div> : invoice}
                     />
                   );
                 })}
@@ -1278,9 +1289,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
             <>
               <div className="flex-1" />
               {/* sweep_30b point 41: Collect is the one green button of the page. */}
-              <PosSecondaryButton type="button" data-person-done="" onClick={onBack} className="min-h-14! w-full">
-                {t("collect.done")}
-              </PosSecondaryButton>
+              {/* On wide Done is one column of the page's grid, centred, the last row. */}
+              {grid ? <div data-button-row="person" data-columns={columns}>{doneButton}</div> : doneButton}
             </>
           )}
         </>

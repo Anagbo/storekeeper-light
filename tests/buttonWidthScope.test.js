@@ -48,9 +48,6 @@ const allowed = {
     // sweep_30b point 43: one shared size (listButtonSize), the same 240px.
     ["export const listButtonSize =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
   ],
-  "DebtCollection.jsx": [
-    ["const COLLECT_WIDTH", "w-60", "wide Owed pane Collect (wide_v2 C)"]
-  ],
   "StaffPhone.jsx": [
     ['onNavigate("SignIn")', "max-w-[240px]", "wide Phone sign-in action"],
     ["setAttempt((count) => count + 1)", "max-w-[240px]", "wide Phone retry action"],
