@@ -21,8 +21,8 @@ export function matchesOwedSearch(customer, query) {
   return matchesSearch(query, customer?.customerName, customer?.phone);
 }
 
-// Every open debt, largest balance first (the order of the normal list). Used while the search
-// field has text, so a person on a later page is found. Reads the phone's own database only.
+// Every open debt, largest balance first (the order of the list). The Owed list, its counts, filters and search all
+// use it, so nobody is missed. Reads the phone's own database only.
 export async function loadAllUnpaidDebts(database = db) {
   const debts = (await database.debts.where("status").equals("unpaid").toArray()).filter(isOwing);
   return debts.sort((left, right) => getDebtBalance(right) - getDebtBalance(left) ||
