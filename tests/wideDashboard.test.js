@@ -384,20 +384,22 @@ async function myMoney(layout) {
   return view;
 }
 
-// wide_v2 H: My money hands its Back to the header on wide; whether a wide page shows it is the shell's one rule
-// (wideBackRule.test.js, wideFrameEdge.test.js), not My money's. The phone has none: a tab, like Sell (sweep_30b point 22).
-test("33: Back is handed over on wide, none on the phone; the phone arrangement up to 1023px, D7 from 1024px (one decision: getLayout)", async () => {
+// sweep_30b_run2 point 3 (25 Dec 2026): My money is a tab and has no Back in its title row, phone and wide (it handed one
+// to the header on wide before). Hide amounts stays at the right of the row.
+test("33: no Back on the phone or on wide, Hide amounts at the right; the phone arrangement up to 1023px, D7 from 1024px (one decision: getLayout)", async () => {
+  const eyeOf = (view) => [...walk([...walk(view.tree)].find((node) => node.props?.["data-header-right"] !== undefined))].find((node) => node.type === "button");
   const backOf = (view) => [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["aria-label"] === "Back");
   const gridOf = (view) => [...walk(view.tree)].find((node) => node.type === "main").props.className;
   const phone = await myMoney(getLayout(360));
   assert.equal(backOf(phone), undefined, "no Back on the phone");
   assert.match(gridOf(phone), /\bflex-col\b/);
   const rail = await myMoney(getLayout(768));
-  assert.ok(backOf(rail), "a wide screen hands Back over too");
+  assert.equal(backOf(rail), undefined, "768: no Back");
   assert.match(gridOf(rail), /\bflex-col\b/, "768: the phone arrangement");
   for (const width of [1024, 1280, 1440]) {
     const view = await myMoney(getLayout(width));
-    assert.ok(backOf(view));
+    assert.equal(backOf(view), undefined, `${width}: no Back`);
+    assert.equal(eyeOf(view)?.props["aria-label"], "Hide amounts", `${width}: Hide amounts at the right`);
     assert.match(gridOf(view), /(^|\s)grid-cols-2(\s|$)/, `${width}: D7`);
     assert.match(gridOf(view), /\btabular-nums\b/, `${width}: equal-width digits`);
   }

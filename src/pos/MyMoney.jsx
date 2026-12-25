@@ -74,14 +74,13 @@ function MoneySection({ heading, children }) {
   );
 }
 
-// The phone has no Back: My money is a tab, like Sell (sweep_30b point 22); the phone's own back still works.
-// layout comes from PosApp (layout.js, the one decision). D7 from 1024px (layout.wideMyMoney); below that
-// the phone layout. On a wide screen (rail or sidebar) Back returns to the screen My money was opened from and
-// follows the one rule of the shell (wide_v2 H, ScreenHeader): not when the sidebar opened the page.
+// No Back in the title row, phone and wide: My money is a tab, like Sell (sweep_30b_run2 point 3); the phone's own back
+// still works. layout comes from PosApp (layout.js, the one decision). D7 from 1024px (layout.wideMyMoney); below that
+// the phone layout.
 // rules_global.combined_money part 1: a row tapped in All shops opens that shop on My money with the
 // same period, handed over in the route parameters (the app remounts on a shop switch).
 export default function MyMoney({
-  onNavigate, onBack = () => onNavigate("Home"), layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames, params = {},
+  onNavigate, layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames, params = {},
   loadShops = defaultLoadShops, loadCombined = defaultLoadCombined, switchTo = switchShop, startRefresh = startCombinedRefresh
 }) {
   const wide = layout.wideMyMoney;
@@ -191,7 +190,6 @@ export default function MyMoney({
     <ScreenHeader
       title={t("money.title")}
       titleProps={{ id: shopsInfo.combine ? "my-money-title" : undefined }}
-      onBack={layout.wide ? onBack : undefined}
       wide={layout.wide}
       rightWidth={ready && allShops ? (wide ? EXPORT_WIDTH_PX + 12 : 48 + 8) + 48 : undefined}
       right={<>

@@ -1231,7 +1231,7 @@ export default function PosApp() {
       onNewSale={() => switchTab(POS_ROUTES.Sell)}
     />
   ) : route === POS_ROUTES.MyMoney ? (
-    <MyMoney onNavigate={navigate} onBack={navigateBack} layout={layout} params={routeState.params} />
+    <MyMoney onNavigate={navigate} layout={layout} params={routeState.params} />
   ) : route === POS_ROUTES.TodaysTransactions ? (
     // layout_v2 point 11: a tappable row opens 30 in view mode, pushed on 24; 24 keeps its scroll. Phone only: the
     // wide table (WideTransactions) never draws the row and is not given onOpenSale.
