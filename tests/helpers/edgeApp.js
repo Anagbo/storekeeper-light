@@ -108,6 +108,14 @@ function excelFile() {
 const START_PATH = "/__start";
 const START_PAGE = `<!doctype html><html><head><link rel="icon" href="data:,"></head><body></body></html>`;
 
+// The service workers still registered for the test server, as text ("" for none); each one is asked to go.
+const WORKERS_LEFT = `(async () => {
+  const list = await Promise.race([navigator.serviceWorker.getRegistrations(), new Promise((resolve) => setTimeout(resolve, 2000, null))]);
+  if (!list) return "no answer in 2 s";
+  for (const registration of list) registration.unregister().catch(() => {});
+  return list.map(({ installing, waiting, active }) => "installing " + (installing?.state ?? "none") + ", waiting " + (waiting?.state ?? "none") + ", active " + (active?.state ?? "none")).join("; ");
+})()`;
+
 async function launch(dir, attempt, address) {
   const { profile, args } = launchOptions(dir, attempt);
   const child = spawn(browser, args, { stdio: "ignore" });
@@ -207,10 +215,20 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
         await send("ServiceWorker.disable");
       },
       // Only with `site`: a phone that never opened the app, with its data kept (no service worker, no kept files).
+      // The old page is gone before its service worker is removed, and no worker is left when this ends.
       async forgetApp() {
-        await send("Page.navigate", { url: "about:blank" });
+        await emptyPage();
         await send("Storage.clearDataForOrigin", { origin: base.slice(0, -1), storageTypes: "service_workers,cache_storage" });
         await send("Network.clearBrowserCache");
+        // about:blank cannot see the workers of the test server; its empty page can.
+        await load([["Page.navigate", { url: `${base.slice(0, -1)}${START_PATH}` }]], (peek) => peek(`location.pathname === "${START_PATH}" && document.readyState === "complete" && !document.getElementById("root")`).catch(() => false), "the empty page of the test server", 20_000);
+        let left = "not known";
+        await waitFor(async () => {
+          left = await evaluate(WORKERS_LEFT, 5_000);
+          if (left) console.warn(`forgetApp: a service worker was left (${left})`);
+          return !left;
+        }, "the service worker to be gone", 10_000).catch((error) => { throw new Error(`${error.message}; left: ${left}`); });
+        await emptyPage();
       },
       // A real page reload on the same data (only with startUp: PosApp alone has no start of its own).
       async reload() {
