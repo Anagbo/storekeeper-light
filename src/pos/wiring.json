@@ -1595,13 +1595,6 @@
           "effect": "Eye icon button, 48px, top right of the screen's title row. Toggles Hide amounts / Show amounts (accessible name changes). No navigation."
         },
         {
-          "label": "Back",
-          "role": null,
-          "disabled_initially": false,
-          "type": "navigate",
-          "to": "22"
-        },
-        {
           "label": "Today",
           "role": null,
           "disabled_initially": false,
@@ -5327,5 +5320,16 @@
     "period_identity": "owed at start + given on credit = paid back + corrected + owed at end. A test must check it.",
     "returns": "No sale refund in the pilot. A return on a credit sale uses the correction “Returned goods”; a cash refund is recorded as Money spent with the note “Refund”.",
     "names": "Given on credit, Paid back, Corrected, Still owed to you now. Per-row texts on a sale (“₵7.00 owed”) may stay as they are."
+  },
+  "sweep_30b_run2": {
+    "decided": "25 Dec 2026 15:37, owner 'agreed to all' to the architect's recommendations on group B of the final visual sweep",
+    "points": [
+      "1. OWED CHIP NUMBERS: the numbers on the chips All, Late, Due soon are 19px bold (same as the amounts on the screen), not 28px.",
+      "2. OWED CORNERS: chips and buttons 14px; the search box and the cards (the empty card, Pick a person, failed load, person rows that are cards) 20px, on the phone and on wide. Tappable things keep their own look; one role per size.",
+      "3. MY MONEY: the screen is a tab root and has NO Back button in its title row (Sell has none). The control 'Back to 22' of screen 33 is removed. Hide amounts stays at the top right.",
+      "4. MY MONEY SECTION HEADINGS (Money, Sales, Profit, Owed): a heading look that is clearly different from a card title: the same role as the Settings section headings (22px, normal case), space above, no card and no tint. Card titles stay 19px bold. The words stay.",
+      "5. FAILED-RECEIPT LINE on the sale strip: the reference to 'Copy receipt' is removed, because the strip has no Copy receipt button (it is inside Details). Only the reference is deleted; no new word is written. If what remains does not read as a sentence the agent stops on this point and reports two options; the owner writes any new words.",
+      "6. LEFT AS THEY ARE (owner agreed): the Add debt panel with one button when nobody is listed; the line under the Owed title on wide; the sidebar's two offline warnings; the bottom tab labels at 12px (icons carry the meaning); uneven Sell tile rows (a two-line name makes a taller tile)."
+    ]
   }
 }
