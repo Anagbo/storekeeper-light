@@ -31,6 +31,8 @@ test("C2a 7 at 768 and 1280: Save price and Add fill their dialog; the stock not
       await app.steps(["Sell with items"]);
       for (const [tile, at] of [["Soap", "Save price"], ["Bread", "Add"]]) {
         await app.evaluate(`document.querySelector("[data-item-tile=${tile}]").click()`);
+        // Wiring 20 TAP ADDS ONE: a whole-number tile adds one at once; How many? opens from the quantity of its line.
+        if (tile === "Bread") await waitFor(() => app.evaluate(`(() => { const b = document.querySelector("[data-sale-line] button[aria-label^=Quantity]"); if (!b) return false; b.click(); return true; })()`), `${width}: the quantity of the Bread line`);
         await waitFor(() => app.evaluate(`!!document.querySelector("${MAIN}")`), `${width}: ${at}`);
         await sleep(300);
         const button = await app.evaluate(box(MAIN));

@@ -11,6 +11,10 @@ import { ENV, SEEDS } from "./helpers/lookChecks.js";
 const skip = !browser && "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.BOTTOM_BACK_SHOTS_DIR;
 
+// A kg item: a tap on its tile still opens How many? (a whole-number one adds one at once, wiring 20).
+const SHOP = { ...SEEDS, base: `${SEEDS.base}
+    await createProduct({ name: "Sugar", pricePesewas: 800, stock: { trackStock: true, unit: "kg", lowStockAtMilli: null, countedQuantityMilli: 10000 } });` };
+
 const SALE = ["sell:amount", "^5$", "^Next · "];
 // before: the main button's width at 340 beside the worded Back (193.06px, measured on 7198cde).
 const SCREENS = [
@@ -41,7 +45,7 @@ async function open(app, screen, width) {
   await app.open("base", width, 640);
   if (screen.steps[0] === "sell:items") {
     await app.toSell();
-    await app.steps(["^Rice", "^1$", "^Add "]);
+    await app.steps(["^Sugar", "^1$", "^Add "]);
   } else {
     await app.steps(screen.steps);
   }
@@ -51,7 +55,7 @@ async function open(app, screen, width) {
 
 test("pictures at 340 of 55, 17, 19, 20 and 26", { skip: skip || (!SHOTS && "no BOTTOM_BACK_SHOTS_DIR"), timeout: 600_000 }, async () => {
   mkdirSync(SHOTS, { recursive: true });
-  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+  await withEdgeApp({ seeds: SHOP, env: ENV }, async (app) => {
     for (const screen of SCREENS) {
       await open(app, screen, 340);
       const m = await app.evaluate(MEASURE(screen.main));
@@ -63,7 +67,7 @@ test("pictures at 340 of 55, 17, 19, 20 and 26", { skip: skip || (!SHOTS && "no 
 });
 
 test("bottom row at 340, 360 and 393: Back is a 56px arrow-only square, the main button is wider, nothing overflows", { skip, timeout: 900_000 }, async () => {
-  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+  await withEdgeApp({ seeds: SHOP, env: ENV }, async (app) => {
     for (const screen of SCREENS) {
       for (const width of [340, 360, 393]) {
         const at = `${screen.name} at ${width}`;
