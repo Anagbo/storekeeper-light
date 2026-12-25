@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 
 // Reads a file of src/pos/invoice/pdfWriter.js back as a PDF program does: startxref, the xref table, the
@@ -10,6 +11,14 @@ export const invoiceFonts = () => ({
   regular: { name: "StoreKeeperInvoice-Regular", bytes: new Uint8Array(readFileSync(new URL("StoreKeeperInvoice-Regular.ttf", FONTS))) },
   bold: { name: "StoreKeeperInvoice-Bold", bytes: new Uint8Array(readFileSync(new URL("StoreKeeperInvoice-Bold.ttf", FONTS))) }
 });
+
+// Set INVOICE_PDF_DIR=<folder> to keep the sample invoices of the tests, to look at.
+export function keepSample(name, bytes) {
+  const folder = process.env.INVOICE_PDF_DIR;
+  if (!folder) return;
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, name), bytes);
+}
 
 const utf16 = (hex) => String.fromCharCode(...hex.match(/.{4}/g).map((part) => parseInt(part, 16)));
 

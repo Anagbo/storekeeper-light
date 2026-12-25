@@ -10,10 +10,11 @@ import { PosPrimaryButton } from "../PosComponents.jsx";
 import { SheetHandle, SheetHeader } from "../ScreenHeader.jsx";
 import { SHEET_EDGE } from "../softTile.js";
 import { loadInvoice } from "./loadInvoice.js";
+import { invoicePayBy } from "./payBy.js";
 import { shareInvoice } from "./shareInvoice.js";
 
 // The invoice of a stored credit sale: the sale as saved, the shop as it is now. An instalment sale has no due
-// date of its own; Pay by is then the plan's next date on its debt.
+// date of its own; Pay by is then the first date of its plan, which the debt keeps (payBy.js).
 async function prepareInvoice(saleId) {
   const [sale, shop, momo] = await Promise.all([db.transactions.get(saleId), getShopRecord(), getMerchantMomoSettings()]);
   const debt = sale?.debtId && !sale.dueDate ? await db.debts.get(sale.debtId) : null;
@@ -24,7 +25,7 @@ async function prepareInvoice(saleId) {
     sale,
     // The number and the network 62 shows the customer.
     shop: { ...shop, momoReceivingNumber: momo.number, momoReceivingNetwork: momo.network },
-    payBy: debt?.nextDueDate ?? ""
+    payBy: invoicePayBy(sale, debt)
   });
   return {
     file,

@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
 import { formatGhs, formatMoney, SHARED_MONEY } from "../src/lib/formatGhs.js";
 import { buildInvoice, invoiceDetails } from "../src/pos/invoice/buildInvoice.js";
-import { invoiceFonts, readPdf } from "./helpers/readPdf.js";
+import { invoiceFonts, keepSample, readPdf } from "./helpers/readPdf.js";
 
 // rules_global.invoice: the invoice of one credit sale from the stored sale, the approved words, the
-// figures of the sale day, and nothing private. Set INVOICE_PDF_OUT=<file> to keep the first invoice to look at.
+// figures of the sale day, and nothing private.
 
 const shared = (pesewas) => formatGhs(pesewas, SHARED_MONEY);
 const deflate = async (bytes) => new Uint8Array(deflateSync(bytes));
@@ -46,7 +45,7 @@ const allOnPage = (pages) => {
 
 test("every approved word, the sale's figures and the shop's own details, one A4 page", async () => {
   const file = await invoice(MOCK_SALE);
-  if (process.env.INVOICE_PDF_OUT) writeFileSync(process.env.INVOICE_PDF_OUT, file.bytes);
+  keepSample("invoice-simple-sale.pdf", file.bytes);
   assert.equal(file.pages.length, 1);
   assert.match(file.pages[0].dictionary, /\/MediaBox \[0 0 595 842\]/);
   const written = file.pages[0].texts.map(({ text }) => text);
@@ -160,6 +159,14 @@ test("long names, a long address and very large amounts stay in their places", a
   assert.match(file.all, /GH₵987,654,321\.00/);
   assert.equal(file.missing, 0, "a line break is a space, not an empty box");
   allOnPage(file.pages);
+
+  // The same in an ordinary shop: a name on two lines, and one cut with the ellipsis after three.
+  const ordinary = await invoice(saleOf([line("Extra long grain perfumed jasmine rice, family size 25 kg", 1, 42000), line("Sugar, 1 kg", 4, 1450), line(long, 2, 9900)]));
+  keepSample("invoice-long-item-name.pdf", ordinary.bytes);
+  const written = ordinary.pages[0].texts.filter(({ x, size }) => x === 60 && size === 10).map(({ text }) => text);
+  assert.equal(written.length, 1 + 2 + 1 + 3, written.join("\n"));
+  assert.match(written.at(-1), /…$/);
+  allOnPage(ordinary.pages);
 });
 
 test("a sale without a number, or with figures that do not add up, makes no invoice", () => {

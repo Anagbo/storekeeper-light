@@ -58,8 +58,8 @@ function invoiceLines(sale) {
   return lines;
 }
 
-// Everything the invoice says about the sale and the shop. payBy: the date of the debt's instalment plan
-// (debts.nextDueDate), used only when the sale has no due date of its own.
+// Everything the invoice says about the sale and the shop. payBy: the first date of the sale's instalment plan
+// (payBy.js), used only when the sale has no due date of its own.
 export function invoiceDetails({ sale, shop, payBy = "" }) {
   if (!isReceiptNo(sale?.invoice_no)) throw new TypeError("The sale has no invoice number.");
   const totalPesewas = money(sale, "total_amount");
