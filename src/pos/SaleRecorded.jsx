@@ -232,9 +232,9 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
 
       <UndoSale undo={undo} viewMode={viewMode} wide={wide} />
 
-      {/* Buttons on 30 (17 Nov 2026): all stacked, full width, never side by side. Send receipt (other, WhatsApp
-          icon), the offline line 8px under it, Copy receipt (other), Done (other), New sale (main). The receipt
-          buttons only with the receipts flag on. */}
+      {/* Buttons on 30 (17 Nov 2026) and PHONE STACK ON 30 (25 Dec 2026): on the phone all stacked, full width, never
+          side by side. Send receipt (other, WhatsApp icon), the offline line 8px under it, Copy receipt (other),
+          Invoice (where offered), Done (other), New sale (main). The receipt buttons only with the receipts flag on. */}
       {/* As on 31: the stack follows the card and the main button sits at the bottom. */}
       {/* Wide D11 on the WIDE BUTTON GRID: Send, Copy and Invoice in one row with the offline line under it, then the
           action bar with Done and New sale (main), centred in the same columns; the same buttons as the phone. Without
@@ -268,16 +268,12 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
           <ReceiptOfflineLine online={actions.online} />
         </div>
       )}
-      {/* Soft look (rules_global.visual_system point 8, 17 Dec 2026): Copy receipt and Done side by side in one row
-          of two equal columns, 56px; Done alone fills the row when receipts are off. */}
-      <div data-sale-actions-row="" className={`grid gap-2 ${receiptsOn ? "grid-cols-2" : "grid-cols-1"}`}>
-        {receiptsOn && <CopyReceiptButton look="other" className="h-14!" onClick={() => void actions.copy()} copied={actions.copied} />}
-        <PosSecondaryButton type="button" className="h-14! w-full" onClick={onDone}>
-          {t("saleRecorded.done")}
-        </PosSecondaryButton>
-      </div>
+      {receiptsOn && <CopyReceiptButton look="other" className="h-14!" onClick={() => void actions.copy()} copied={actions.copied} />}
       {receiptsOn && <ReceiptFailedLine failed={actions.failed} />}
       {invoice}
+      <PosSecondaryButton type="button" className="h-14! w-full" onClick={onDone}>
+        {t("saleRecorded.done")}
+      </PosSecondaryButton>
       {/* View mode (V2-4): no New sale, the next sale is already open on Sell. */}
       {!viewMode && (
         <PosPrimaryButton type="button" onClick={onNewSale} className="mt-auto h-[68px] text-2xl">
