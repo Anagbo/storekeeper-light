@@ -27,7 +27,7 @@ test("Add debt 340x640: with the note focused and the keyboard open, the amount 
     await app.evaluate(`document.activeElement.scrollIntoView({ block: "nearest" })`);
     await sleep(200);
     const open = await app.evaluate(STATE);
-    assert.equal(open.focused, "What for? (optional)");
+    assert.equal(open.focused, "What for?");
     assert.equal(open.keypad, false, "the keypad hides while the note has focus");
     assert.ok(open.amountTop >= open.headerBottom - 0.5, `the amount is below the header (${open.amountTop} vs ${open.headerBottom})`);
     assert.ok(open.amountBottom <= open.height, `the amount is inside the viewport (${open.amountBottom} > ${open.height})`);

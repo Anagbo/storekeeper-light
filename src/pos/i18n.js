@@ -1277,7 +1277,7 @@ const ENGLISH = Object.freeze({
   "placeholder.quantity": "1",
   "money.fieldName": "{label}, {currency}",
   "placeholder.freeText.creditReason": "For example: Rice, school fees",
-  "placeholder.freeText.whatFor": "What for? (optional)",
+  "placeholder.freeText.whatFor": "What for?",
   "placeholder.freeText.ghanaCard": "GHA-000000000-0",
   "placeholder.freeText.code": "Type the code here",
   "settings.signedInAs": "Signed in as {name}",

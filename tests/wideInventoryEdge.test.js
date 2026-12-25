@@ -746,7 +746,7 @@ const RECORDS_AND_MONEY = [
   { n: "73", name: "show-the-record", shops: DATA, go: (on) => debtor(on, "^Show Ama.* the record$"), see: title("/Ama/") },
   { n: "17", name: "add-debt-who", shops: BOTH, go: async (on) => { await on.tab("Owed"); await on.tap("Add debt$"); }, see: title("/Who owes you|New person/") },
   { n: "53", name: "how-much-do-they-owe", shops: BOTH, go: async (on) => { await on.tab("Owed"); await on.tap("Add debt$"); await person(on); }, see: title("/How much do they owe/") },
-  { n: "MDS", name: "debt-saved", shops: BOTH, saves: true, go: async (on) => { await on.tab("Owed"); await on.tap("Add debt$"); await person(on); await on.steps(["^1$", "^0$", "^Next"]); await sleep(400); if (await on.has(title("/^When will/"))) await on.tap(SAVE); }, see: `document.querySelector("[data-saved-owes]")` },
+  { n: "MDS", name: "debt-saved", shops: BOTH, saves: true, go: async (on) => { await on.tab("Owed"); await on.tap("Add debt$"); await person(on); await on.steps(["^1$", "^0$"]); await on.type("Rice"); await on.tap("^Next"); await sleep(400); if (await on.has(title("/^When will/"))) await on.tap(SAVE); }, see: `document.querySelector("[data-saved-owes]")` },
   { n: "39", name: "items", shops: BOTH, go: items },
   { n: "39", name: "items-from-the-setup-card", shops: EMPTY, go: async (on) => { await on.tab("Home"); await on.css("[data-setup-row=items]", "Set up your shop: Add items"); } },
   { n: "40", name: "edit-item", shops: DATA, go: async (on) => { await items(on); await on.tap("^Bread"); } },

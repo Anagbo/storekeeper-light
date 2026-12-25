@@ -119,7 +119,7 @@ test("Saved as credit (Add debt): the name once, no waiting line, one add-phone 
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of WIDTHS) {
       await app.open("base", width, 900);
-      await app.steps(["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "]);
+      await app.steps(["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "type:Rice", "^Next", "^Save · "]);
       await app.shows("See Amoto’s details");
       await sleep(300);
       const m = await app.evaluate(`(() => {
@@ -143,8 +143,8 @@ test("Saved as credit (Add debt): the name once, no waiting line, one add-phone 
 const FOLD_SIZES = [[360, 740, true], [390, 844, true], [360, 640, false]];
 const FOLD_FLOWS = [
   ["Sell → Owe", ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^Save · "], "base"],
-  ["Add debt", ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "], "base"],
-  ["Add debt with a phone", ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "], "withPhone"]
+  ["Add debt", ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "type:Rice", "^Next", "^Save · "], "base"],
+  ["Add debt with a phone", ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "type:Rice", "^Next", "^Save · "], "withPhone"]
 ];
 
 test("Saved as credit without a phone: Done is visible without scrolling (360x740, 390x844; 360x640 reported)", { skip: SKIP, timeout: 600_000 }, async () => {

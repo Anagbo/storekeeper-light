@@ -29,10 +29,11 @@ const MEASURE = `(() => {
 test("debt saved: Before, Added to debt, For rows; WhatsApp and See details stacked, full width, 52px (340/360/393px)", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [340, 360, 393]) {
-      for (const reason of [LONG_REASON, ""]) {
-        const label = `${width}px ${reason ? "with a reason" : "no reason"}`;
+      // A reason is required on 53 (25 Dec 2026): a long one and a short one.
+      for (const reason of [LONG_REASON, "Rice"]) {
+        const label = `${width}px "${reason}"`;
         await app.open("base", width, 800);
-        await app.steps(["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", ...(reason ? [`type:${reason}`] : []), "^Next", "^Save · "]);
+        await app.steps(["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", `type:${reason}`, "^Next", "^Save · "]);
         await app.shows("See Amoto’s details");
         await sleep(300);
         const m = await app.evaluate(MEASURE);
@@ -41,7 +42,7 @@ test("debt saved: Before, Added to debt, For rows; WhatsApp and See details stac
         assert.equal(m.rows[0].value, `${screenMoney(2700)}`, `${label}: Before`);
         assert.equal(m.rows[1].value, `${screenMoney(1000)}`, `${label}: Added to debt`);
         assert.equal(m.rows[2].value, `${screenMoney(3700)}`, `${label}: Now owes`);
-        if (reason) assert.match(m.text, new RegExp(`For: ${reason}`), `${label}: the reason is the line under the headline`);
+        assert.match(m.text, new RegExp(`For: ${reason}`), `${label}: the reason is the line under the headline`);
         assert.equal((m.text.match(/Amoto owes/g) ?? []).length, 1, `${label}: the name appears once`);
         for (const row of m.rows) {
           assert.equal(row.labelLines, 1, `${label} ${row.label}: the label never wraps`);

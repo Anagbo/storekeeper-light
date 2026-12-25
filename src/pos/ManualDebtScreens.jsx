@@ -53,6 +53,8 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   const noteBlur = () => { clearTimeout(keypadTimer.current); keypadTimer.current = setTimeout(() => setTypingNote(false), 300); };
   const amountPesewas = amountTextToPesewas(amountText);
   const amountValid = Number.isSafeInteger(amountPesewas) && amountPesewas > 0;
+  // Wiring 53 OLD DEBTS ONLY, REASON REQUIRED (25 Dec 2026): nothing goes on (Next, Change) until "What for?" says something.
+  const complete = amountValid && note.trim() !== "";
   const debt = params.customer?.debt;
   const hasPlanRecord = Boolean(debt?.isInstallmentPlan && debt.installmentAmount > 0);
   const existingBalancePesewas = debt?.amountPesewas ?? 0;
@@ -92,7 +94,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   } : null;
 
   function continueFlow() {
-    if (!amountValid) return;
+    if (!complete) return;
     if (hasPlanRecord && !hasValidPlan) {
       setError(t("manualDebt.invalidTermsSave"));
       return;
@@ -134,11 +136,12 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
 
   // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
   // (PosBottomRow); wide layouts keep Back in the header.
-  // rules_global.disabled_control_reason: Next off for want of an amount says so, in the existing words.
+  // rules_global.disabled_control_reason: Next off for want of an amount says so, in the existing words. Off only for
+  // want of "What for?" it has no line yet: no existing words fit, the owner writes them.
   const needsAmount = !saving && (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0);
   const amountReason = needsAmount ? <p id="manual-debt-next-why" data-field-reason="" className="text-center text-helper font-body text-[#475569]">{t("expense.enterAmountHint")}</p> : null;
   const nextButton = (
-    <PosPrimaryButton type="button" disabled={saving || !Number.isSafeInteger(amountPesewas) || amountPesewas <= 0} aria-describedby={needsAmount ? "manual-debt-next-why" : undefined} onClick={continueFlow}>
+    <PosPrimaryButton type="button" disabled={saving || !complete} aria-describedby={needsAmount ? "manual-debt-next-why" : undefined} onClick={continueFlow}>
       Next
     </PosPrimaryButton>
   );
@@ -155,7 +158,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
       </div>
       {!typingNote && <AmountKeypad label="Amount keypad" onKey={pressAmount} />}
       <label className="block">
-        <span className="sr-only">What for (optional)</span>
+        <span className="sr-only">{t("expense.whatFor")}</span>
         <TextInput fieldType="freeText" hint="whatFor" onFocus={noteFocus} onBlur={noteBlur} value={note} onChange={(event) => { setNote(event.target.value); onUpdateParams?.({ note: event.target.value }); }} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
       </label>
       <button type="button" aria-expanded={pickingDate} onClick={() => setPickingDate((open) => !open)} className={`flex h-14 w-full items-center justify-between rounded-2xl ${SECONDARY_TINT} px-3 text-lg font-button`}>
@@ -227,11 +230,11 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
               typed; goes to 18 with the amount and note. */}
           <PosSecondaryButton
             type="button"
-            disabled={!amountValid}
+            disabled={!complete}
             aria-describedby={!amountValid ? "manual-debt-change-why" : undefined}
             className="mt-3 w-full"
             onClick={() => {
-              if (amountValid) onNavigate("WhenWillTheyPay", { ...params, amountPesewas, note, takenOn });
+              if (complete) onNavigate("WhenWillTheyPay", { ...params, amountPesewas, note, takenOn });
             }}
           >
             {t("manualDebt.change")}

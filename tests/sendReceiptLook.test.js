@@ -47,7 +47,7 @@ function checkLook(m, label, shared) {
 }
 
 const VISITS = [
-  { name: "31 Saved as credit (Add debt)", steps: ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "], ready: "See Amoto’s details", add: true, same: true },
+  { name: "31 Saved as credit (Add debt)", steps: ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "type:Rice", "^Next", "^Save · "], ready: "See Amoto’s details", add: true, same: true },
   { name: "28 Payment received", steps: ["^Owed$", "^Collect from Amoto", "^Received$"], ready: "Done", add: true, same: false },
   // V2-4: on the phone a cash sale ends on Sell with the strip; 30 is reached by its Details (view mode, no New sale).
   { name: "30 Sale recorded", steps: ["sell:amount", "^5$", "^Done", "^Details$"], ready: "Copy receipt", add: false, same: true }

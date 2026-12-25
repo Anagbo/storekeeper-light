@@ -59,13 +59,13 @@ async function to53(app) {
   await submit34(app);
   assert.equal(app.route, "ManualDebtAmount");
   await app.keys(["2", "5"]); // whole cedis on the shared keypad (15 Nov 2026)
-  await change(app, byPlaceholder(app, "What for? (optional)"), "Rice");
+  await change(app, byPlaceholder(app, "What for?"), "Rice");
 }
 
 function assert53(app) {
   assert.equal(app.route, "ManualDebtAmount");
   assert.match(app.text(), /(?<!GH)₵25\.00/);
-  assert.equal(byPlaceholder(app, "What for? (optional)").props.value, "Rice");
+  assert.equal(byPlaceholder(app, "What for?").props.value, "Rice");
 }
 
 for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phone back", (app) => app.phoneBack()]]) {

@@ -90,7 +90,7 @@ async function mount53(app) {
     params: app.state.params, onBack: app.back, onNavigate: app.navigate, onUpdateParams: app.updateParams, onSaveManualDebt: async () => {}
   } });
 }
-const noteField = (tree) => [...walk(tree)].find((node) => node.type === "input" && node.props?.placeholder === "What for? (optional)");
+const noteField = (tree) => [...walk(tree)].find((node) => node.type === "input" && node.props?.placeholder === "What for?");
 
 test("53: the typed amount and note survive Menu > Settings > Back", async () => {
   const app = makeApp(POS_ROUTES.ManualDebtAmount, { customer: { name: "Ama" } });

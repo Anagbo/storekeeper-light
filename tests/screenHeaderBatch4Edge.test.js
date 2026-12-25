@@ -12,7 +12,7 @@ const SHOTS = process.env.HEADER_SHOTS_DIR;
 
 const phone = (width) => width < 768;
 const WHEN = ["sell:amount", "^5$", "^Next · ", "^Owe$", "^Next$", "^[AK]?Amoto", "^Next"];
-const WIDE_WHEN = ["Owed|owe", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next"];
+const WIDE_WHEN = ["Owed|owe", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "type:Rice", "^Next"];
 
 // steps: from Home on the phone (wideSteps on wide). Each has Back in the bottom row on the phone, so no Back in
 // the header there. 55 is not here: the phone shows it as a sheet (batch 9) and wide as the combined sale screen.

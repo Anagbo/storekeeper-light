@@ -21,7 +21,7 @@ const MEASURE = `(() => {
   return { buttons, line: lr ? { top: lr.top, bottom: lr.bottom, left: lr.left, right: lr.right } : null, innerWidth, scrollWidth: document.documentElement.scrollWidth };
 })()`;
 
-const ADD_DEBT = ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "^Next", "^Save · "];
+const ADD_DEBT = ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "type:Rice", "^Next", "^Save · "];
 const SELL_OWE = ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^Save · "];
 const VISITS = [
   { name: "Add debt", steps: ADD_DEBT },

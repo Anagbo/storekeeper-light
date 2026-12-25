@@ -70,7 +70,7 @@ test("53: Taken on: Today is shown, can be changed to an older date, and goes wi
   const { ManualDebtAmount } = await loadJsx("src/pos/ManualDebtScreens.jsx");
   const calls = [];
   const view = render({ type: ManualDebtAmount, props: {
-    params: { manualDebt: true, customer: { id: "c1", name: "Ama", totalDebtPesewas: 0 } },
+    params: { manualDebt: true, note: "Rice", customer: { id: "c1", name: "Ama", totalDebtPesewas: 0 } },
     onBack() {},
     onNavigate: (...args) => calls.push(args),
     onSaveManualDebt: async () => {}
@@ -100,7 +100,7 @@ test("53: Taken on: Today is shown, can be changed to an older date, and goes wi
 test("53: Taken on defaults to today's date when it is not changed", async () => {
   const { ManualDebtAmount } = await loadJsx("src/pos/ManualDebtScreens.jsx");
   const calls = [];
-  const view = render({ type: ManualDebtAmount, props: { params: { manualDebt: true, customer: { id: "c1", name: "Ama" } }, onBack() {}, onNavigate: (...args) => calls.push(args), onSaveManualDebt: async () => {} } });
+  const view = render({ type: ManualDebtAmount, props: { params: { manualDebt: true, note: "Rice", customer: { id: "c1", name: "Ama" } }, onBack() {}, onNavigate: (...args) => calls.push(args), onSaveManualDebt: async () => {} } });
   findButton(view.tree, "5").props.onClick();
   view.rerender();
   findButton(view.tree, "Next").props.onClick();

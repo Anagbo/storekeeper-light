@@ -181,7 +181,7 @@ test("chips: the last three distinct reasons; a tap fills the field; hidden when
   assert.equal((await latestCredit("Juju")).creditReason, "Bread, Gas");
 });
 
-test("53: no field on 18; a read-only For row with what was typed, or no row", async () => {
+test("53: no field on 18; a read-only For row with what was typed", async () => {
   const app = await open();
   await app.tab("Owed");
   await app.tap(/Add debt/);
@@ -189,15 +189,12 @@ test("53: no field on 18; a read-only For row with what was typed, or no row", a
   await app.tap(/^Next/);
   assert.equal(app.route, "ManualDebtAmount");
   await app.keys(["2", "5"]);
-  await app.tap(/^Next/);
-  assert.equal(app.route, "WhenWillTheyPay");
-  assert.throws(() => reasonField(app));
-  assert.equal(forRow(app), null);
-  await app.tap("Back");
-  const note = [...walk(app.view.tree)].find((node) => node.type === "input" && node.props?.placeholder === "What for? (optional)");
+  assert.equal(app.button("Next").props.disabled, true, "nothing typed: Next is off (a reason is required on 53)");
+  const note = [...walk(app.view.tree)].find((node) => node.type === "input" && node.props?.placeholder === "What for?");
   note.props.onChange({ target: { value: "Old fridge" } });
   await app.settle();
   await app.tap(/^Next/);
+  assert.equal(app.route, "WhenWillTheyPay");
   assert.equal(forRow(app), "ForOld fridge");
   assert.throws(() => reasonField(app));
 });

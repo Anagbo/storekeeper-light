@@ -106,7 +106,7 @@ test("53 card: one payment left reads Payments left 1", async () => {
   assert.equal(row(card(), "payments-left"), "Payments left1");
 });
 
-test("53 card: the button is Change, disabled until an amount is typed, and goes to 18 with the amount and note", async () => {
+test("53 card: the button is Change, disabled until an amount and What for? are typed, and goes to 18 with both", async () => {
   const { view, calls, card } = await renderCard(planDebt());
   assert.equal(wiring.screens["53"].existing_terms_card.button.label, "Change");
   const button = () => [...walk(card())].find((node) => node.type === "button" && textOf(node) === "Change");
@@ -114,10 +114,16 @@ test("53 card: the button is Change, disabled until an amount is typed, and goes
   assert.doesNotMatch(textOf(card()), /Modify/);
   assert.equal(button().props.disabled, true);
   type(view, ["5"]); // GH₵5.00 on the shared keypad (15 Nov 2026)
+  assert.equal(button().props.disabled, true, "an amount and no reason (OLD DEBTS ONLY, REASON REQUIRED)");
+  button().props.onClick();
+  assert.equal(calls.length, 0);
+  [...walk(view.tree)].find((node) => node.type === "input").props.onChange({ target: { value: "Rice" } });
+  view.rerender();
   assert.equal(button().props.disabled, false);
   button().props.onClick();
   assert.equal(calls[0][0], "WhenWillTheyPay");
   assert.equal(calls[0][1].amountPesewas, 500);
+  assert.equal(calls[0][1].note, "Rice");
 });
 
 test("53 card: the Debt row names the debt the card describes; a due date without a plan shows Debt and Due", async () => {

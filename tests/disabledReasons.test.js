@@ -74,8 +74,8 @@ const CASES = [
   },
   {
     name: "Manual debt amount: Next with no amount",
-    off: () => manualDebt({ debtAmountText: "" }),
-    on: () => manualDebt({ debtAmountText: "5" }),
+    off: () => manualDebt({ debtAmountText: "", note: "Rice" }),
+    on: () => manualDebt({ debtAmountText: "5", note: "Rice" }),
     control: mainButton,
     reasonId: "manual-debt-next-why",
     words: "Enter an amount"
@@ -133,6 +133,24 @@ for (const row of CASES) {
     assert.equal(enabled.props["aria-describedby"], undefined, "no pointer to a missing reason");
   });
 }
+
+// Wiring 53 OLD DEBTS ONLY, REASON REQUIRED (25 Dec 2026). With only the reason missing Next is off without a line:
+// the words are the owner's to write (no existing ones fit).
+test("53: What for? is required: Next is off until it holds a letter; no \"(optional)\" is left", async () => {
+  const field = (view) => all(view.tree).find((node) => node.type === "input" && node.props.placeholder === "What for?");
+  const type = (view, value) => { field(view).props.onChange({ target: { value } }); view.rerender(); };
+  // A new person, and one with a debt that has a due date (Next saves at once there).
+  for (const customer of [{ name: "Amoto" }, { id: "c1", name: "Kofi", debt: { id: "d1", amountPesewas: 4000, status: "unpaid", isInstallmentPlan: false, dueDate: "2027-01-05" } }]) {
+    const view = await manualDebt({ debtAmountText: "5", customer });
+    assert.ok(field(view), "the label is What for?");
+    assert.doesNotMatch(textOf(view.tree), /optional/);
+    for (const [value, disabled] of [["", true], ["   ", true], ["Rice", false], ["", true]]) {
+      type(view, value);
+      assert.equal(mainButton(view.tree).props.disabled, disabled, `${customer.name}: "${value}"`);
+      assert.equal(mainButton(view.tree).props["aria-describedby"], undefined);
+    }
+  }
+});
 
 test("16 Split payment: no reason while it saves (busy shows its own label)", async () => {
   const view = await split({ busy: true, initialParts: [] });
