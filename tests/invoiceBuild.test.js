@@ -51,7 +51,7 @@ test("every approved word, the sale's figures and the shop's own details, one A4
   const written = file.pages[0].texts.map(({ text }) => text);
   for (const text of [
     "Ama’s Provision Store", "12 Market Road, Kumasi", "024 000 0000", "Invoice", "Invoice no. INV-K7M2-A-0001",
-    "For", "Kofi Mensah", "Sale on credit", "Date", "22 Dec 2026, 14:35", "Pay by", "Fri 8 Jan 2027",
+    "For", "Kofi Mensah", "Sale on credit", "Date", "22/12/2026, 14:35", "Pay by", "08/01/2027",
     "Item", "Qty", "Price", "Amount", "Rice, 5 kg bag", "2", "GH₵85.00", "GH₵170.00", "Tomato paste, tin", "GH₵33.00",
     "This sale", "GH₵345.00", "Paid today", "GH₵100.00", "Balance owed", "GH₵245.00",
     "How to pay", "Cash at the shop, or Mobile Money to", "MTN 024 000 0001 (Ama’s Provision Store)",
@@ -59,7 +59,7 @@ test("every approved word, the sale's figures and the shop's own details, one A4
     "This invoice stays open until the balance is GH₵0.00. Each payment you make gets its own receipt.",
     "Ama’s Provision Store · invoice made with StoreKeeper"
   ]) assert.ok(written.includes(text), `${text}\nin\n${written.join("\n")}`);
-  assert.equal(count(file.all, "22 Dec 2026"), 1, "the sale date once, under Date");
+  assert.equal(count(file.all, "22/12/2026"), 1, "the sale date once, under Date");
   assert.doesNotMatch(file.all, /Page \d|MOCK/);
   assert.equal(file.missing, 0);
   assert.equal(file.title, "INV-K7M2-A-0001");
@@ -121,14 +121,26 @@ test("the figures are the sale's, whatever happened to the debt since", async ()
   const debtNow = { amountPesewas: 99, status: "paid", nextDueDate: "2028-02-02" };
   const { all } = await invoice({ ...MOCK_SALE, debt: debtNow, totalDebtPesewas: 99 }, { payBy: debtNow.nextDueDate });
   assert.match(all, /GH₵245\.00/);
-  assert.match(all, /Fri 8 Jan 2027/, "the sale's own due date wins");
+  assert.match(all, /Pay by\n08\/01\/2027/, "the sale's own due date wins");
   assert.doesNotMatch(all, /0\.99|2028/);
 });
 
 test("Pay by: the plan's date for a sale without its own; no date, no Pay by", async () => {
   const planSale = { ...MOCK_SALE, dueDate: undefined };
-  assert.match((await invoice(planSale, { payBy: "2027-01-15" })).all, /Pay by\nFri 15 Jan 2027/);
+  assert.match((await invoice(planSale, { payBy: "2027-01-15" })).all, /Pay by\n15\/01\/2027/);
   assert.doesNotMatch((await invoice(planSale)).all, /Pay by/);
+});
+
+test("no month name and no weekday in the written text, in any month and on any weekday", async () => {
+  const names = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?|(sun|mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?)(day)?)\b/i;
+  for (let month = 0; month < 12; month += 1) {
+    const day = month + 1; // the sale days and the Pay by days together cover every weekday
+    const two = (number) => String(number).padStart(2, "0");
+    const { all } = await invoice({ ...MOCK_SALE, createdAt: new Date(2026, month, day, 9, 5).getTime(), dueDate: `2027-${two(month + 1)}-${two(day)}` });
+    assert.doesNotMatch(all, names);
+    assert.ok(all.includes(`${two(day)}/${two(month + 1)}/2026, 09:05`), all);
+    assert.ok(all.includes(`Pay by\n${two(day)}/${two(month + 1)}/2027`), all);
+  }
 });
 
 test("a shop with no Mobile Money number: the cash half only, no other word", async () => {

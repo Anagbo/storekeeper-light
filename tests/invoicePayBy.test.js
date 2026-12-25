@@ -54,7 +54,7 @@ test("an instalment sale: Pay by is the plan's first date, the same after a paym
   const { transactionId, debtId } = await sell({ installmentPlan: plan(40000, "2027-01-08") });
   const first = await invoiceNow(transactionId);
   keepSample("invoice-instalment-plan.pdf", first.bytes);
-  assert.match(first.text, /Pay by\nFri 8 Jan 2027/);
+  assert.match(first.text, /Pay by\n08\/01\/2027/);
 
   await pay(debtId, 10000, SOLD + DAY);
   const afterPayment = await invoiceNow(transactionId);
@@ -77,15 +77,15 @@ test("a plan changed on the same debt after the sale, by a later sale or by Add 
   const again = await invoiceNow(first.transactionId);
   assert.equal(again.debt.planStartDueDate, "2027-03-05", "the debt has the new plan");
   assert.deepEqual(again.bytes, made.bytes);
-  assert.match((await invoiceNow(second.transactionId)).text, /Pay by\nFri 5 Feb 2027/);
+  assert.match((await invoiceNow(second.transactionId)).text, /Pay by\n05\/02\/2027/);
 });
 
 test("a sale from before firstDueDate: its own due date, else its plan's first date on the debt, never another plan's", async () => {
   const single = await sell({ name: "Ama", dueDate: "2027-01-22" });
-  assert.match((await invoiceNow(single.transactionId, { older: true })).text, /Pay by\nFri 22 Jan 2027/);
+  assert.match((await invoiceNow(single.transactionId, { older: true })).text, /Pay by\n22\/01\/2027/);
   const first = await sell({ installmentPlan: plan(40000, "2027-01-08") });
   await pay(first.debtId, 10000, SOLD + DAY);
-  assert.match((await invoiceNow(first.transactionId, { older: true })).text, /Pay by\nFri 8 Jan 2027/);
+  assert.match((await invoiceNow(first.transactionId, { older: true })).text, /Pay by\n08\/01\/2027/);
   await sell({ customerId: first.customerId, installmentPlan: plan(70000, "2027-02-05"), now: SOLD + 2 * DAY });
   assert.doesNotMatch((await invoiceNow(first.transactionId, { older: true })).text, /Pay by|2027/);
 });

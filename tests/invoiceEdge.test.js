@@ -84,6 +84,7 @@ async function creditSaleHasInvoice(app, seed, width, height) {
   const { pages } = readPdf(bytes);
   assert.match(pages[0].text, /Kojo Boateng/);
   assert.match(pages[0].text, /Balance owed\nGH₵5\.00/);
+  assert.match(pages[0].text, /Date\n\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}\n/, "the date as on the text receipt");
   assert.doesNotMatch(pages[0].text, /24 ?412 ?3456/, "never the customer's phone");
   await app.click("^Close$");
   await is(app, `!document.querySelector("[data-invoice-sheet]")`, `${at}: the sheet is closed`);

@@ -1,9 +1,9 @@
-import { formatDayMonthYear, formatTime, formatWeekdayShort } from "../../lib/formatDate.js";
+import { formatDate } from "../../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../../lib/phoneNumber.js";
 import { formatQuantity, isQuantityMilli } from "../../lib/quantity.js";
 import { isReceiptNo } from "../../lib/receiptNo.js";
 import { posText as t } from "../i18n.js";
-import { localDayKey } from "../myMoneyPeriod.js";
+import { formatDateTime } from "../receiptTemplates.js";
 import { createPdf } from "./pdfWriter.js";
 
 // rules_global.invoice: the invoice of ONE credit sale, made again at any time from the stored sale. The
@@ -66,17 +66,12 @@ export function invoiceDetails({ sale, shop, payBy = "" }) {
   const paidPesewas = money(sale, "cashReceivedPesewas") + money(sale, "momoReceivedPesewas");
   const owedPesewas = money(sale, "creditExtendedPesewas");
   if (paidPesewas + owedPesewas !== totalPesewas) throw new RangeError("The payment parts do not match the sale total.");
-  const when = new Date(sale.createdAt);
-  const day = formatDayMonthYear(localDayKey(when));
-  if (!day) throw new RangeError("The sale time is invalid.");
-  const dueDate = sale.firstDueDate || sale.dueDate || payBy || "";
-  const due = formatDayMonthYear(dueDate);
   return {
     invoiceNo: sale.invoice_no,
     customerName: clean(sale.customer_name),
-    day,
-    time: formatTime(when),
-    payBy: due ? `${formatWeekdayShort(dueDate)} ${due}` : "",
+    // Dates as on the text receipt of a sale: dd/mm/yyyy, no month name and no weekday. An invalid sale time throws.
+    date: formatDateTime(new Date(sale.createdAt).getTime()),
+    payBy: formatDate(sale.firstDueDate || sale.dueDate || payBy || ""),
     lines: invoiceLines(sale),
     totalPesewas,
     paidPesewas,
@@ -160,7 +155,7 @@ export function buildInvoice({ sale, shop, payBy, formatMoney, fonts }) {
       page.text(details.payBy, 397, top + 32, { ...bold(11, GREEN), align: "right" });
     }
     page.text(t("invoice.date"), RIGHT - 14, top + 16, { ...regular(9, GREY), align: "right" });
-    page.text(`${details.day}, ${details.time}`, RIGHT - 14, top + 32, { ...bold(11), align: "right" });
+    page.text(details.date, RIGHT - 14, top + 32, { ...bold(11), align: "right" });
     return top + height + 20;
   }
 
