@@ -739,12 +739,13 @@ export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason
 // follows the eye; the reason line is under them. Every size is in styles.css ([data-action-bar]), never on a screen.
 // On the phone it draws nothing of its own: the main button, the secondary, then the line, as the screen had them.
 // secondaryNote: a line about the secondary button only (56), so it is under that button and not under the main one.
-export function PosActionBar({ children, secondary = null, secondaryNote = null, reason = null, pane = false }) {
+// grid: the WIDE BUTTON GRID of the result screens: the footer's buttons are one centred row of the panel's columns.
+export function PosActionBar({ children, secondary = null, secondaryNote = null, reason = null, pane = false, grid = false }) {
   const taskColumn = useTaskColumn();
   if (!taskColumn && !pane) return <>{children}{secondary}{secondaryNote}{reason}</>;
   return (
     <div data-action-bar={pane ? "pane" : "panel"}>
-      <div data-action-buttons="">{secondaryNote ? <div data-action-secondary="">{secondary}{secondaryNote}</div> : secondary}{children}</div>
+      <div data-action-buttons="" data-button-row={grid ? "" : undefined}>{secondaryNote ? <div data-action-secondary="">{secondary}{secondaryNote}</div> : secondary}{children}</div>
       {reason && <div data-action-reason="">{reason}</div>}
     </div>
   );

@@ -1110,6 +1110,8 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
   const wide = Boolean(useTaskColumn());
   const details = result?.debtId ? <PosSecondaryButton type="button" className="w-full" onClick={() => onNavigate("DebtorDetail", { debtId: result.debtId, customerName })}>{t("credit.seeDetails", { name: shownName })}</PosSecondaryButton> : null;
   const done = <PosPrimaryButton type="button" onClick={onHome} className="mt-auto h-14 text-2xl">{t("credit.done")}</PosPrimaryButton>;
+  const invoice = <InvoiceButton saleId={result?.saleTransaction?.id} invoiceNo={result?.saleTransaction?.invoice_no} fullWidth={!wide} className="self-center" />;
+  const receipts = Boolean(receiptsOn && receiptText);
   return (
     <PosPage className="flex flex-col gap-2">
       <SavedCreditSummary
@@ -1124,11 +1126,12 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
         fallbackMethod={result?.saleTransaction?.payment_method}
         planLine={params.installmentPlan?.isInstallmentPlan ? params.payBackLabel ?? null : null}
       />
-      {/* Wide D11: Send and Copy side by side, the offline line full width under the pair. */}
+      {/* Wide D11 on the WIDE BUTTON GRID: Send, Copy and Invoice in one row, the offline line full width under it;
+          + Add phone number and See details in the next; Done centred in the footer. */}
       {/* saved_credit_layout (25 Nov 2026, polish 6): Send receipt is always there. Without a phone
           openWhatsApp opens WhatsApp's contact chooser (share sheet), as on a cash or MoMo sale; the dashed
           add-phone button sits under it. */}
-      {receiptsOn && receiptText && (
+      {receipts && (
         <SavedCreditReceiptActions
           text={receiptText}
           phone={phone}
@@ -1137,10 +1140,16 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
           onSaveCustomerContact={onSaveCustomerContact}
           onSaved={setAddedContact}
           wide={wide}
+          invoice={wide ? invoice : null}
+          details={wide ? details : null}
         />
       )}
-      <InvoiceButton saleId={result?.saleTransaction?.id} invoiceNo={result?.saleTransaction?.invoice_no} fullWidth={!wide} className="self-center" />
-      {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : <>{details}{done}</>}
+      {wide ? (
+        <>
+          {!receipts && <div data-button-row="">{invoice}{details}</div>}
+          <PosActionBar grid>{done}</PosActionBar>
+        </>
+      ) : <>{invoice}{details}{done}</>}
     </PosPage>
   );
 }

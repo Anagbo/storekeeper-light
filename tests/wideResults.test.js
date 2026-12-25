@@ -83,13 +83,14 @@ for (const screen of ["30", "31", "28"]) {
 
     const pair = [...walk(view.tree)].find((node) => node.props?.["data-receipt-pair"] !== undefined);
     assert.ok(pair, `${screen}: the receipt pair`);
-    assert.match(pair.props.className, /\bgrid-cols-2\b/);
-    const children = (Array.isArray(pair.props.children) ? pair.props.children : [pair.props.children]).filter(Boolean);
-    assert.ok(isSend([...walk(children[0])].find(isSend) ?? {}), `${screen}: Send receipt first`);
-    assert.ok([...walk(children[1])].some(isCopy), `${screen}: Copy receipt beside it`);
+    // WIDE BUTTON GRID: the pair is a row of the grid, the offline line under the row.
+    const row = [...walk(pair)].find((node) => node.props?.["data-button-row"] !== undefined);
+    const inRow = [...walk(row)].filter((node) => isSend(node) || isCopy(node));
+    assert.ok(isSend(inRow[0]), `${screen}: Send receipt first`);
+    assert.ok(inRow.some(isCopy), `${screen}: Copy receipt beside it`);
     const line = [...walk(pair)].find(isLine);
     assert.ok(line, `${screen}: the offline line inside the pair`);
-    assert.match(line.props.className, /\bcol-span-full\b/);
+    assert.ok(![...walk(row)].some(isLine), `${screen}: under the row, not in it`);
     assert.match(line.props.className, /\btext-helper\b/, "a 13px helper line (wide_v2, 23 Dec 2026)");
   });
 }
@@ -107,12 +108,14 @@ test("30 wide: New sale (main) to the right of Done in the action bar; the amoun
   assert.equal(weightRole(amount), "amountBig", "the hero amount: amount-big (700)");
 });
 
-test("28 wide: Done is in the panel's action bar, the details to its left; phone keeps it pinned", async () => {
+test("28 wide: Done is alone in the panel's action bar, the details in the grid row above; phone keeps it pinned", async () => {
   setOnline(true);
   const row = (view) => [...walk(view.tree)].find((node) => node.props?.["data-bottom-row"] !== undefined);
   const wide = await show("28", { wide: true });
   assert.equal(row(wide), undefined, "no phone row on wide");
-  assert.deepEqual(buttons(actionBar(wide)).map(nameOf), ["See Ama’s details", "Done"]);
+  assert.deepEqual(buttons(actionBar(wide)).map(nameOf), ["Done"]);
+  const rows = [...walk(wide.tree)].filter((node) => node.props?.["data-button-row"] !== undefined);
+  assert.ok(rows.some((node) => buttons(node).map(nameOf).join() === "See Ama’s details"), "the details in a row of the grid");
   assert.match(row(await show("28", { wide: false })).props.className, /sticky bottom-0/);
 });
 

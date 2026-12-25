@@ -115,15 +115,19 @@ export function ReceiptFailedLine({ failed, wide = false }) {
   return <p role="alert" className={`text-center text-[17px] font-body text-[#475569]`}>{failed}</p>;
 }
 
-// Wide D11 (wiring "30, 31, 28 results", 23 Nov 2026): Send receipt and Copy receipt side by side, the
-// offline line full width directly under the pair (it still explains Send receipt), then the failed line.
-export function ReceiptPair({ send, copy, online, failed }) {
+// Wide D11 (wiring "30, 31, 28 results", 23 Nov 2026) on the WIDE BUTTON GRID: Send receipt, Copy receipt and, when
+// the screen has one, Invoice in one row (styles.css data-button-row), the offline line full width directly under it
+// (it still explains Send receipt), then the failed line.
+export function ReceiptPair({ send, copy, invoice = null, online, failed }) {
   return (
     <>
-      <div data-receipt-pair="" className="grid grid-cols-2 gap-2">
-        {send}
-        {copy}
-        <ReceiptOfflineLine online={online} wide className="col-span-full" />
+      <div data-receipt-pair="" className="flex flex-col gap-2">
+        <div data-button-row="">
+          {send}
+          {copy}
+          {invoice}
+        </div>
+        <ReceiptOfflineLine online={online} wide />
       </div>
       <ReceiptFailedLine failed={failed} wide />
     </>

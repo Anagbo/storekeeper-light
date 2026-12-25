@@ -84,12 +84,13 @@ export function SaleRecordedView({ saleId, shopName, onDone }) {
 // rules_global.undo_cash_sale points 3, 6 and 7: Undo of a cash sale on 30, the owner only. Straight after the sale
 // (wide) ten seconds with the countdown of 28; in view mode (Details) it asks first, and it is off with its reason
 // line on another day or when the stock was counted since.
-function UndoSale({ undo, viewMode }) {
+// wide: Undo is a row of its own on the WIDE BUTTON GRID, as on 28.
+function UndoSale({ undo, viewMode, wide }) {
   const [asking, setAsking] = useState(false);
   useBackHandler(asking, () => setAsking(false));
   if (!undo.shown && !undo.message) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2" data-button-row={wide ? "" : undefined}>
       {undo.shown && (
         <PosSecondaryButton type="button" tone="danger" data-sale-undo="" aria-label={t("collect.undo")} disabled={undo.disabled} onClick={() => (viewMode ? setAsking(true) : undo.undo())} className="w-full">
           <Undo2 size={22} aria-hidden="true" /> {t("collect.undo")}{undo.seconds > 0 ? ` · ${undo.seconds}s` : ""}
@@ -229,26 +230,30 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         </div>
       </SaleCard>
 
-      <UndoSale undo={undo} viewMode={viewMode} />
+      <UndoSale undo={undo} viewMode={viewMode} wide={wide} />
 
       {/* Buttons on 30 (17 Nov 2026): all stacked, full width, never side by side. Send receipt (other, WhatsApp
           icon), the offline line 8px under it, Copy receipt (other), Done (other), New sale (main). The receipt
           buttons only with the receipts flag on. */}
       {/* As on 31: the stack follows the card and the main button sits at the bottom. */}
-      {/* Wide D11: Send and Copy side by side with the offline line under the pair, then the action bar with Done and
-          New sale (main); the same buttons as the phone. */}
+      {/* Wide D11 on the WIDE BUTTON GRID: Send, Copy and Invoice in one row with the offline line under it, then the
+          action bar with Done and New sale (main), centred in the same columns; the same buttons as the phone. Without
+          the receipts flag Invoice stands in the footer's row, never alone. */}
       {wide ? (
         <>
           {receiptsOn && (
             <ReceiptPair
               send={<SendReceiptButton look="other" onClick={() => void actions.send()} />}
               copy={<CopyReceiptButton look="other" onClick={() => void actions.copy()} copied={actions.copied} />}
+              invoice={invoice}
               online={actions.online}
               failed={actions.failed}
             />
           )}
-          {invoice}
-          <PosActionBar secondary={<PosSecondaryButton type="button" className="w-full" onClick={onDone}>{t("saleRecorded.done")}</PosSecondaryButton>}>
+          <PosActionBar grid secondary={<>
+            {!receiptsOn && invoice}
+            <PosSecondaryButton type="button" className="w-full" onClick={onDone}>{t("saleRecorded.done")}</PosSecondaryButton>
+          </>}>
             {!viewMode && (
               <PosPrimaryButton type="button" onClick={onNewSale} className="h-[68px] text-2xl">
                 <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}

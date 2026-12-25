@@ -32,16 +32,16 @@ function checkOrder(m, label, { phone, offline, wide }) {
   const names = m.buttons.map((b) => b.text);
   const expected = ["Send receipt", "Copy receipt", ...(phone ? [] : ["+ Add phone number"]), "See Amoto’s details", "Done"];
   assert.deepEqual(names, expected, `${label}: the buttons in page (and focus) order`);
-  // Visual order follows the page order: each button starts below the previous one, or beside it (the wide Send | Copy pair).
+  // Visual order follows the page order: each button starts below the previous one, or beside it (the wide grid's
+  // Send | Copy and + Add phone number | See details).
   for (let i = 1; i < m.buttons.length; i += 1) {
     const prev = m.buttons[i - 1];
     const cur = m.buttons[i];
     const below = cur.top >= prev.bottom - 0.5;
-    // wide_v2 B: on wide See details and Done share the action bar too, Done at the right.
-    const pair = i === 1 || cur.text === "Done";
+    // WIDE BUTTON GRID: See details stands beside + Add phone number; Done has its own row.
+    const pair = i === 1 || prev.text === "+ Add phone number";
     const beside = wide && pair && Math.abs((cur.top + cur.bottom) - (prev.top + prev.bottom)) < 2 && cur.left >= prev.right - 0.5;
-    assert.ok(below || beside, `${label}: "${cur.text}" is below (or beside, on wide) "${prev.text}"`);
-    if (wide && cur.text === "Done") assert.ok(beside, `${label}: Done to the right of See details`);
+    assert.ok(wide && pair ? beside : below, `${label}: "${cur.text}" is ${wide && pair ? "beside" : "below"} "${prev.text}"`);
   }
   for (const b of m.buttons) assert.ok(b.height >= 47.5, `${label}: "${b.text}" is 48px or more (${b.height})`);
   assert.ok(m.scrollWidth <= m.innerWidth, `${label}: nothing overflows`);
@@ -97,9 +97,9 @@ test("Saved as credit with the receipts flag off: See details, then Done (340px 
         await sleep(200);
         const m = await app.evaluate(MEASURE);
         assert.deepEqual(m.buttons.map((b) => b.text), ["See Amoto’s details", "Done"], `${label}: only See details and Done`);
+        // WIDE BUTTON GRID: on wide too Done has its own row.
         const [details, done] = m.buttons;
-        if (width === 340) assert.ok(done.top >= details.bottom - 0.5, `${label}: Done is below See details`);
-        else assert.ok(done.left >= details.right - 0.5 && done.top < details.bottom, `${label}: Done to the right of See details`);
+        assert.ok(done.top >= details.bottom - 0.5, `${label}: Done is below See details`);
       }
     }
   });

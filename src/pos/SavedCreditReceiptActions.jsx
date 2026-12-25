@@ -14,35 +14,38 @@ export function useSavedCreditPhone(initialPhone) {
   return { phone, hasPhone: Boolean(toInternationalPhone(phone)), setAddedContact };
 }
 
-export default function SavedCreditReceiptActions({ text, phone, hasPhone, customer, onSaveCustomerContact, onSaved, wide = false, showCopy = true }) {
+// invoice and details: wide only (WIDE BUTTON GRID), where Invoice joins Send and Copy's row and See details stands
+// beside + Add phone number. On the phone the caller puts them under this block.
+export default function SavedCreditReceiptActions({ text, phone, hasPhone, customer, onSaveCustomerContact, onSaved, wide = false, showCopy = true, invoice = null, details = null }) {
   const actions = useReceiptActions(text, toInternationalPhone(phone) ?? "");
   const addPhone = (
     <AddPhoneForWhatsApp customer={customer} onSaveCustomerContact={onSaveCustomerContact} onSaved={onSaved} label={t("collect.addPhoneForReceipt")} />
   );
+  if (wide) {
+    return (
+      <>
+        <ReceiptPair
+          send={<SendReceiptButton onClick={() => void actions.send()} className="min-h-14 w-full" />}
+          copy={showCopy ? <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} className="h-14!" /> : null}
+          invoice={invoice}
+          online={actions.online}
+          failed={actions.failed}
+        />
+        <div data-button-row="">
+          {!hasPhone && addPhone}
+          {details}
+        </div>
+      </>
+    );
+  }
   return (
     <>
-      {wide ? (
-        showCopy ? (
-          <ReceiptPair
-            send={<SendReceiptButton onClick={() => void actions.send()} className="min-h-14 w-full" />}
-            copy={<CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} className="h-14!" />}
-            online={actions.online}
-            failed={actions.failed}
-          />
-        ) : (
-          <>
-            <SendReceiptButton onClick={() => void actions.send()} className="min-h-14 w-full" />
-            <ReceiptOfflineLine online={actions.online} wide />
-          </>
-        )
-      ) : (
-        <div className="flex flex-col gap-2">
-          <SendReceiptButton onClick={() => void actions.send()} className="w-full" />
-          <ReceiptOfflineLine online={actions.online} />
-        </div>
-      )}
-      {!wide && showCopy && <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} />}
-      {(!wide || !showCopy) && <ReceiptFailedLine failed={actions.failed} wide={wide} />}
+      <div className="flex flex-col gap-2">
+        <SendReceiptButton onClick={() => void actions.send()} className="w-full" />
+        <ReceiptOfflineLine online={actions.online} />
+      </div>
+      {showCopy && <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} />}
+      <ReceiptFailedLine failed={actions.failed} />
       {/* BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026): Send, Copy, then + Add phone number; the caller adds See details and Done. */}
       {!hasPhone && addPhone}
     </>

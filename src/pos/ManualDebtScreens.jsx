@@ -298,8 +298,8 @@ export function ManualDebtSaved({ params, onDone, onNavigate, onSaveCustomerCont
         planLine={params.installmentPlan?.isInstallmentPlan ? params.payBackLabel ?? null : null}
       />
       {/* Buttons on this screen (wiring ManualDebtSaved rules): "WhatsApp {Name}" and "See {Name}’s details"
-          are other buttons, full width, 52px, stacked; Done is the main button at the bottom. Wide: the details button is
-          in the action bar, to the left of Done. */}
+          are other buttons, full width, 52px, stacked; Done is the main button at the bottom. Wide: the WIDE BUTTON
+          GRID, the details button beside + Add phone number and Done centred in the footer. */}
       <div data-debt-saved-actions="" className="flex flex-col gap-2">
         {receiptsOn && receiptText && (
           <SavedCreditReceiptActions
@@ -310,11 +310,13 @@ export function ManualDebtSaved({ params, onDone, onNavigate, onSaveCustomerCont
             onSaveCustomerContact={onSaveCustomerContact}
             onSaved={setAddedContact}
             wide={wide}
+            details={wide ? details : null}
           />
         )}
         {!wide && details}
+        {wide && !(receiptsOn && receiptText) && <div data-button-row="">{details}</div>}
       </div>
-      {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : <div className="mt-auto grid gap-2">{done}</div>}
+      {wide ? <PosActionBar grid>{done}</PosActionBar> : <div className="mt-auto grid gap-2">{done}</div>}
     </PosPage>
   );
 }

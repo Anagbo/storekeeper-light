@@ -707,6 +707,11 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
     </PosSecondaryButton>
   );
   const done = <PosPrimaryButton type="button" onClick={onHome} className="h-[68px] min-h-0 rounded-[20px] text-2xl">{t("collect.done")}</PosPrimaryButton>;
+  const addPhone = receiptsOn && !receiptPhone && !undone && (
+    <AddButton data-add-phone="" onClick={() => setContactEditorOpen(true)} className="mt-1">
+      {t("collect.addPhoneForReceipt")}
+    </AddButton>
+  );
   return (
     // Wiring 28 "Done on small phones" (4k, 21 Nov 2026): the check circle is 80px like 30, and Done is
     // pinned at the bottom like Save on 18 (the page fills the page area and does not clip, so the
@@ -738,13 +743,15 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       </section>
 
       <CollectionError>{error}</CollectionError>
-      {/* Wide D11: Undo on its own row, then Send and Copy side by side with the offline line under the
-          pair (the phone's buttons; Undo stays the only thing that holds the receipt back). */}
+      {/* Wide D11 on the WIDE BUTTON GRID: Undo on its own row, then Send and Copy in one with the offline line under
+          it (the phone's buttons; Undo stays the only thing that holds the receipt back). */}
       {wide && (
         <>
-          {canUndo && <PosSecondaryButton type="button" disabled={busy || remainingSeconds <= 0 || undone} onClick={() => void undo()} tone="danger" aria-label={t("collect.undo")} className="w-full">
-            <Undo2 size={22} aria-hidden="true" /> {t("collect.undo")}{countdown}
-          </PosSecondaryButton>}
+          {canUndo && <div data-button-row="">
+            <PosSecondaryButton type="button" disabled={busy || remainingSeconds <= 0 || undone} onClick={() => void undo()} tone="danger" aria-label={t("collect.undo")} className="w-full">
+              <Undo2 size={22} aria-hidden="true" /> {t("collect.undo")}{countdown}
+            </PosSecondaryButton>
+          </div>}
           {receiptsOn && (
             <ReceiptPair
               send={<SendReceiptButton onClick={() => void actions.send()} disabled={!receiptReady} label={sendLabel} ariaLabel={t("collect.receiptShare")} />}
@@ -773,13 +780,14 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       {remainingSeconds > 0 && !undone && (
         <p data-helper="" role="status" className="mb-1 text-center text-helper font-body text-[#475569]">{t(receiptsOn ? "collect.undoThenReceipt" : "collect.undoWindow", { seconds: Math.floor(COLLECTION_UNDO_WINDOW_MS / 1000) })}</p>
       )}
-      {receiptsOn && !receiptPhone && !undone && (
-        <AddButton data-add-phone="" onClick={() => setContactEditorOpen(true)} className="mt-1">
-          {t("collect.addPhoneForReceipt")}
-        </AddButton>
-      )}
-      {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : (
+      {wide ? (
         <>
+          <div data-button-row="">{addPhone}{details}</div>
+          <PosActionBar grid>{done}</PosActionBar>
+        </>
+      ) : (
+        <>
+          {addPhone}
           {details}
           <div data-bottom-row="" className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">{done}</div>
         </>
@@ -1254,7 +1262,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                         {t("creditRow.getSignature")}
                       </AddButton>
                     ) : null}
-                    invoiceAction={event.invoiceNo ? <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} fullWidth={!wide} className="mt-1" /> : null}
+                    invoiceAction={!event.invoiceNo ? null : wide
+                      // WIDE BUTTON GRID: the grid's column width, centred on the card.
+                      ? <div data-button-row="" className="mt-1"><InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} /></div>
+                      : <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} fullWidth className="mt-1" />}
                   />
                 ))}
               </ul>
