@@ -112,7 +112,7 @@ for (const [layout, width] of WIDTHS) {
     assert.equal(app.route, "HowMyStockFared");
     assert.deepEqual(total(), ["₵35.30"]);
     assert.deepEqual(rows(), ROWS);
-    assert.match(tidy(card()), /^Money on your shelf ?At what you paid ?₵35\.30/);
+    assert.match(tidy(card()), /^Money on your shelf ?₵35\.30 ?At what you paid/);
     assert.equal(marked("data-shelf-no-cost").length, 0);
     assert.equal(marked("data-show-more", card()).length, 0);
     const text = app.text();

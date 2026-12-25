@@ -40,7 +40,7 @@ const MEASURE = (count) => `(() => {
     noCost: text(card.querySelector("[data-shelf-no-cost]")),
     first: text(rows[0]),
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
-    small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
+    small: leaves.filter((el) => !el.closest(".text-helper, [data-strips]") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
     outside: [...card.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < own.left - 0.5 || b.right > own.right + 0.5 || b.bottom > own.bottom + 0.5; }).map(text),
     outsideRow: rows.flatMap((row) => { const r = box(row); return [...row.querySelectorAll("*")].filter((el) => { const b = box(el); return b.left < r.left - 0.5 || b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5; }).map(text); }),
     // S4 (24 Dec 2026): the amount is always at the right of the name, on the phone too; a long name wraps beside it.
@@ -77,17 +77,17 @@ test("the card Money on your shelf in Edge at 340, 360, 800 and 1280", { skip: b
         assert.deepEqual(card.outsideRow, [], `${at}: nothing outside its row`);
         assert.deepEqual(card.notBeside, [], `${at}: the amount is at the right of the name`);
         assert.deepEqual(card.small, [], `${at}: no text under 17px`);
-        assert.ok(card.rowHeight >= 48, `${at}: rows are 48px or taller (${card.rowHeight})`);
+        assert.ok(card.rowHeight >= 44, `${at}: strips are 44px or taller (${card.rowHeight})`);
         // rules_global.wide_v2 F (23 Dec 2026): from 1024px the two cards are beside each other.
         assert.ok(width === 1280 ? card.beside : card.above, `${at}: above Running out soon, wide at its left`);
         assert.equal(card.total.text, TOTAL, at);
         assert.equal(card.total.cut, false, `${at}: the total is not cut`);
-        assert.ok(card.total.size >= 24 && card.total.size <= 56, `${at}: the total is the big number (${card.total.size}px)`);
+        assert.equal(card.total.size, 19, `${at}: the total is on the title row, as large as the title (rules_global.strips point 8)`);
         assert.equal(card.noCost, "1 item with no cost is not counted.", at);
         return card;
       };
       const card = await check(5);
-      assert.equal(card.first, `${NAME} 10 ₵9,999,900.00`, at);
+      assert.equal(card.first, `${NAME} 10₵9,999,900.00`, at);
       assert.ok(card.more.height >= 48, `${at}: Show more is 48px or taller (${card.more.height})`);
       // rules_global.list_limit: the list column's width on the phone, 240px at most on wide.
       assert.ok(width < 768 || card.more.width <= 240, `${at}: Show more is not stretched (${card.more.width})`);

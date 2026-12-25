@@ -43,6 +43,9 @@ for (const [name, [pesewas]] of Object.entries(AMOUNTS)) {
   if (${pesewas}) {
     await recordCashSale({ amountPesewas: ${pesewas} * 2, attemptId: "title", now, saleItems: [] });
     await recordExpense({ amountPesewas: ${pesewas}, paidAmountPesewas: ${pesewas}, category: "rent", paidWith: "cash", now });
+    const { recordStockArrived } = await import("./src/db/stock.js");
+    const item = await createProduct({ name: "Generator", pricePesewas: ${pesewas}, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
+    await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: 1000, unitCostPesewas: ${pesewas} }], now });
   }`;
 }
 
@@ -51,6 +54,11 @@ const press = (app, selector) => waitFor(() => app.evaluate(`(() => {
   el?.click();
   return !!el;
 })()`), selector);
+const details = (group) => async (app) => {
+  await app.tab("Money");
+  await press(app, "[data-more-details-row]");
+  await press(app, `[data-details-group="${group}"]`);
+};
 const EACH_LOAD = `const { applyPalette } = await import("./src/theme/applyPalette.js");
 const { applyRowStripe } = await import("./src/theme/rowStripe.js");
 window.__look = (palette, percent) => { applyPalette(palette); applyRowStripe(String(percent)); return true; };`;
@@ -61,7 +69,8 @@ const LOOKS = [["default", 7], ["earth", 7], ["earth", 0], ["charcoal", 15]];
 const PAGES = [
   ["my-money", "shop", (app) => app.tab("Money"), { "Money in": 2, "Money spent": 2, "Where your money should be": 2, "Where the money went": 3, "Sales by seller": 3 }, { "Sold each day": 1 }],
   ["my-money-week", "shop", async (app) => { await app.tab("Money"); await app.click("^This week$"); await press(app, "[data-card=sold-each-day] [data-list-toggle]"); }, { "Sold each day": 5 }],
-  ["all-shops", "shops", async (app) => { await app.tab("Money"); await press(app, "[data-shop-dropdown]"); await app.click("^All shops$"); }, { "Sales by shop": 3 }]
+  ["all-shops", "shops", async (app) => { await app.tab("Money"); await press(app, "[data-shop-dropdown]"); await app.click("^All shops$"); }, { "Sales by shop": 3 }],
+  ["stock", "shop", details("HowMyStockFared"), { "Money on your shelf": 5, "Running out soon": 2 }, { stockTable: 4 }]
 ];
 
 // Point 8. [the title, where its figure stands in AMOUNTS]
@@ -86,7 +95,13 @@ test("the one figure of a card is on the row of its title at 340 and 1280: 0.00,
           const hidden = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0] && !/\d/.test(rows(now)[0].figure) && now; }, `${at}: hidden`);
           checkStrips(`${at}, hidden`, hidden);
           assert.ok(rows(hidden).every((row) => row && !/\d/.test(row.figure)), `${at}: the hidden form is on the same row`);
+          await app.click("Hide amounts|Show amounts");
         }
+        if (seed === "zero") continue; // Nothing on the shelf: no such card.
+        await details("HowMyStockFared")(app);
+        const shelf = (now) => now?.cards.find(({ name }) => name === "Money on your shelf")?.titleRow;
+        const stock = await waitFor(async () => { const now = await app.evaluate(STRIPS); return shelf(now)?.figure === amounts[2] && now; }, `${at}: Money on your shelf`);
+        checkStrips(`${at}, Stock`, stock);
       }
     }
   });
@@ -95,7 +110,8 @@ test("the one figure of a card is on the row of its title at 340 and 1280: 0.00,
 test("every strip list at 340 and 1280, in Green, Earth, without a tint and at the strongest",{ skip, timeout: 900_000 }, async () => {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
-    for (const [name, seed, open, cards, wideCards = {}] of PAGES) {
+    // PAGES=stock,sellers: only these, while working on them.
+    for (const [name, seed, open, cards, wideCards = {}] of PAGES.filter(([page]) => !process.env.PAGES || process.env.PAGES.split(",").includes(page))) {
       for (const [width, height] of [[340, 2600], [1280, 1600]]) {
         const wanted = { ...cards, ...(width === 1280 ? wideCards : {}) };
         await app.open(seed, width, height);
