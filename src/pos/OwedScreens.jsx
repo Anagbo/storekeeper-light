@@ -277,7 +277,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
               {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-[20px] border border-edge bg-white" />)}
             </section>
           ) : hasFailed ? (
-            <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
+            <section role="alert" className="flex flex-col items-center gap-3 rounded-[20px] border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
               <p className="font-name text-status-red-950">Outstanding balances could not be loaded. Try again.</p>
               <PosSecondaryButton type="button" onClick={onRetry}>Retry</PosSecondaryButton>
             </section>

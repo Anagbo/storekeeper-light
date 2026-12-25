@@ -251,6 +251,25 @@ test("the line under the title equals the All and Late chips on every filter, al
   assert.deepEqual(await seen(), [["1 person · 1 late", null], ["1 person · 1 late", null], ["1 person · 1 late", "No debts are due soon."]]);
 });
 
+// Sweep 30b A8 (25 Dec 2026): one card corner on the screen, also for the failed load, the empty card and Pick a person.
+test("the failed-load card, the empty card and the Pick a person card have the corner of the other cards", async () => {
+  const corner = (node) => node.props.className.match(/\brounded-\S+/g);
+  await seed();
+  const app = await openOwed(1280);
+  await search(app, "zzz");
+  assert.deepEqual(corner(byData(listColumn(app), "data-owed-empty")[0]), ["rounded-[20px]"], "the empty card");
+  assert.ok(byData(detailColumn(app), "data-owed-pick").length, "Pick a person");
+  assert.deepEqual(corner(detailColumn(app)), ["rounded-[20px]"], "the Pick a person card");
+  app.restoreConsole();
+  resetBrowserBack();
+  liveResults = new Map();
+  setLiveQuery((deps, query) => String(query).includes("Could not load outstanding debts.") ? { status: "error", debts: [] } : realLiveQuery(deps, query));
+  const failed = await openOwed(1280);
+  const card = all(listColumn(failed)).find((node) => typeof node?.type === "string" && node.props.role === "alert");
+  assert.match(textOf(card), /could not be loaded/);
+  assert.deepEqual(corner(card), ["rounded-[20px]"], "the failed-load card");
+});
+
 test("a kept draft survives selecting another person and a sidebar tap", async () => {
   await seed();
   const app = await open(1280);
