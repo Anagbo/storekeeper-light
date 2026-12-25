@@ -11,15 +11,15 @@ import { THEME_COLOURS } from "./helpers/themeColours.js";
 // rules_global.row_stripes: the strength of the stripe, its colour in every palette, and the one way to draw it.
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
-test("VITE_ROW_STRIPE: a whole number 0 to 15; above 15 is 15, anything else is 5", () => {
+test("VITE_ROW_STRIPE: a whole number 0 to 15; above 15 is 15, anything else is 7", () => {
   for (const [value, expected] of [
-    [undefined, 5], [null, 5], ["", 5], [" ", 5], ["text", 5], ["-3", 5], ["5.5", 5], ["5%", 5], ["1e1", 5], [{}, 5],
+    [undefined, 7], [null, 7], ["", 7], [" ", 7], ["text", 7], ["-3", 7], ["5.5", 7], ["5%", 7], ["1e1", 7], [{}, 7],
     ["0", 0], ["1", 1], ["5", 5], ["15", 15], ["16", 15], ["40", 15], ["999999999999999999999", 15]
   ]) assert.equal(resolveRowStripe(value), expected, JSON.stringify(value));
 });
 
 test("the page gets the clamped strength", () => {
-  for (const [value, expected] of [["0", "0%"], ["8", "8%"], ["40", "15%"], ["text", "5%"], [undefined, "5%"]]) {
+  for (const [value, expected] of [["0", "0%"], ["8", "8%"], ["40", "15%"], ["text", "7%"], [undefined, "7%"]]) {
     const set = {};
     applyRowStripe(value, { style: { setProperty: (name, wanted) => { set[name] = wanted; } } });
     assert.deepEqual(set, { "--row-stripe": expected }, String(value));
@@ -34,26 +34,26 @@ const phone = () => {
 
 test("?stripe=N is remembered on that phone, ?stripe=default clears it, an unknown value changes nothing", () => {
   const { at, kept } = phone();
-  assert.equal(at("", "7"), 7, "the build's own");
-  assert.equal(at("?stripe=10", "7"), 10);
-  assert.equal(at("", "7"), 10, "after a reload");
-  assert.equal(at("?stripe=text", "7"), 5);
-  assert.equal(at("", "7"), 10, "the unknown one was not kept");
+  assert.equal(at("", "4"), 4, "the build's own");
+  assert.equal(at("?stripe=10", "4"), 10);
+  assert.equal(at("", "4"), 10, "after a reload");
+  assert.equal(at("?stripe=text", "4"), 7);
+  assert.equal(at("", "4"), 10, "the unknown one was not kept");
   assert.equal(at("?stripe=40"), 15);
   assert.deepEqual([...kept], [["dev.stripe", "15"]]);
   assert.equal(at("?stripe=0"), 0);
-  assert.equal(at("", "7"), 0, "0 is kept as 0");
-  assert.equal(at("?stripe=default", "7"), 5);
+  assert.equal(at("", "4"), 0, "0 is kept as 0");
+  assert.equal(at("?stripe=default", "4"), 7);
   assert.equal(kept.size, 0);
-  assert.equal(at("", "7"), 7, "afterwards the build's own again");
-  const blocked = (search) => devRowStripe({ location: { search }, get localStorage() { throw new Error("blocked"); } }, "7");
+  assert.equal(at("", "4"), 4, "afterwards the build's own again");
+  const blocked = (search) => devRowStripe({ location: { search }, get localStorage() { throw new Error("blocked"); } }, "4");
   assert.equal(blocked("?stripe=9"), "9");
-  assert.equal(blocked(""), "7");
+  assert.equal(blocked(""), "4");
 });
 
-test("the stripe role is the primary over white at S, in styles.css only, with 5 percent as the start", () => {
+test("the stripe role is the primary over white at S, in styles.css only, with 7 percent as the start", () => {
   assert.equal(THEME_COLOURS["--color-stripe"], "color-mix(in srgb, var(--color-primary) var(--row-stripe), white)");
-  assert.match(css, /:root \{\s*--row-stripe: 5%;\s*\}/);
+  assert.match(css, /:root \{\s*--row-stripe: 7%;\s*\}/);
   assert.ok(/\.row-stripes > :nth-child\(even\) \{\s*background-color: var\(--color-stripe\);\s*box-shadow: [^;]*var\(--color-stripe\);\s*\}/.test(css), "the one rule of the class row-stripes");
   // A palette that set its own would no longer follow its primary.
   for (const key of Object.keys(PALETTES)) assert.equal("--color-stripe" in paletteVariables(key), false, key);
@@ -92,7 +92,7 @@ test("only the read-only lists are striped", () => {
 
 test("no list has a stripe of its own: every one comes from the class row-stripes", () => {
   const own = /(?<![\w-])(?:even|odd|nth-[\w[\]()+-]+):|nth-(?:last-)?(?:child|of-type)|bg-stripe|--color-stripe/;
-  const hits = sources.filter(([file]) => file !== "styles.css").flatMap(([file, code]) => code.split("\n").flatMap((line, index) => (own.test(line) && !/^\s*\/\//.test(line) ? [`${file}:${index + 1}`] : [])));
+  const hits = sources.filter(([file]) => file !== "styles.css" && file !== "pos/Strips.jsx").flatMap(([file, code]) => code.split("\n").flatMap((line, index) => (own.test(line) && !/^\s*\/\//.test(line) ? [`${file}:${index + 1}`] : [])));
   assert.deepEqual(hits, []);
 });
 
@@ -113,12 +113,22 @@ const CONFIRMED = ["Seller", "Amount", "Name"];
 const SAME_CARD = ["How long", "Owing since", "Last visit", "Last sold"];
 
 test("the column headings are words of the app, except the three the owner confirmed", () => {
-  const found = sources.flatMap(([file, code]) => [...code.matchAll(/(?:heads=\{|const heads = )\[(.*)\][};]/g)].map(([, heads]) => {
-    // Nothing but words of the list, and what decides whether a column is there.
-    assert.doesNotMatch(heads.replace(/t\("[\w.]+"\)/g, ""), /["'`]/, `${file}: every heading comes from the words list`);
-    return [file, [...heads.matchAll(/t\("([\w.]+)"\)/g)].map(([, key]) => [key, posText(key)])];
-  }));
-  assert.equal(found.length, sources.filter(([file]) => file !== "pos/DetailsList.jsx").flatMap(([, code]) => code.match(/heads=\{/g) ?? []).length, "the headings of every table were read");
+  const found = sources.flatMap(([file, code]) => [
+    ...[...code.matchAll(/(?:heads=\{|const heads = )\[(.*)\][};]/g)].map(([, heads]) => {
+      // Nothing but words of the list, and what decides whether a column is there.
+      assert.doesNotMatch(heads.replace(/t\("[\w.]+"\)/g, ""), /["'`]/, `${file}: every heading comes from the words list`);
+      return [file, [...heads.matchAll(/t\("([\w.]+)"\)/g)].map(([, key]) => [key, posText(key)])];
+    }),
+    // The columns of a StripTable (src/pos/Strips.jsx): head: t("…") in each one that has a word.
+    ...[...code.matchAll(/(?:columns=\{|const columns = )(\[.*\])[};]/g)].filter(([, columns]) => /\bhead:/.test(columns)).map(([, columns]) => {
+      const heads = [...columns.matchAll(/\bhead: t\("([\w.]+)"\)/g)].map(([, key]) => [key, posText(key)]);
+      assert.equal(heads.length, columns.match(/\bhead:/g).length, `${file}: every heading comes from the words list`);
+      return [file, heads];
+    })
+  ]);
+  assert.equal(found.flatMap(([, heads]) => heads).length, sources.filter(([file]) => file !== "pos/DetailsList.jsx" && file !== "pos/Strips.jsx").reduce((count, [, code]) => count
+    + [...code.matchAll(/(?:heads=\{|const heads = )\[(.*)\][};]/g)].reduce((sum, [, heads]) => sum + heads.match(/t\("/g).length, 0)
+    + (code.match(/\bhead: /g) ?? []).length, 0), "the headings of every table were read");
   const tables = {};
   for (const [file, heads] of found) (tables[file] ??= []).push(heads.map(([, word]) => word));
   assert.deepEqual(tables, COLUMNS);

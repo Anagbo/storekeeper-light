@@ -1,8 +1,9 @@
-// rules_global.row_stripes (24 Dec 2026): how strong the tint of every second row is, S percent of the palette's primary
-// over white. The colour itself is the palette role --color-stripe in styles.css: the browser mixes it from
-// --color-primary and --row-stripe, so it is right again by itself whenever a palette is applied.
-// The build picks S with VITE_ROW_STRIPE: a whole number, 0 (no stripes) to 15; above 15 is 15, anything else is 5.
-export const DEFAULT_STRIPE = 5;
+// rules_global.strips (25 Dec 2026): how strong the tint of the card under the strips of a read-only list is, S percent
+// of the palette's primary over white. The colour itself is the palette role --color-stripe in styles.css: the browser
+// mixes it from --color-primary and --row-stripe, so it is right again by itself whenever a palette is applied.
+// The build picks S with VITE_ROW_STRIPE: a whole number, 0 (a white card, and strips with a line) to 15; above 15 is
+// 15, anything else is 7.
+export const DEFAULT_STRIPE = 7;
 export const MAX_STRIPE = 15;
 
 const isWhole = (value) => typeof value === "string" && /^\d+$/.test(value);

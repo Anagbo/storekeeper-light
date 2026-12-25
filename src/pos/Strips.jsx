@@ -1,0 +1,113 @@
+import { ChevronRight } from "lucide-react";
+import { useLayoutContext } from "./layout.js";
+import { CardTitle } from "./ScreenHeader.jsx";
+
+// rules_global.strips: the ONE place that draws a read-only list as white rounded strips on a tinted card, the look of
+// Paying today. A list gives data only: its columns and its rows; the card, the heading row and the strips are drawn
+// here, so every list has the same sizes (tests/strips.test.js: no other file has the strip's corner, text or tint).
+
+// The tinted card. title: the words of its heading (titleProps: as, id and so on), or left out when the card has a
+// heading of its own among its children. What is no table stands 10px in, where the words of the strips begin; a button
+// as wide as the card needs a div around it.
+export function StripCard({ as: Tag = "section", title = null, titleProps = {}, className = "", children, ...rest }) {
+  return (
+    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 ${className}`}>
+      {title !== null && <CardTitle as="h2" {...titleProps}>{title}</CardTitle>}
+      {children}
+    </Tag>
+  );
+}
+
+// 1px of the 6px and 10px is the strip's own line (styles.css strip-edge).
+const CELL = "py-[5px] leading-snug first:pl-[9px] last:pr-[9px] not-first:pl-[var(--strip-gap)]";
+const STRIP = `${CELL} border-y border-strip-edge bg-white first:rounded-l-strip first:border-l last:rounded-r-strip last:border-r`;
+const HEAD = "pb-0 pt-1 leading-snug whitespace-nowrap font-button text-[#475569] first:pl-2.5 last:pr-2.5 not-first:pl-[var(--strip-gap)]";
+
+// The columns stand closer the more there are, so that the name has room (column_headings point 11).
+function gapOf(count, wide) {
+  if (wide) return count > 3 ? "16px" : "24px";
+  return count > 2 ? "8px" : "12px";
+}
+
+// The bar under the words of a row, drawn by flex shares of whole numbers against the biggest (no percentages); never
+// under 2px, and nothing at all for 0.
+function StripBar({ value, biggest, colour }) {
+  return (
+    <span aria-hidden="true" data-bar="" className="absolute inset-x-2.5 bottom-2 flex h-2">
+      {value > 0 && <span className={`block h-2 min-w-[2px] rounded-full ${colour}`} style={{ flexGrow: value, flexBasis: 0 }} />}
+      <span className="block h-2" style={{ flexGrow: biggest - value, flexBasis: 0 }} />
+    </span>
+  );
+}
+
+/**
+ * columns: [{ id, head, main, words, width }], in order; the heading row and every strip are made from them.
+ *   head: the word above the column; a table without any has no heading row.
+ *   main: the column of the names (the first when none says so): at the left, takes the room there is, and a long name
+ *     wraps. A column before it is words at the left too; the ones after it never wrap and end at the right.
+ *   words: the column has words or dates, not amounts: not bold. width: the least width (a CSS length).
+ * rows: [{ key, cells, helper, bar, plain, reason, open, ...props }]
+ *   cells: { [column id]: what is in it }. helper: the 13px line under the name. bar: { value, biggest, colour }, or
+ *   nothing. plain: the row that is no item or person (its name is not in the weight of a name). reason: words in place
+ *   of the cells after the first value. open: the props of the button that opens the row; it lies over the whole strip,
+ *   which is 56px then and has an arrow. props: the rest goes on the row (its data-* mark).
+ */
+export function StripTable({ columns, rows, tableRef, className = "" }) {
+  const { wide } = useLayoutContext();
+  const main = Math.max(0, columns.findIndex((column) => column.main));
+  const arrow = rows.some((row) => row.open);
+  const heads = columns.some((column) => column.head);
+  return (
+    // The 6px between the strips is also under the last one: the margin takes it back.
+    <table ref={tableRef} data-strips="" className={`-mb-1.5 w-full border-separate border-spacing-x-0 border-spacing-y-1.5 text-strip ${className}`} style={{ "--strip-gap": gapOf(columns.length, wide) }}>
+      {heads && (
+        <thead>
+          <tr data-column-heads="">
+            {columns.map(({ id, head }, index) => <th key={id} scope="col" className={`${HEAD} ${index > main ? "text-right" : "text-left"}`}>{head}</th>)}
+            {arrow && <td />}
+          </tr>
+        </thead>
+      )}
+      <tbody>
+        {rows.map((row) => <Strip key={row.key} columns={columns} main={main} row={row} />)}
+      </tbody>
+    </table>
+  );
+}
+
+function Strip({ columns, main, row }) {
+  const { key: _key, cells, helper = null, bar = null, plain = false, reason = null, open = null, ...rest } = row;
+  // Room for the bar: 8px, and 4px above it.
+  const room = bar ? "pb-[19px]" : "";
+  // With a reason only the first value after the name stays.
+  const shown = reason ? columns.slice(0, main + 2) : columns;
+  return (
+    <tr {...rest} data-strip={open ? "open" : "read"} tabIndex={open ? undefined : -1} className={`relative ${open ? "h-14" : "h-11"}`}>
+      {shown.map(({ id, words, width }, index) => {
+        const style = width ? { minWidth: width } : undefined;
+        if (index < main) return <td key={id} data-row-lead="" style={style} className={`${STRIP} ${room} font-body`}>{cells[id]}</td>;
+        if (index > main) return <td key={id} data-row-fact="" style={style} className={`${STRIP} ${room} whitespace-nowrap text-right tabular-nums ${words ? "font-body" : "font-amount"}`}>{cells[id]}</td>;
+        const name = <span data-row-name="">{cells[id]}</span>;
+        return (
+          <th key={id} scope="row" style={style} className={`${STRIP} ${room} w-full text-left [overflow-wrap:anywhere] ${plain ? "font-body" : "font-name"}`}>
+            {open ? <button type="button" {...open} className="w-full text-left after:absolute after:inset-0 after:rounded-strip focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-ring">{name}</button> : name}
+            {helper && <span data-strip-helper="" className="block text-helper font-body text-[#475569]">{helper}</span>}
+            {bar && <StripBar {...bar} />}
+          </th>
+        );
+      })}
+      {reason && <td data-row-reason="" colSpan={columns.length - shown.length} className={`${STRIP} font-body text-[#475569]`}>{reason}</td>}
+      {open && <td className={`${STRIP} text-[#475569]`}><ChevronRight size={22} aria-hidden="true" /></td>}
+    </tr>
+  );
+}
+
+// A summary row (Total, Paid back): under the strips on the tint, below a 1px line, never a strip.
+export function StripTotal({ label, children, ...rest }) {
+  return (
+    <p {...rest} data-strip-total="" className="mt-2 flex min-h-11 min-w-0 items-center justify-between gap-3 border-t border-edge-mid pt-1 text-[17px] text-[#0F172A]">
+      <span className="min-w-0 font-amount">{label}</span>
+      <strong className="shrink-0 whitespace-nowrap font-amount tabular-nums">{children}</strong>
+    </p>
+  );
+}

@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import { stripeOf } from "./rowStripe.js";
+
+// rules_global.strips point 6, on a real page in Edge: reads every strip card that shows (STRIPS, evaluated in the page)
+// and checks its look, its sizes and its columns (checkStrips). The drawing is src/pos/Strips.jsx.
+
+export const STRIPS = `(() => {
+  if (document.fonts.status !== "loaded") return null;
+  document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
+  const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const paint = (value) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = value;
+    pen.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+    return a === 0 ? null : [r, g, b];
+  };
+  const back = (el) => paint(getComputedStyle(el).backgroundColor);
+  const text = (el) => el.textContent.replace(/\\s+/g, " ").trim();
+  const range = document.createRange();
+  // Each word of an element: its lines, its sides and its size.
+  const words = (el) => {
+    const found = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) for (const match of walker.currentNode.data.matchAll(/\\S+/g)) {
+      range.setStart(walker.currentNode, match.index);
+      range.setEnd(walker.currentNode, match.index + match[0].length);
+      const boxes = [...range.getClientRects()].filter((r) => r.width);
+      if (!boxes.length) continue;
+      const parent = walker.currentNode.parentElement;
+      found.push({ word: match[0], lines: new Set(boxes.map((r) => Math.round(r.bottom))).size, left: Math.min(...boxes.map((r) => r.left)), right: Math.max(...boxes.map((r) => r.right)),
+        size: getComputedStyle(parent).fontSize, helper: !!parent.closest("[data-strip-helper]"), tag: !!parent.closest("[data-status-tag]") });
+    }
+    return found;
+  };
+  const cards = [...document.querySelectorAll("[data-strip-card]")].filter((el) => el.getClientRects().length && !el.closest(".sr-only"));
+  return {
+    sideways: document.documentElement.scrollWidth - innerWidth,
+    cards: cards.map((card) => {
+      const own = card.getBoundingClientRect();
+      const outside = (el) => words(el).filter(({ left, right }) => left < own.left || right > own.right).map(({ word }) => word);
+      return {
+        name: text(card.querySelector("[data-card-title]") ?? card).slice(0, 40), colour: back(card), corner: getComputedStyle(card).borderTopLeftRadius, outside: outside(card),
+        // A summary row is on the tint, not in a table.
+        totals: [...card.querySelectorAll("[data-strip-total]")].map((total) => ({ colour: back(total), inTable: !!total.closest("table"), sizes: words(total).map(({ size }) => size) })),
+        tables: [...card.querySelectorAll("table[data-strips]")].map((table) => {
+          const place = table.getBoundingClientRect();
+          return {
+            sides: [place.left - own.left, own.right - place.right],
+            heads: [...table.querySelectorAll("thead th")].map((head) => ({ word: text(head), scope: head.scope, lines: Math.max(1, ...words(head).map(({ lines }) => lines)), sizes: words(head).map(({ size }) => size), colours: [head, head.parentElement, head.closest("thead")].map(back), line: getComputedStyle(head).borderBottomWidth, right: Math.max(...words(head).map(({ right }) => right)) })),
+            strips: [...table.querySelectorAll("tbody > tr")].map((strip) => {
+              const box = strip.getBoundingClientRect();
+              const cells = [...strip.cells];
+              const [first, last] = [getComputedStyle(cells[0]), getComputedStyle(cells.at(-1))];
+              return {
+                text: text(strip), kind: strip.dataset.strip, head: !!strip.closest("tbody").querySelector("th[scope=col]"),
+                top: box.top, bottom: box.bottom, controls: strip.querySelectorAll("button, a[href]").length, arrow: strip.querySelectorAll("svg").length,
+                whites: cells.map(back), row: back(strip), edge: paint(first.borderTopColor), edgeWidth: first.borderTopWidth,
+                corners: [first.borderTopLeftRadius, first.borderBottomLeftRadius, last.borderTopRightRadius, last.borderBottomRightRadius],
+                ends: cells.map((cell) => cell.getBoundingClientRect().right), spans: cells.some((cell) => cell.colSpan > 1),
+                words: words(strip), cut: cells.some((cell) => cell.scrollWidth > cell.clientWidth + 1)
+              };
+            })
+          };
+        })
+      };
+    })
+  };
+})()`;
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const near = (a, b) => a !== null && b !== null && a.every((value, i) => Math.abs(value - b[i]) <= 1);
+const WHITE = [255, 255, 255];
+
+// The names ordinary people and goods have here: none of their words may break (column_headings point 11). A word of more
+// than 12 letters may.
+const breaks = ({ word, lines }) => lines > 1 && word.length <= 12;
+
+// at: the words before every message. palette, percent: what the page is drawn in. ordinary: the amounts are up to
+// 99,999.00, so no word of an ordinary name may split.
+export function checkStrips(at, page, { palette = "default", percent = 7, ordinary = true } = {}) {
+  assert.ok(page.sideways <= 0, `${at}: no sideways scroll`);
+  const tint = percent === 0 ? WHITE : rgb(stripeOf(palette, percent));
+  for (const card of page.cards) {
+    const where = `${at}, ${card.name}`;
+    assert.ok(near(card.colour, tint), `${where}: the card is ${card.colour}, wanted ${tint}`);
+    assert.equal(card.corner, "22px", where);
+    assert.deepEqual(card.outside, [], `${where}: every word is inside the card`);
+    for (const { colour, inTable, sizes } of card.totals) {
+      assert.deepEqual([colour, inTable], [null, false], `${where}: a summary row is on the tint, outside the strips`);
+      for (const size of sizes) assert.equal(size, "17px", `${where}: a summary row`);
+    }
+    for (const { sides, heads, strips } of card.tables) {
+      for (const side of sides) assert.ok(Math.abs(side - 8) <= 1, `${where}: 8px beside the strips (${sides})`);
+      for (const head of heads) {
+        assert.deepEqual([head.scope, head.lines, head.line], ["col", 1, "0px"], `${where}, ${head.word}: a column header on one line, with no line under it`);
+        assert.deepEqual(head.colours, [null, null, null], `${where}, ${head.word}: not tinted, no strip`);
+        for (const size of head.sizes) assert.equal(size, "15px", `${where}, ${head.word}`);
+      }
+      strips.forEach((strip, index) => {
+        const row = `${where}, strip ${index + 1} (${strip.text})`;
+        assert.equal(strip.head, false, `${row}: the heading is not among the strips`);
+        for (const colour of strip.whites) assert.ok(near(colour, WHITE), `${row}: white, not ${colour}`);
+        assert.equal(strip.row, null, `${row}: no colour of its own`);
+        assert.equal(strip.edgeWidth, "1px", row);
+        if (percent === 0) assert.ok(!near(strip.edge, WHITE), `${row}: a line that shows`);
+        else assert.ok(near(strip.edge, WHITE), `${row}: its line is white, not ${strip.edge}`);
+        assert.deepEqual(strip.corners, ["14px", "14px", "14px", "14px"], `${row}: its corners`);
+        const open = strip.kind === "open";
+        assert.deepEqual([strip.controls, strip.arrow], open ? [1, 1] : [0, 0], `${row}: a button and an arrow only when it opens something`);
+        const height = strip.bottom - strip.top;
+        assert.ok(height >= (open ? 55.5 : 43.5), `${row}: ${height}px high`);
+        if (index) assert.ok(Math.abs(strip.top - strips[index - 1].bottom - 6) <= 0.6, `${row}: 6px above it, not ${strip.top - strips[index - 1].bottom}`);
+        for (const { word, size, helper, tag } of strip.words) assert.equal(size, helper && !tag ? "13px" : tag ? "17px" : "15px", `${row}: ${word}`);
+        assert.equal(strip.cut, false, `${row}: nothing is cut`);
+        if (ordinary) assert.deepEqual(strip.words.filter(breaks).map(({ word }) => word), [], `${row}: no word is split`);
+      });
+      // A column ends at one place in all its rows (a row with a reason has other cells).
+      const whole = strips.filter(({ spans }) => !spans);
+      whole[0]?.ends.forEach((_, column) => {
+        const ends = whole.map((strip) => strip.ends[column]);
+        assert.ok(Math.max(...ends) - Math.min(...ends) <= 1, `${where}, column ${column + 1}: its strips end at one place (${ends.join(", ")})`);
+      });
+    }
+  }
+}
+
+// The strip cards of a page by their title: { title: how many strips }.
+export const stripCounts = (page) => Object.fromEntries(page.cards.map(({ name, tables }) => [name, tables.reduce((sum, { strips }) => sum + strips.length, 0)]));

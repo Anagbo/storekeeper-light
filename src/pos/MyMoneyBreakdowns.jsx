@@ -1,10 +1,10 @@
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { ColumnChart, NAMED_COLUMNS, RowListRows } from "./ColumnChart.jsx";
-import { ColumnRow, ColumnTable } from "./DetailsList.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { shopLabel } from "./MyMoneyShops.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
+import { StripCard, StripTable, StripTotal } from "./Strips.jsx";
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
@@ -97,26 +97,28 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
 
 // SALES BY SELLER: one compact row per seller under the headings Seller, Sales, Amount (rules_global.column_headings
 // point 8), biggest first, then Another person, Name not recorded last; the Total is the Sales figure of the profit
-// card. Hide amounts hides only the money. The rows are as large as the Total, the headings 17px.
+// card. Hide amounts hides only the money.
 export function SalesBySeller({ breakdown, hidden, wide = false, className = "" }) {
   return (
-    <section data-card="sales-by-seller" className={`flex flex-col gap-1 ${wide ? `[&_tbody]:text-[18px] ${WIDE_CARD}` : `sm:[&_tbody]:text-lg ${PHONE_CARD}`} ${className}`}>
+    <StripCard data-card="sales-by-seller" className={className}>
       <Heading wide={wide}>{t("money.salesBySeller")}</Heading>
-      <LimitedList rows={breakdown.rows}>{(shownRows) => (
-      <ColumnTable heads={[t("details.seller"), t("deliveries.sales"), t("expense.amount")]}>
-        {shownRows.map((row) => (
-          <ColumnRow
-            key={row.group ?? row.sellerId}
-            data-seller-row={row.group ?? row.sellerId}
-            plain={Boolean(row.group)}
-            name={<span className={row.group ? "text-[#475569]" : undefined}>{row.group ? row.name : displayName(row.name)}</span>}
-            values={[row.count, <Amount hidden={hidden} pesewas={row.pesewas} />]}
-          />
-        ))}
-      </ColumnTable>
+      <LimitedList rows={breakdown.rows} rowSelector="[data-seller-row]">{(shownRows) => (
+        <StripTable
+          columns={[{ id: "seller", head: t("details.seller") }, { id: "sales", head: t("deliveries.sales") }, { id: "amount", head: t("expense.amount") }]}
+          rows={shownRows.map((row) => ({
+            key: row.group ?? row.sellerId,
+            "data-seller-row": row.group ?? row.sellerId,
+            plain: Boolean(row.group),
+            cells: {
+              seller: <span className={row.group ? "text-[#475569]" : undefined}>{row.group ? row.name : displayName(row.name)}</span>,
+              sales: row.count,
+              amount: <Amount hidden={hidden} pesewas={row.pesewas} />
+            }
+          }))}
+        />
       )}</LimitedList>
-      <TotalRow data-row="sales-total" pesewas={breakdown.total} hidden={hidden} wide={wide} />
-    </section>
+      <StripTotal data-row="sales-total" label={t("money.total")}><Amount hidden={hidden} pesewas={breakdown.total} /></StripTotal>
+    </StripCard>
   );
 }
 

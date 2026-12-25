@@ -35,7 +35,9 @@ function drawnLists(code) {
       else if (code[end] === ")" && (depth -= 1) === 0) break;
     }
     const callback = code.slice(at + 5, end);
-    if (!/<[A-Za-z>]/.test(callback) && !/^\s*(renderItem|digitKey|chipButton|tile)\b/.test(callback)) continue;
+    // Rows handed over as data (StripTable, rules_global.strips) are drawn too, whether a cell is an element or a word.
+    const asData = /<StripTable\b(?:(?!\/>)[^])*\brows=\{[\w.?]*$/.test(code.slice(Math.max(0, at - 1500), at));
+    if (!asData && !/<[A-Za-z>]/.test(callback) && !/^\s*(renderItem|digitKey|chipButton|tile)\b/.test(callback)) continue;
     found.push({ name: receiver(code, at), before: code.slice(Math.max(0, at - 200), at) });
   }
   return found;

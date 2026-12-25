@@ -187,7 +187,7 @@ test("33 as the owner: Sales by seller after Where the money went, one heading r
   assert.ok(cards.indexOf("sales-by-seller") > cards.indexOf("where-money-went"));
   const rows = [...walk(section(view))].filter((node) => node.type === "tr" && node.props["data-seller-row"]);
   assert.equal(rows.length, 3);
-  for (const row of rows) assert.match(row.props.className, /\bh-12\b/, "a table row grows from this height");
+  for (const row of rows) assert.match(row.props.className, /\bh-11\b/, "a strip (rules_global.strips) grows from this height");
 });
 
 test("33: Sales by seller is not drawn when only one name has sales (no empty heading)", async () => {

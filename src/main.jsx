@@ -13,8 +13,8 @@ import "./styles.css";
 // The colours: the ones the shop was last drawn in on this phone, or the build's (VITE_PALETTE). Only in development can
 // the address pick others: ?palette=mint.
 applyPalette(import.meta.env.DEV ? devPalette(window, startPalette()) : startPalette());
-// The tint of every second row (VITE_ROW_STRIPE). A build without it keeps the 5 percent of styles.css and carries no
-// code for it. Only in development can the address pick: ?stripe=8.
+// The tint of the card under the strips of a list (VITE_ROW_STRIPE). A build without it keeps the 7 percent of styles.css
+// and carries no code for it. Only in development can the address pick: ?stripe=8.
 if (import.meta.env.DEV) applyRowStripe(devRowStripe());
 else if (import.meta.env.VITE_ROW_STRIPE) applyRowStripe(import.meta.env.VITE_ROW_STRIPE);
 // Where the sale strip sits (VITE_SALE_STRIP). Only in development can the address pick: ?saleStrip=top.
