@@ -1,6 +1,6 @@
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
-import { ColumnChart, NAMED_COLUMNS, RowListRows } from "./ColumnChart.jsx";
+import { ColumnChart, NAMED_COLUMNS, RowStrips } from "./ColumnChart.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { shopLabel } from "./MyMoneyShops.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
@@ -9,12 +9,8 @@ import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { formatDayOfMonth, formatWeekdayDayMonth, formatWeekdayShort } from "../lib/formatDate.js";
 
-// Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards. White cards with the same
-// thin border as Money in and Money spent; the Total row is the figure already on the screen.
-
-// Soft look run 3: the 1px #E2E8F0 hairline, 1px more padding so the inside stays where it was.
-const PHONE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white px-[15px] py-[13px]";
-const WIDE_CARD = "min-w-0 rounded-[18px] border border-edge bg-white p-[25px]";
+// Wiring 33 MY MONEY 2 (7 Dec 2026): the sections under the existing cards, drawn as strips on tinted cards
+// (rules_global.strips); the Total row is the figure already on the screen.
 const HELPER = "text-helper font-body leading-snug text-[#475569]";
 
 // The card title: an h3 under the phone's section headings, an h2 on wide, which has none.
@@ -29,26 +25,6 @@ function Heading({ children, wide, order = true }) {
 
 function rowText(wide) {
   return wide ? "text-[18px]" : "text-[17px] sm:text-lg";
-}
-
-function TotalRow({ pesewas, hidden, wide, text = rowText(wide), ...rest }) {
-  return (
-    <p {...rest} className={`flex min-h-12 min-w-0 items-center justify-between gap-3 border-t-2 border-edge-mid pt-1 ${text}`}>
-      <span className="min-w-0 font-name">{t("money.total")}</span>
-      <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={pesewas} /></strong>
-    </p>
-  );
-}
-
-// The thin bar (8px) under a row, scaled to the biggest row by flex shares of whole pesewas (no percentages): the
-// bar takes pesewas parts of the line and the rest biggest − pesewas; never under 2px, and no bar at all for 0.
-function ThinBar({ pesewas, biggest, colour }) {
-  return (
-    <span aria-hidden="true" data-bar="" className="flex h-2 w-full">
-      {pesewas > 0 && <span className={`block h-2 min-w-[2px] rounded-full ${colour}`} style={{ flexGrow: pesewas, flexBasis: 0 }} />}
-      <span className="block h-2" style={{ flexGrow: biggest - pesewas, flexBasis: 0 }} />
-    </span>
-  );
 }
 
 // The day numbers under thin columns: 1, 15 and the last (the first, the 15th and the last day of a range).
@@ -72,13 +48,13 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
   return (
     // relative: the screen-reader day list (sr-only, position absolute) is placed in the card, not
     // against the page, where it made the whole document taller than the window.
-    <section data-card="sold-each-day" className={`relative flex flex-col gap-2 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+    <StripCard data-card="sold-each-day" className={`relative gap-2 ${className}`}>
       <div className="flex min-w-0 flex-col">
         <CardTitle as={wide ? "h2" : "h3"}>{t("money.soldEachDay")}</CardTitle>
         <p className={HELPER}>{t("money.soldEachDayLine")}</p>
       </div>
       {oneDay && rows[0].value === 0 ? <p data-empty-hint="" className={`${rowText(wide)} font-body text-[#475569]`}>{t("whatSells.bestEmpty")}</p>
-        : oneDay ? <RowListRows rows={rows} format={formatGhs} text={rowText(wide)} />
+        : oneDay ? <RowStrips rows={rows} format={formatGhs} />
         : (
           <ColumnChart
             rows={rows}
@@ -91,7 +67,7 @@ export function SoldEachDay({ daily, hidden, wide = false, className = "" }) {
             hidden={hidden}
           />
         )}
-    </section>
+    </StripCard>
   );
 }
 
@@ -126,27 +102,25 @@ export function SalesBySeller({ breakdown, hidden, wide = false, className = "" 
 // and a thin bar (chart-main) scaled to the biggest, biggest first; the Total is the Sales of All shops. Shops that
 // are not included are not here (their rows under the hero say why). With Hide amounts on: dots and no bars.
 export function SalesByShop({ breakdown, hidden, wide = false, className = "" }) {
-  const text = wide ? "text-[18px]" : "text-[17px] sm:text-lg";
   const biggest = breakdown.rows.reduce((max, row) => Math.max(max, row.pesewas), 0);
   return (
-    <section data-card="sales-by-shop" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+    <StripCard data-card="sales-by-shop" className={className}>
       <Heading wide={wide}>{t("money.salesByShop")}</Heading>
       {hidden && <p data-amounts-hidden="" className={HELPER}>{t("money.amountsHidden")}</p>}
-      <LimitedList rows={breakdown.rows}>{(shownRows) => (
-      <ul className="row-stripes flex min-w-0 flex-col">
-        {shownRows.map((row) => (
-          <li key={row.id} data-shop-sales-row={row.id} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
-            <span className={`flex min-w-0 items-baseline justify-between gap-3 ${text}`}>
-              <span className="min-w-0 break-words font-body">{shopLabel(row.name)}</span>
-              <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
-            </span>
-            {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-chart-main" />}
-          </li>
-        ))}
-      </ul>
+      <LimitedList rows={breakdown.rows} rowSelector="[data-shop-sales-row]">{(shownRows) => (
+        <StripTable
+          columns={[{ id: "shop" }, { id: "amount" }]}
+          rows={shownRows.map((row) => ({
+            key: row.id,
+            "data-shop-sales-row": row.id,
+            plain: true,
+            cells: { shop: shopLabel(row.name), amount: <Amount hidden={hidden} pesewas={row.pesewas} /> },
+            bar: hidden ? null : { value: row.pesewas, biggest, colour: "bg-chart-main" }
+          }))}
+        />
       )}</LimitedList>
-      <TotalRow data-row="shops-total" pesewas={breakdown.total} hidden={hidden} wide={wide} text={text} />
-    </section>
+      <StripTotal data-row="shops-total" label={t("money.total")}><Amount hidden={hidden} pesewas={breakdown.total} /></StripTotal>
+    </StripCard>
   );
 }
 
@@ -157,29 +131,28 @@ export function WhereMoneyWent({ spending, hidden, wide = false, className = "" 
   const rows = spending?.rows ?? [];
   const biggest = rows.reduce((max, row) => Math.max(max, row.pesewas), 0);
   return (
-    <section data-card="where-money-went" className={`flex flex-col gap-1 ${wide ? WIDE_CARD : PHONE_CARD} ${className}`}>
+    <StripCard data-card="where-money-went" className={className}>
       <Heading wide={wide} order={rows.length > 0}>{t("money.whereMoneyWent")}</Heading>
       {rows.length === 0 ? (
         <p data-nothing-spent="" className={`${rowText(wide)} font-body text-[#475569]`}>{t("money.noMoneySpent")}</p>
       ) : (
         <>
           {hidden && <p data-amounts-hidden="" className={`${HELPER}`}>{t("money.amountsHidden")}</p>}
-          <LimitedList rows={rows}>{(shownRows) => (
-          <ul className="row-stripes flex min-w-0 flex-col">
-            {shownRows.map((row) => (
-              <li key={row.category} data-spent-row={row.category} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 py-1">
-                <span className={`flex min-w-0 items-baseline justify-between gap-3 ${rowText(wide)}`}>
-                  <span className="min-w-0 break-words font-body">{t(`expense.category.${row.category}`)}</span>
-                  <strong className="shrink-0 whitespace-nowrap font-amount"><Amount hidden={hidden} pesewas={row.pesewas} /></strong>
-                </span>
-                {!hidden && <ThinBar pesewas={row.pesewas} biggest={biggest} colour="bg-chart-spent" />}
-              </li>
-            ))}
-          </ul>
+          <LimitedList rows={rows} rowSelector="[data-spent-row]">{(shownRows) => (
+            <StripTable
+              columns={[{ id: "category" }, { id: "amount" }]}
+              rows={shownRows.map((row) => ({
+                key: row.category,
+                "data-spent-row": row.category,
+                plain: true,
+                cells: { category: t(`expense.category.${row.category}`), amount: <Amount hidden={hidden} pesewas={row.pesewas} /> },
+                bar: hidden ? null : { value: row.pesewas, biggest, colour: "bg-chart-spent" }
+              }))}
+            />
           )}</LimitedList>
-          <TotalRow data-row="spent-total" pesewas={spending.total} hidden={hidden} wide={wide} />
+          <StripTotal data-row="spent-total" label={t("money.total")}><Amount hidden={hidden} pesewas={spending.total} /></StripTotal>
         </>
       )}
-    </section>
+    </StripCard>
   );
 }

@@ -38,7 +38,9 @@ export const STRIPS = `(() => {
     sideways: document.documentElement.scrollWidth - innerWidth,
     cards: cards.map((card) => {
       const own = card.getBoundingClientRect();
-      const outside = (el) => words(el).filter(({ left, right }) => left < own.left || right > own.right).map(({ word }) => word);
+      // The words, and the boxes (a button that is too wide has its words inside).
+      const outside = (el) => [...words(el).filter(({ left, right }) => left < own.left || right > own.right).map(({ word }) => word),
+        ...[...el.querySelectorAll("*")].filter((part) => { const r = part.getBoundingClientRect(); return r.width && !part.closest(".sr-only") && (r.left < own.left - 0.5 || r.right > own.right + 0.5); }).map((part) => part.outerHTML.slice(0, 90))];
       return {
         name: text(card.querySelector("[data-card-title]") ?? card).slice(0, 40), colour: back(card), corner: getComputedStyle(card).borderTopLeftRadius, outside: outside(card),
         // A summary row is on the tint, not in a table.

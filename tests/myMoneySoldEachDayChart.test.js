@@ -151,7 +151,7 @@ test("Sold each day: Show as a list (48px) swaps the chart for plain rows of 48p
   view.rerender();
   const rows = find(view, "data-day-row");
   assert.equal(rows.length, 7);
-  for (const row of rows) assert.match(row.props.className, /\bmin-h-12\b/);
+  for (const row of rows) assert.deepEqual([row.type, row.props["data-strip"], /\bh-11\b/.test(row.props.className)], ["tr", "read", true], "a strip of 44px (rules_global.strips)");
   assert.equal(textOf(rows[1]), `${formatWeekdayDayMonth("2026-11-17")}${formatGhs(148000)}`);
   assert.equal(textOf(toggle(view)), "Show as a chart");
 });

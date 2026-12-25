@@ -25,6 +25,7 @@ import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultL
 import { ShopDropdown, ShopRows, shopLabel } from "./MyMoneyShops.jsx";
 import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { MoreDetailsRow } from "./MoreDetails.jsx";
+import { StripCard, StripTable, StripTotal } from "./Strips.jsx";
 import { currentShopName } from "../db/shops.js";
 import { switchShop } from "../sync/shopSwitch.js";
 import { startCombinedRefresh } from "../sync/combinedRefresh.js";
@@ -44,17 +45,19 @@ const WIDE_AMOUNT = "whitespace-nowrap text-[40px] font-amount-big leading-tight
 const WIDE_HERO_CARD = "rounded-[20px] border-2 border-edge-strong bg-white text-[#0F172A]";
 const WIDE_NOTE = "text-[17px] leading-snug";
 
-// One label and amount on a line; the amount never wraps or shrinks. The label is grey and the value heavier
-// (rules_global.screen_hierarchy 2c). `tone` colours the whole row and makes the label the name weight (Debts paid,
-// On credit; otherwise body): text only, no fill and no border.
-// 40px at least, so every second one reads as a band (rules_global.row_stripes point 5); the rows stand in <Rows>.
-const Rows = ({ children }) => <div className="row-stripes flex min-w-0 flex-col">{children}</div>;
-function Row({ label, amountPesewas, hidden, tone = "", minus = false, ...rest }) {
+// The strips of a card (rules_global.strips): a label and its amount in each. The label is grey and the value heavier
+// (rules_global.screen_hierarchy 2c). rows: [[the mark, the label's word, pesewas, minus]]; a row that is false is left out.
+function MoneyStrips({ rows, hidden }) {
   return (
-    <p {...rest} className={`flex min-h-10 min-w-0 items-center justify-between gap-3 text-[17px] sm:text-lg ${tone}`}>
-      <span className={`min-w-0 ${tone ? "font-name" : "font-body text-[#475569]"}`}>{label}</span>
-      <strong className="shrink-0 whitespace-nowrap font-amount">{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={amountPesewas} /></strong>
-    </p>
+    <StripTable
+      columns={[{ id: "label" }, { id: "amount" }]}
+      rows={rows.filter(Boolean).map(([mark, word, pesewas, minus = false]) => ({
+        key: mark,
+        "data-row": mark,
+        plain: true,
+        cells: { label: <span className="text-[#475569]">{t(word)}</span>, amount: <>{minus && !hidden ? "−" : ""}<Amount hidden={hidden} pesewas={pesewas} /></> }
+      }))}
+    />
   );
 }
 
@@ -276,45 +279,34 @@ export default function MyMoney({
           // and MoMo, never added again) and On credit (= Given on credit on 24, not money received);
           // each row only when above zero.
           const moneyInCard = (
-            <section data-card="money-in" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
+            <StripCard data-card="money-in">
               <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneyIn}>{t("money.moneyIn")}</TitleAndTotal>
-              <Rows>
-                <Row data-row="cash-in" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashIn} />
-                <Row data-row="momo-in" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoIn} />
-              </Rows>
+              <MoneyStrips hidden={hidden} rows={[["cash-in", "money.cash", summary.cashIn], ["momo-in", "money.momo", summary.momoIn]]} />
               {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0) && (
-                <div data-line="money-in-extras" className="row-stripes mt-1 flex flex-col border-t-[3px] border-edge-mid pt-1.5">
-                  {summary.collectedIn > 0 && <Row data-row="debts-paid" tone="text-status-green-900" label={t("money.debtsPaid")} hidden={hidden} amountPesewas={summary.collectedIn} />}
-                  {summary.givenOnCredit > 0 && <Row data-row="on-credit" tone="text-[#475569]" label={t("money.onCredit")} hidden={hidden} amountPesewas={summary.givenOnCredit} />}
+                <div data-line="money-in-extras">
+                  {summary.collectedIn > 0 && <StripTotal data-row="debts-paid" tone="text-status-green-900" label={t("money.debtsPaid")}><Amount hidden={hidden} pesewas={summary.collectedIn} /></StripTotal>}
+                  {summary.givenOnCredit > 0 && <StripTotal data-row="on-credit" line={!summary.collectedIn} tone="text-[#475569]" label={t("money.onCredit")}><Amount hidden={hidden} pesewas={summary.givenOnCredit} /></StripTotal>}
                   {/* money_rules.corrected: debts lowered by a correction in the period; not money, never in the total. */}
-                  {summary.corrected > 0 && <Row data-row="corrected" tone="text-[#475569]" label={t("money.corrected")} hidden={hidden} amountPesewas={summary.corrected} />}
+                  {summary.corrected > 0 && <StripTotal data-row="corrected" line={!summary.collectedIn && !summary.givenOnCredit} tone="text-[#475569]" label={t("money.corrected")}><Amount hidden={hidden} pesewas={summary.corrected} /></StripTotal>}
                 </div>
               )}
-            </section>);
+            </StripCard>);
 
           // (3) Money spent: Paid in cash + Paid by MoMo + Method not recorded = Money spent.
           const moneySpentCard = (
-            <section data-card="money-spent" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
+            <StripCard data-card="money-spent">
               <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneySpent}>{t("money.moneySpent")}</TitleAndTotal>
-              <Rows>
-                <Row data-row="cash-spent" label={t("money.paidInCash")} hidden={hidden} amountPesewas={summary.spentCash} />
-                <Row data-row="momo-spent" label={t("money.paidByMomo")} hidden={hidden} amountPesewas={summary.spentMomo} />
-                {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-spent" label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
-              </Rows>
-            </section>);
+              <MoneyStrips hidden={hidden} rows={[["cash-spent", "money.paidInCash", summary.spentCash], ["momo-spent", "money.paidByMomo", summary.spentMomo], summary.spentUnrecorded > 0 && ["unrecorded-spent", "money.methodNotRecorded", summary.spentUnrecorded]]} />
+            </StripCard>);
 
           // (4) Where your money should be, this period only.
           const shouldCard = (
-            <section data-card="should-have-left" className={`flex flex-col ${w("gap-2", "gap-1")} ${card}`}>
+            <StripCard data-card="should-have-left">
               {/* The total (Cash + MoMo) is on its own line under the heading, on the phone and on wide. */}
               <TitleAndTotal wide={wide} stacked hidden={hidden} amountPesewas={shouldBeTotal}>{t("money.shouldHaveLeft")}</TitleAndTotal>
-              <Rows>
-                <Row data-row="cash-left" label={t("money.cash")} hidden={hidden} amountPesewas={summary.cashShouldHave} />
-                <Row data-row="momo-left" label={t("money.momo")} hidden={hidden} amountPesewas={summary.momoShouldHave} />
-                {summary.spentUnrecorded > 0 && <Row data-row="unrecorded-left" minus label={t("money.methodNotRecorded")} hidden={hidden} amountPesewas={summary.spentUnrecorded} />}
-              </Rows>
-              <p className="text-helper leading-snug text-slate-700">{t("money.shouldHaveLeftCaption")}</p>
-            </section>);
+              <MoneyStrips hidden={hidden} rows={[["cash-left", "money.cash", summary.cashShouldHave], ["momo-left", "money.momo", summary.momoShouldHave], summary.spentUnrecorded > 0 && ["unrecorded-left", "money.methodNotRecorded", summary.spentUnrecorded, true]]} />
+              <p className="mt-2 text-helper leading-snug text-slate-700">{t("money.shouldHaveLeftCaption")}</p>
+            </StripCard>);
 
           // (5) The profit block follows the period: ONE two-card block for one shop and for All shops
           // (rules_global.blended_profit, build decision 1). "Profit from items (counted)" only when at

@@ -167,7 +167,7 @@ test("33: Where the money went comes after the existing cards: heading, Biggest 
     assert.match(fill.props.className, /min-w-\[2px\]/, "never under 2px");
     assert.match(fill.props.className, /(^|\s)bg-chart-spent(\s|$)/);
   }
-  for (const row of [...walk(section(view))].filter((node) => node.props?.["data-spent-row"])) assert.match(row.props.className, /\bmin-h-12\b/, "rows 48px or taller");
+  for (const row of [...walk(section(view))].filter((node) => node.props?.["data-spent-row"])) assert.deepEqual([row.type, row.props["data-strip"], /\bh-11\b/.test(row.props.className)], ["tr", "read", true], "strips, 44px or taller (rules_global.strips)");
 });
 
 test("33: Where the money went with nothing spent: the heading and one grey line", async () => {

@@ -75,11 +75,8 @@ const sources = readdirSync(root, { recursive: true })
 // The owner's list of read-only lists (24 Dec 2026), as how many times a file has the class. A list with rows that
 // open something, or with a button in a row, does not come here.
 const STRIPED = {
-  "pos/ColumnChart.jsx": 1, // Sold each day, Busiest days and hours, as a list
   "pos/DetailsList.jsx": 2, // Stock, What sells, Best customers; the lists with column headings (COLUMNS below)
   "pos/ItemDeliveries.jsx": 1, // the lines in each card of an item's Deliveries (column_headings point 5)
-  "pos/MyMoney.jsx": 2, // Money in, Money spent, Where your money should be; the rows under the line of Money in
-  "pos/MyMoneyBreakdowns.jsx": 2, // Sales by shop, Where the money went
   "pos/PlanScreens.jsx": 1, // the payments of My plan on the phone
   "pos/SaleRecorded.jsx": 1, // the item lines
   "pos/WhatSellsMoney.jsx": 1 // How sales were paid

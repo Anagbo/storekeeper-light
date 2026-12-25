@@ -7,11 +7,11 @@ import { CardTitle } from "./ScreenHeader.jsx";
 // here, so every list has the same sizes (tests/strips.test.js: no other file has the strip's corner, text or tint).
 
 // The tinted card. title: the words of its heading (titleProps: as, id and so on), or left out when the card has a
-// heading of its own among its children. What is no table stands 10px in, where the words of the strips begin; a button
-// as wide as the card needs a div around it.
+// heading of its own among its children. What is no table stands 10px in, where the words of the strips begin, and is no
+// wider than they are.
 export function StripCard({ as: Tag = "section", title = null, titleProps = {}, className = "", children, ...rest }) {
   return (
-    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 ${className}`}>
+    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] ${className}`}>
       {title !== null && <CardTitle as="h2" {...titleProps}>{title}</CardTitle>}
       {children}
     </Tag>
@@ -102,10 +102,11 @@ function Strip({ columns, main, row }) {
   );
 }
 
-// A summary row (Total, Paid back): under the strips on the tint, below a 1px line, never a strip.
-export function StripTotal({ label, children, ...rest }) {
+// A summary row (Total, Paid back): under the strips on the tint, below a 1px line, never a strip. line false: another
+// one under the first, with no line of its own. tone: the colour of its words.
+export function StripTotal({ label, line = true, tone = "text-[#0F172A]", children, ...rest }) {
   return (
-    <p {...rest} data-strip-total="" className="mt-2 flex min-h-11 min-w-0 items-center justify-between gap-3 border-t border-edge-mid pt-1 text-[17px] text-[#0F172A]">
+    <p {...rest} data-strip-total="" className={`flex min-h-12 min-w-0 items-center justify-between gap-3 text-[17px] ${line ? "mt-2 border-t border-edge-mid pt-1" : ""} ${tone}`}>
       <span className="min-w-0 font-amount">{label}</span>
       <strong className="shrink-0 whitespace-nowrap font-amount tabular-nums">{children}</strong>
     </p>

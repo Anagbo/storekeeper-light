@@ -226,9 +226,9 @@ test("33: the heading follows the period; the caption is 'This period only. Chec
 });
 
 // Changed 15 Nov 2026 (wiring 33 "Debts paid"): the two sentences under Cash and MoMo are now two rows
-// under a thicker line.
-const rowOf = (view, name) => [...walk(view.tree)].find((node) => node.type === "p" && node.props?.["data-row"] === name);
-test("33: Money in card: Cash and MoMo rows, then Debts paid (dark green) and On credit (bold neutral) under a thicker line", async () => {
+// under a line. rules_global.strips (25 Dec 2026): Cash and MoMo are strips, these two are summary rows on the tint.
+const rowOf = (view, name) => [...walk(view.tree)].find((node) => (node.type === "p" || node.type === "tr") && node.props?.["data-row"] === name);
+test("33: Money in card: Cash and MoMo strips, then Debts paid (dark green) and On credit (bold neutral) under one line, outside the strips", async () => {
   const { view } = await mount(screenReport());
   const text = textOf(card(view, "money-in"));
   assert.ok(text.includes(`Money in${formatGhs(6000)}`));
@@ -237,18 +237,17 @@ test("33: Money in card: Cash and MoMo rows, then Debts paid (dark green) and On
   assert.ok(text.endsWith(`${posText("money.debtsPaid")}${formatGhs(1000)}${posText("money.onCredit")}${formatGhs(4300)}`), text);
   assert.doesNotMatch(text, /Includes|Also given on credit|paid by customers/, "the two sentences are gone");
   const extras = [...walk(card(view, "money-in"))].find((node) => node.props?.["data-line"] === "money-in-extras");
-  assert.match(extras.props.className, /border-t-\[3px\]/, "a thicker line above the two rows");
   const paid = rowOf(view, "debts-paid");
   const credit = rowOf(view, "on-credit");
+  assert.deepEqual([...walk(extras)].filter((node) => node.type === "p").map((node) => /\bborder-t\b/.test(node.props.className)), [true, false], "one 1px line, above the first");
   assert.match(paid.props.className, /text-status-green-900/);
   assert.match(credit.props.className, /text-\[#475569\]/, "On credit, not paid is grey #475569, not red (24 Nov 2026)");
-  const cash = rowOf(view, "cash-in");
+  assert.equal(rowOf(view, "cash-in").props["data-strip"], "read", "Cash is a strip");
   for (const extra of [paid, credit]) {
-    assert.doesNotMatch(extra.props.className, /\bbg-|\bborder\b|border-/, "no fill and no border");
+    assert.equal(extra.props["data-strip-total"], "", "a summary row, no strip");
+    assert.doesNotMatch(extra.props.className, /\bbg-/, "no fill");
     const [label, amount] = extra.props.children;
-    assert.equal(weightRole(label), "name", "a plain label in the name weight");
-    assert.equal(amount.type, cash.props.children[1].type);
-    assert.equal(amount.props.className, cash.props.children[1].props.className, "the amount in the same column and size as Cash");
+    assert.deepEqual([weightRole(label), weightRole(amount)], ["amount", "amount"], "both bold");
   }
   const elsewhere = textOf(view.tree).replace(text, "");
   assert.doesNotMatch(elsewhere, /Given on credit|Paid back/, "both only once, inside Money in");
@@ -360,7 +359,10 @@ test("33 at 340, 360 and 393px: card rows keep label and amount on one line with
       const rows = [...doc.querySelectorAll('[data-card="money-in"] [data-row], [data-card="money-spent"] [data-row], [data-card="should-have-left"] [data-row]')].map((el) => {
         const [label, amount] = el.children;
         const box = el.getBoundingClientRect();
-        return { name: el.dataset.row, fontSize: getComputedStyle(amount).fontSize, labelLines: lines(label), text: el.textContent, amountLines: lines(amount), labelRight: label.getBoundingClientRect().right, amountLeft: amount.getBoundingClientRect().left, amountRight: amount.getBoundingClientRect().right, right: box.right };
+        // Of the words: a cell of a strip has its own padding.
+        const words = doc.createRange();
+        words.selectNodeContents(amount);
+        return { name: el.dataset.row, fontSize: getComputedStyle(amount).fontSize, labelLines: lines(label), text: el.textContent, amountLines: lines(amount), labelRight: label.getBoundingClientRect().right, amountLeft: amount.getBoundingClientRect().left, amountRight: words.getBoundingClientRect().right, right: box.right };
       });
       return { rows, pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth };
     }`
@@ -373,7 +375,7 @@ test("33 at 340, 360 and 393px: card rows keep label and amount on one line with
     for (const name of ["debts-paid", "on-credit"]) {
       const extra = result.rows.find((row) => row.name === name);
       assert.ok(extra.labelLines <= (name === "on-credit" ? 2 : 1), `${where}: ${name}: label on one line (the credit label may wrap to two)`);
-      assert.equal(extra.fontSize, cash.fontSize, `${where}: ${name}: same size as Cash`);
+      assert.deepEqual([extra.fontSize, cash.fontSize], ["17px", "15px"], `${where}: ${name}: a summary row is 17px, Cash in its strip 15px`);
       assert.ok(Math.abs(extra.amountRight - cash.amountRight) <= 0.5, `${where}: ${name}: same right-hand column as Cash`);
     }
     for (const row of result.rows) {

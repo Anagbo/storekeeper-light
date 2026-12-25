@@ -69,9 +69,9 @@ const PAGE = `(() => {
     columns: [...daily.querySelectorAll("[data-day]")].map((el) => box(el.querySelector("[data-bar]")).height),
     chart: daily.querySelector("[data-chart]") && box(daily.querySelector("[data-chart]")).height,
     toggle: daily.querySelector("[data-list-toggle]") && box(daily.querySelector("[data-list-toggle]")).height,
-    listed: [...daily.querySelectorAll("[data-day-list]:not(.sr-only) [data-day-row]")].map((row) => text(row.lastElementChild)),
+    listed: [...daily.querySelectorAll("[data-strips] [data-day-row]")].map((row) => text(row.lastElementChild)),
     rows: [...byShop.querySelectorAll("[data-shop-sales-row]")].map((row) => {
-      const amount = row.querySelector("strong");
+      const amount = row.querySelector("[data-row-fact]");
       const bar = row.querySelector("[data-bar]");
       const fill = bar && [...bar.children].find((part) => getComputedStyle(part).backgroundColor !== "rgba(0, 0, 0, 0)");
       return { name: text(row.firstElementChild.firstElementChild), amount: text(amount), amountLines: lines(amount), height: box(row).height, bar: bar && box(bar).width, barHeight: bar && box(bar).height, fill: fill ? box(fill).width : 0, colour: fill ? getComputedStyle(fill).backgroundColor : "" };
@@ -79,7 +79,7 @@ const PAGE = `(() => {
     total: text(byShop.querySelector("[data-row=shops-total]")), totalHeight: box(byShop.querySelector("[data-row=shops-total]")).height,
     hidden: [...document.querySelectorAll("main [data-amounts-hidden]")].length,
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
-    small: [...byShop.querySelectorAll("*")].filter((el) => !el.closest(".text-helper") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((el) => ({ text: text(el), size: parseFloat(getComputedStyle(el).fontSize) })).filter(({ size }) => size < 17),
+    small: [...byShop.querySelectorAll("*")].filter((el) => !el.closest(".text-helper, [data-strips]") &&[...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((el) => ({ text: text(el), size: parseFloat(getComputedStyle(el).fontSize) })).filter(({ size }) => size < 17),
     digits: /\\d\\.\\d\\d/.test(document.querySelector("main").innerText)
   };
 })()`;
@@ -109,7 +109,7 @@ test("three shops in Edge at 340 and 1280: both cards fit, the days and the shop
         assert.ok(page.profit <= page.daily.top && page.daily.bottom <= page.byShop.top, `${at}: the profit cards, Sold each day, Sales by shop`);
         for (const { text, size } of page.small) assert.ok(size === 15 && /^(Biggest first|Amounts are hidden)$/.test(text), `${at}: ${text} is ${size}px`);
         for (const row of page.rows) {
-          assert.ok(row.height >= 48, `${at}: ${row.name} is 48px or taller (${row.height})`);
+          assert.ok(row.height >= 44, `${at}: ${row.name} is a strip of 44px or taller (${row.height})`);
           assert.equal(row.amountLines, 1, `${at}: ${row.amount} on one line`);
         }
         assert.ok(page.totalHeight >= 48, at);

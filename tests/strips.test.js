@@ -98,8 +98,11 @@ test("the card is tinted and has its title; a summary row is a line on the tint,
   assert.equal(textOf(nodes(card, "h2")[0]), "Sales by seller");
   assert.equal(nodes(await draw("StripCard", { children: "in it" }), "h2").length, 0);
   const total = nodes(await draw("StripTotal", { label: "Total", children: "₵9.00" }), "p")[0];
-  assert.match(classes(total), / border-t .* text-\[17px\] /);
+  assert.match(classes(total), / text-\[17px\] .* border-t /);
   assert.doesNotMatch(classes(total), /bg-|text-strip/);
+  const second = nodes(await draw("StripTotal", { label: "On credit", line: false, tone: "text-[#475569]", children: "₵1.00" }), "p")[0];
+  assert.doesNotMatch(classes(second), /border-t/, "one line above them all");
+  assert.match(classes(second), / text-\[#475569\] /);
 });
 
 test("the roles: 15px text, a 14px corner, and a line that is white until S is 0", () => {
