@@ -54,6 +54,9 @@ async function creditSaleHasInvoice(app, seed, width, height) {
   await app.evaluate(`(document.querySelector("${BUTTON}").click(), true)`);
   await is(app, `document.querySelector("[data-invoice-share]:not([disabled])")`, `${at}: the file is ready`);
   await fits(app, "[data-invoice-share]", width, `${at} sheet`);
+  // Owner, 25 Dec 2026: "Invoice" opens the sheet, "Share" is the button inside it.
+  const label = (selector) => app.evaluate(`document.querySelector(${JSON.stringify(selector)}).textContent.trim()`);
+  assert.deepEqual([await label(BUTTON), await label("[data-invoice-share]")], ["Invoice", "Share"], at);
   await sleep(200);
   await shoot(app, `sheet-${seed}-${width}`);
   assert.match(await app.evaluate(`document.querySelector("[data-invoice-sheet]").innerText`), /INV-K7M2-A-0001/);

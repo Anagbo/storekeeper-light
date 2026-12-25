@@ -649,8 +649,10 @@ const ENGLISH = Object.freeze({
   "receipt.sendFailed": "WhatsApp could not open. Use Copy receipt and paste it into a message.",
   "receipt.copyFailed": "The receipt could not be copied. Try again.",
   // rules_global.invoice (words approved by the owner, 25 Dec 2026). The invoice's other words are reused:
-  // Item, Amount, For, Pay by, This sale, Paid today. "invoice.word" is its title and its button.
+  // Item, Amount, For, Pay by, This sale, Paid today. "invoice.word" is its title and the button that
+  // opens the sheet; "invoice.share" is the button inside the sheet (owner, 25 Dec 2026).
   "invoice.word": "Invoice",
+  "invoice.share": "Share",
   "invoice.number": "Invoice no.",
   "invoice.date": "Date",
   "invoice.arose": "Sale on credit, {date}",

@@ -92,7 +92,7 @@ export default function InvoiceSheet({ saleId, invoiceNo, onClose }) {
           </>}
         </KeyValueRows>
         {problem && <p role="alert" className="text-[17px] text-[#0F172A]">{problem}</p>}
-        <PosPrimaryButton type="button" data-invoice-share="" disabled={!invoice} onClick={() => void share()} className="h-14 max-w-60 self-center">{t("invoice.word")}</PosPrimaryButton>
+        <PosPrimaryButton type="button" data-invoice-share="" disabled={!invoice} onClick={() => void share()} className="h-14 max-w-60 self-center">{t("invoice.share")}</PosPrimaryButton>
       </section>
     </div>
   );
