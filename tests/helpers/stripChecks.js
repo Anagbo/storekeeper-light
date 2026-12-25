@@ -42,7 +42,8 @@ export const STRIPS = `(() => {
       const outside = (el) => [...words(el).filter(({ left, right }) => left < own.left || right > own.right).map(({ word }) => word),
         ...[...el.querySelectorAll("*")].filter((part) => { const r = part.getBoundingClientRect(); return r.width && !part.closest(".sr-only") && (r.left < own.left - 0.5 || r.right > own.right + 0.5); }).map((part) => part.outerHTML.slice(0, 90))];
       return {
-        name: text(card.querySelector("[data-card-title]") ?? card).slice(0, 40), colour: back(card), corner: getComputedStyle(card).borderTopLeftRadius, outside: outside(card),
+        // A card without a title goes by its mark (data-stock-table: "stockTable").
+        name: card.querySelector("[data-card-title]") ? text(card.querySelector("[data-card-title]")) : Object.keys(card.dataset).find((mark) => mark !== "stripCard"), colour: back(card), corner: getComputedStyle(card).borderTopLeftRadius, outside: outside(card),
         // Point 8: the title and the one figure of the card. first: the middle of the title's first line and of the figure.
         titleRow: ((row) => {
           if (!row) return null;

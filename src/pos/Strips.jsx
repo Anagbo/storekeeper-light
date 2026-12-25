@@ -15,7 +15,7 @@ import { CardTitle } from "./ScreenHeader.jsx";
 export function StripCard({ as: Tag = "section", title = null, titleProps = {}, figure = null, figureProps = {}, className = "", children, ...rest }) {
   const { as: TitleTag = "h2", ...titleRest } = titleProps;
   return (
-    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] ${className}`}>
+    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] [&_[data-card-title]]:text-[19px] ${className}`}>
       {title !== null && figure === null && <CardTitle as={TitleTag} {...titleRest}>{title}</CardTitle>}
       {figure !== null && (
         <div data-title-row="" className="flex min-w-0 items-baseline justify-between gap-3">
@@ -100,7 +100,7 @@ function Strip({ columns, main, row }) {
         const name = <span data-row-name="">{cells[id]}</span>;
         return (
           <th key={id} scope="row" style={style} className={`${STRIP} ${room} w-full text-left [overflow-wrap:anywhere] ${plain ? "font-body" : "font-name"}`}>
-            {open ? <button type="button" {...open} className="w-full text-left after:absolute after:inset-0 after:rounded-strip focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-ring">{name}</button> : name}
+            {open ? <button type="button" {...open} className="-my-[5px] min-h-12 w-full py-[5px] text-left after:absolute after:inset-0 after:rounded-strip focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-ring">{name}</button> : name}
             {helper && <span data-strip-helper="" className="block text-helper font-body text-[#475569]">{helper}</span>}
             {bar && <StripBar {...bar} />}
           </th>

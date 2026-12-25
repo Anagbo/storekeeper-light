@@ -5,6 +5,7 @@ import { useLayoutContext } from "./layout.js";
 import { MoreLess, useLimit } from "./LimitedList.jsx";
 import { PosCard } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
+import { StripCard, StripTable } from "./Strips.jsx";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
 // Shared by the screens of More details (What sells, Customers and sellers): the one-time read, the list card
@@ -31,11 +32,25 @@ export function useRead(ready, key, read) {
 // names and ids (the same on its rows). note: a line under the heading that always shows. below: what follows the
 // rows, or the line that there are none. heads: the words of the column headings; the rows are then ColumnRow,
 // else FactRow. lead: see ColumnTable.
-export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, heads = null, lead, rows = [], last = null, below = null }) {
+export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, columns = null, figure = null, figureProps, heads = null, lead, rows = [], last = null, below = null }) {
   const count = rows.length;
   const limit = useLimit(count, { rowSelector: `[data-${mark}-row]` });
   const { shown, listRef } = limit;
   const more = count > shown;
+  if (columns) return (
+    <StripCard {...{ [`data-${mark}-list`]: name }} title={heading} titleProps={{ id: `${mark}-${name}` }} figure={figure} figureProps={figureProps}>
+      {note}
+      <LoadLine loaded={loaded} failed={failed} />
+      {loaded && !loaded.failed && (empty
+        ? <p data-empty-hint="" className="mt-2 text-[17px] font-body">{empty}</p>
+        : <>
+          {above}
+          <StripTable columns={columns} tableRef={listRef} rows={[...rows.slice(0, shown), ...(!more && last ? [last] : [])]} />
+          <MoreLess limit={limit} describedBy={`${mark}-${name}`} />
+        </>)}
+      {loaded && !loaded.failed && below}
+    </StripCard>
+  );
   return (
     <PosCard readOnly {...{ [`data-${mark}-list`]: name }}>
       <CardTitle as="h2" id={`${mark}-${name}`}>{heading}</CardTitle>

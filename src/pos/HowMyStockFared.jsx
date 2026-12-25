@@ -7,7 +7,6 @@ import { loadHideAmounts } from "../db/preferences.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { formatDate } from "../lib/formatDate.js";
 import { formatQuantity } from "../lib/quantity.js";
-import { ColumnRow, ColumnTable } from "./DetailsList.jsx";
 import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { posText as t } from "./i18n.js";
 import { profitLine, quantityLines, salesLine } from "./ItemDeliveries.jsx";
@@ -15,9 +14,10 @@ import { useLayoutContext } from "./layout.js";
 import MoneyOnShelf from "./MoneyOnShelf.jsx";
 import { OtherDatesSheet, PeriodChoice, usePeriodChoice } from "./MyMoneyDates.jsx";
 import { useClosesForOtherSeller } from "./otherSeller.js";
-import { PosCard, PosPage } from "./PosComponents.jsx";
+import { PosPage } from "./PosComponents.jsx";
 import RunningOutSoon from "./RunningOutSoon.jsx";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { StripCard, StripTable } from "./Strips.jsx";
 import { SECONDARY_FILL } from "./softTile.js";
 import { useStockBatches } from "./useStockBatches.js";
 import { arrivedIn, deliveriesOf } from "../utils/deliveries.js";
@@ -72,24 +72,28 @@ function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
 function DeliveryTable({ rows, shownRows, seesCost, hidden, onOpen }) {
   const lost = rows.some(({ batch, unitChanged }) => !unitChanged && batch.lostMilli > 0);
   const profit = seesCost && rows.some(({ batch, unitChanged }) => !unitChanged && batch.profitPesewas !== null);
-  const heads = [t("items.nameFallback"), t("deliveries.arrived"), t("deliveries.quantity"), t("deliveries.sold"), ...(lost ? [t("deliveries.lost")] : []), t("deliveries.left"), t("deliveries.sales"), ...(profit ? [t("deliveries.profit")] : [])];
+  const columns = [{ id: "item", head: t("items.nameFallback") }, { id: "arrived", head: t("deliveries.arrived"), words: true }, { id: "quantity", head: t("deliveries.quantity") }, { id: "sold", head: t("deliveries.sold") }, ...(lost ? [{ id: "lost", head: t("deliveries.lost") }] : []), { id: "left", head: t("deliveries.left") }, { id: "sales", head: t("deliveries.sales") }, ...(profit ? [{ id: "profit", head: t("deliveries.profit") }] : [])];
   return (
-    <ColumnTable heads={heads} arrow>
-      {shownRows.map((row) => {
+    <StripTable
+      columns={columns}
+      rows={shownRows.map((row) => {
         const { batch, name, unit, unitChanged, itemId } = row;
         const figures = new Map(unitChanged ? [] : rowLines(row, seesCost, hidden));
         const date = `stock-row-date-${batch.id}`;
-        return (
-          <ColumnRow
-            key={batch.id}
-            name={name}
-            values={[<span id={date} className="font-body">{formatDate(batch.arrivedAt)}</span>, formatQuantity(batch.quantityMilli, unit), ...heads.slice(3).map((head) => figures.get(head) ?? null)]}
-            reason={unitChanged ? t("deliveries.unitChanged") : null}
-            open={{ "data-stock-row": batch.id, "aria-describedby": date, onClick: () => onOpen(itemId) }}
-          />
-        );
+        return {
+          key: batch.id,
+          // The figures are found by the words of the card.
+          cells: {
+            ...Object.fromEntries(columns.slice(3).map(({ id, head }) => [id, figures.get(head) ?? null])),
+            item: name,
+            arrived: <span id={date}>{formatDate(batch.arrivedAt)}</span>,
+            quantity: formatQuantity(batch.quantityMilli, unit)
+          },
+          reason: unitChanged ? t("deliveries.unitChanged") : null,
+          open: { "data-stock-row": batch.id, "aria-describedby": date, onClick: () => onOpen(itemId) }
+        };
       })}
-    </ColumnTable>
+    />
   );
 }
 
@@ -102,7 +106,7 @@ function DeliveryList({ rows, start, seesCost, hidden, wide, table, onOpen }) {
       : shownRows.map((row) => <DeliveryRow key={row.batch.id} row={row} seesCost={seesCost} hidden={hidden} wide={wide} onOpen={() => onOpen(row.itemId, shown)} />)
     )}</LimitedList>
   );
-  return table ? <PosCard readOnly data-stock-table="">{list}</PosCard> : <div className="flex min-w-0 flex-col gap-3">{list}</div>;
+  return table ? <StripCard data-stock-table="">{list}</StripCard> : <div className="flex min-w-0 flex-col gap-3">{list}</div>;
 }
 
 // Items that are not removed. Live, so one that is removed while the screen is open leaves the list.
@@ -151,7 +155,7 @@ export default function HowMyStockFared({ params = {}, onBack, onNavigate, onUpd
           alone has the whole width. */}
       {items && names && (
         <div data-stock-cards="" className={`grid min-w-0 ${wide ? "gap-4" : "gap-3"} ${wideMyMoney ? "grid-cols-2 [&>*:only-child]:col-span-2" : "grid-cols-1"}`}>
-          {loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} wide={wide} />}
+          {loaded.seesCost && <MoneyOnShelf items={items} names={names} setting={setting} />}
           <RunningOutSoon items={items} names={names} />
         </div>
       )}

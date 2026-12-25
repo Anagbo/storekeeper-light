@@ -1,6 +1,6 @@
 import { formatQuantity } from "../lib/quantity.js";
 import { runningOut } from "../utils/runOut.js";
-import { ColumnRow, ListCard } from "./DetailsList.jsx";
+import { ListCard } from "./DetailsList.jsx";
 import { posText as t } from "./i18n.js";
 
 // rules_global.stock_leftovers points 2 and 5: the items that will run out within 14 days, soonest first. No
@@ -19,11 +19,12 @@ export default function RunningOutSoon({ items, names }) {
       note={<p data-run-out-note="" className="mt-1 text-helper font-body leading-snug text-[#475569]">{t("runOut.note")}</p>}
       loaded={{ value: true }}
       empty={rows.length ? null : t(enoughData ? "runOut.empty" : "runOut.noData")}
-      heads={[t("items.nameFallback"), t("kv.daysLeft"), t("deliveries.left")]}
-      rows={rows.map((row) => (
-        <ColumnRow key={row.id} data-run-out-row={row.id} name={row.name}
-          values={[<span className="font-body">{daysLine(row.daysLeft)}</span>, formatQuantity(row.onHandMilli, row.unit)]} />
-      ))}
+      columns={[{ id: "item", head: t("items.nameFallback") }, { id: "days", head: t("kv.daysLeft"), words: true }, { id: "left", head: t("deliveries.left") }]}
+      rows={rows.map((row) => ({
+        key: row.id,
+        "data-run-out-row": row.id,
+        cells: { item: row.name, days: daysLine(row.daysLeft), left: formatQuantity(row.onHandMilli, row.unit) }
+      }))}
     />
   );
 }
