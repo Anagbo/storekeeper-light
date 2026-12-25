@@ -261,7 +261,7 @@ test("nobody owes at all: the line that names Add debt, on every filter; a filte
   await db.debts.add(debt({ id: "far", amountPesewas: 900, dueDate: day(30) }, person({ name: "Efua Far", phone: "0262222222" })));
   const someone = await open();
   assert.deepEqual(names(someone), ["Efua Far"]);
-  for (const [filter, words] of [["Late", "No late debts right now."], ["Due soon", "No due soon debts right now."]]) {
+  for (const [filter, words] of [["Late", "No late debts right now."], ["Due soon", "No debts are due soon."]]) {
     pick(someone, filter);
     // One sentence (owner 25 Dec 2026): someone owes, so “No one owes you right now.” was not true here.
     const card = [...walk(someone.tree)].find((node) => node.props?.["data-owed-empty"] !== undefined && typeof node.type === "string");

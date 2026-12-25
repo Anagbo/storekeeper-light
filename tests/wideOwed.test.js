@@ -248,7 +248,7 @@ test("the line under the title equals the All and Late chips on every filter, al
   await db.debts.clear();
   await owes("Abena", -12);
   liveResults = new Map();
-  assert.deepEqual(await seen(), [["1 person · 1 late", null], ["1 person · 1 late", null], ["1 person · 1 late", "No due soon debts right now."]]);
+  assert.deepEqual(await seen(), [["1 person · 1 late", null], ["1 person · 1 late", null], ["1 person · 1 late", "No debts are due soon."]]);
 });
 
 test("a kept draft survives selecting another person and a sidebar tap", async () => {

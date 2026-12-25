@@ -27,7 +27,7 @@ const CASES = [
   ["all", "late", 1, null, "3 people · 1 late", "late-with"],
   ["all", "soon", 1, null, "3 people · 1 late", "due-soon-with"],
   ["soonOnly", "late", 0, "No late debts right now.", "1 person · 0 late", "late-without"],
-  ["lateOnly", "soon", 0, "No due soon debts right now.", "1 person · 1 late", "due-soon-without"],
+  ["lateOnly", "soon", 0, "No debts are due soon.", "1 person · 1 late", "due-soon-without"],
   // Nobody owes at all: the empty line of the contract, whichever filter is on, no card.
   ["nobody", "all", 0, NOBODY, "0 people · 0 late", "all-without"],
   ["nobody", "late", 0, NOBODY, "0 people · 0 late", "nobody-late"],

@@ -215,7 +215,7 @@ function NoDebtsYet() {
 const CARD = "rounded-[20px] border border-edge bg-white";
 
 // Nobody in this filter, or no match: one sentence, the one of what is chosen (owner 25 Dec 2026).
-const EMPTY_WORDS = { all: posText("owed.noOneOwes"), late: "No late debts right now.", soon: "No due soon debts right now." };
+const EMPTY_WORDS = { all: posText("owed.noOneOwes"), late: "No late debts right now.", soon: "No debts are due soon." };
 function EmptyCard({ filter, searching }) {
   return (
     <section data-owed-empty="" className={`${CARD} p-6 text-center`}>
