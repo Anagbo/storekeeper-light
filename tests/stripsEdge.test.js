@@ -40,10 +40,11 @@ const SEEDS = {
   other.close();`
 };
 
+const FRAMES = "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))";
 async function shot(app, name) {
   if (!SHOTS) return;
   mkdirSync(SHOTS, { recursive: true });
-  await app.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+  await app.evaluate(FRAMES);
   const { data } = await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
 }
@@ -125,7 +126,13 @@ test("the one figure of a card is on the row of its title at 340, 360 and 1280, 
         const at = `${width}px, ${seed}`;
         const rows = (page) => TITLE_ROWS.map((title) => page?.cards.find(({ name }) => name === title)?.titleRow);
         const wanted = [taken, spent, taken - spent].map(screenMoney);
-        const page = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0]?.figure === wanted[0] && now; }, `${at}: its cards`);
+        // What is drawn once it is so: a title is measured again just before the next frame.
+        const drawn = async (ready, what) => {
+          await waitFor(async () => ready(await app.evaluate(STRIPS)), what);
+          await app.evaluate(FRAMES);
+          return app.evaluate(STRIPS);
+        };
+        const page = await drawn((now) => rows(now)[0]?.figure === wanted[0], `${at}: its cards`);
         assert.deepEqual(rows(page).map((row) => row?.figure), wanted, `${at}: the figure of every card is on its title row`);
         await shot(app, `title-row-my-money-${width}-${seed}`);
         checkStrips(at, page);
@@ -133,14 +140,14 @@ test("the one figure of a card is on the row of its title at 340, 360 and 1280, 
         if (seed === "long") {
           if (width < 1280) assert.ok(rows(page)[2].needs > 2, `${at}: the longest title needs a third line beside its figure`);
           await app.click("Hide amounts|Show amounts");
-          const hidden = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0] && !/\d/.test(rows(now)[0].figure) && now; }, `${at}: hidden`);
+          const hidden = await drawn((now) => rows(now)[0] && !/\d/.test(rows(now)[0].figure), `${at}: hidden`);
           checkStrips(`${at}, hidden`, hidden);
           assert.ok(rows(hidden).every((row) => row && !/\d/.test(row.figure)), `${at}: the hidden form is in the same place`);
           await app.click("Hide amounts|Show amounts");
         }
         await details("HowMyStockFared")(app);
         const shelf = (now) => now?.cards.find(({ name }) => name === "Money on your shelf")?.titleRow;
-        const stock = await waitFor(async () => { const now = await app.evaluate(STRIPS); return shelf(now)?.figure === screenMoney(onShelf) && now; }, `${at}: Money on your shelf`);
+        const stock = await drawn((now) => shelf(now)?.figure === screenMoney(onShelf), `${at}: Money on your shelf`);
         await shot(app, `title-row-stock-${width}-${seed}`);
         checkStrips(`${at}, Stock`, stock);
       }

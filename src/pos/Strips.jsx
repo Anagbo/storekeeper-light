@@ -19,8 +19,10 @@ function keepTitleShort(row) {
   const [title, figure] = row.children;
   const measure = () => {
     row.removeAttribute("data-figure-under");
-    const lines = Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight));
-    row.toggleAttribute("data-figure-under", lines > TITLE_LINES);
+    const words = document.createRange();
+    words.selectNodeContents(title);
+    const lines = new Set([...words.getClientRects()].map(({ top }) => Math.round(top)));
+    row.toggleAttribute("data-figure-under", lines.size > TITLE_LINES);
   };
   measure();
   const observer = new ResizeObserver(measure);
