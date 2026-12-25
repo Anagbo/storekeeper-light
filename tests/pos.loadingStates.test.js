@@ -20,11 +20,10 @@ test("today's transactions has separate loading, error, and retry states", () =>
   assert.match(transactionsSource, /animate-pulse/);
 });
 
-test("people who owe you handles initial and incremental loading failures", () => {
+test("people who owe you handles loading failures: one read of every open debt, no later pages", () => {
   assert.match(owedSource, /Could not load outstanding debts/);
   assert.match(owedSource, /Could not load customer details for outstanding debts/);
-  assert.match(owedSource, /Could not load more outstanding debts/);
-  assert.match(owedSource, /loadError/);
+  assert.match(owedSource, /setReloadKey/);
   assert.match(owedSource, /Try again/);
   assert.match(owedSource, /animate-pulse/);
 });

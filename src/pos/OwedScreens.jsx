@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UserRound } from "lucide-react";
 import { db } from "../db/db.js";
-import { formatGhs, getOutstandingDebtPesewas } from "../lib/money.js";
+import { formatGhs } from "../lib/money.js";
 import { hasSearchText, squashSearchText } from "../lib/searchMatch.js";
 import { posText } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
 import { LimitedList } from "./LimitedList.jsx";
 import { displayName } from "../lib/displayName.js";
-import { getDebtDueDate, groupUnpaidDebts, isDebtDueSoon, isDebtLate, loadAllUnpaidDebts, loadUnpaidDebtPage, matchesOwedSearch, OWED_PAGE_SIZE, owedFilterCounts } from "./owed.js";
+import { getDebtDueDate, groupUnpaidDebts, loadAllUnpaidDebts, matchesOwedFilter, matchesOwedSearch, owedCounts, owedFilterCounts } from "./owed.js";
 import SearchField from "./SearchField.jsx";
 import { DueTag, hasSavedPhone, PersonRow } from "./PartyCard.jsx";
 import { AddButton, ChoiceChip, PosPage, PosSecondaryButton, TickBadge } from "./PosComponents.jsx";
@@ -42,20 +42,17 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   const wide = layout.wide && typeof renderDetail === "function";
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
-  const [additionalDebts, setAdditionalDebts] = useState([]);
-  const [nextCursor, setNextCursor] = useState(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const firstPage = useLiveQuery(async () => {
+  // Every open debt, from the phone's own database (no network): the counts, the total, the filters and the search
+  // all look at the same full set (owner 25 Dec 2026). Only the rows that show are limited (LimitedList).
+  const openDebts = useLiveQuery(async () => {
     try {
-      return { status: "ready", ...(await loadUnpaidDebtPage()) };
+      return { status: "ready", debts: await loadAllUnpaidDebts() };
     } catch (error) {
       console.error("Could not load outstanding debts.", error);
-      return { status: "error", debts: [], nextCursor: null, hasMore: false };
+      return { status: "error", debts: [] };
     }
-  }, [reloadKey], { status: "loading", debts: [], nextCursor: null, hasMore: false });
+  }, [reloadKey], { status: "loading", debts: [] });
   const customerResult = useLiveQuery(async () => {
     try {
       const [customers, reminderEvents] = await Promise.all([db.customers.toArray(), loadReminderEvents()]);
@@ -66,93 +63,24 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
     }
   }, [reloadKey], { status: "loading", customers: [] });
 
-  useEffect(() => {
-    if (firstPage.status !== "ready") return;
-    setAdditionalDebts([]);
-    setNextCursor(firstPage.nextCursor);
-    setHasMore(firstPage.hasMore);
-  }, [firstPage]);
-
-  const data = useMemo(() => {
-    if (firstPage.status !== "ready" || customerResult.status !== "ready") return undefined;
-    return groupUnpaidDebts([...firstPage.debts, ...additionalDebts], customerResult.customers);
-  }, [additionalDebts, customerResult, firstPage]);
-  const matchesFilter = (customer) => filter === "all" ||
-    (filter === "late" ? isDebtLate(customer.debt) : isDebtDueSoon(customer.debt));
-  // With text in the search field every open debt is searched (the phone's own database, no
-  // network), not only the pages loaded so far. The filter and the search work together; the
-  // results are paged like the list. Clearing the field returns to the normal list.
+  const isLoading = openDebts.status === "loading" || customerResult.status === "loading";
+  const hasFailed = openDebts.status === "error" || customerResult.status === "error";
+  const people = useMemo(() => (isLoading || hasFailed ? [] : groupUnpaidDebts(openDebts.debts, customerResult.customers)), [openDebts, customerResult]);
+  // The filter and the search work together. Clearing the field returns to the normal list.
   const searching = hasSearchText(query);
-  const searchSource = useLiveQuery(async () => {
-    if (!searching) return null;
-    try {
-      return { status: "ready", debts: await loadAllUnpaidDebts() };
-    } catch (error) {
-      console.error("Could not search outstanding debts.", error);
-      return { status: "error", debts: [] };
-    }
-  }, [searching, reloadKey], null);
-  const searchKey = `${filter}|${squashSearchText(query)}`;
-  const searchAll = useMemo(() => {
-    if (!searching || searchSource?.status !== "ready" || customerResult.status !== "ready") return [];
-    return groupUnpaidDebts(searchSource.debts, customerResult.customers)
-      .filter((customer) => matchesOwedSearch(customer, query));
-  }, [searching, searchSource, customerResult, query]);
-  const searchMatches = useMemo(() => searchAll.filter(matchesFilter), [searchAll, filter]);
-  const searchLoading = searching && (!searchSource || customerResult.status === "loading");
-  const searchFailed = searching && (searchSource?.status === "error" || customerResult.status === "error");
-  const visibleCustomers = useMemo(() => {
-    if (searching) return searchMatches;
-    if (!data) return [];
-    return data.filter(matchesFilter);
-  }, [searching, searchMatches, data, filter]);
-  // money_rules.still_owed_now: with All and no search the tile is the sum of every open balance (the
-  // same all-pages source as Home), not of the loaded page; Late and Due soon total their own people.
-  const allOwed = useLiveQuery(async () => {
-    try {
-      return { status: "ready", pesewas: getOutstandingDebtPesewas(await loadAllUnpaidDebts()) };
-    } catch (error) {
-      console.error("Could not total all outstanding debts.", error);
-      return { status: "error", pesewas: 0 };
-    }
-  }, [reloadKey], { status: "loading", pesewas: 0 });
-  const listedPesewas = (searching ? searchMatches : visibleCustomers).reduce((total, customer) => total + customer.balancePesewas, 0);
-  const totalPesewas = !searching && filter === "all" && allOwed.status === "ready" && Number.isSafeInteger(allOwed.pesewas) ? allOwed.pesewas : listedPesewas;
-  const isLoading = searching ? searchLoading : firstPage.status === "loading" || customerResult.status === "loading";
-  const hasFailed = searching ? searchFailed : firstPage.status === "error" || customerResult.status === "error";
+  const found = useMemo(() => (searching ? people.filter((customer) => matchesOwedSearch(customer, query)) : people), [people, searching, query]);
+  const visibleCustomers = useMemo(() => found.filter((customer) => matchesOwedFilter(customer, filter)), [found, filter]);
+  // money_rules.still_owed_now: with All and no search this is the sum of every open balance, as on Home; Late,
+  // Due soon and a search total their own people.
+  const totalPesewas = visibleCustomers.reduce((total, customer) => total + customer.balancePesewas, 0);
   // Nobody owes at all: the line that names Add debt, whichever count tile is on. A search with no match, and a
   // filter with nobody while someone owes, keep their own words.
-  const nobodyOwes = !searching && !isLoading && !hasFailed && !firstPage.hasMore && data?.length === 0;
-  // owed_redesign 2: the tile counts come from the people already loaded (the search matches while searching).
-  const counts = isLoading || hasFailed ? null : owedFilterCounts(searching ? searchAll : data ?? []);
+  const nobodyOwes = !searching && !isLoading && !hasFailed && people.length === 0;
+  // owed_redesign 2: the chips and the line under the title count every open debt (the matches while searching).
+  const counts = isLoading || hasFailed ? null : searching ? owedFilterCounts(found) : owedCounts(openDebts.debts);
 
-  async function loadMore() {
-    if (loadingMore || !hasMore || !nextCursor) return;
-    setLoadingMore(true);
-    try {
-      const page = await loadUnpaidDebtPage({ after: nextCursor });
-      setAdditionalDebts((current) => [...current, ...page.debts]);
-      setNextCursor(page.nextCursor);
-      setHasMore(page.hasMore);
-      setLoadError("");
-    } catch (error) {
-      console.error("Could not load more outstanding debts.", error);
-      setLoadError("More outstanding debts could not be loaded. Try again.");
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  // rules_global.list_limit: five people at first; the next page is loaded only when every loaded person shows.
-  const listProps = {
-    resetKey: searchKey,
-    hasMore: !searching && hasMore,
-    onLoadMore: loadMore,
-    disabled: !searching && loadingMore,
-    moreLabel: searching ? undefined : loadingMore ? "Loading…" : loadError ? "Try again" : undefined,
-    error: searching ? "" : loadError,
-    rowSelector: "[data-owed-person]"
-  };
+  // rules_global.list_limit: five people at first, five more each tap, again from five after a filter or a search.
+  const listProps = { resetKey: `${filter}|${squashSearchText(query)}`, rowSelector: "[data-owed-person]" };
 
   // rules_global.reminders: each row's WhatsApp button goes through the shared check and records the
   // reminder. No Last reminder text on this screen. rules_global.whatsapp_links: the button opens
@@ -208,7 +136,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         setQuery={setQuery}
         isLoading={isLoading}
         hasFailed={hasFailed}
-        onRetry={() => { setLoadError(""); setReloadKey((key) => key + 1); }}
+        onRetry={() => setReloadKey((key) => key + 1)}
         customers={visibleCustomers}
         nobodyOwes={nobodyOwes}
         searching={searching}
@@ -233,15 +161,12 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
       ) : hasFailed ? (
         <section role="alert" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
           <p className="font-name text-status-red-950">Outstanding balances could not be loaded. Try again.</p>
-          <PosSecondaryButton type="button" onClick={() => {
-            setLoadError("");
-            setReloadKey((key) => key + 1);
-          }}>
+          <PosSecondaryButton type="button" onClick={() => setReloadKey((key) => key + 1)}>
             Retry
           </PosSecondaryButton>
         </section>
       ) : nobodyOwes ? <NoDebtsYet /> : visibleCustomers.length === 0 ? (
-        <EmptyCard filter={filter} searching={searching} listProps={listProps} />
+        <EmptyCard filter={filter} searching={searching} />
       ) : (
         <section className="box-border flex min-w-0 w-full flex-col gap-3" aria-label={owedTileName(filter, searching, totalPesewas)}>
           <LimitedList rows={visibleCustomers} {...listProps}>{(shownRows) => (
@@ -291,12 +216,11 @@ const CARD = "rounded-[20px] border border-edge bg-white";
 
 // Nobody in this filter, or no match: one sentence, the one of what is chosen (owner 25 Dec 2026).
 const EMPTY_WORDS = { all: posText("owed.noOneOwes"), late: "No late debts right now.", soon: "No due soon debts right now." };
-function EmptyCard({ filter, searching, listProps }) {
+function EmptyCard({ filter, searching }) {
   return (
     <section data-owed-empty="" className={`${CARD} p-6 text-center`}>
       <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
       <p className="mt-3 font-body">{searching ? posText("owed.noSearchMatches") : EMPTY_WORDS[filter]}</p>
-      {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}
     </section>
   );
 }
@@ -358,7 +282,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
               <PosSecondaryButton type="button" onClick={onRetry}>Retry</PosSecondaryButton>
             </section>
           ) : nobodyOwes ? <NoDebtsYet /> : customers.length === 0 ? (
-            <EmptyCard filter={filter} searching={searching} listProps={listProps} />
+            <EmptyCard filter={filter} searching={searching} />
           ) : (
             <>
               <LimitedList rows={customers} {...listProps}>{(shownRows) => (

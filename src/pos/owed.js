@@ -70,8 +70,7 @@ export function isDebtDueSoon(debt, today = new Date()) {
   return days !== null && days >= 0 && days <= 7;
 }
 
-// rules_global.owed_redesign 2: the counts on the All / Late / Due soon tiles, from the people already
-// loaded (the same list and the same tests as the filter), never a new read.
+// rules_global.owed_redesign 2: the counts on the All / Late / Due soon tiles, with the same tests as the filter.
 export const OWED_FILTERS = ["all", "late", "soon"];
 export function matchesOwedFilter(customer, filter, today = new Date()) {
   if (filter === "late") return isDebtLate(customer.debt, today);
@@ -80,6 +79,11 @@ export function matchesOwedFilter(customer, filter, today = new Date()) {
 }
 export function owedFilterCounts(customers = [], today = new Date()) {
   return Object.fromEntries(OWED_FILTERS.map((filter) => [filter, customers.filter((customer) => matchesOwedFilter(customer, filter, today)).length]));
+}
+// The chips and the line under the title (owner 25 Dec 2026): the people behind ALL the open debts, never the rows
+// that show. A debt that is paid or has nothing left does not count.
+export function owedCounts(debts = [], today = new Date()) {
+  return owedFilterCounts(groupUnpaidDebts(debts.filter(isOwing)), today);
 }
 
 export function getOwedCursor(debt) {

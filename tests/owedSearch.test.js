@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import { db } from "../src/db/db.js";
-import { loadAllUnpaidDebts, loadUnpaidDebtPage } from "../src/pos/owed.js";
+import { loadAllUnpaidDebts } from "../src/pos/owed.js";
 import { posText } from "../src/pos/i18n.js";
 import { localDateString } from "../src/utils/installments.js";
 import { debt, person } from "./helpers/builders.js";
@@ -49,14 +49,9 @@ async function seed() {
 async function openOwed() {
   await seed();
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
-  const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
   const customerResult = { status: "ready", customers: await db.customers.toArray() };
   const everyDebt = { status: "ready", debts: await loadAllUnpaidDebts() };
-  setLiveQuery((_deps, query) => {
-    const source = String(query);
-    if (source.includes("search outstanding debts")) return everyDebt;
-    return source.includes("load outstanding debts") ? firstPage : customerResult;
-  });
+  setLiveQuery((_deps, query) => (String(query).includes("load outstanding debts") ? everyDebt : customerResult));
   const view = render({ type: PeopleWhoOweYou, props: { onBack() {}, onNavigate() {}, onCollect() {}, shopName: "My shop" } });
   flushEffects(view);
   view.rerender();
@@ -176,7 +171,7 @@ test("it needs no network and changes no data", async () => {
 test("with All, Late and Due soon: the search covers every debt and narrows the filtered list", async () => {
   const view = await openOwed();
   pick(view, "Late");
-  assert.deepEqual(names(view), ["Ama Mensah"], "Late alone shows the loaded page");
+  assert.deepEqual(names(view), ["Ama Mensah", "Abena Tetteh"], "Late alone looks at every open debt, not at the first 25");
   type(view, "abena");
   assert.deepEqual(names(view), ["Abena Tetteh"], "a late person from page 2");
   type(view, "ama");
@@ -210,7 +205,7 @@ test("clearing the search shows the normal list again, in every filter", async (
   pick(view, "Due soon");
   type(view, "kofi");
   type(view, "   ");
-  assert.deepEqual(names(view), ["Kofi Boateng"], "spaces only is the same as empty");
+  assert.deepEqual(names(view), ["Kofi Boateng", "Esi Soon"], "spaces only is the same as empty");
   setLiveQuery(null);
 });
 
@@ -243,10 +238,9 @@ const NO_DEBTS_YET = "No debts yet. Tap Add debt when someone buys on credit.";
 test("nobody owes at all: the line that names Add debt, on every filter; a filter or a search with nobody keeps its own words", async () => {
   const { default: PeopleWhoOweYou } = await loadJsx("src/pos/OwedScreens.jsx");
   const open = async () => {
-    const firstPage = { status: "ready", ...(await loadUnpaidDebtPage()) };
     const everyDebt = { status: "ready", debts: await loadAllUnpaidDebts() };
     const customerResult = { status: "ready", customers: await db.customers.toArray() };
-    setLiveQuery((_deps, query) => (String(query).includes("search outstanding debts") ? everyDebt : String(query).includes("load outstanding debts") ? firstPage : customerResult));
+    setLiveQuery((_deps, query) => (String(query).includes("load outstanding debts") ? everyDebt : customerResult));
     const view = render({ type: PeopleWhoOweYou, props: { onBack() {}, onNavigate() {}, onCollect() {}, shopName: "My shop" } });
     flushEffects(view);
     view.rerender();
@@ -277,16 +271,18 @@ test("nobody owes at all: the line that names Add debt, on every filter; a filte
   setLiveQuery(null);
 });
 
-// ---- Show more of the normal list still works with a filter ---------------------------------------------------------------------
+// ---- a filter without a search ---------------------------------------------------------------------------------------------------
 
-test("without a search, Show more still loads the next page with a filter active", async () => {
+test("without a search, a filter lists its people from every open debt at once, with no Show more for a short list", async () => {
   const view = await openOwed();
   pick(view, "Late");
-  assert.deepEqual(names(view), ["Ama Mensah"]);
-  await showMore(view);
   assert.deepEqual(names(view), ["Ama Mensah", "Abena Tetteh"]);
+  assert.equal(findButton(view.tree, "Show more"), null);
   pick(view, "Due soon");
   assert.deepEqual(names(view), ["Kofi Boateng", "Esi Soon"]);
+  pick(view, "All");
+  await showAll(view);
+  assert.deepEqual(names(view), personNames, "Show more brings everybody, largest balance first");
   setLiveQuery(null);
 });
 
