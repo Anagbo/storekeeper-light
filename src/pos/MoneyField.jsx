@@ -26,7 +26,8 @@ export default function MoneyField({ label, boxClassName = "", textClassName = "
   const shown = empty ? fieldPlaceholder("money", { exception: inputProps.placeholderException, amount: inputProps.placeholderAmount }) : text;
   const chars = Math.max([...shown].reduce((sum, char) => sum + (/[.,]/.test(char) ? 0.4 : 1), 0), 1);
   return (
-    <span data-money-field="" className={`flex min-w-0 items-center justify-end gap-1 ${boxClassName}`}>
+    // "₵0.00" as in every shown amount; a currency written as letters keeps its space ("XYZ 0.00").
+    <span data-money-field="" className={`flex min-w-0 items-center justify-end ${/[A-Za-z]$/.test(symbol) ? "gap-1" : ""} ${boxClassName}`}>
       <span aria-hidden="true" data-money-symbol="" className={`shrink-0 ${textClassName} ${empty ? "text-[#64748B]" : "text-[#475569]"}`}>{symbol}</span>
       <AmountTextInput
         {...inputProps}

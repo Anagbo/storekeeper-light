@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { SCREEN_SYMBOL, screenMoney } from "./helpers/money.js";
 
 // Wide D10 (19 A little at a time) in real Edge at 768x1024, 1024x768, 1280x800 and 1440x900: Kofi Mensah
 // owes GH₵987,700.00, a GH₵12,345.00 sale on credit makes Owed GH₵1,000,045.00; GH₵12,345.00 paid today
-// in cash. One 640px column (wide_v2, W3, 23 Dec 2026), Owed beside the first field; no sideways scroll; no clipped amount;
+// in cash. One 640px column (wide_v2, W3, 23 Dec 2026), Owed a row above the first field; no sideways scroll; no clipped amount;
 // one Paying today panel; Save plan in the action bar (wide_v2 B); labels 17px or larger, helper lines
 // 13px (wide_v2, 23 Dec 2026: the shared text-helper class only; none 16px); targets 48px or taller.
 const SEEDS = { kofi: `await setPreference("posSetupCompleted", true); await recordCreditSale({ name: "Kofi Mensah", amountPesewas: 98770000, now: Date.now() - 3 * 86400000 });` };
@@ -32,8 +34,8 @@ const MEASURE = `(() => {
   const bar = panel.querySelector("[data-action-bar=panel]");
   const save = [...bar.querySelectorAll("button")].find((b) => /Save plan/.test(b.textContent));
   const paying = [...document.querySelectorAll("[data-paying-today]")];
-  const owed = form.querySelector("[data-owed-tile] p:last-child");
-  const first = form.querySelector("[data-owed-tile] + label");
+  const owed = form.querySelector("[data-owed-tile] strong");
+  const first = form.querySelector("label");
   const payingBox = paying[0] && box(paying[0]);
   const amountEdges = paying[0] ? [...paying[0].querySelectorAll("[data-paying-today-amount]")].map((el) => Math.round(el.getBoundingClientRect().right)) : [];
   return {
@@ -81,7 +83,7 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       }
       await app.steps(["^Owe$", "Kofi Mensah", "^Next", "A little at a time"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-d10]")`), `${at}: 19 D10`);
-      await waitFor(() => app.evaluate(`document.querySelector("[data-d10-form] [data-owed-tile] p:last-child")?.textContent === "${screenMoney(100004500)}"`), `${at}: D10 showing Owed ${screenMoney(100004500)}`);
+      await waitFor(() => app.evaluate(`document.querySelector("[data-d10-form] [data-owed-tile] strong")?.textContent === "${screenMoney(100004500)}"`), `${at}: D10 showing Owed ${screenMoney(100004500)}`);
       await field("How much each time?", "2");
       // The longest Next cycle label: "Next cycle (Every 2 weeks)".
       await app.steps(["^Every 2 weeks$", "^Today$"]);
@@ -92,7 +94,7 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       assert.ok(m, `${at}: task column`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth})`);
       assert.ok(m.panel.w <= 640.5, `${at}: panel 640px at most (${m.panel.w})`);
-      assert.ok(m.first.l >= m.tile.r && Math.abs(m.first.t - m.tile.t) < 1, `${at}: Owed beside How much each time?`);
+      assert.ok(m.first.t >= m.tile.b && [m.first, m.tile].every((b) => Math.abs(b.w - m.form.w) < 1), `${at}: Owed, then How much each time?, each the full width`);
       assert.ok(m.summary.t >= m.form.b && Math.abs(m.summary.w - m.form.w) < 1, `${at}: Paying today under the form, as wide as it`);
       assert.equal(m.paying, 1, `${at}: exactly one Paying today panel`);
       assert.ok(m.payingInSummary, `${at}: panel in the summary`);
@@ -102,7 +104,7 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
       assert.match(m.text, /Total today\s*(?<!GH)₵12,345\.00/);
       assert.match(m.text, /Still owed · Kofi Mensah\s*(?<!GH)₵987,700\.00/);
       assert.equal(m.owed.text, `${screenMoney(100004500)}`);
-      assert.ok(!m.owed.clipped && m.owed.px >= 28 && m.owed.px <= 40, `${at}: Owed ${m.owed.px}px, not clipped`);
+      assert.ok(!m.owed.clipped && m.owed.px === 18, `${at}: Owed ${m.owed.px}px, not clipped`);
       // wide_v2 B: Save plan is 240px at the right of the action bar, always in the window, with no empty height
       // above it (before: 380px at the bottom of the summary, 270 to 397px below the last line).
       assert.ok(m.save && m.save.lines === 1 && Math.abs(m.save.w - 240) < 1 && m.save.h >= 56, `${at}: Save plan 240px (${m.save?.w}px wide, ${m.save?.h}px tall)`);
@@ -131,6 +133,61 @@ test("D10 in real Edge at 768, 1024, 1280 and 1440 with GH₵12,345.00 and GH₵
         assert.ok(chips.length >= 2 && chips.every((c) => Math.abs(c.h - chips[0].h) < 0.5 && c.h >= 48), `${at}: the ${group} chips are one height (${chips.map((c) => `${c.label} ${Math.round(c.h)}`)})`);
       }
       console.log(`${at}: panel ${Math.round(m.panel.w)}px, form ${Math.round(m.form.w)}px, summary ${Math.round(m.summary.w)}px, Owed ${m.owed.px}px, wrapped: ${wrapped.join("; ") || "none"}`);
+    }
+  });
+});
+
+// Owner, 25 Dec 2026: Owed is a row like "For" above it, and in the amount field the symbol, the 0.00 and the
+// typed number share one size and weight. SHOTS_19_DIR=<folder> also writes the pictures.
+const ROWS = `(() => {
+  const look = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return { left: r.left, right: r.right, height: Math.round(r.height), background: s.backgroundColor, radius: s.borderRadius }; };
+  const type = (el, pseudo) => { const s = getComputedStyle(el, pseudo); return [s.fontSize, s.fontWeight]; };
+  const row = document.querySelector("[data-owed-tile]"), why = document.querySelector("[data-credit-for]");
+  const symbol = document.querySelector("[data-money-symbol]"), input = document.querySelector("[data-money-field] input"), figure = row.querySelector("strong");
+  return {
+    why: look(why), owed: look(row), order: why.getBoundingClientRect().bottom <= row.getBoundingClientRect().top,
+    figure: figure.textContent, figureRight: figure.getBoundingClientRect().right, bold: getComputedStyle(figure).fontWeight,
+    symbol: type(symbol), number: type(input), placeholder: type(input, "::placeholder"),
+    colours: [getComputedStyle(symbol).color, getComputedStyle(input, "::placeholder").color],
+    gap: input.getBoundingClientRect().left - symbol.getBoundingClientRect().right,
+    sideways: document.documentElement.scrollWidth > innerWidth
+  };
+})()`;
+
+test("19 at 340 and 1280: Owed is a row like For; one size and weight in the amount field, empty and typed", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const [width, height] of [[340, 740], [1280, 800]]) {
+      const at = `${width}px`;
+      await app.open("kofi", width, height);
+      await app.steps(["sell:amount", "^5$", "^Owe$", "Kofi Mensah", "^Next"]);
+      await waitFor(() => app.evaluate(`(() => { const el = document.querySelector("#credit-reason"); el?.focus(); return Boolean(el); })()`), `${at}: the reason on 18`);
+      await app.type("Apple");
+      await app.steps(["A little at a time"]);
+      await waitFor(() => app.evaluate(`Boolean(document.querySelector("[data-owed-tile] strong") && document.querySelector("[data-money-field]"))`), `${at}: 19`);
+      await sleep(300);
+      const empty = await app.evaluate(ROWS);
+      if (process.env.SHOTS_19_DIR) {
+        const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+        mkdirSync(process.env.SHOTS_19_DIR, { recursive: true });
+        writeFileSync(join(process.env.SHOTS_19_DIR, `19-${width}.png`), Buffer.from(data, "base64"));
+      }
+      assert.equal(empty.order, true, `${at}: Owed under For`);
+      assert.deepEqual(empty.owed, empty.why, `${at}: the same row`);
+      assert.equal(empty.figure, screenMoney(98770500), at);
+      assert.ok(Math.abs(empty.owed.right - empty.figureRight - 12) < 1, `${at}: the figure at the right`);
+      assert.equal(empty.bold, "700", at);
+      assert.deepEqual(empty.placeholder, empty.symbol, `${at}: empty, one size and weight`);
+      assert.equal(new Set(empty.colours).size, 1, `${at}: one grey (${empty.colours})`);
+      assert.ok(Math.abs(empty.gap) < 0.5, `${at}: no gap after the symbol (${empty.gap}px)`);
+      assert.equal(empty.sideways, false, at);
+
+      await app.evaluate(`(document.querySelector("[data-money-field] input").focus(), true)`);
+      await app.type("20");
+      await sleep(200);
+      const typed = await app.evaluate(ROWS);
+      assert.deepEqual([typed.symbol, typed.number], [empty.symbol, empty.symbol], `${at}: typed, the same`);
+      assert.ok(Math.abs(typed.gap) < 0.5, `${at}: typed, no gap (${typed.gap}px)`);
+      assert.equal(typed.sideways, false, at);
     }
   });
 });

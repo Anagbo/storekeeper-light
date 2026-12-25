@@ -102,8 +102,9 @@ test("D10 at 768, 1024, 1280 and 1440: one 640px task column, Owed first in the 
     const owedTile = one(form, "data-owed-tile");
     assert.ok(owedTile, `${width}: Owed in the form`);
     assert.ok(nodes(form).indexOf(owedTile) < nodes(form).findIndex((node) => node.type === "label"), `${width}: before the first field`);
-    assert.match(classOf(owedTile), /bg-light-tile/);
-    assert.match(textOf(owedTile), /Owed(?<!GH)₵8\.00/);
+    // Owner, 25 Dec 2026: a row in the look of the "For" row above it.
+    for (const name of ["bg-light-press", "rounded-2xl", "px-3", "py-2.5"]) assert.ok(classOf(owedTile).split(" ").includes(name), `${width}: ${name}`);
+    assert.match(textOf(owedTile), /Owed\s*(?<!GH)₵8\.00/);
 
     // wide_v2 B: Save plan is in the panel's action bar, no longer at the bottom of the summary.
     assert.deepEqual(controlNames(summary), [], `${width}: no button in the summary`);

@@ -45,19 +45,8 @@ import { getCreditReasonCase } from "./creditDraft.js";
 import { isModuleLoadError, requestSaveModules } from "./saveModules.js";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
-function CreditAmount({ amountPesewas, wide = false }) {
-  // Wide D10 (19): the soft tile (rules_global.soft_tiles), label above a 40px bold neutral amount that
-  // shrinks to fit a long figure instead of clipping. The phone (phone sweep, 24 Nov 2026): one soft tile
-  // row, label left, amount right, neutral dark, no pink.
-  // 16b b: wide sits on the white task panel (fill only); the phone tile sits on the grey page (hairline).
-  if (wide) {
-    return (
-      <section data-owed-tile="" className={`amount-fit-container flex min-w-0 flex-col justify-center ${SOFT_TILE_FILL} px-4 py-3`}>
-        <p className="text-[17px] font-name text-slate-600">{t("credit.owed")}</p>
-        <p className="amount-fit font-amount-big tabular-nums text-[#0F172A]" style={{ fontSize: "clamp(28px, 11cqi, 40px)" }}>{formatGhs(amountPesewas)}</p>
-      </section>
-    );
-  }
+function CreditAmount({ amountPesewas }) {
+  // Phone sweep, 24 Nov 2026: one soft tile row, label left, amount right, neutral dark, no pink.
   return (
     <div data-owed-tile="" className={`amount-fit-container amount-fit-row flex items-center justify-between gap-3 ${SOFT_TILE} px-4 py-3 text-[#0F172A]`}>
       <span className="text-lg font-name">{t("credit.owed")}</span>
@@ -488,6 +477,16 @@ function ReasonForRow({ text }) {
   );
 }
 
+// 19 (owner, 25 Dec 2026): Owed as a row in the style of the "For" row above it, the bold figure at the right.
+function OwedRow({ amountPesewas }) {
+  return (
+    <p data-owed-tile="" className="flex min-w-0 items-baseline justify-between gap-3 rounded-2xl bg-light-press px-3 py-2.5 text-lg">
+      <span className="shrink-0 font-name text-slate-700">{t("credit.owed")}</span>{" "}
+      <strong className="min-w-0 text-right font-amount-big tabular-nums text-slate-950 [overflow-wrap:anywhere]">{formatGhs(amountPesewas)}</strong>
+    </p>
+  );
+}
+
 // What the merchant sees when saving the plan fails: the known causes name what to fix; anything
 // else keeps the general message.
 function describePlanSaveError(saveError, maxCreditPesewas) {
@@ -884,8 +883,8 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
     <>
       {/* Wiring 18 "Reason on 18": the reason carried from 18 (typed, the items or the 53 note), read-only; no row when empty. */}
       {reasonOn19 && (wide ? <div className="col-span-2"><ReasonForRow text={reasonOn19} /></div> : <ReasonForRow text={reasonOn19} />)}
-      {wide && <CreditAmount amountPesewas={maxCreditPesewas} wide />}
-      <label className="block">
+      {wide ? <div className="col-span-2"><OwedRow amountPesewas={maxCreditPesewas} /></div> : <OwedRow amountPesewas={maxCreditPesewas} />}
+      <label className={wide ? "col-span-2 block" : "block"}>
         <span className="mb-1 block text-lg font-name">{t("credit.howMuchEachTime")}</span>
         <MoneyField
             label={t("credit.howMuchEachTime")}
@@ -1049,8 +1048,8 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
 
   if (wide) {
     // Wide 19: the one 640px task column (wide_v2, W3, 23 Dec 2026: no summary column that stays empty under
-    // Owed). Owed stands beside How much each time?, the other fields are paired in the phone's order, and the one
-    // Paying today panel ends the form; Save plan is in the action bar.
+    // Owed). For, Owed and How much each time? take the full width (owner, 25 Dec 2026), the other fields are paired
+    // in the phone's order, and the one Paying today panel ends the form; Save plan is in the action bar.
     return (
       <PosPage className="flex flex-col gap-4">
         <ScreenHeader title={t("credit.aLittleAtATime")} onBack={onBack} />
@@ -1070,7 +1069,6 @@ function ALittleAtATime({ params, onBack, onNavigate, onUpdateParams, onReturnTo
   return (
     <PosPage className={`flex flex-col gap-3 ${BOTTOM_ROW_PAGE}`}>
       <ScreenHeader title={t("credit.aLittleAtATime")} />
-      <CreditAmount amountPesewas={maxCreditPesewas} />
       {form}
       {notices}
       <PosBottomRow onBack={onBack} reason={saveHint}>{saveButton}</PosBottomRow>
