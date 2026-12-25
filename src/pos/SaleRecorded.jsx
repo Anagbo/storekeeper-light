@@ -262,18 +262,21 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
           </PosActionBar>
         </>
       ) : <>
-      {receiptsOn && (
-        <div className="flex flex-col gap-2">
-          <SendReceiptButton look="other" onClick={() => void actions.send()} />
-          <ReceiptOfflineLine online={actions.online} />
-        </div>
-      )}
-      {receiptsOn && <CopyReceiptButton look="other" className="h-14!" onClick={() => void actions.copy()} copied={actions.copied} />}
-      {receiptsOn && <ReceiptFailedLine failed={actions.failed} />}
-      {invoice}
-      <PosSecondaryButton type="button" className="h-14! w-full" onClick={onDone}>
-        {t("saleRecorded.done")}
-      </PosSecondaryButton>
+      {/* The stack is 8px apart, as on 31: with the offline line, 30 still fits 360x740 (owner, 20 Nov 2026). */}
+      <div className="flex flex-col gap-2">
+        {receiptsOn && (
+          <div className="flex flex-col gap-2">
+            <SendReceiptButton look="other" onClick={() => void actions.send()} />
+            <ReceiptOfflineLine online={actions.online} />
+          </div>
+        )}
+        {receiptsOn && <CopyReceiptButton look="other" className="h-14!" onClick={() => void actions.copy()} copied={actions.copied} />}
+        {receiptsOn && <ReceiptFailedLine failed={actions.failed} />}
+        {invoice}
+        <PosSecondaryButton type="button" className="h-14! w-full" onClick={onDone}>
+          {t("saleRecorded.done")}
+        </PosSecondaryButton>
+      </div>
       {/* View mode (V2-4): no New sale, the next sale is already open on Sell. */}
       {!viewMode && (
         <PosPrimaryButton type="button" onClick={onNewSale} className="mt-auto h-[68px] text-2xl">

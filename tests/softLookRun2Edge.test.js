@@ -147,7 +147,7 @@ test("Sell search field and Stock arrived date field: 1px #64748B border, one 2p
 
 // V2-4: on the phone a cash sale ends on Sell with the strip; its 30 is opened by the strip's Details in view mode,
 // which has no New sale (it was the only filled button here). The rest of the layout is unchanged and checked.
-test("Sale recorded on the phone (view mode from the strip): Send receipt alone, Copy receipt and Done in one 56px row of two equal columns, no New sale; receipts off leaves Done full width (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
+test("Sale recorded on the phone (view mode from the strip): Send receipt, Copy receipt and Done stacked full width, 56px, no New sale; receipts off leaves Done full width (340, 360px)", { skip: SKIP, timeout: 600_000 }, async () => {
   for (const [receipts, env] of [[true, ENV], [false, { ...ENV, VITE_ENABLE_POS_RECEIPTS: "false" }]]) {
     await withEdgeApp({ seeds: SEEDS, env }, async (app) => {
       for (const width of WIDTHS) {
@@ -168,10 +168,10 @@ test("Sale recorded on the phone (view mode from the strip): Send receipt alone,
           assertSecondaryTint(found.send, at("Send receipt"));
           assertSecondaryTint(found.copy, at("Copy receipt"));
           assert.ok(Math.abs(found.send.w - (found.vw - 32)) <= 1, at(`Send receipt is full width (${found.send.w})`));
-          assert.ok(Math.abs(found.copy.t - found.done.t) < 1 && found.copy.r <= found.done.l, at("Copy receipt and Done share one row"));
-          assert.ok(Math.abs(found.copy.w - found.done.w) <= 1, at(`two equal columns (${found.copy.w} / ${found.done.w})`));
+          // PHONE STACK ON 30 (25 Dec 2026): one above the other, never two side by side.
+          for (const [name, button] of [["Copy receipt", found.copy], ["Done", found.done]]) assert.ok(Math.abs(button.w - (found.vw - 32)) <= 1, at(`${name} is full width (${button.w})`));
           assert.ok(found.copy.h >= 55.5 && found.copy.h <= 56.5, at(`Copy receipt is 56px (${found.copy.h})`));
-          assert.ok(found.send.b <= found.copy.t, at("Send receipt is above the row"));
+          assert.ok(found.send.b <= found.copy.t && found.copy.b <= found.done.t, at("Send receipt, Copy receipt, Done from the top"));
         } else {
           assert.equal(found.send, null, at("no Send receipt"));
           assert.equal(found.copy, null, at("no Copy receipt"));

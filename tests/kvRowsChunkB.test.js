@@ -160,14 +160,10 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
       for (const button of result.buttons) {
         assert.equal(button.lines, 1, `${where} / ${button.text}: one line`);
         assert.equal(button.overflow, false, `${where} / ${button.text}: not clipped`);
-        // Run 2 (17 Dec 2026): with receipts on, Copy receipt and Done share ONE row of two equal columns; every
-        // other button is full width. This still protects "no button is clipped or narrower than its word".
-        const half = result.page === "30 flag on" && (button.text === "Copy receipt" || button.text === "Done");
-        if (half) assert.ok(button.box.width < widest / 2 + 4 && button.box.width > widest / 2 - 12, `${where} / ${button.text}: half width (${button.box.width} of ${widest})`);
-        else assert.ok(Math.abs(button.box.width - widest) < 0.5, `${where} / ${button.text}: full width`);
+        // PHONE STACK ON 30 (25 Dec 2026): every button is full width, one above the other.
+        assert.ok(Math.abs(button.box.width - widest) < 0.5, `${where} / ${button.text}: full width`);
       }
       for (let index = 1; index < result.buttons.length; index += 1) {
-        if (result.page === "30 flag on" && names[index] === "Done") { assert.ok(Math.abs(result.buttons[index].box.top - result.buttons[index - 1].box.top) < 0.5 && result.buttons[index].box.left >= result.buttons[index - 1].box.right - 0.5, `${where}: Done is beside Copy receipt`); continue; }
         assert.ok(result.buttons[index].box.top >= result.buttons[index - 1].box.bottom - 0.5, `${where}: ${names[index]} is under ${names[index - 1]}`);
       }
       const owe = result.oweRow;
