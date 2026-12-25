@@ -455,6 +455,23 @@ button {
   display: block;
   text-align: center;
 }
+/* 29 and 43: the person's receipt pair and a card's Get signature and Invoice are one column width in the pane, on the
+   page and inside the card, whatever the box around them measures. */
+[data-button-row="person"] > button {
+  flex-basis: 200px;
+  max-width: 100%;
+  white-space: normal;
+}
+/* "Receipt for GH₵12,345.00 payment" stays on two lines in 200px: its icon stands in the first line of the words
+   instead of taking a column beside both lines. */
+[data-button-row="person"] > button[data-balance-receipt] {
+  display: block;
+  text-align: center;
+}
+[data-button-row="person"] > [data-balance-receipt] > * {
+  display: inline;
+  vertical-align: middle;
+}
 /* The Invoice sheet opened from a button in the footer covers the whole window. */
 [data-action-bar="panel"]:has([data-invoice-sheet]) {
   z-index: 70;

@@ -62,21 +62,42 @@ const PAGE = `(() => {
   return { scrollWidth: document.documentElement.scrollWidth, addRight: add.getBoundingClientRect().right, addCut: add.scrollWidth > add.clientWidth + 0.5 };
 })()`;
 
-// From 1024 (wide_v2 C): Edit contact, Correct balance, the receipt, Copy receipt, the record in that order, each as
-// wide as its words, in rows from the left; a button goes to the next row only when it does not fit.
+const PAIR = /^Receipt for .* payment$|^Copy receipt$/;
+const isPair = (b) => PAIR.test(b.name.replace(/\s+/g, " "));
+
+// LAYOUT FIX 2 (25 Dec 2026), every wide width: the receipt and Copy receipt are on the 200px column grid, side by
+// side and centred, or under each other and centred where the pane cannot hold both.
+function assertPair(m, at) {
+  const [receipt, copy] = m.five.filter(isPair);
+  const middle = (m.left + m.right) / 2;
+  for (const b of [receipt, copy]) assert.ok(Math.abs(b.w - 200) <= 0.5 && b.h >= 48, `${at}: ${b.name} is one column wide (${b.w})`);
+  if (Math.abs(receipt.t - copy.t) <= 1) assert.ok(Math.abs((receipt.l + copy.r) / 2 - middle) <= 1, `${at}: the pair is centred`);
+  else {
+    assert.ok(copy.t >= receipt.b - 0.5, `${at}: Copy receipt is under the receipt`);
+    for (const b of [receipt, copy]) assert.ok(Math.abs((b.l + b.r) / 2 - middle) <= 1, `${at}: ${b.name} is centred`);
+  }
+}
+
+// From 1024 (wide_v2 C): Edit contact, Correct balance, the receipt, Copy receipt, the record in that order. All but
+// the receipt pair are as wide as their words, in rows from the left; a button goes to the next row only when it does
+// not fit, and the record starts a new row under the pair.
 function assertRows(m, at, paid) {
   const names = m.five.map((b) => b.name.replace(/\s+/g, " "));
   const expected = [/^Edit contact$/, /^Correct balance$/, ...(paid ? [/^Receipt for .* payment$/, /^Copy receipt$/] : []), /^Show Ama Boateng the record$/];
   assert.equal(names.length, expected.length, `${at}: ${names.join(", ")}`);
   expected.forEach((name, i) => assert.match(names[i], name, `${at}: order`));
-  assert.ok(Math.abs(m.five[0].l - m.left) <= 1, `${at}: from the left`);
-  m.five.forEach((b, i) => {
-    assert.ok(b.h >= 48 && Math.abs(b.h - m.five[0].h) <= 1, `${at}: one height (${m.five.map((x) => Math.round(x.h)).join(", ")})`);
-    // The longest here is "Receipt for ₵12,345.00 payment" with its icon, about 350px.
+  if (paid) assertPair(m, at);
+  const others = m.five.filter((b) => !isPair(b));
+  assert.ok(Math.abs(others[0].l - m.left) <= 1, `${at}: from the left`);
+  others.forEach((b, i) => {
+    assert.ok(b.h >= 48 && Math.abs(b.h - others[0].h) <= 1, `${at}: one height (${others.map((x) => Math.round(x.h)).join(", ")})`);
     assert.ok(b.w <= 360, `${at}: ${b.name} is as wide as its words (${b.w})`);
     if (i === 0) return;
-    const before = m.five[i - 1];
-    if (Math.abs(b.t - before.t) <= 1) assert.ok(Math.abs(b.l - before.r - m.gap) <= 1, `${at}: ${b.name} ${m.gap}px after ${before.name}`);
+    const before = others[i - 1];
+    if (paid && i === others.length - 1) {
+      const copy = m.five[m.five.length - 2];
+      assert.ok(Math.abs(b.l - m.left) <= 1 && b.t >= copy.b - 0.5, `${at}: ${b.name} starts a row under the pair`);
+    } else if (Math.abs(b.t - before.t) <= 1) assert.ok(Math.abs(b.l - before.r - m.gap) <= 1, `${at}: ${b.name} ${m.gap}px after ${before.name}`);
     else {
       assert.ok(Math.abs(b.l - m.left) <= 1 && Math.abs(b.t - before.b - m.gap) <= 1, `${at}: ${b.name} starts the next row`);
       assert.ok(before.r + m.gap + b.w > m.right - 1, `${at}: ${b.name} did not fit beside ${before.name}`);
@@ -104,9 +125,12 @@ for (const [seed, who] of [["owed", "with a phone number"], ["nophone", "with no
 
         if (width < 1024) {
           assert.equal(m.five.length, 5, `${at}: Edit contact, Correct balance, the record, receipt, Copy receipt`);
-          assert.ok(m.five.every((b) => Math.abs(b.w - m.inner) <= 1), `${at}: all ${m.inner}px (${m.five.map((b) => Math.round(b.w)).join(", ")})`);
-          assert.ok(m.five.every((b) => Math.abs(b.l - m.left) <= 1 && b.h >= 48), `${at}: left aligned, 48px or taller`);
-          assert.ok(m.five.slice(1).every((b, i) => Math.abs(b.t - m.five[i].b - 8) <= 1), `${at}: one column, 8px apart (${m.five.slice(1).map((b, i) => Math.round(b.t - m.five[i].b)).join(", ")})`);
+          const column = m.five.filter((b) => !isPair(b));
+          assert.ok(column.every((b) => Math.abs(b.w - m.inner) <= 1), `${at}: all ${m.inner}px (${column.map((b) => Math.round(b.w)).join(", ")})`);
+          assert.ok(column.every((b) => Math.abs(b.l - m.left) <= 1 && b.h >= 48), `${at}: left aligned, 48px or taller`);
+          assert.ok(column.slice(1).every((b, i) => Math.abs(b.t - column[i].b - 8) <= 1), `${at}: one column, 8px apart (${column.slice(1).map((b, i) => Math.round(b.t - column[i].b)).join(", ")})`);
+          assert.ok(Math.abs(m.five[3].t - m.five[2].b - 8) <= 1, `${at}: the pair 8px under the record`);
+          assertPair(m, at);
         } else {
           assertRows(m, at, paid);
         }
@@ -171,8 +195,8 @@ test("the receipt button looks like the other outlined buttons, on the phone and
       const [receipt, copy, record] = await app.evaluate(LOOKS);
       assert.match(receipt.look, /^other /, `${width}: the shared other button`);
       assert.deepEqual([copy.look, record.look], [receipt.look, receipt.look], `${width}: one look`);
-      // From 1024 each is as wide as its words (wide_v2 C); one height everywhere.
-      assert.ok([copy, record].every((b) => Math.abs(b.height - receipt.height) <= 1 && (width >= 1024 || Math.abs(b.width - receipt.width) <= 1)), `${width}: one size (${[receipt, copy, record].map((b) => `${b.width}x${b.height}`).join(", ")})`);
+      // One height everywhere. On the phone one width; on wide the pair shares its grid column (LAYOUT FIX 2).
+      assert.ok([copy, record].every((b) => Math.abs(b.height - receipt.height) <= 1) && Math.abs(copy.width - receipt.width) <= 1 && (width >= 768 || Math.abs(record.width - receipt.width) <= 1), `${width}: one size (${[receipt, copy, record].map((b) => `${b.width}x${b.height}`).join(", ")})`);
       assert.ok(receipt.height >= 48, `${width}: 48px or taller`);
       assert.ok(!receipt.cut && receipt.lines <= 2, `${width}: two lines at most, nothing cut (${receipt.lines})`);
     }

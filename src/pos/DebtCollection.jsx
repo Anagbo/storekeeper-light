@@ -917,10 +917,25 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const receiptLabel = latestPayment ? t("collect.receiptForPayment", { amount: formatGhs(latestPayment.amountPesewas) }) : "";
   // The same "other" button as Copy receipt (8 Dec 2026). A long label takes a second line, never cut;
   // no top or bottom padding, so two lines stay as tall as the one-line buttons beside it.
+  // 29 and 43 on wide, in the pane and on the page: the receipt pair and a card's Get signature and Invoice stand on
+  // the WIDE BUTTON GRID (styles.css data-button-row="person"). The phone keeps its full-width stack. In the 200px
+  // column the sides are 4px, so "GH₵12,345.00 payment" stays on one line.
+  const onGrid = wide || embedded;
   const balanceReceiptButton = balanceReceiptText && (
-    <PosSecondaryButton type="button" data-balance-receipt="" onClick={() => void balanceActions.send()} className={inRows ? paneButton : "w-full min-w-0 px-2! py-0!"}>
+    <PosSecondaryButton type="button" data-balance-receipt="" onClick={() => void balanceActions.send()} className={`w-full min-w-0 py-0! ${onGrid ? "px-1!" : "px-2!"}`}>
       <ReceiptText size={20} aria-hidden="true" className="shrink-0" /> <span className="min-w-0 text-balance">{receiptLabel}</span>
     </PosSecondaryButton>
+  );
+  const receiptRow = onGrid && balanceReceiptText && (
+    // In the pane below 1024 (one column, 8px apart) -mt-1 keeps 8px, not the page's 12px, above the pair.
+    <div data-row="debtor-receipt" className={`flex w-full min-w-0 flex-col ${inRows ? "gap-3" : `gap-2${embedded ? " -mt-1" : ""}`}`}>
+      <div data-button-row="person">
+        {balanceReceiptButton}
+        <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
+      </div>
+      <ReceiptOfflineLine online={balanceActions.online} wide />
+      <ReceiptFailedLine failed={balanceActions.failed} wide />
+    </div>
   );
   // A paid debt is due on no date (a payment no longer clears the agreed due date, data model 1H-2).
   const dueDate = data?.debt?.status === "paid" ? "" : data?.debt?.isInstallmentPlan ? data.debt.nextDueDate : data?.debt?.dueDate;
@@ -1126,31 +1141,14 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                 <UserRoundPen size={20} aria-hidden="true" />{t("collect.editContact")}
               </PosSecondaryButton>
               {correctBalanceButton}
-              {inRows && balanceReceiptText && (
-                <div data-row="debtor-receipt" className="contents">
-                  {balanceReceiptButton}
-                  <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} className={paneButton} />
-                  <ReceiptOfflineLine online={balanceActions.online} className="basis-full" wide />
-                  {balanceActions.failed && <div className="basis-full"><ReceiptFailedLine failed={balanceActions.failed} wide /></div>}
-                </div>
-              )}
+              {inRows && receiptRow}
               {showRecordButton}
             </div>
           )}
           {/* Wiring 29/43 (16 Nov 2026): "Show {Name} the record" under the Last reminder line opens 73,
               look-only, for the customer to read. */}
           {!embedded && showRecordButton}
-          {balanceReceiptText && !inRows && (embedded ? (
-            <>
-              {/* Rail pane: the same column goes on; -mt-1 keeps 8px (not the page's 12px) above the receipt button. */}
-              <div data-row="debtor-receipt" className="-mt-1 flex w-full min-w-0 flex-col gap-2">
-                {balanceReceiptButton}
-                <ReceiptOfflineLine online={balanceActions.online} />
-                <CopyReceiptButton look="other" onClick={() => void balanceActions.copy()} copied={balanceActions.copied} />
-              </div>
-              <ReceiptFailedLine failed={balanceActions.failed} />
-            </>
-          ) : (
+          {balanceReceiptText && !inRows && (onGrid ? receiptRow : (
             <>
               <div className="flex flex-col gap-2">
                 {balanceReceiptButton}
@@ -1251,23 +1249,27 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               // and 72 returns here.
               <LimitedList rows={data.history} resetKey={data.customerId}>{(shownRows) => (
               <ul className="flex min-w-0 flex-col gap-2.5">
-                {shownRows.map((event) => (
-                  <EventRows
-                    key={event.id}
-                    event={event}
-                    onWhite={embedded}
-                    creditTitle={event.type === "addon" ? t("collect.creditAdded") : t("collect.creditTaken")}
-                    signatureAction={!event.signed && event.transactionId && event.signatureRequired ? (
-                      <AddButton plus={false} className={inRows ? "w-auto! self-start" : ""} onClick={() => onNavigate("CustomerSignature", { transactionId: event.transactionId })}>
-                        {t("creditRow.getSignature")}
-                      </AddButton>
-                    ) : null}
-                    invoiceAction={!event.invoiceNo ? null : wide
-                      // WIDE BUTTON GRID: the grid's column width, centred on the card.
-                      ? <div data-button-row="" className="mt-1"><InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} /></div>
-                      : <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} fullWidth className="mt-1" />}
-                  />
-                ))}
+                {shownRows.map((event) => {
+                  const signature = !event.signed && event.transactionId && event.signatureRequired ? (
+                    <AddButton plus={false} onClick={() => onNavigate("CustomerSignature", { transactionId: event.transactionId })}>
+                      {t("creditRow.getSignature")}
+                    </AddButton>
+                  ) : null;
+                  const invoice = event.invoiceNo
+                    ? <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} fullWidth={!onGrid} className={onGrid ? "" : "mt-1"} />
+                    : null;
+                  return (
+                    <EventRows
+                      key={event.id}
+                      event={event}
+                      onWhite={embedded}
+                      creditTitle={event.type === "addon" ? t("collect.creditAdded") : t("collect.creditTaken")}
+                      signatureAction={onGrid ? null : signature}
+                      // WIDE BUTTON GRID: on wide the two stand in one centred row of the card.
+                      invoiceAction={onGrid && (signature || invoice) ? <div data-button-row="person" className="mt-1">{signature}{invoice}</div> : invoice}
+                    />
+                  );
+                })}
               </ul>
               )}</LimitedList>
             ) : <p className="mt-2 text-slate-700">{t("collect.noPaymentHistory")}</p>}
