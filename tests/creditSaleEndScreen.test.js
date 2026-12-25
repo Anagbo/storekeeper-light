@@ -299,7 +299,7 @@ for (const flow of ["plain", "split"]) {
     }
     await chooseCustomer(app, "Juju");
     await app.tap(/A little at a time/);
-    assert.match(shown(app), /Owed(?<!GH)₵212\.20/);
+    assert.match(shown(app), /Owed ?(?<!GH)₵212\.20/);
     assert.match(shown(app), /Maximum: (?<!GH)₵212\.20/);
     // The plan check uses the same figure: GH₵212.20 each time is accepted, more is capped to it.
     await app.type("How much each time?", "300");
@@ -329,7 +329,7 @@ test("amos through the app: GH₵5.00 sale, Today GH₵20.00 cash: ends on 31, b
   await app.tap("Owe");
   await chooseCustomer(app, "amos");
   await app.tap(/A little at a time/);
-  assert.match(shown(app), /Owed(?<!GH)₵854\.00/);
+  assert.match(shown(app), /Owed ?(?<!GH)₵854\.00/);
   await app.type("How much each time?", "20");
   await app.tap("Today");
   await app.type("Amount paid today", "20");
