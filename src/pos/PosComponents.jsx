@@ -453,8 +453,9 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
     </button>
   ) : null;
   const chip = !statusLabel && sync && CHIP_KINDS.has(sync.kind) ? <SideChip sync={sync} rail={rail} onSyncChip={onSyncChip} /> : null;
-  // On a window too short for all of it the rows scroll (data-side-scroll) and the account block, with Sign out, stays
-  // in sight at the bottom, and Not sent above it: a warning is never scrolled away (sweep_30b point 39).
+  // On a window too short for all of it only the rows scroll (data-side-scroll). The status lines with their chip
+  // (data-side-status-lines), Not sent under them and the account block with Sign out always stay in sight at the bottom:
+  // a warning is never scrolled away (sweep_30b point 39; the status lines since 25 Dec 2026).
   const pinnedChip = Boolean(chip) && !bare && sync.kind === "notSent";
   // relative: the rail's sr-only words (position absolute) stay inside; without it they make the page
   // longer than a short screen. They never scroll it sideways (overflow-x-hidden). The rail's rows have no side padding:
@@ -469,7 +470,7 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
   );
   return (
     <nav aria-label={t("nav.main")} data-side-nav={mode} className={`flex h-full shrink-0 flex-col border-r-2 border-edge-soft bg-white ${rail ? "w-[84px]" : "w-[300px]"}`}>
-      <div data-side-scroll="" className={`relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-[max(0.5rem,env(safe-area-inset-top))] ${rail ? "items-center" : "px-3"} ${bare ? bottomPad : ""}`}>
+      <div data-side-scroll="" className={`relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-[max(0.5rem,env(safe-area-inset-top))] ${rail ? "items-center" : "px-3"}`}>
       <div data-side-brand="" className={`flex items-center gap-2 border-b-2 border-edge-soft pb-1 ${rail ? "justify-center" : ""}`}>
         {onOpenShops ? (
           // Wiring 85: an owner with two or more shops opens Your shops (a dialog) from the shop block.
@@ -502,13 +503,15 @@ export function PosSideNav({ mode = "sidebar", current, onNavigate, ownerAlone =
         {bottom.map((row) => <SideRow key={row.route} {...row} mode={mode} active={current === row.route} onNavigate={onNavigate} />)}
         {!bare && lockRow && <SideRow {...LOCK_ROWS[lockRow]} icon={lockRow === "unlock" ? LockOpen : Lock} mode={mode} active={false} onNavigate={() => onLock()} rowProps={{ "data-side-lock": lockRow, "aria-haspopup": "dialog" }} />}
         {!bare && shared && <SideRow label="sell.switchSeller" icon={UsersRound} mode={mode} active={false} onNavigate={() => switchSeller()} rowProps={{ "data-side-switch": "", "aria-haspopup": "dialog" }} />}
-        {statusLabel && <p role="status" className={`flex items-center gap-1 text-[17px] font-button text-status-green-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
+      </div>
+      </div>
+      <div data-side-status-lines="" className={`relative flex shrink-0 flex-col gap-px pt-px ${rail ? "items-center" : "px-3"} ${bare ? bottomPad : ""}`}>
+        {statusLabel &&<p role="status" className={`flex items-center gap-1 text-[17px] font-button text-status-green-900 ${rail ? "sr-only" : "px-1"}`}><Check size={16} aria-hidden="true" />{statusLabel}</p>}
         {!pinnedChip && chip}
         {!statusLabel && sync?.kind === "syncing" && (
           <SyncingLine className={rail && !sync.resend ? "sr-only" : "px-1"} resend={sync.resend?.phase === "running"} iconOnly={rail} />
         )}
         <SideConnectionStatus rail={rail} sync={sync} />
-      </div>
       </div>
       {/* Wiring 23: the account block, not on first-run setup or the sign-in screens (no rows there). */}
       {!bare && (
