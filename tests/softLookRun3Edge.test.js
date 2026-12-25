@@ -124,8 +124,9 @@ test("group 4, My money, Settings and setup: cards are the hairline, the chosen 
       await sleep(250);
       assertNoHeavyBorders(await heavy(app), at("33 My money"), KEPT);
       assertSecondaryTint(await app.evaluate(lookOf("[data-hide-amounts]")), at("33 the eye button"));
-      const cards = await app.evaluate(looksOf("main .rounded-\\[18px\\].bg-white"));
-      assert.ok(cards.length >= 2, at("33 the white cards"));
+      // rules_global.strips (25 Dec 2026): the cards with a list are tinted, with the same hairline.
+      const cards = await app.evaluate(looksOf("main .rounded-\\[18px\\].bg-white, main [data-strip-card]"));
+      assert.ok(cards.length >= 2, at("33 the cards"));
       for (const card of cards) assertHairline(card, at(`33 card ${card.text.slice(0, 16)}`));
       for (const tile of await app.evaluate(looksOf("[data-tiles] > button"))) {
         assertSecondaryTint(tile, at(`33 ${tile.text.slice(0, 16)}`));
@@ -187,7 +188,7 @@ test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is 
     for (const width of WIDTHS) {
       const at = (what) => `${width} ${what}`;
       // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet (a dialog, outside main) over Sell.
-      const linesCard = `(() => { const el = [...document.querySelectorAll("main section.rounded-2xl, [data-charge-sheet] section.rounded-2xl")].find((s) => s.offsetParent && /Bread ×/.test(s.textContent)); if (!el) return null; const cs = getComputedStyle(el); return { top: { width: parseFloat(cs.borderTopWidth), color: cs.borderTopColor }, padding: cs.paddingTop, text: el.textContent.slice(0, 30) }; })()`;
+      const linesCard = `(() => { const el = [...document.querySelectorAll("main section.rounded-2xl, [data-charge-sheet] section.rounded-2xl, [data-sale-card]")].find((s) => s.offsetParent && /Bread ×/.test(s.textContent)); if (!el) return null; const cs = getComputedStyle(el); return { top: { width: parseFloat(cs.borderTopWidth), color: cs.borderTopColor }, padding: cs.paddingTop, text: el.textContent.slice(0, 30) }; })()`;
       await app.open("shop", width, 800);
       await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
@@ -213,7 +214,8 @@ test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is 
       await sleep(400);
       const recorded = await app.evaluate(linesCard);
       assertHairline(recorded, at("Sale recorded the lines card"));
-      assert.equal(recorded.padding, "17px", at("Sale recorded keeps its inside"));
+      // rules_global.strips (25 Dec 2026): the lines of a recorded sale are strips in a tinted card, 9px above them.
+      assert.equal(recorded.padding, "9px", at("Sale recorded has the inside of a strip card"));
     }
   });
 });

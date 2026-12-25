@@ -39,6 +39,14 @@ const SEEDS = {
   other.close();`
 };
 
+async function shot(app, name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  await app.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+  const { data } = await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+  writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
+}
+
 // strips point 8: a shop that took in twice an amount and spent it once, so Money spent and Where your money should be are
 // both that amount; and one with nothing.
 const AMOUNTS = { zero: [0, "₵0.00", "₵0.00"], long: [370_381_300, "₵7,407,626.00", "₵3,703,813.00"], ones: [123_456_700, "₵2,469,134.00", "₵1,234,567.00"] };
@@ -83,7 +91,7 @@ const EACH_LOAD = `const { applyPalette } = await import("./src/theme/applyPalet
 const { applyRowStripe } = await import("./src/theme/rowStripe.js");
 window.__look = (palette, percent) => { applyPalette(palette); applyRowStripe(String(percent)); return true; };`;
 
-const LOOKS = [["default", 7], ["earth", 7], ["earth", 0], ["charcoal", 15]];
+const LOOKS = [["default", 7], ["earth", 7], ["earth", 0], ["earth", 15], ["charcoal", 15]];
 
 // [name, seed, how it is opened, the cards that have to be there with their strips, and more at 1280 only]
 const PAGES = [
@@ -117,6 +125,7 @@ test("the one figure of a card is on the row of its title at 340 and 1280: 0.00,
         const rows = (page) => TITLE_ROWS.map(([title]) => page?.cards.find(({ name }) => name === title)?.titleRow);
         const page = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0]?.figure === amounts[1] && now; }, `${at}: its cards`);
         assert.deepEqual(rows(page).map((row) => row?.figure), TITLE_ROWS.map(([, place]) => amounts[place]), `${at}: the figure of every card is on its title row`);
+        await shot(app, `title-row-my-money-${width}-${seed}`);
         checkStrips(at, page);
         if (seed === "zero" && width === 1280) assert.ok(rows(page).every(({ titleLines }) => titleLines === 1), `${at}: every title is on one line`);
         if (seed === "long") {
@@ -132,6 +141,7 @@ test("the one figure of a card is on the row of its title at 340 and 1280: 0.00,
         await details("HowMyStockFared")(app);
         const shelf = (now) => now?.cards.find(({ name }) => name === "Money on your shelf")?.titleRow;
         const stock = await waitFor(async () => { const now = await app.evaluate(STRIPS); return shelf(now)?.figure === amounts[2] && now; }, `${at}: Money on your shelf`);
+        await shot(app, `title-row-stock-${width}-${seed}`);
         checkStrips(`${at}, Stock`, stock);
       }
     }
@@ -139,7 +149,6 @@ test("the one figure of a card is on the row of its title at 340 and 1280: 0.00,
 });
 
 test("every strip list at 340 and 1280, in Green, Earth, without a tint and at the strongest",{ skip, timeout: 900_000 }, async () => {
-  if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
     // PAGES=stock,sellers: only these, while working on them.
     for (const [name, seed, open, cards, wideCards = {}] of PAGES.filter(([page]) => !process.env.PAGES || process.env.PAGES.split(",").includes(page))) {
@@ -153,11 +162,7 @@ test("every strip list at 340 and 1280, in Green, Earth, without a tint and at t
         for (const [palette, percent] of LOOKS) {
           await app.evaluate(`__look(${JSON.stringify(palette)}, ${percent})`);
           const page = await app.evaluate(STRIPS);
-          if (SHOTS) {
-            await app.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
-            const { data } = await app.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
-            writeFileSync(join(SHOTS, `${name}-${width}-${palette}-${percent}.png`), Buffer.from(data, "base64"));
-          }
+          await shot(app, `${name}-${width}-${palette}-${percent}`);
           assert.ok(has(page), `${name}, ${width}px: its strips`);
           checkStrips(`${name}, ${width}px, ${palette} at ${percent}`, page, { palette, percent });
         }

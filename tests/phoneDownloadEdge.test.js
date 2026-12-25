@@ -88,7 +88,7 @@ const shelfRow = (name) => `(() => {
   const lines = (el) => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size; };
   const item = row.querySelector("[data-row-name]"), amount = row.querySelector("[data-row-fact]");
   const a = item.getBoundingClientRect(), b = amount.getBoundingClientRect(), r = row.getBoundingClientRect();
-  return { text: row.textContent.replace(/\\s+/g, " ").trim(), nameLines: lines(item), amountLines: lines(amount), beside: a.right <= b.left && a.top < b.bottom && b.top < a.bottom, inside: b.right <= r.right + 0.5 && r.right <= innerWidth };
+  return { text: [item, amount].map((el) => el.textContent.replace(/\\s+/g, " ").trim()).join(" "), nameLines: lines(item), amountLines: lines(amount), beside: a.right <= b.left && a.top < b.bottom && b.top < a.bottom, inside: b.right <= r.right + 0.5 && r.right <= innerWidth };
 })()`;
 const AMA = `[...document.querySelectorAll("[data-owed-age-row]")].filter((row) => row.textContent.includes("Ama Boateng")).map((row) => [...row.querySelectorAll("[data-row-lead], [data-owing-since], [data-row-fact]")].map((el) => el.textContent.replace(/\\s+/g, " ").trim()))`;
 const shownDate = (daysAgo) => { const day = new Date(Date.now() - daysAgo * DAY); return [day.getDate(), day.getMonth() + 1, day.getFullYear()].map((part) => String(part).padStart(2, "0")).join("/"); };

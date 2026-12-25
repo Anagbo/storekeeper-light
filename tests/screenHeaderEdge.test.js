@@ -88,7 +88,7 @@ const MONEY_STATE = `(() => {
     methodTitles: [...document.querySelectorAll("[data-method-cards] [data-card-title]")].map((el) => ({ text: el.textContent, height: el.getBoundingClientRect().height, cut: el.scrollWidth > el.clientWidth + 0.5 })),
     titles: [...document.querySelectorAll("main [data-card-title]")].map((el) => ({ ...size(el), inCard: !!el.closest("[data-card],[data-block],[data-tiles]") })),
     cards: [...document.querySelectorAll("main [data-card]")].filter((card) => !card.querySelector("[data-card-title]")).map((card) => card.dataset.card),
-    rows: [...document.querySelectorAll("main [data-card] [data-row]")].map((row) => ({ name: row.dataset.row, label: size(row.children[0]), value: size(row.children[1]) }))
+    rows: [...document.querySelectorAll("main [data-card] [data-row]")].map((row) => ({ name: row.dataset.row, strip: !!row.closest("[data-strips]"), total: row.dataset.stripTotal !== undefined, label: size(row.children[0]), value: size(row.children[1]) }))
   };
 })()`;
 
@@ -125,8 +125,11 @@ test("My money at 340, 800 and 1280: the shared header, section headings over th
       const lightest =Math.min(...state.titles.map((title) => title.weight));
       assert.ok(state.rows.length >= 6, `${at}: the rows are there`);
       for (const row of state.rows) {
-        assert.ok(row.label.size >= 17 && row.value.size >= 17, `${at} ${row.name}: 17px or larger`);
-        assert.ok(row.value.weight > row.label.weight || row.name === "debts-paid", `${at} ${row.name}: the value is heavier than the label`);
+        // rules_global.strips (25 Dec 2026): the words and amounts of a strip are --text-strip, 15px.
+        const least = row.strip ? 15 : 17;
+        assert.ok(row.label.size >= least && row.value.size >= least, `${at} ${row.name}: ${least}px or larger`);
+        // The summary row under the strips is bold from side to side (strips point 2).
+        assert.ok(row.value.weight > row.label.weight || row.name === "debts-paid" || (row.total && row.value.weight === row.label.weight), `${at} ${row.name}: the value is heavier than the label`);
         assert.ok(lightest > row.label.weight && lightest > row.value.weight, `${at} ${row.name}: lighter than a card title`);
       }
     }

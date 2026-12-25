@@ -19,7 +19,7 @@ const UNREC = { money: `await setPreference("posSetupCompleted", true);
 const TIE = `(() => {
   const hero = document.querySelector("[data-block=money-left] p:nth-of-type(2)").textContent.trim();
   const card = document.querySelector("[data-card=should-have-left]");
-  return { hero, total: card.querySelector("p:nth-of-type(2)").textContent.trim(), text: card.innerText };
+  return { hero, total: card.querySelector("[data-title-figure]").textContent.trim(), text: card.innerText };
 })()`;
 
 const MEASURE = `(() => {
@@ -138,25 +138,26 @@ test("My money wide: Money left spans row 1; under it the money cards at the lef
   });
 });
 
-test("My money phone: Where your money should be is a white bordered card like its siblings, the total on its own line under the heading", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+test("My money phone: Where your money should be is a tinted bordered card like its siblings, the total on the row of its heading", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 740], [390, 844]]) {
       await openMyMoney(app, width, height);
       const m = await app.evaluate(`(() => {
         const look = (el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, border: s.borderTopWidth, borderColor: s.borderTopColor }; };
         const card = document.querySelector("[data-card=should-have-left]");
-        const [heading, total] = card.querySelectorAll("p");
+        const [heading, total] = [card.querySelector("[data-card-title]"), card.querySelector("[data-title-figure]")];
         return { card: look(card), moneyIn: look(document.querySelector("[data-card=money-in]")), spent: look(document.querySelector("[data-card=money-spent]")),
-          headingText: heading.textContent.trim(), headingBottom: heading.getBoundingClientRect().bottom, totalTop: total.getBoundingClientRect().top, totalText: total.textContent.trim(),
+          headingText: heading.textContent.trim(), headingTop: heading.getBoundingClientRect().top, headingRight: heading.getBoundingClientRect().right, total: total.getBoundingClientRect().toJSON(), totalText: total.textContent.trim(),
           scrollWidth: document.documentElement.scrollWidth, innerWidth };
       })()`);
       const at = `${width}px`;
-      assert.equal(m.card.bg, "rgb(255, 255, 255)", `${at}: white fill`);
+      // rules_global.strips (25 Dec 2026): the card is in the tint, its rows are the white strips.
+      assert.notEqual(m.card.bg, "rgb(255, 255, 255)", `${at}: tinted`);
       assert.notEqual(m.card.border, "0px", `${at}: has a border`);
       assert.deepEqual(m.card, m.moneyIn, `${at}: same look as Money in`);
       assert.deepEqual(m.card, m.spent, `${at}: same look as Money spent`);
       assert.doesNotMatch(m.headingText, /·|₵/, `${at}: the heading has no total`);
-      assert.ok(m.totalTop >= m.headingBottom - 0.5 && /₵/.test(m.totalText), `${at}: total is on its own line below the heading`);
+      assert.ok(Math.abs(m.total.top - m.headingTop) <= 4 && m.total.left >= m.headingRight && /₵/.test(m.totalText), `${at}: the total is on the row of the heading, at its right (strips point 8)`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
     }
   });

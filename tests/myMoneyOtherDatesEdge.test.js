@@ -135,7 +135,8 @@ test("My money 2 cards: Where the money went and Sales by seller fit at 340, two
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
       for (const card of m.cards) assert.ok(card.left >= -0.5 && card.right <= m.innerWidth + 0.5, `${at}: card inside the screen`);
       for (const row of m.rows) {
-        assert.ok(row.height >= 48 - 0.5, `${at}: ${row.name} is ${row.height}px high`);
+        // rules_global.strips (25 Dec 2026): the rows are read-only strips, 44px or taller.
+        assert.ok(row.height >= 44 - 0.5, `${at}: ${row.name} is ${row.height}px high`);
         assert.equal(row.overflow, false, `${at}: ${row.name} fits`);
       }
       assert.match(m.text[0], /Transport[\s\S]*Rent[\s\S]*Total/);
