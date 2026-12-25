@@ -87,7 +87,7 @@ const cedis = (pesewas) => (pesewas / 100).toFixed(2);
 
 function screen19(a) {
   const tree = a.tree;
-  const owed = [...walk(tree)].find((node) => typeof node.type === "function" && node.type.name === "CreditAmount");
+  const owed = [...walk(tree)].find((node) => typeof node.type === "function" && node.type.name === "OwedRow");
   const today = button(tree, (_props, text) => text === "Today");
   const next = button(tree, (_props, text) => /^Next cycle/.test(text));
   const save = findButton(tree, "Save plan");
