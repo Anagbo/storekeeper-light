@@ -1,6 +1,6 @@
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
-import { ColumnRow, ListCard } from "./DetailsList.jsx";
+import { ListCard } from "./DetailsList.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
@@ -38,21 +38,13 @@ export function OwedByAge({ loaded, setting }) {
           <strong className="ml-auto whitespace-nowrap text-[20px] font-amount tabular-nums"><Amount pesewas={totalPesewas} hidden={hidden} /></strong>
         </p>
       </>}
-      lead
-      heads={[t("details.howLong"), t("staff.name"), ...(wide ? [t("details.owingSince")] : []), t("expense.amount")]}
-      rows={parts.map(({ range, id, name, pesewas, sinceDay }) => {
-        const amount = <Amount pesewas={pesewas} hidden={hidden} />;
-        return (
-          <ColumnRow
-            key={`${range}-${id}`}
-            data-owed-age-row={id}
-            lead={t(BAND_NAMES[range])}
-            name={displayName(name)}
-            values={wide ? [sinceDay ? <span className="font-body">{formatDate(sinceDay)}</span> : null, amount] : [amount]}
-            below={!wide && sinceDay && <span data-owing-since="" className="block text-helper font-body text-[#475569]">{t("details.owingSince")} <span className="whitespace-nowrap">{formatDate(sinceDay)}</span></span>}
-          />
-        );
-      })}
+      columns={[{ id: "range", head: t("details.howLong"), width: wide ? "90px" : null }, { id: "name", head: t("staff.name"), main: true }, ...(wide ? [{ id: "since", head: t("details.owingSince"), words: true }] : []), { id: "amount", head: t("expense.amount") }]}
+      rows={parts.map(({ range, id, name, pesewas, sinceDay }) => ({
+        key: `${range}-${id}`,
+        "data-owed-age-row": id,
+        cells: { range: t(BAND_NAMES[range]), name: displayName(name), since: sinceDay ? formatDate(sinceDay) : null, amount: <Amount pesewas={pesewas} hidden={hidden} /> },
+        helper: !wide && sinceDay && <span data-owing-since="">{t("details.owingSince")} <span className="whitespace-nowrap">{formatDate(sinceDay)}</span></span>
+      }))}
       below={uncounted > 0 && <p data-no-date="" className="mt-2 text-[17px] font-body leading-snug">{t("details.owedNoDate")}</p>}
     />
   );

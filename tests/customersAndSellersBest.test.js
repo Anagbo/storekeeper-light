@@ -100,7 +100,10 @@ for (const [width, heads, lines] of [
     await open({ width });
     assert.deepEqual([...walk(card())].filter((node) => node.type === "th" && node.props.scope === "col").map(clean), heads);
     assert.deepEqual(marked("data-last-visit", card()).map(clean), lines);
-    for (const line of marked("data-last-visit", card())) assert.match(line.props.className, /\btext-helper\b/, "the 13px helper");
+    // In the helper line of its strip.
+    const helpers = marked("data-strip-helper", card());
+    assert.deepEqual(helpers.map(clean), lines);
+    for (const line of helpers) assert.match(line.props.className, /\btext-helper\b/, "the 13px helper");
   });
 }
 

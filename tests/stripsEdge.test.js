@@ -74,6 +74,7 @@ const PAGES = [
   ["all-shops", "shops", async (app) => { await app.tab("Money"); await press(app, "[data-shop-dropdown]"); await app.click("^All shops$"); }, { "Sales by shop": 3 }],
   ["stock", "shop", details("HowMyStockFared"), { "Money on your shelf": 5, "Running out soon": 2 }, { stockTable: 4 }],
   ["what-sells", "shop", details("WhatSells"), { "How sales were paid": 2, "Best sellers": 5, "Not sold in 30 days": 2 }],
+  ["customers", "shop", details("CustomersAndSellers"), { "Customers who paid you most": 2, "Who owes you, by how long": 5, "Sales by seller": 3 }],
   // Both charts as lists.
   ["busiest", "busiest", async (app) => { await details("WhatSells")(app); for (const part of ["days", "hours"]) await press(app, `[data-busiest-chart=${part}] [data-list-toggle]`); }, { "Busiest days and hours": 10 }]
 ];

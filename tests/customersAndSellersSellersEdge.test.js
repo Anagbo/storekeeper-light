@@ -55,7 +55,7 @@ const PAGE = `(() => {
     }),
     outside: inside.filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline"; }).map(text),
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
-    small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
+    small: leaves.filter((el) => !el.closest(".text-helper, [data-strips]") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
   };
 })()`;
 
@@ -82,7 +82,7 @@ test("the sellers card in Edge at 340 and 1280: it fits with long names and amou
       assert.deepEqual(page.outside, [], `${at}: nothing outside the card or cut`);
       assert.deepEqual(page.small, [], `${at}: no text under 17px`);
       for (const row of page.rows) {
-        assert.ok(row.height >= 48, `${at}: ${row.name} is 48px or taller (${row.height})`);
+        assert.ok(row.height >= 43.5, `${at}: ${row.name} is a strip of 44px or taller (${row.height})`);
         assert.equal(row.amountLines, 1, `${at}: ${row.amount} on one line`);
       }
       // Wide: the card is one column of two, not stretched across the page.
