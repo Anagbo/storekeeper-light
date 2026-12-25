@@ -1,6 +1,6 @@
 import { db } from "./db.js";
 import { addEvent, addThing, updateThing } from "./envelope.js";
-import { takeReceiptNo } from "./receiptNumber.js";
+import { takeInvoiceNo, takeReceiptNo } from "./receiptNumber.js";
 import { assertCan } from "./ownerOnly.js";
 import { upsertCustomer } from "./customers.js";
 import { recomputeDebtCache, withoutDebtCacheFields } from "./debtCache.js";
@@ -598,6 +598,10 @@ export async function recordCreditSale({
     // rules_global.receipt_identity: this phone's next number, taken with the credit sale.
     const receiptNo = await takeReceiptNo(db);
     if (receiptNo) transaction.receipt_no = receiptNo;
+    // rules_global.invoice: every credit sale takes its invoice number here, before its first push (the
+    // server refuses a later change).
+    const invoiceNo = await takeInvoiceNo(db);
+    if (invoiceNo) transaction.invoice_no = invoiceNo;
     await addEvent(db.transactions, transaction);
     // The plan starts after every payment row of this sale (the payment today is in its start carry).
     if (planStart) await updateThing(db.debts, planStart.debtId, { ...planStartFrom(planStart.plan, now, createId()), updatedAt: now });

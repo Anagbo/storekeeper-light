@@ -1,7 +1,7 @@
 import { db } from "../db/db.js";
 import { appDb } from "../db/appDb.js";
 import { getMeta, setShopIdentity } from "../db/meta.js";
-import { raiseReceiptCounters } from "../db/receiptNumber.js";
+import { raiseInvoiceCounters, raiseReceiptCounters } from "../db/receiptNumber.js";
 import { assertCan } from "../db/ownerOnly.js";
 import { withoutBadLooks } from "../db/shopLooks.js";
 import { abandonShopReplacement, beginShopReplacement, finishShopReplacement, withShopEnvelope } from "../db/shops.js";
@@ -452,6 +452,8 @@ export async function importDatabaseFromJson(jsonFile) {
       await recomputeOnHand(null, database);
       // rules_global.receipt_identity: this phone's receipt numbers continue after the highest restored.
       await raiseReceiptCounters(database, data.transactions);
+      // rules_global.invoice: so do its invoice numbers.
+      await raiseInvoiceCounters(database, data.transactions);
     });
   } catch (error) {
     if (replacement?.database) await abandonShopReplacement(replacement.database);

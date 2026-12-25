@@ -11,6 +11,7 @@ import { META_KEY } from "./meta.js";
 // transaction as the sale save.
 export const RECEIPT_IDENTITY_KEY = "receiptIdentity";
 export const RECEIPT_COUNTER_KEY = "receiptCounter";
+export const INVOICE_COUNTER_KEY = "invoiceCounter";
 
 const SHOP_CODE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
 const PHONE_LETTER = /^[A-Z]{1,2}$/;
@@ -31,6 +32,11 @@ export function formatReceiptNo(prefix, number) {
   if (typeof prefix !== "string" || !Number.isSafeInteger(number) || number < 1) return null;
   const receiptNo = `${prefix}-${String(number).padStart(4, "0")}`;
   return isReceiptNo(receiptNo) ? receiptNo : null;
+}
+
+// INV-{prefix}-{number}: the server rule for invoice_no is that of receipt_no (24 characters at most).
+export function formatInvoiceNo(prefix, number) {
+  return typeof prefix === "string" ? formatReceiptNo(`INV-${prefix}`, number) : null;
 }
 
 // A session reply’s shops[] (register, login, change-pin, recover, refresh, POST /v1/shops): keeps each
@@ -67,40 +73,51 @@ export async function loadReceiptIdentity(shopId) {
 // no shop code yet (the sale then has no receipt_no). Runs INSIDE the sale’s transaction, which must
 // include database.meta: the counter moves with the sale, and a save that fails moves nothing, so no
 // saved sale ever shares a number with another.
-export async function takeReceiptNo(database) {
+export const takeReceiptNo = (database) => takeNumber(database, RECEIPT_COUNTER_KEY, formatReceiptNo);
+
+// The next invoice number of this phone, for a credit sale (rules_global.invoice): the same rules, its
+// own counter.
+export const takeInvoiceNo = (database) => takeNumber(database, INVOICE_COUNTER_KEY, formatInvoiceNo);
+
+async function takeNumber(database, counterKey, format) {
   const local = await database.meta.get(META_KEY);
   const shopId = local?.shopId ?? database.shopId;
   if (!shopId) return null;
   const identity = await Dexie.waitFor(Dexie.ignoreTransaction(() => loadReceiptIdentity(shopId)));
   const prefix = receiptPrefix(identity);
   if (!prefix) return null;
-  const stored = await database.meta.get(RECEIPT_COUNTER_KEY);
+  const stored = await database.meta.get(counterKey);
   const counters = { ...(stored?.counters ?? {}) };
   const last = Number.isSafeInteger(counters[prefix]) && counters[prefix] > 0 ? counters[prefix] : 0;
-  const receiptNo = formatReceiptNo(prefix, last + 1);
-  if (!receiptNo) return null;
+  const taken = format(prefix, last + 1);
+  if (!taken) return null;
   counters[prefix] = last + 1;
-  await database.meta.put({ key: RECEIPT_COUNTER_KEY, counters });
-  return receiptNo;
+  await database.meta.put({ key: counterKey, counters });
+  return taken;
 }
 
 // Restore from backup: each counter continues from the highest number restored with its prefix (this
 // phone’s and any other), never going back. Runs inside the restore transaction (includes meta).
-export async function raiseReceiptCounters(database, records) {
+export const raiseReceiptCounters = (database, records) =>
+  raiseCounters(database, RECEIPT_COUNTER_KEY, records.map((record) => record?.receipt_no), /^(.+)-(\d+)$/);
+
+export const raiseInvoiceCounters = (database, records) =>
+  raiseCounters(database, INVOICE_COUNTER_KEY, records.map((record) => record?.invoice_no), /^INV-(.+)-(\d+)$/);
+
+async function raiseCounters(database, counterKey, taken, pattern) {
   const highest = {};
-  for (const record of records) {
-    const receiptNo = record?.receipt_no;
-    if (!isReceiptNo(receiptNo)) continue;
-    const match = /^(.+)-(\d+)$/.exec(receiptNo);
+  for (const value of taken) {
+    if (!isReceiptNo(value)) continue;
+    const match = pattern.exec(value);
     if (!match) continue;
     const number = Number(match[2]);
     if (Number.isSafeInteger(number) && number > (highest[match[1]] ?? 0)) highest[match[1]] = number;
   }
   if (!Object.keys(highest).length) return;
-  const stored = await database.meta.get(RECEIPT_COUNTER_KEY);
+  const stored = await database.meta.get(counterKey);
   const counters = { ...(stored?.counters ?? {}) };
   for (const [prefix, number] of Object.entries(highest)) {
     if (!(Number.isSafeInteger(counters[prefix]) && counters[prefix] >= number)) counters[prefix] = number;
   }
-  await database.meta.put({ key: RECEIPT_COUNTER_KEY, counters });
+  await database.meta.put({ key: counterKey, counters });
 }
