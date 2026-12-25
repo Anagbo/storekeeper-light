@@ -23,6 +23,10 @@ import { useChargeSheet } from "./useChargeSheet.js";
 // background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert (PosApp passes handlers
 // that do nothing).
 // strip: the strip after a sale (layout_v2 point 9), above the bar; PosApp passes it only while it shows.
+
+// How long the over-stock notice of a tap stays over the tiles.
+const OVER_STOCK_NOTICE_MS = 5000;
+
 export default function SellWithItems({ params = {}, itemsRequired = false, onAmount, onNavigate, onUpdateParams, background = false, strip = null, topNote = null }) {
   const sale = useSellCart({ params, onNavigate, onUpdateParams, bestSellersFirst: true });
   const { result, cart, total, error } = sale;
@@ -39,6 +43,18 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   const summaryRef = useRef(null);
   const headingRef = useRef(null);
   const wasOpen = useRef(showSheet);
+
+  // Which tapped item and quantity the notice is about; goneKey is the one whose time is up.
+  const overKey = isOverStock(sale.tapped.product, sale.tapped.sellingMilli) ? `${sale.tapped.product.id}:${sale.tapped.sellingMilli}` : "";
+  const [goneKey, setGoneKey] = useState("");
+  useEffect(() => {
+    if (!overKey) {
+      setGoneKey("");
+      return undefined;
+    }
+    const timer = setTimeout(() => setGoneKey(overKey), OVER_STOCK_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [overKey]);
 
   useEffect(() => {
     if (params.saleSheetOpen) onUpdateParams?.({ saleSheetOpen: undefined });
@@ -113,9 +129,9 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         <SellTiles sale={sale} tight onNewItem={() => onNavigate("NewItem")} />
 
         {/* The tap that added one more than there is: the notice of How many? (38), under the tiles so none moves, and
-            kept in view above the bar. */}
-        {!showSheet && isOverStock(sale.tapped.product, sale.tapped.sellingMilli) && (
-          <div data-tap-over-stock="" className="sticky z-[5]" style={{ bottom: typing ? 0 : SELL_BAR_PX }}>
+            kept in view above the bar. There it can lie over tiles, so it takes no tap and goes by itself. */}
+        {!showSheet && overKey !== "" && overKey !== goneKey && (
+          <div data-tap-over-stock="" className="pointer-events-none sticky z-[5]" style={{ bottom: typing ? 0 : SELL_BAR_PX }}>
             <OverStockNotice {...sale.tapped} />
           </div>
         )}

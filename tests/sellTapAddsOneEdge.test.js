@@ -16,6 +16,9 @@ const SEEDS = {
   for (let n = 1; n <= 12; n += 1) await createProduct({ name: "Item " + String(n).padStart(2, "0"), pricePesewas: 300 });`
 };
 const box = (selector) => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; })()`;
+// How many item tiles the over-stock notice's box overlaps (none when there is no notice).
+const TILES_UNDER_NOTICE = `(() => { const n = document.querySelector("[data-over-stock-notice]")?.getBoundingClientRect(); if (!n) return 0;
+  return [...document.querySelectorAll("[data-item-tile]")].filter((tile) => { const r = tile.getBoundingClientRect(); return r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top; }).length; })()`;
 
 test("a tap on a tile adds one at 340 and 1280: two tiles, two lines, nothing overflows", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
@@ -53,6 +56,13 @@ test("a tap on a tile adds one at 340 and 1280: two tiles, two lines, nothing ov
       }
       await fits("the notice");
       await shot(`notice-${width}`);
+      if (phone) {
+        // The tiles fill the screen and go on below it: the notice lies over some, takes no tap and goes by itself,
+        // after which it is over none.
+        assert.equal(await app.evaluate(`(() => { const n = document.querySelector("[data-over-stock-notice]").getBoundingClientRect(); return !!document.elementFromPoint((n.left + n.right) / 2, (n.top + n.bottom) / 2).closest("[data-over-stock-notice]"); })()`), false, "a tap goes through the notice");
+        await sleep(5000);
+        assert.equal(await app.evaluate(TILES_UNDER_NOTICE), 0, "the notice covers no tile");
+      }
 
       if (phone) await app.click("^Show this sale$");
       await waitFor(() => app.evaluate(`[...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^Quantity /.test(b.getAttribute("aria-label") ?? "")).length === 2`), `${width}: two lines in the sale`);
