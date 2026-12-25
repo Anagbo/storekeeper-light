@@ -9,7 +9,7 @@ import { formatQuantity } from "../lib/quantity.js";
 import { bestSellersOf, slowMoversOf } from "../utils/whatSells.js";
 import { BusiestTimes } from "./BusiestTimes.jsx";
 import { loadBusiestTimes } from "./busiestTimes.js";
-import { ColumnRow, ListCard, useRead } from "./DetailsList.jsx";
+import { ListCard, useRead } from "./DetailsList.jsx";
 import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
@@ -49,11 +49,13 @@ function BestSellers({ loaded, list, setting }) {
       loaded={loaded}
       empty={list && !list.rows.length && list.noItemPesewas === 0n ? t("whatSells.bestEmpty") : null}
       above={<p className={HELPER}>{t("money.biggestFirst")}{setting === true && <span data-amounts-hidden="" className="block">{t("money.amountsHidden")}</span>}</p>}
-      heads={[t("items.nameFallback"), t("deliveries.sold"), t("deliveries.sales")]}
-      rows={list?.rows.map(({ productId, name, unit, quantityMilli, salesPesewas }) => (
-        <ColumnRow key={productId} data-what-sells-row={productId} name={name} values={[quantityMilli === null ? null : formatQuantity(quantityMilli, unit), sales(salesPesewas)]} />
-      ))}
-      last={list?.noItemPesewas > 0n && <ColumnRow key="no-item" data-what-sells-row="no-item" name={t("whatSells.noItem")} plain values={[null, sales(list.noItemPesewas)]} />}
+      columns={[{ id: "item", head: t("items.nameFallback") }, { id: "sold", head: t("deliveries.sold") }, { id: "sales", head: t("deliveries.sales") }]}
+      rows={list?.rows.map(({ productId, name, unit, quantityMilli, salesPesewas }) => ({
+        key: productId,
+        "data-what-sells-row": productId,
+        cells: { item: name, sold: quantityMilli === null ? null : formatQuantity(quantityMilli, unit), sales: sales(salesPesewas) }
+      }))}
+      last={list?.noItemPesewas > 0n && { key: "no-item", "data-what-sells-row": "no-item", plain: true, cells: { item: t("whatSells.noItem"), sold: null, sales: sales(list.noItemPesewas) } }}
     />
   );
 }
@@ -65,15 +67,12 @@ function NotSold({ loaded, list }) {
       heading={t("whatSells.slow")}
       loaded={loaded}
       empty={list && !list.rows.length ? t(list.countsStock ? "whatSells.slowEmpty" : "whatSells.slowNoStock") : null}
-      heads={[t("items.nameFallback"), t("deliveries.left"), t("whatSells.lastSold")]}
-      rows={list?.rows.map(({ productId, name, unit, onHandMilli, lastSaleAt }) => (
-        <ColumnRow
-          key={productId}
-          data-what-sells-row={productId}
-          name={name}
-          values={[formatQuantity(onHandMilli, unit), <span className="font-body">{lastSaleAt === null ? t("whatSells.neverSold") : formatDate(lastSaleAt)}</span>]}
-        />
-      ))}
+      columns={[{ id: "item", head: t("items.nameFallback") }, { id: "left", head: t("deliveries.left") }, { id: "last", head: t("whatSells.lastSold"), words: true }]}
+      rows={list?.rows.map(({ productId, name, unit, onHandMilli, lastSaleAt }) => ({
+        key: productId,
+        "data-what-sells-row": productId,
+        cells: { item: name, left: formatQuantity(onHandMilli, unit), last: lastSaleAt === null ? t("whatSells.neverSold") : formatDate(lastSaleAt) }
+      }))}
     />
   );
 }

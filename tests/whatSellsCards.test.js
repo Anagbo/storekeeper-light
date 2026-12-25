@@ -58,11 +58,13 @@ const clean = (node) => textOf(node).replace(/\s+/g, " ").trim();
 const card = (name) => marked("data-money-card").find((node) => node.props["data-money-card"] === name);
 const list = (name) => marked("data-what-sells-list").find((node) => node.props["data-what-sells-list"] === name);
 const lines = (tree) => marked("data-money-line", tree).map((line) => {
-  const [name, amount] = [[...walk(line)].filter((node) => node.type === "span")[1], [...walk(line)].find((node) => node.type === "strong")];
+  // How sales were paid is in strips, Against the period before is not.
+  const strip = marked("data-row-name", line)[0];
+  const [name, amount] = strip ? [strip, marked("data-row-fact", line)[0]] : [[...walk(line)].filter((node) => node.type === "span")[1], [...walk(line)].find((node) => node.type === "strong")];
   return [clean(name), clean(amount)];
 });
 const figure = (name) => lines(marked("data-money-row", card("before")).find((node) => node.props["data-money-row"] === name));
-const shows = () => ({ sales: figure("sales"), moneyIn: figure("moneyIn"), paid: lines(card("paid")), total: clean(marked("data-money-total", card("paid"))[0]) });
+const shows = () => ({ sales: figure("sales"), moneyIn: figure("moneyIn"), paid: lines(card("paid")), total: marked("data-money-total", card("paid"))[0].props.children.map(clean).join(" ") });
 // The coloured part and the rest of each bar, in pesewas.
 const bars = (tree) => marked("data-bar", tree).map((bar) => [...walk(bar)].filter((node) => node.type === "span" && node.props.style).map((node) => node.props.style.flexGrow));
 

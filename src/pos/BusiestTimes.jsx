@@ -1,8 +1,8 @@
 import { formatTime, WEEKDAYS_SHORT_FROM_MONDAY } from "../lib/formatDate.js";
 import { ColumnChart } from "./ColumnChart.jsx";
 import { posText as t } from "./i18n.js";
-import { PosCard } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
+import { StripCard, StripPart, StripParts } from "./Strips.jsx";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
 // rules_global.busiest_times: the last card of What sells, the number of sales on each day of the week and in
@@ -17,10 +17,10 @@ function CountChart({ name, heading, hint, rows, labelAt, wide }) {
   const headingId = `busiest-${name}`;
   return (
     // relative: the list for screen readers is placed in here (see ColumnChart).
-    <div data-busiest-chart={name} className="relative flex min-w-0 flex-col gap-2">
+    <StripPart data-busiest-chart={name} className="relative gap-2">
       <CardTitle tight id={headingId}>{heading}</CardTitle>
       <ColumnChart rows={rows} format={salesText} labelAt={labelAt} chartName={heading} hint={hint} text={TEXT} small={TEXT} wide={wide} toggleOf={headingId} />
-    </div>
+    </StripPart>
   );
 }
 
@@ -28,14 +28,14 @@ function CountChart({ name, heading, hint, rows, labelAt, wide }) {
 export function BusiestTimes({ loaded, wide = false, sideBySide = false }) {
   const { enough, weeks, weekdays, hours } = loaded?.value ?? {};
   return (
-    <PosCard readOnly data-busiest="" className={`min-w-0 ${TEXT} text-[#0F172A]`}>
+    <StripCard data-busiest="">
       <CardTitle as="h2">{t("busiest.heading")}</CardTitle>
       <LoadLine loaded={loaded} failed={t("busiest.failed")} />
       {loaded?.value && !enough && <p data-empty-hint="" className="mt-2 font-body">{t("busiest.notEnough")}</p>}
       {enough && (
         <>
           <p data-busiest-weeks="" className="text-helper font-body leading-snug text-[#475569]">{t("busiest.weeks", { n: weeks })}</p>
-          <div className={`mt-3 grid min-w-0 gap-6 ${sideBySide ? "grid-cols-2" : "grid-cols-1"}`}>
+          <StripParts sideBySide={sideBySide} className="mt-3 gap-6">
             <CountChart
               name="days"
               heading={t("busiest.byDay")}
@@ -51,9 +51,9 @@ export function BusiestTimes({ loaded, wide = false, sideBySide = false }) {
               labelAt={[0, 12, 23]}
               wide={wide}
             />
-          </div>
+          </StripParts>
         </>
       )}
-    </PosCard>
+    </StripCard>
   );
 }

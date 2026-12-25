@@ -62,8 +62,10 @@ export const STRIPS = `(() => {
         totals: [...card.querySelectorAll("[data-strip-total]")].map((total) => ({ colour: back(total), inTable: !!total.closest("table"), sizes: words(total).map(({ size }) => size) })),
         tables: [...card.querySelectorAll("table[data-strips]")].map((table) => {
           const place = table.getBoundingClientRect();
+          // A part of a card (StripPart) starts 8px in from the card, and its strips are as wide as it is.
+          const part = table.closest("[data-strip-part]")?.getBoundingClientRect();
           return {
-            sides: [place.left - own.left, own.right - place.right],
+            sides: part ? [place.left - part.left + 8, part.right - place.right + 8] : [place.left - own.left, own.right - place.right],
             heads: [...table.querySelectorAll("thead th")].map((head) => ({ word: text(head), scope: head.scope, lines: Math.max(1, ...words(head).map(({ lines }) => lines)), sizes: words(head).map(({ size }) => size), colours: [head, head.parentElement, head.closest("thead")].map(back), line: getComputedStyle(head).borderBottomWidth, right: Math.max(...words(head).map(({ right }) => right)) })),
             strips: [...table.querySelectorAll("tbody > tr")].map((strip) => {
               const box = strip.getBoundingClientRect();

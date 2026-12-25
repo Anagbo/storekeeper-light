@@ -78,8 +78,7 @@ const STRIPED = {
   "pos/DetailsList.jsx": 2, // Stock, What sells, Best customers; the lists with column headings (COLUMNS below)
   "pos/ItemDeliveries.jsx": 1, // the lines in each card of an item's Deliveries (column_headings point 5)
   "pos/PlanScreens.jsx": 1, // the payments of My plan on the phone
-  "pos/SaleRecorded.jsx": 1, // the item lines
-  "pos/WhatSellsMoney.jsx": 1 // How sales were paid
+  "pos/SaleRecorded.jsx": 1 // the item lines
 };
 
 test("only the read-only lists are striped", () => {

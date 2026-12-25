@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { seedBusiest } from "./helpers/busiestShop.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { LONG, seedLists } from "./helpers/headingsShop.js";
 import { ENV } from "./helpers/lookChecks.js";
@@ -14,6 +15,7 @@ const SHOTS = process.env.SHOTS;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 
 const SEEDS = {
+  busiest: `await (${seedBusiest})();`,
   shop: `await (${seedLists})(${JSON.stringify(LONG)}, 9999900);
   const now = Date.now();
   for (const [category, amountPesewas] of [["rent", 9999900], ["transport", 1500], ["utilities", 700]]) await recordExpense({ amountPesewas, paidAmountPesewas: amountPesewas, category, paidWith: "cash", now });`,
@@ -70,7 +72,10 @@ const PAGES = [
   ["my-money", "shop", (app) => app.tab("Money"), { "Money in": 2, "Money spent": 2, "Where your money should be": 2, "Where the money went": 3, "Sales by seller": 3 }, { "Sold each day": 1 }],
   ["my-money-week", "shop", async (app) => { await app.tab("Money"); await app.click("^This week$"); await press(app, "[data-card=sold-each-day] [data-list-toggle]"); }, { "Sold each day": 5 }],
   ["all-shops", "shops", async (app) => { await app.tab("Money"); await press(app, "[data-shop-dropdown]"); await app.click("^All shops$"); }, { "Sales by shop": 3 }],
-  ["stock", "shop", details("HowMyStockFared"), { "Money on your shelf": 5, "Running out soon": 2 }, { stockTable: 4 }]
+  ["stock", "shop", details("HowMyStockFared"), { "Money on your shelf": 5, "Running out soon": 2 }, { stockTable: 4 }],
+  ["what-sells", "shop", details("WhatSells"), { "How sales were paid": 2, "Best sellers": 5, "Not sold in 30 days": 2 }],
+  // Both charts as lists.
+  ["busiest", "busiest", async (app) => { await details("WhatSells")(app); for (const part of ["days", "hours"]) await press(app, `[data-busiest-chart=${part}] [data-list-toggle]`); }, { "Busiest days and hours": 10 }]
 ];
 
 // Point 8. [the title, where its figure stands in AMOUNTS]

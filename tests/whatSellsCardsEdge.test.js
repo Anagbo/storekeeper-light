@@ -36,16 +36,17 @@ const PAGE = (lines) => `(() => {
     lists: [...document.querySelectorAll("main [data-what-sells-list]")].map((list) => box(list).top),
     periods: box(document.querySelector("[data-period-choice]")).bottom,
     lines: [...document.querySelectorAll("main [data-money-line]")].map((line) => {
-      const amount = line.querySelector("strong");
+      // How sales were paid is in strips (rules_global.strips), Against the period before is not.
+      const amount = line.querySelector("strong, [data-row-fact]");
       const bar = line.querySelector("[data-bar]");
       const fill = bar.children.length > 1 ? bar.firstElementChild : null;
-      return { name: text(line.querySelector("span > span")), amount: text(amount), height: box(line).height, amountLines: new Set([...amount.getClientRects()].map((r) => Math.round(r.top))).size,
+      return { least: line.dataset.strip ? 43.5 : 48, name: text(line.querySelector("[data-row-name], span > span")), amount: text(amount), height: box(line).height, amountLines: new Set([...amount.getClientRects()].map((r) => Math.round(r.top))).size,
         bar: box(bar).width, barHeight: box(bar).height, fill: fill ? box(fill).width : 0, colour: fill && getComputedStyle(fill).backgroundColor };
     }),
     total: text(document.querySelector("[data-money-total]")),
     outside: cards.flatMap((card) => { const own = box(card); return [...card.querySelectorAll("*")].filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5 || el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline"; }).map(text); }),
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
-    small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
+    small: leaves.filter((el) => !el.closest(".text-helper, [data-strips]") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text),
     buttons: [...document.querySelectorAll("main button")].filter((b) => b.offsetParent && !b.closest("[data-periods]")).map((b) => ({ name: b.getAttribute("aria-label") || text(b), height: box(b).height }))
   };
 })()`;
@@ -96,7 +97,7 @@ test("both cards in Edge at 340, 800 and 1280: they fit with the longest amounts
         assert.deepEqual(page.small, [], `${at}: no text under 17px`);
         for (const { name, height: tall } of page.buttons) assert.ok(tall >= 48, `${at}: ${name} is 48px or taller (${tall})`);
         for (const line of page.lines) {
-          assert.ok(line.height >= 48, `${at}: ${line.name} is 48px or taller (${line.height})`);
+          assert.ok(line.height >= line.least, `${at}: ${line.name} is ${line.least}px or taller (${line.height})`);
           assert.equal(line.amountLines, 1, `${at}: ${line.amount} on one line`);
           assert.equal(line.barHeight, 8, at);
         }
@@ -105,14 +106,13 @@ test("both cards in Edge at 340, 800 and 1280: they fit with the longest amounts
         assert.deepEqual([before.name, paid.name], ["before", "paid"], at);
         // rules_global.wide_v2 F (23 Dec 2026): from 1024px the two lists are beside each other too.
         assert.ok(page.periods <= before.top && Math.max(before.bottom, paid.bottom) <= page.lists[0] && (width === 1280 ? page.lists[0] === page.lists[1] : page.lists[0] < page.lists[1]), `${at}: the order`);
-        assert.equal(before.padding, paid.padding, at);
         if (width === 1280) {
           assert.ok(Math.abs(before.top - paid.top) < 1 && Math.abs(before.height - paid.height) < 1 && before.right < paid.left, `${at}: side by side, equal height`);
         } else assert.ok(before.bottom <= paid.top, `${at}: one under the other`);
         return page;
       };
       const today = await check("Today", ["₵14,999,999.00", "₵4,000,000.00", "₵10,999,999.00", "₵4,000,000.00", "₵9,999,999.00", "₵1,000,000.00", "₵4,000,000.00"]);
-      assert.equal(today.total, "Total ₵14,999,999.00");
+      assert.equal(today.total, "Total₵14,999,999.00");
       // Each pair against its larger, the mix against Cash.
       const shares = [1, 4_000_000 / 14_999_999, 1, 4_000_000 / 10_999_999, 1, 1_000_000 / 9_999_999, 4_000_000 / 9_999_999];
       today.lines.forEach((line, index) => {

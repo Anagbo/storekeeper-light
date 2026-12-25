@@ -6,6 +6,9 @@ import { CardTitle } from "./ScreenHeader.jsx";
 // Paying today. A list gives data only: its columns and its rows; the card, the heading row and the strips are drawn
 // here, so every list has the same sizes (tests/strips.test.js: no other file has the strip's corner, text or tint).
 
+// What is no table stands 10px in, where the words of the strips begin, and is no wider than they are.
+const INSET = "[&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)]";
+
 // The tinted card. title: the words of its heading (titleProps: as, id and so on), or left out when the card has a
 // heading of its own among its children. What is no table stands 10px in, where the words of the strips begin, and is no
 // wider than they are.
@@ -15,7 +18,7 @@ import { CardTitle } from "./ScreenHeader.jsx";
 export function StripCard({ as: Tag = "section", title = null, titleProps = {}, figure = null, figureProps = {}, className = "", children, ...rest }) {
   const { as: TitleTag = "h2", ...titleRest } = titleProps;
   return (
-    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] [&_[data-card-title]]:text-[19px] ${className}`}>
+    <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] ${INSET} ${className}`}>
       {title !== null && figure === null && <CardTitle as={TitleTag} {...titleRest}>{title}</CardTitle>}
       {figure !== null && (
         <div data-title-row="" className="flex min-w-0 items-baseline justify-between gap-3">
@@ -26,6 +29,16 @@ export function StripCard({ as: Tag = "section", title = null, titleProps = {}, 
       {children}
     </Tag>
   );
+}
+
+// The parts of a card with more than one list (Busiest days and hours), beside each other or under each other; each part
+// is a StripPart, whose words and strips stand as in a card, with a smaller heading of its own.
+export function StripParts({ sideBySide = false, className = "", children }) {
+  return <div className={`mx-0! grid max-w-full! min-w-0 ${sideBySide ? "grid-cols-2" : "grid-cols-1"} ${className}`}>{children}</div>;
+}
+
+export function StripPart({ className = "", children, ...rest }) {
+  return <div {...rest} data-strip-part="" className={`flex min-w-0 flex-col [&_[data-card-title]]:text-[17px]! ${INSET} ${className}`}>{children}</div>;
 }
 
 // 1px of the 6px and 10px is the strip's own line (styles.css strip-edge).

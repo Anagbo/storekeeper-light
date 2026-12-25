@@ -64,7 +64,7 @@ const PAGE = (ready) => `(() => {
     outside: leaves.filter((el) => { const r = box(el); return r.left < (nav ? box(nav).right : 0) - 0.5 || r.right > innerWidth + 0.5; }).map(text),
     outsideRow: rows.flatMap((row) => { const own = box(row); return [...row.querySelectorAll("*")].filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5; }).map(text); }),
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
-    small: leaves.filter((el) => !el.closest(".text-helper") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
+    small: leaves.filter((el) => !el.closest(".text-helper, [data-strips]") && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
   };
 })()`;
 
@@ -155,7 +155,7 @@ test("My money, More details, What sells and Back in Edge at 340, 800 and 1280",
       assert.deepEqual(page.best, BEST, at);
       assert.deepEqual(page.slow, slow(), at);
       for (const row of page.rows) {
-        assert.ok(row.height >= 48, `${at}: a row is 48px or taller (${row.height})`);
+        assert.ok(row.height >= 43.5, `${at}: a strip is 44px or taller (${row.height})`);
         if (width > 340) assert.equal(row.lines, 1, `${at}: the facts of a row are on one line`);
       }
       for (const button of page.buttons) {

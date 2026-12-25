@@ -3,6 +3,7 @@ import { Amount } from "./HiddenAmount.jsx";
 import { posText as t } from "./i18n.js";
 import { PosCard } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
+import { StripCard, StripTable, StripTotal } from "./Strips.jsx";
 
 // rules_global.analysis_5_6: the two money cards at the top of What sells. No arrow, no percentage, no word
 // for more or less and no profit: the amounts stand beside each other, each named in words, and the thin
@@ -20,9 +21,11 @@ export function LoadLine({ loaded, failed }) {
 
 // setting: the Hide amounts setting, undefined while it is read (then the amounts are hidden, as below).
 // uncounted, uncountedPayments: how many sales and payments of debts were left out; a note for each.
-function MoneyCard({ name, heading, loaded, setting, uncounted, uncountedPayments = 0, children }) {
+// strips: its rows are strips (rules_global.strips), so the card is the tinted one.
+function MoneyCard({ strips = false, name, heading, loaded, setting, uncounted, uncountedPayments = 0, children }) {
+  const Card = strips ? StripCard : PosCard;
   return (
-    <PosCard readOnly data-money-card={name} className="min-w-0 text-[17px] text-[#0F172A]">
+    <Card {...(strips ? {} : { readOnly: true })} data-money-card={name} className="min-w-0 text-[17px] text-[#0F172A]">
       <CardTitle as="h2">{heading}</CardTitle>
       <LoadLine loaded={loaded} failed={t("whatSells.moneyFailed")} />
       {loaded?.value && (
@@ -33,7 +36,7 @@ function MoneyCard({ name, heading, loaded, setting, uncounted, uncountedPayment
           {uncountedPayments > 0 && <p data-uncounted="" className="mt-2 font-body leading-snug">{uncountedPayments === 1 ? t("money.uncountedRecord") : t("money.uncountedRecords", { n: uncountedPayments })}</p>}
         </>
       )}
-    </PosCard>
+    </Card>
   );
 }
 
@@ -93,16 +96,18 @@ export function HowSalesWerePaid({ loaded, setting }) {
   const rows = mix ? [["cash", "money.cash"], ["momo", "money.momo"], ["owe", "credit.method.owe"]].filter(([id]) => id !== "owe" || mix.owe > 0) : [];
   const biggest = Math.max(0, ...rows.map(([id]) => mix[id]));
   return (
-    <MoneyCard name="paid" heading={t("whatSells.howPaid")} loaded={loaded} setting={setting} uncounted={uncountedSales}>
-      <ul className="row-stripes mt-1 flex min-w-0 flex-col">
-        {rows.map(([id, label]) => <MoneyLine key={id} id={id} name={t(label)} pesewas={mix[id]} biggest={biggest} hidden={hidden} colour={SHOWN} />)}
-      </ul>
-      {mix && (
-        <p data-money-total="" className="flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-3 border-t-2 border-edge-mid pt-1">
-          <span className="font-name">{t("money.total")}</span>{" "}
-          <strong className="ml-auto whitespace-nowrap font-amount tabular-nums"><Amount pesewas={mix.total} hidden={hidden} /></strong>
-        </p>
-      )}
+    <MoneyCard strips name="paid" heading={t("whatSells.howPaid")} loaded={loaded} setting={setting} uncounted={uncountedSales}>
+      <StripTable
+        columns={[{ id: "method" }, { id: "amount" }]}
+        rows={rows.map(([id, label]) => ({
+          key: id,
+          "data-money-line": id,
+          plain: true,
+          cells: { method: t(label), amount: <Amount pesewas={mix[id]} hidden={hidden} /> },
+          bar: hidden ? null : { value: mix[id], biggest, colour: SHOWN }
+        }))}
+      />
+      {mix && <StripTotal data-money-total="" label={t("money.total")}><Amount pesewas={mix.total} hidden={hidden} /></StripTotal>}
     </MoneyCard>
   );
 }

@@ -42,7 +42,10 @@ const marked = (name, tree = app.view.tree) => [...walk(tree)].filter((node) => 
 const clean = (node) => textOf(node).replace(/\s+/g, " ").trim();
 const card = () => marked("data-busiest")[0];
 const chart = (name) => marked("data-busiest-chart", card()).find((node) => node.props["data-busiest-chart"] === name);
-const rows = (name) => marked("data-day-row", chart(name)).map((row) => [clean(row.props.children[0]), clean(row.props.children[1])]);
+// The strips of Show as a list, or the list for screen readers under a chart.
+const rows = (name) => marked("data-day-row", chart(name)).map((row) => (row.type === "tr"
+  ? [...marked("data-row-name", row), ...marked("data-row-fact", row)]
+  : [...walk(row)].filter((part) => part.type === "span" || part.type === "strong")).map(clean));
 const readout = (name) => clean(marked("data-day-readout", chart(name))[0]);
 const press = async (node, handler = "onClick", event) => {
   node.props[handler](event);

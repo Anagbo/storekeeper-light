@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { seedBusiest } from "./helpers/busiestShop.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { seedLargeShop } from "./helpers/largeShop.js";
 import { ENV } from "./helpers/lookChecks.js";
@@ -10,28 +11,6 @@ import { ENV } from "./helpers/lookChecks.js";
 // timing in the large shop (printed, never asserted). SHOTS=<folder> keeps pictures.
 const SHOTS = process.env.SHOTS;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
-
-// In the 8 whole weeks before this one: 1,200 sales on the last Wednesday at 17:00, 300 on the Saturday before it at
-// 08:00, one on each other weekday of the first week but Sunday, at 12:00.
-async function seedSales() {
-  const shopId = await openFreshShop();
-  await becomeRole(shopId, "owner");
-  const today = new Date();
-  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
-  const time = (daysBack, hour) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - daysBack, hour).getTime();
-  let number = 0;
-  const sales = (count, createdAt) => Array.from({ length: count }, () => {
-    number += 1;
-    return {
-      id: `sale-${number}`, shopId, deviceId: "seed-device", actorId: "u-1", v: 1, type: "sale", createdAt, updatedAt: createdAt,
-      amountPesewas: 500, total_amount: 500, payment_method: "cash", paymentType: "cash", cashReceivedPesewas: 500, momoReceivedPesewas: 0,
-      customer_name: "", customer_phone: "", items_json: "[]", note: ""
-    };
-  });
-  await db.transactions.bulkAdd([
-    ...sales(1_200, time(5, 17)), ...sales(300, time(9, 8)), ...[56, 55, 53, 52].flatMap((daysBack) => sales(1, time(daysBack, 12)))
-  ]);
-}
 
 const PAGE = `(() => {
   const card = document.querySelector("main [data-busiest]");
@@ -56,19 +35,19 @@ const PAGE = `(() => {
         return { text: text(label), left: r.left, right: r.right, lines: range.getClientRects().length };
       }),
       readout: part.querySelector("[data-day-readout]") && text(part.querySelector("[data-day-readout]")),
-      rows: [...part.querySelectorAll("[data-day-list]:not(.sr-only) [data-day-row]")].map((row) => ({ text: [...row.children].map(text).join(" "), height: box(row).height })),
+      rows: [...part.querySelectorAll("[data-strips] [data-day-row]")].map((row) => ({ text: [...row.children].map(text).join(" "), height: box(row).height })),
       toggle: { text: text(part.querySelector("[data-list-toggle]")), height: box(part.querySelector("[data-list-toggle]")).height }
     })),
     outside: seen.filter((el) => { const r = box(el); return r.left < own.left - 0.5 || r.right > own.right + 0.5; }).map((el) => el.outerHTML.slice(0, 120)),
     // Helper lines are 13px (wide_v2, 23 Dec 2026): only the shared text-helper class may be under 17px.
-    small: seen.filter((el) => !el.closest(".text-helper") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
+    small: seen.filter((el) => !el.closest(".text-helper, [data-strips]") && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 17).map(text)
   };
 })()`;
 const GREEN = "rgb(3, 84, 63)";
 const GREY = "rgb(148, 163, 184)";
 
 test("the card in Edge at 340, 800 and 1280: both charts and both lists fit, a tap reads a column", { skip, timeout: 300_000 }, async () => {
-  await withEdgeApp({ seeds: { sales: `await (${seedSales})();` }, env: ENV }, async (app) => {
+  await withEdgeApp({ seeds: { sales: `await (${seedBusiest})();` }, env: ENV }, async (app) => {
     for (const [width, height] of [[340, 640], [800, 900], [1280, 800]]) {
       await app.open("sales", width, height);
       await app.tab("Money");
@@ -127,7 +106,7 @@ test("the card in Edge at 340, 800 and 1280: both charts and both lists fit, a t
       // rules_global.list_limit: the list a person reads shows five rows first.
       assert.deepEqual(lists.charts.map(({ rows }) => rows.length), [5, 5]);
       assert.deepEqual(lists.charts[0].rows.map(({ text }) => text), ["Mon 1 sale", "Tue 1 sale", "Wed 1200 sales", "Thu 1 sale", "Fri 1 sale"]);
-      for (const row of lists.charts.flatMap(({ rows }) => rows)) assert.ok(row.height >= 48, `${width}: ${row.text} is 48px or taller`);
+      for (const row of lists.charts.flatMap(({ rows }) => rows)) assert.ok(row.height >= 43.5, `${width}: ${row.text} is a strip of 44px or taller`);
     }
   });
 });
