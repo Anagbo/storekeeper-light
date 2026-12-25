@@ -36,10 +36,15 @@ async function shoot(app, name) {
   const { data } = await app.send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
 }
-async function fits(app, selector, width, at) {
+// asWideAs: the name of a button beside it with the same width; without it, at most 240px.
+async function fits(app, selector, width, at, asWideAs = "") {
   const { width: wide, height, left, right } = await box(app, selector);
   assert.equal(Math.round(height), 56, `${at}: 56px high`);
-  assert.ok(wide <= 240.5, `${at}: ${wide}px wide`);
+  if (asWideAs) {
+    const other = await app.evaluate(`(() => { const { left, right } = [...document.querySelectorAll("main button")].find((button) => new RegExp(${JSON.stringify(asWideAs)}).test(button.textContent.trim())).getBoundingClientRect(); return { left, right }; })()`);
+    assert.deepEqual({ left, right }, other, `${at}: as wide as ${asWideAs}`);
+    assert.ok(wide > 240.5, `${at}: ${wide}px wide`);
+  } else assert.ok(wide <= 240.5, `${at}: ${wide}px wide`);
   assert.ok(left >= 0 && right <= width, `${at}: on the screen`);
   assert.equal(await app.evaluate("document.documentElement.scrollWidth > innerWidth"), false, `${at}: nothing scrolls sideways`);
 }
@@ -49,7 +54,8 @@ async function creditSaleHasInvoice(app, seed, width, height) {
   await app.open(seed, width, height);
   await app.steps(CREDIT);
   await is(app, `document.querySelector("${BUTTON}")`, `${at}: the button on Saved as credit`);
-  await fits(app, BUTTON, width, at);
+  // rules_global.invoice BUTTON WIDTH: the full width on the phone, like See details under it.
+  await fits(app, BUTTON, width, at, width < 768 ? "’s details$" : "");
   await shoot(app, `31-${seed}-${width}`);
   await app.evaluate(`(document.querySelector("${BUTTON}").click(), true)`);
   await is(app, `document.querySelector("[data-invoice-share]:not([disabled])")`, `${at}: the file is ready`);

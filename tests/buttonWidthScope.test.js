@@ -77,9 +77,9 @@ const allowed = {
   "TransactionTable.jsx": [
     ["personColumn && <col", "width: 160", "Person table column"]
   ],
-  // rules_global.invoice: 56px high, at most 240px wide, on every width.
+  // rules_global.invoice BUTTON WIDTH (25 Dec 2026): full width on 30 and 31 on the phone, else at most 240px.
   "invoice/InvoiceButton.jsx": [
-    ["data-invoice-button=", "max-w-60", "Invoice of a credit sale (rules_global.invoice)"]
+    ['fullWidth ? "" : "max-w-60"', "max-w-60", "Invoice of a credit sale, not on 30 and 31 on the phone"]
   ],
   "invoice/InvoiceSheet.jsx": [
     ["data-invoice-share=", "max-w-60", "the button of the Invoice sheet (rules_global.invoice)"]

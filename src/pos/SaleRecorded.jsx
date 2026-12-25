@@ -149,7 +149,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   const customerName = transaction?.customer_name ?? transaction?.customerName ?? "";
   const SaleCard = details.items.length ? StripCard : PosCard;
   // Nothing for a cash sale (it has no invoice number).
-  const invoice = <InvoiceButton saleId={transaction.id} invoiceNo={transaction.invoice_no} className="self-center" />;
+  const invoice = <InvoiceButton saleId={transaction.id} invoiceNo={transaction.invoice_no} fullWidth={!wide} className="self-center" />;
 
   return (
     <PosPage className="flex flex-col gap-3">

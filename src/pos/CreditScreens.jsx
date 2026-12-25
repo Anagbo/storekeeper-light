@@ -1139,7 +1139,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
           wide={wide}
         />
       )}
-      <InvoiceButton saleId={result?.saleTransaction?.id} invoiceNo={result?.saleTransaction?.invoice_no} className="self-center" />
+      <InvoiceButton saleId={result?.saleTransaction?.id} invoiceNo={result?.saleTransaction?.invoice_no} fullWidth={!wide} className="self-center" />
       {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : <>{details}{done}</>}
     </PosPage>
   );
