@@ -748,6 +748,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
           </div>}
           {receiptsOn && (
             <ReceiptPair
+              oneLine
               send={<SendReceiptButton onClick={() => void actions.send()} disabled={!receiptReady} label={sendLabel} ariaLabel={t("collect.receiptShare")} />}
               copy={<CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} disabled={!receiptReady} label={copyLabel} ariaLabel={receiptReady ? undefined : t("receipt.copy")} className="h-14!" />}
               online={actions.online || !receiptReady}

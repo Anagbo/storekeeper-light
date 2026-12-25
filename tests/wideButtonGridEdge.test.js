@@ -46,6 +46,18 @@ const MEASURE = `(() => {
   };
 })()`;
 
+// 28's two receipt buttons: how many lines of text each label takes as drawn.
+const COUNTDOWN = `[...document.querySelectorAll("[data-receipt-pair] button")].map((button) => {
+  const range = document.createRange();
+  const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+  const middles = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) if (r.width > 0 && !middles.some((m) => Math.abs(m - (r.top + r.bottom) / 2) < 8)) middles.push((r.top + r.bottom) / 2);
+  }
+  return { text: button.textContent.trim(), lines: middles.length, fits: button.scrollWidth <= button.clientWidth + 0.5, width: button.getBoundingClientRect().width, height: button.getBoundingClientRect().height };
+})`;
+
 // The buttons as the eye reads them: one list per line, left to right.
 function rows(buttons) {
   const lines = [];
@@ -304,6 +316,11 @@ test("30, 31 and 28 on wide: one column width, every row centred, Done left of N
 
       m = await open(app, "28", width, height);
       if (width === 1280) await shoot(app, "fix3-28-1280");
+      // COUNTDOWN LABELS ON WIDE 28: one line each. Copy receipt has a fixed height, so the lines are counted too.
+      for (const button of await app.evaluate(COUNTDOWN)) {
+        assert.match(button.text, / · \d+s$/, `28 at ${width}: the countdown is running`);
+        assert.ok(button.lines === 1 && button.fits && button.height < 70, `28 at ${width}: "${button.text}" on one line (${JSON.stringify(button)})`);
+      }
       assertGrid(m, `28 at ${width}`);
       assert.deepEqual(rows(m.buttons).map((line) => line.length), [1, 2, 2, 1], `28 at ${width}: ${JSON.stringify(names(rows(m.buttons)))}`);
     }

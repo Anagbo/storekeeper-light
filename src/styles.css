@@ -449,6 +449,12 @@ button {
   flex-basis: 100%;
   text-align: center;
 }
+/* COUNTDOWN LABELS ON WIDE 28: the two receipt buttons give their padding and icon gap to the label, one line. */
+[data-button-row][data-one-line] > button {
+  padding-inline: 4px;
+  column-gap: 4px;
+  white-space: nowrap;
+}
 /* INVOICE ORDER ON 31 (25 Dec 2026): in a grid column "+ Add phone number" wraps. The + and the words are one run of
    text, centred line by line, so the + never stands alone at the button's left edge. */
 [data-button-row] > button[data-look="add"] {
