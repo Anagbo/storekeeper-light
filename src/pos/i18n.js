@@ -117,6 +117,7 @@ const ENGLISH = Object.freeze({
   "expense.note": "Note (optional)",
   "expense.enterAmountHint": "Enter an amount",
   "manualDebt.enterWhatFor": "Enter what it was for",
+  "manualDebt.amountTitle": "How much do they owe?",
   "expense.paidAllNow": "Paid all now?",
   "expense.yes": "Yes",
   "expense.no": "No",

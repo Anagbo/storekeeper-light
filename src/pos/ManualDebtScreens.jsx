@@ -148,7 +148,7 @@ export function ManualDebtAmount({ params, onBack, onNavigate, onUpdateParams, o
   );
   return (
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      <ScreenHeader title="How much do they owe?" onBack={wide ? onBack : undefined} />
+      <ScreenHeader title={t("manualDebt.amountTitle")} onBack={wide ? onBack : undefined} />
       <div className={`flex min-h-12 items-center gap-3 ${SOFT_TILE} px-3`}>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary font-button text-on-primary">{displayName(params.customer?.name).slice(0, 1)}</span>
         <strong className="truncate text-lg font-name">{displayName(params.customer?.name)}</strong>
