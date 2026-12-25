@@ -74,16 +74,6 @@ function MoneySection({ heading, children }) {
   );
 }
 
-// The card title and, beside or under it, the card's total.
-function TitleAndTotal({ children, amountPesewas, hidden, wide = false, stacked = wide }) {
-  return (
-    <div className={stacked ? "flex min-w-0 flex-col" : "flex min-w-0 flex-wrap items-baseline justify-between gap-x-3"}>
-      <CardTitle as="p" tight={wide}>{children}</CardTitle>
-      {amountPesewas !== undefined && <p className={wide ? "whitespace-nowrap text-2xl font-amount text-[#0F172A]" : "whitespace-nowrap text-xl font-amount"}><Amount hidden={hidden} pesewas={amountPesewas} /></p>}
-    </div>
-  );
-}
-
 // The phone has no Back: My money is a tab, like Sell (sweep_30b point 22); the phone's own back still works.
 // layout comes from PosApp (layout.js, the one decision). D7 from 1024px (layout.wideMyMoney); below that
 // the phone layout. On a wide screen (rail or sidebar) Back returns to the screen My money was opened from and
@@ -279,8 +269,7 @@ export default function MyMoney({
           // and MoMo, never added again) and On credit (= Given on credit on 24, not money received);
           // each row only when above zero.
           const moneyInCard = (
-            <StripCard data-card="money-in">
-              <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneyIn}>{t("money.moneyIn")}</TitleAndTotal>
+            <StripCard data-card="money-in" title={t("money.moneyIn")} titleProps={{ as: "p" }} figure={<Amount hidden={hidden} pesewas={summary.moneyIn} />}>
               <MoneyStrips hidden={hidden} rows={[["cash-in", "money.cash", summary.cashIn], ["momo-in", "money.momo", summary.momoIn]]} />
               {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0) && (
                 <div data-line="money-in-extras">
@@ -294,18 +283,16 @@ export default function MyMoney({
 
           // (3) Money spent: Paid in cash + Paid by MoMo + Method not recorded = Money spent.
           const moneySpentCard = (
-            <StripCard data-card="money-spent">
-              <TitleAndTotal wide={wide} hidden={hidden} amountPesewas={summary.moneySpent}>{t("money.moneySpent")}</TitleAndTotal>
+            <StripCard data-card="money-spent" title={t("money.moneySpent")} titleProps={{ as: "p" }} figure={<Amount hidden={hidden} pesewas={summary.moneySpent} />}>
               <MoneyStrips hidden={hidden} rows={[["cash-spent", "money.paidInCash", summary.spentCash], ["momo-spent", "money.paidByMomo", summary.spentMomo], summary.spentUnrecorded > 0 && ["unrecorded-spent", "money.methodNotRecorded", summary.spentUnrecorded]]} />
             </StripCard>);
 
           // (4) Where your money should be, this period only.
           const shouldCard = (
-            <StripCard data-card="should-have-left">
-              {/* The total (Cash + MoMo) is on its own line under the heading, on the phone and on wide. */}
-              <TitleAndTotal wide={wide} stacked hidden={hidden} amountPesewas={shouldBeTotal}>{t("money.shouldHaveLeft")}</TitleAndTotal>
+            <StripCard data-card="should-have-left" title={t("money.shouldHaveLeft")} titleProps={{ as: "p" }} figure={<Amount hidden={hidden} pesewas={shouldBeTotal} />}>
+              {/* The total is Cash + MoMo. */}
+              <p className="text-helper leading-snug text-slate-700">{t("money.shouldHaveLeftCaption")}</p>
               <MoneyStrips hidden={hidden} rows={[["cash-left", "money.cash", summary.cashShouldHave], ["momo-left", "money.momo", summary.momoShouldHave], summary.spentUnrecorded > 0 && ["unrecorded-left", "money.methodNotRecorded", summary.spentUnrecorded, true]]} />
-              <p className="mt-2 text-helper leading-snug text-slate-700">{t("money.shouldHaveLeftCaption")}</p>
             </StripCard>);
 
           // (5) The profit block follows the period: ONE two-card block for one shop and for All shops

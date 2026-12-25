@@ -9,10 +9,20 @@ import { CardTitle } from "./ScreenHeader.jsx";
 // The tinted card. title: the words of its heading (titleProps: as, id and so on), or left out when the card has a
 // heading of its own among its children. What is no table stands 10px in, where the words of the strips begin, and is no
 // wider than they are.
-export function StripCard({ as: Tag = "section", title = null, titleProps = {}, className = "", children, ...rest }) {
+// figure: the one total of the card, on the row of its title at the right (strips point 8), both 19px bold. It never
+// wraps or shrinks: a title that does not fit beside it goes on to a second line, and the figure stays on the first.
+// figureProps: its data-* mark.
+export function StripCard({ as: Tag = "section", title = null, titleProps = {}, figure = null, figureProps = {}, className = "", children, ...rest }) {
+  const { as: TitleTag = "h2", ...titleRest } = titleProps;
   return (
     <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] ${className}`}>
-      {title !== null && <CardTitle as="h2" {...titleProps}>{title}</CardTitle>}
+      {title !== null && figure === null && <CardTitle as={TitleTag} {...titleRest}>{title}</CardTitle>}
+      {figure !== null && (
+        <div data-title-row="" className="flex min-w-0 items-baseline justify-between gap-3">
+          <CardTitle as={TitleTag} {...titleRest} className="flex-1 text-[19px]!">{title}</CardTitle>
+          <strong data-title-figure="" {...figureProps} className="shrink-0 whitespace-nowrap text-[19px] font-amount-big leading-snug tabular-nums">{figure}</strong>
+        </div>
+      )}
       {children}
     </Tag>
   );

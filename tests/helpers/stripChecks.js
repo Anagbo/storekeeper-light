@@ -43,6 +43,20 @@ export const STRIPS = `(() => {
         ...[...el.querySelectorAll("*")].filter((part) => { const r = part.getBoundingClientRect(); return r.width && !part.closest(".sr-only") && (r.left < own.left - 0.5 || r.right > own.right + 0.5); }).map((part) => part.outerHTML.slice(0, 90))];
       return {
         name: text(card.querySelector("[data-card-title]") ?? card).slice(0, 40), colour: back(card), corner: getComputedStyle(card).borderTopLeftRadius, outside: outside(card),
+        // Point 8: the title and the one figure of the card. first: the middle of the title's first line and of the figure.
+        titleRow: ((row) => {
+          if (!row) return null;
+          const parts = [row.querySelector("[data-card-title]"), row.querySelector("[data-title-figure]")];
+          const lines = parts.map((part) => { range.selectNodeContents(part); return [...range.getClientRects()].filter((r) => r.width); });
+          // What both need on one line, 12px apart, and what there is.
+          const look = getComputedStyle(parts[0]);
+          pen.font = look.fontWeight + " " + look.fontSize + " " + look.fontFamily;
+          const needed = pen.measureText(text(parts[0])).width + 12 + parts[1].getBoundingClientRect().width;
+          return { room: row.getBoundingClientRect().width - needed, figure: text(parts[1]), sizes: parts.map((part) => getComputedStyle(part).fontSize), weights: parts.map((part) => getComputedStyle(part).fontWeight),
+            // A part that starts below the end of another is on a second line (the dots of a hidden amount are smaller).
+            oneLine: Math.max(...lines[1].map((r) => r.top)) < Math.min(...lines[1].map((r) => r.bottom)), titleLines: new Set(lines[0].map((r) => Math.round(r.bottom))).size,
+            first: lines.map((rects) => (rects[0].top + rects[0].bottom) / 2), titleRight: Math.max(...lines[0].map((r) => r.right)), figureLeft: Math.min(...lines[1].map((r) => r.left)), fromRight: own.right - Math.max(...lines[1].map((r) => r.right)), cut: parts[1].scrollWidth > parts[1].clientWidth + 1 };
+        })(card.querySelector("[data-title-row]")),
         // A summary row is on the tint, not in a table.
         totals: [...card.querySelectorAll("[data-strip-total]")].map((total) => ({ colour: back(total), inTable: !!total.closest("table"), sizes: words(total).map(({ size }) => size) })),
         tables: [...card.querySelectorAll("table[data-strips]")].map((table) => {
@@ -88,6 +102,15 @@ export function checkStrips(at, page, { palette = "default", percent = 7, ordina
     assert.ok(near(card.colour, tint), `${where}: the card is ${card.colour}, wanted ${tint}`);
     assert.equal(card.corner, "22px", where);
     assert.deepEqual(card.outside, [], `${where}: every word is inside the card`);
+    if (card.titleRow) {
+      const { room, titleLines, figure, sizes, weights, oneLine, cut, first, titleRight, figureLeft, fromRight } = card.titleRow;
+      if (Math.abs(room) > 2) assert.equal(titleLines === 1, room > 0, `${where}: beside ${figure} there is ${room}px left, and the title has ${titleLines} lines`);
+      assert.deepEqual([sizes, weights], [["19px", "19px"], ["700", "700"]], `${where}: title and figure are 19px bold`);
+      assert.ok(oneLine && !cut, `${where}: ${figure} is whole, on one line`);
+      assert.ok(Math.abs(first[0] - first[1]) <= 4, `${where}: ${figure} is on the first line of the title (${first})`);
+      assert.ok(titleRight < figureLeft, `${where}: the title ends before ${figure}`);
+      assert.ok(Math.abs(fromRight - 18) <= 1, `${where}: ${figure} ends where the amounts in the strips end (${fromRight})`);
+    }
     for (const { colour, inTable, sizes } of card.totals) {
       assert.deepEqual([colour, inTable], [null, false], `${where}: a summary row is on the tint, outside the strips`);
       for (const size of sizes) assert.equal(size, "17px", `${where}: a summary row`);

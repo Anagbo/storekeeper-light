@@ -33,6 +33,19 @@ const SEEDS = {
   other.close();`
 };
 
+// strips point 8: a shop that took in twice an amount and spent it once, so Money spent and Where your money should be are
+// both that amount; and one with nothing.
+const AMOUNTS = { zero: [0, "₵0.00", "₵0.00"], long: [370_381_300, "₵7,407,626.00", "₵3,703,813.00"], ones: [123_456_700, "₵2,469,134.00", "₵1,234,567.00"] };
+for (const [name, [pesewas]] of Object.entries(AMOUNTS)) {
+  SEEDS[name] = `const shopId = await openFreshShop();
+  await becomeRole(shopId, "owner");
+  const now = Date.now();
+  if (${pesewas}) {
+    await recordCashSale({ amountPesewas: ${pesewas} * 2, attemptId: "title", now, saleItems: [] });
+    await recordExpense({ amountPesewas: ${pesewas}, paidAmountPesewas: ${pesewas}, category: "rent", paidWith: "cash", now });
+  }`;
+}
+
 const press = (app, selector) => waitFor(() => app.evaluate(`(() => {
   const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((node) => node.offsetParent);
   el?.click();
@@ -51,7 +64,35 @@ const PAGES = [
   ["all-shops", "shops", async (app) => { await app.tab("Money"); await press(app, "[data-shop-dropdown]"); await app.click("^All shops$"); }, { "Sales by shop": 3 }]
 ];
 
-test("every strip list at 340 and 1280, in Green, Earth, without a tint and at the strongest", { skip, timeout: 900_000 }, async () => {
+// Point 8. [the title, where its figure stands in AMOUNTS]
+const TITLE_ROWS = [["Money in", 1], ["Money spent", 2], ["Where your money should be", 2]];
+
+test("the one figure of a card is on the row of its title at 340 and 1280: 0.00, 3,703,813.00, 1,234,567.00 and hidden", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 1600], [1280, 1200]]) {
+      for (const [seed, amounts] of Object.entries(AMOUNTS)) {
+        await app.open(seed, width, height);
+        await app.tab("Money");
+        const at = `${width}px, ${seed}`;
+        const rows = (page) => TITLE_ROWS.map(([title]) => page?.cards.find(({ name }) => name === title)?.titleRow);
+        const page = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0]?.figure === amounts[1] && now; }, `${at}: its cards`);
+        assert.deepEqual(rows(page).map((row) => row?.figure), TITLE_ROWS.map(([, place]) => amounts[place]), `${at}: the figure of every card is on its title row`);
+        checkStrips(at, page);
+        if (seed === "zero" && width === 1280) assert.ok(rows(page).every(({ titleLines }) => titleLines === 1), `${at}: every title is on one line`);
+        if (seed === "long") {
+          // Three lines: "money should be" is wider than the 130px beside a figure of 12 letters.
+          if (width === 340) assert.ok(rows(page)[2].titleLines > 1, `${at}: the longest title wraps, its figure does not`);
+          await app.click("Hide amounts|Show amounts");
+          const hidden = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0] && !/\d/.test(rows(now)[0].figure) && now; }, `${at}: hidden`);
+          checkStrips(`${at}, hidden`, hidden);
+          assert.ok(rows(hidden).every((row) => row && !/\d/.test(row.figure)), `${at}: the hidden form is on the same row`);
+        }
+      }
+    }
+  });
+});
+
+test("every strip list at 340 and 1280, in Green, Earth, without a tint and at the strongest",{ skip, timeout: 900_000 }, async () => {
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   await withEdgeApp({ seeds: SEEDS, env: ENV, eachLoad: EACH_LOAD }, async (app) => {
     for (const [name, seed, open, cards, wideCards = {}] of PAGES) {

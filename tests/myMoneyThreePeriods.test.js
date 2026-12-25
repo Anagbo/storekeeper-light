@@ -216,12 +216,12 @@ test("33: the heading follows the period; the caption is 'This period only. Chec
   const { view } = await mount(screenReport());
   const caption = "This period only. Check your MoMo balance.";
   assert.match(textOf(view.tree), /Money left today/);
-  assert.ok(textOf(card(view, "should-have-left")).endsWith(caption));
+  assert.ok(textOf(card(view, "should-have-left")).includes(`${caption}Cash`));
   for (const [button, heading] of [["This week", /Money left this week/], ["This month", /Money left this month/]]) {
     findButton(view.tree, button).props.onClick();
     view.rerender();
     assert.match(textOf(view.tree), heading);
-    assert.ok(textOf(card(view, "should-have-left")).endsWith(caption), button);
+    assert.ok(textOf(card(view, "should-have-left")).includes(`${caption}Cash`), button);
   }
 });
 

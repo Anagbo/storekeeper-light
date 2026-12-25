@@ -72,7 +72,7 @@ test("the text in the strips is one 15px token, in src/pos/Strips.jsx only", () 
   assert.deepEqual([...code("styles.css").matchAll(/--text-strip:\s*([^;]+);/g)].map(([, value]) => value.trim()), ["15px"]);
   assert.deepEqual(files.filter((file) => file !== "styles.css" && /(?<![\w-])(?:--)?text-strip(?![\w-])/.test(code(file))), ["pos/Strips.jsx"]);
   const sizes = [...code("pos/Strips.jsx").matchAll(/(?<![\w-])text-(?:strip|helper|\[\d+px\])/g)].map(([size]) => size);
-  assert.deepEqual([...new Set(sizes)].sort(), ["text-[17px]", "text-helper", "text-strip"], "17px on the card, 13px for a helper line");
+  assert.deepEqual([...new Set(sizes)].sort(), ["text-[17px]", "text-[19px]", "text-helper", "text-strip"], "17px on the card, 19px for its title and figure (point 8), 13px for a helper line");
 });
 
 test("text without a size of its own is 17px", () => {
