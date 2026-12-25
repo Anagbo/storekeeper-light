@@ -10,12 +10,13 @@ export const CAPABILITIES = Object.freeze([
   "delete_records", "add_manual_debt", "correct_debts", "view_items", "edit_items", "set_costs",
   "receive_stock", "count_stock", "record_expenses", "view_suppliers", "view_reports", "view_profit",
   "manage_staff", "manage_shops", "change_shop_settings", "acknowledge_attention",
-  "choose_palette", "choose_export_look"
+  "choose_palette", "choose_export_look", "invoices"
 ]);
 
-// What a salesperson could do before capabilities: also what an older reply's role means.
+// What a salesperson could do before capabilities, and the invoice of a credit sale: also what an older
+// reply's role means.
 export const SALESPERSON_CAPABILITIES = Object.freeze([
-  "sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock"
+  "sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices"
 ]);
 
 const KNOWN = new Set(CAPABILITIES);

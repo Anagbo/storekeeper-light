@@ -55,9 +55,10 @@ test("capabilities: the app's lists are the contract's", () => {
   assert.deepEqual([...CAPABILITIES], contract.capabilities);
   assert.equal(contract.roles.owner, "all");
   assert.deepEqual([...SALESPERSON_CAPABILITIES], contract.roles.salesperson);
-  // The two looks: the last two names, the owner's only.
-  assert.deepEqual(CAPABILITIES.slice(-2), ["choose_palette", "choose_export_look"]);
-  for (const name of CAPABILITIES.slice(-2)) assert.equal(SALESPERSON_CAPABILITIES.includes(name), false, name);
+  // The two looks: the owner's only. The invoice, the last name: the owner's and the salesperson's.
+  assert.deepEqual(CAPABILITIES.slice(-3), ["choose_palette", "choose_export_look", "invoices"]);
+  for (const name of ["choose_palette", "choose_export_look"]) assert.equal(SALESPERSON_CAPABILITIES.includes(name), false, name);
+  assert.equal(SALESPERSON_CAPABILITIES.includes("invoices"), true);
 });
 
 test("capabilities: every name the app asks for is in capabilities.json", () => {
@@ -97,8 +98,8 @@ test("capabilities: owner and salesperson matrix, every route and Menu row", () 
   }
 });
 
-test("capabilities: a phone that never signed in has all 24 and no limits", () => {
-  assert.equal(ALL.length, 24);
+test("capabilities: a phone that never signed in has all 25 and no limits", () => {
+  assert.equal(ALL.length, 25);
   for (const name of ALL) assert.equal(can(name), true, name);
   assert.equal(limit("max_shops"), null);
   assert.equal(limit("max_salespersons"), null);
