@@ -111,17 +111,6 @@
 :root {
   --row-stripe: 7%;
 }
-/* The ONE way a list is striped: class row-stripes on the element whose children are the rows. The first row is plain,
-   the second tinted, and so on, by the place in the list shown. Only for rows that just show information, never for
-   rows that can be tapped (tests/rowStripes.test.js). A row's own background class wins. The tint goes 8px past the
-   words on both sides, into the card's padding, and moves nothing; --stripe-reach: 0px where a row already has its own
-   padding up to the card's edge. */
-@layer components {
-  .row-stripes > :nth-child(even) {
-    background-color: var(--color-stripe);
-    box-shadow: calc(-1 * var(--stripe-reach, 8px)) 0 0 var(--color-stripe), var(--stripe-reach, 8px) 0 0 var(--color-stripe);
-  }
-}
 
 /* The FIXED colours: what a colour MEANS, the same in every palette, so never a palette role and never a var() of
    one. The numbers are the steps of the Tailwind scale each shade comes from (green = emerald, red = rose). */

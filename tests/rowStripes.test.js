@@ -54,7 +54,6 @@ test("?stripe=N is remembered on that phone, ?stripe=default clears it, an unkno
 test("the stripe role is the primary over white at S, in styles.css only, with 7 percent as the start", () => {
   assert.equal(THEME_COLOURS["--color-stripe"], "color-mix(in srgb, var(--color-primary) var(--row-stripe), white)");
   assert.match(css, /:root \{\s*--row-stripe: 7%;\s*\}/);
-  assert.ok(/\.row-stripes > :nth-child\(even\) \{\s*background-color: var\(--color-stripe\);\s*box-shadow: [^;]*var\(--color-stripe\);\s*\}/.test(css), "the one rule of the class row-stripes");
   // A palette that set its own would no longer follow its primary.
   for (const key of Object.keys(PALETTES)) assert.equal("--color-stripe" in paletteVariables(key), false, key);
 });
@@ -72,18 +71,13 @@ const sources = readdirSync(root, { recursive: true })
   .filter((file) => /\.(jsx?|css)$/.test(file))
   .map((file) => [file, readFileSync(new URL(file, root), "utf8")]);
 
-// The owner's list of read-only lists (24 Dec 2026), as how many times a file has the class. A list with rows that
-// open something, or with a button in a row, does not come here.
-const STRIPED = {
-  "pos/DetailsList.jsx": 2 // no list uses it any more
-};
-
-test("only the read-only lists are striped", () => {
-  const found = sources.filter(([file]) => file.endsWith(".jsx")).map(([file, code]) => [file, code.match(/(?<![\w-])row-stripes(?![\w-])/g)?.length ?? 0]).filter(([, count]) => count);
-  assert.deepEqual(Object.fromEntries(found.sort()), STRIPED);
+// rules_global.strips (25 Dec 2026) took the place of the stripes: the read-only lists are strips (src/pos/Strips.jsx).
+// Which screens have them is in stripsEdge.test.js.
+test("the old class row-stripes is nowhere", () => {
+  assert.deepEqual(sources.filter(([, code]) => /row-stripes|stripe-reach/.test(code)).map(([file]) => file), []);
 });
 
-test("no list has a stripe of its own: every one comes from the class row-stripes", () => {
+test("no list has stripes: no file colours every second row or uses the tint itself", () => {
   const own = /(?<![\w-])(?:even|odd|nth-[\w[\]()+-]+):|nth-(?:last-)?(?:child|of-type)|bg-stripe|--color-stripe/;
   const hits = sources.filter(([file]) => file !== "styles.css" && file !== "pos/Strips.jsx").flatMap(([file, code]) => code.split("\n").flatMap((line, index) => (own.test(line) && !/^\s*\/\//.test(line) ? [`${file}:${index + 1}`] : [])));
   assert.deepEqual(hits, []);

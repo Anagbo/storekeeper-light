@@ -60,6 +60,7 @@ async function open(layout) {
 const sections = (tree) => [...walk(tree)].filter((node) => node.props?.["data-my-money-section"] !== undefined);
 const headings = (tree) => sections(tree).map((node) => node.props["data-my-money-section"]);
 const markOf = (node) => {
+  if (typeof node.type !== "string") return undefined; // the StripCard that draws the section
   if (node.props?.["data-tiles"] !== undefined) return "tiles";
   return node.props?.["data-card"] ?? node.props?.["data-block"];
 };

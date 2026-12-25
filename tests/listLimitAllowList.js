@@ -50,8 +50,6 @@ export const ALLOW = {
   "CreditScreens.jsx choices": "choices",
   "CreditScreens.jsx PAYMENT_FREQUENCIES": "choices",
   "DebtCollection.jsx PAYMENT_METHODS": "choices",
-  "DetailsList.jsx heads": "the headings of one table",
-  "DetailsList.jsx shown": "the values of one row",
   "EventRows.jsx paidPartLines(event)": "the parts of one payment",
   "HowMyStockFared.jsx rowLines(row, seesCost, hidden)": "the facts of one delivery",
   "ItemDeliveries.jsx lines": "the facts of one delivery",

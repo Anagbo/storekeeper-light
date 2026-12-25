@@ -296,7 +296,9 @@ test("3.11: only Money left is a soft tile on the phone (Where your money should
   // Soft look run 3: the two debt tiles are buttons, so the secondary look; the read-only cards stay white.
   // 16b a: the secondary look is white too, told apart by its 1px #94A3B8 line.
   for (const card of cards.filter((node) => !soft.includes(node))) {
-    assert.match(card.props.className, isDebtTile(card) ? /border-edge-deep! bg-white/ : /bg-white/, `card is white (tile: the secondary look): ${textOf(card).slice(0, 30)}`);
+    // rules_global.strips (25 Dec 2026): a card with a list is in the tint, its rows are the white strips.
+    const strips = card.props["data-strip-card"] !== undefined;
+    assert.match(card.props.className, strips ? /border border-edge bg-stripe/ : isDebtTile(card) ? /border-edge-deep! bg-white/ : /bg-white/, `card is white (tile: the secondary look): ${textOf(card).slice(0, 30)}`);
     assert.doesNotMatch(card.props.className, /bg-(rose|amber|green|emerald)-\d+|bg-primary|bg-status-/);
   }
 });

@@ -1,15 +1,11 @@
 import { useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
 import { posText as t } from "./i18n.js";
-import { useLayoutContext } from "./layout.js";
 import { MoreLess, useLimit } from "./LimitedList.jsx";
-import { PosCard } from "./PosComponents.jsx";
-import { CardTitle } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
 import { LoadLine } from "./WhatSellsMoney.jsx";
 
-// Shared by the screens of More details (What sells, Customers and sellers): the one-time read, the list card
-// with Show more, and its row.
+// Shared by the screens of More details (What sells, Stock, Customers and sellers): the one-time read, and the list
+// card with Show more.
 
 // What `read` gives, read once for each key while the screen is open: null while it is read, then { value }
 // or { failed: true }.
@@ -27,17 +23,17 @@ export function useRead(ready, key, read) {
   return loaded?.key === key ? loaded : null;
 }
 
-// A heading, what there is to say when there are no rows, and the rows, five at first (rules_global.list_limit). last: a row that is
-// not one of the paged ones; it ends the list once every row shows. mark: the screen's own part of the data-*
-// names and ids (the same on its rows). note: a line under the heading that always shows. below: what follows the
-// rows, or the line that there are none. heads: the words of the column headings; the rows are then ColumnRow,
-// else FactRow. lead: see ColumnTable.
-export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, columns = null, figure = null, figureProps, heads = null, lead, rows = [], last = null, below = null }) {
+// A heading, what there is to say when there are no rows, and the rows as strips (Strips.jsx), five at first
+// (rules_global.list_limit). columns, rows: see StripTable. last: a row that is not one of the paged ones; it ends the
+// list once every row shows. mark: the screen's own part of the data-* names and ids (the same on its rows). figure,
+// figureProps: see StripCard. note: a line under the heading that always shows. below: what follows the rows, or the
+// line that there are none.
+export function ListCard({ name, heading, loaded, empty, mark = "what-sells", failed = t("items.loadFailed"), note = null, above = null, columns, figure = null, figureProps, rows = [], last = null, below = null }) {
   const count = rows.length;
   const limit = useLimit(count, { rowSelector: `[data-${mark}-row]` });
   const { shown, listRef } = limit;
   const more = count > shown;
-  if (columns) return (
+  return (
     <StripCard {...{ [`data-${mark}-list`]: name }} title={heading} titleProps={{ id: `${mark}-${name}` }} figure={figure} figureProps={figureProps}>
       {note}
       <LoadLine loaded={loaded} failed={failed} />
@@ -50,80 +46,5 @@ export function ListCard({ name, heading, loaded, empty, mark = "what-sells", fa
         </>)}
       {loaded && !loaded.failed && below}
     </StripCard>
-  );
-  return (
-    <PosCard readOnly {...{ [`data-${mark}-list`]: name }}>
-      <CardTitle as="h2" id={`${mark}-${name}`}>{heading}</CardTitle>
-      {note}
-      <LoadLine loaded={loaded} failed={failed} />
-      {loaded && !loaded.failed && (empty
-        ? <p data-empty-hint="" className="mt-2 text-[17px] font-body">{empty}</p>
-        : <>
-          {above}
-          {heads
-            ? <ColumnTable heads={heads} lead={lead} tableRef={listRef}>
-              {rows.slice(0, shown)}{!more && last}
-            </ColumnTable>
-            : <ol ref={listRef} className="row-stripes mt-1 flex min-w-0 flex-col divide-y divide-edge">{rows.slice(0, shown)}{!more && last}</ol>}
-          <MoreLess limit={limit} describedBy={`${mark}-${name}`} />
-        </>)}
-      {loaded && !loaded.failed && below}
-    </PosCard>
-  );
-}
-
-// rules_global.column_headings: a list whose rows would repeat the same words has them once, at the top. A real table,
-// so a screen reader hears the heading with each value. The name column gives way (a long name wraps); the headings and
-// the other columns never wrap and end at the right. The table goes 8px past the words, as far as a stripe does.
-// The name gets the room first (point 11): no word of an ordinary name breaks, so the columns stand closer the more there
-// are. lead: a column of words stands before the names; that table also uses the padding of the card. arrow: a column
-// with no heading at the right, for the arrow of rows that open something.
-const CELL = "py-2 leading-snug first:pl-2 last:pr-2 not-first:pl-[var(--column-gap)]";
-export function ColumnTable({ heads, lead = false, arrow = false, tableRef, children }) {
-  const { wide } = useLayoutContext();
-  const size = lead
-    ? `-mx-4 w-[calc(100%+32px)] ${wide ? "[--column-gap:10px] [--lead-width:90px]" : "[--column-gap:6px]"}`
-    : `-mx-2 w-[calc(100%+16px)] ${wide ? (heads.length > 3 ? "[--column-gap:16px]" : "[--column-gap:24px]") : heads.length > 2 ? "[--column-gap:8px]" : "[--column-gap:12px]"}`;
-  return (
-    <table ref={tableRef} data-columns="" className={`${size} mt-2 border-separate border-spacing-0 text-[17px]`}>
-      <thead>
-        <tr data-column-heads="">
-          {heads.map((head, index) => <th key={head} scope="col" className={`${CELL} whitespace-nowrap border-y border-edge font-button text-[#475569] ${index > (lead ? 1 : 0) ? "text-right" : "text-left"}`}>{head}</th>)}
-          {arrow && <td className="border-y border-edge" />}
-        </tr>
-      </thead>
-      <tbody className="row-stripes [--stripe-reach:0px] [&>tr+tr>*]:border-t [&>tr+tr>*]:border-edge">{children}</tbody>
-    </table>
-  );
-}
-
-// values: one for each heading after the name, in the same order; null where the row has none. lead: the words before
-// the name. below: lines under the name. plain: the row that is no item. reason: words in place of the values after the
-// first. open: the props of the button that opens the row; it lies over the whole row, and the arrow is at the right.
-export function ColumnRow({ name, values, lead = null, below = null, plain = false, reason = null, open = null, ...rest }) {
-  const shown = reason ? values.slice(0, 1) : values;
-  const words = <span data-row-name="">{name}</span>;
-  return (
-    <tr {...rest} tabIndex={open ? undefined : -1} className="relative h-12 text-[#0F172A]">
-      {lead && <td data-row-lead="" className={`${CELL} min-w-[var(--lead-width,0px)] font-body`}>{lead}</td>}
-      <th scope="row" className={`${CELL} w-full text-left [overflow-wrap:anywhere] ${plain ? "font-body" : "font-name"}`}>
-        {open ? <button type="button" {...open} className="-my-2 min-h-12 w-full py-2 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-ring">{words}</button> : words}
-        {below}
-      </th>
-      {shown.map((value, index) => <td key={index} data-row-fact="" className={`${CELL} whitespace-nowrap text-right font-amount tabular-nums`}>{value}</td>)}
-      {reason && <td data-row-reason="" colSpan={values.length - 1} className={`${CELL} font-body text-[#475569]`}>{reason}</td>}
-      {open && <td className={`${CELL} text-[#475569]`}><ChevronRight size={22} aria-hidden="true" /></td>}
-    </tr>
-  );
-}
-
-// A row of a name and one amount, with no heading (Money on your shelf): the amount at the right of the name at every
-// width; a long name wraps beside it.
-export function FactRow({ id, name, mark, amount }) {
-  return (
-    <li {...{ [`data-${mark}-row`]: id }} tabIndex={-1} className="flex min-h-12 min-w-0 items-center gap-3 py-2 text-[17px] leading-snug text-[#0F172A]">
-      <span data-row-name="" className="min-w-0 flex-1 font-name [overflow-wrap:anywhere]">{name}</span>{" "}
-      <span data-row-fact="" className="shrink-0 whitespace-nowrap font-amount tabular-nums">{amount}</span>
-    </li>
   );
 }

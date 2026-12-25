@@ -1,6 +1,6 @@
 {
  "month": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -305,7 +305,7 @@
   "   \"Show as a list\""
  ],
  "month, a day picked": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -610,7 +610,7 @@
   "   \"Show as a list\""
  ],
  "week": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -707,7 +707,7 @@
   "   \"Show as a list\""
  ],
  "week, wide, a day picked": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 flex-1\" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 flex-1\" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h2 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -804,7 +804,7 @@
   "   \"Show as a list\""
  ],
  "week, as a list": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -855,7 +855,7 @@
   "   \"Show as a chart\""
  ],
  "one day": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -873,7 +873,7 @@
   "   \"Show as a list\""
  ],
  "one day, as a list": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -899,7 +899,7 @@
   "   \"Hide the list\""
  ],
  "15 days": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -1061,7 +1061,7 @@
   "   \"Show as a list\""
  ],
  "16 days": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -1235,7 +1235,7 @@
   "   \"Show as a list\""
  ],
  "32 days": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
@@ -1253,7 +1253,7 @@
   "   \"Show as a list\""
  ],
  "Hide amounts": [
-  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
+  "<section className=\"flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 [&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)] relative gap-2 \" data-card=\"sold-each-day\" data-strip-card=\"\">",
   " <div className=\"flex min-w-0 flex-col\">",
   "  <h3 className=\"min-w-0 text-[18px] font-title leading-snug text-[#0F172A] \" data-card-title=\"\">",
   "   \"Sold each day\"",
