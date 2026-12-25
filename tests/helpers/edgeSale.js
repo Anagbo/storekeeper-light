@@ -16,7 +16,6 @@ export async function openBuild(app) {
 export async function startSale(app) {
   await has(app, "[data-item-tile]", "the item tiles");
   await app.click("^Rice, ");
-  await app.click("^Add \\d");
   await app.shows("Next · ₵5\\.00$");
 }
 

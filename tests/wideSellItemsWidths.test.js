@@ -62,10 +62,12 @@ test("wide Sell with items (D9) at 768, 1024, 1280 and 1440: fits, amounts whole
       const at = `${width}x${height}`;
       await app.open("items", width, height);
       await app.sellByAmount();
-      await app.steps(["Sell with items", "^Generator, ", "^Add 1"]);
-      // A real tap focuses the tile; the test click does not.
-      await app.evaluate(`document.querySelector("[data-item-tile=\\"Cooking oil premium\\"]").focus()`);
-      await app.steps(["^Cooking oil premium, "]);
+      // A tap on a tile adds one; 38 opens from the quantity of its line.
+      await app.steps(["Sell with items", "^Generator, ", "^Cooking oil premium, "]);
+      await app.shows("^Quantity Cooking oil premium ");
+      // A real tap focuses the quantity; the test click does not.
+      await app.evaluate(`document.querySelector("[aria-label=\\"Quantity Cooking oil premium\\"]").focus()`);
+      await app.steps(["^Quantity Cooking oil premium$"]);
       const d = await waitFor(() => app.evaluate(DIALOG), `${at}: 38 as a dialog`);
       assert.ok(d.behind, `${at}: D9 behind the dialog, inert`);
       assert.ok(Math.abs(d.w - Math.min(520, width - 32)) < 1 && d.l >= 0 && d.r <= d.innerWidth && d.b <= d.innerHeight, `${at}: dialog centred, 520px (${d.w})`);
@@ -73,8 +75,7 @@ test("wide Sell with items (D9) at 768, 1024, 1280 and 1440: fits, amounts whole
       await sleep(200);
       assert.equal(await app.evaluate(DIALOG), null, `${at}: Escape closes 38`);
       const active = await app.evaluate(`document.activeElement.tagName + "|" + (document.activeElement.getAttribute("aria-label") || "")`);
-      assert.match(active, /|Cooking oil premium, /, `${at}: focus returns to the tile that opened 38 (${active})`);
-      await app.steps(["^Cooking oil premium, ", "^Add 1"]);
+      assert.match(active, /\|Quantity Cooking oil premium$/, `${at}: focus returns to the quantity that opened 38 (${active})`);
       await sleep(300);
       const m = await app.evaluate(MEASURE);
       assert.ok(m.d9, `${at}: D9`);

@@ -42,7 +42,7 @@ async function ownerPath(app, where) {
 test("ITEM 39: Split never opens empty on 55 and the Collect sheet at 340px", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("base", 340, 800);
-    await app.steps(["sell:amount", "Sell with items|Items, \\d+ added", "^Rice", "^Add 1", "^Next"]);
+    await app.steps(["sell:amount", "Sell with items|Items, \\d+ added", "^Rice", "^Next"]);
     await app.shows("^Split payment");
     await sleep(300);
     await ownerPath(app, "55 to 16");

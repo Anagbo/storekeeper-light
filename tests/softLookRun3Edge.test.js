@@ -193,7 +193,6 @@ test("group 5, shared: the read-only sale lines card on 55 and Sale recorded is 
       await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
       await app.click("^Bread, ");
-      await app.click("^Add \\d");
       await sleep(200);
       await app.click("^Next · ");
       await waitFor(() => app.evaluate(linesCard), "55 the sale lines card");
@@ -244,7 +243,6 @@ test("group 6, Home, Today's transactions and Sell with items: cards and rows ar
       await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
       await app.click("^Bread, ");
-      await app.click("^Add \\d");
       await sleep(300);
       // Kept: "Show this sale" looks like a tile in the sale (owner decision ROW LOOK, 14 Dec 2026, saleSheet20).
       const SALE_ROW = (hit) => "data-sale-summary" in hit.data;

@@ -131,7 +131,6 @@ test("the sale badge sits on the Sell circle; tapping Sell keeps the sale and re
   await createProduct({ name: "Rice", pricePesewas: 1000 });
   const app = await open();
   await app.tap(/^Rice/);
-  await app.tap(/^Add 1/);
   const circle = () => [...walk(app.tabBar())].find((node) => node.props?.["data-sell-circle"] !== undefined);
   const badge = () => [...walk(circle())].find((node) => node.props?.["data-sell-badge"] !== undefined);
   assert.equal(badge(), undefined, "on Sell: no badge");

@@ -5,7 +5,9 @@ import { saleLineCount } from "../lib/saleItems.js";
 import { saleStripPlacement } from "../config/saleStrip.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage } from "./PosComponents.jsx";
-import SellBar from "./SellBar.jsx";
+import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
+import OverStockNotice from "./OverStockNotice.jsx";
+import { isOverStock } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
 import { ItemSearch, OwnerNeedsItems, SellTiles, useSellCart } from "./SellItemsParts.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
@@ -110,6 +112,13 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
 
         <SellTiles sale={sale} tight onNewItem={() => onNavigate("NewItem")} />
 
+        {/* The tap that added one more than there is: the notice of How many? (38), under the tiles so none moves, and
+            kept in view above the bar. */}
+        {!showSheet && isOverStock(sale.tapped.product, sale.tapped.sellingMilli) && (
+          <div data-tap-over-stock="" className="sticky z-[5]" style={{ bottom: typing ? 0 : SELL_BAR_PX }}>
+            <OverStockNotice {...sale.tapped} />
+          </div>
+        )}
         {error && !showSheet && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       </div>
       {showSheet && <div data-sale-sheet-dim="" aria-hidden="true" className="fixed inset-0 z-[9] bg-slate-950/60" onClick={closeSheet} />}

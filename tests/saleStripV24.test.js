@@ -107,19 +107,20 @@ test("the strip goes when an amount is typed, and does not come back", async () 
 
 test("the strip goes when an item is added, and stays while How many? is open", async () => {
   await createProduct({ name: "Bread", pricePesewas: 500 });
+  await createProduct({ name: "Flour", pricePesewas: 800, stock: { trackStock: true, unit: "kg", countedQuantityMilli: 5000 } }); // a tile of a kg item opens How many?
   const app = await open();
   await app.toSell();
   assert.equal(app.route, "SellWithItems");
   await waitForTile(app, "Bread");
   await app.tap(/^Bread, /);
-  await app.tap(/^Add \d/);
   await app.tap(/^Next · /);
   await app.tap("Cash");
   await app.tap(/^Done$/);
   assert.equal(app.route, "SellWithItems");
   assert.ok(strip(app), "the strip after the items sale");
-  await waitForTile(app, "Bread");
-  await app.tap(/^Bread, /);
+  await waitForTile(app, "Flour");
+  await app.tap(/^Flour, /);
+  assert.equal(app.route, "HowManyItem");
   assert.notEqual(lastSale(), null, "How many? is still the Sell tab: the strip is kept");
   await app.tap(/^Add \d/);
   assert.equal(app.route, "SellWithItems");

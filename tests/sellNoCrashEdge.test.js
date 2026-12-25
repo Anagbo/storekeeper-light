@@ -27,7 +27,7 @@ test("Sell, keypad with an amount and Review and pay never crash (390, 1856px)",
       await app.steps(["^5$"]);
       await check(app, `${width} keypad with an amount`);
       await app.open("base", width, height);
-      await app.steps(["sell:amount", "Sell with items", "^Rice", "^Add 1", width >= 960 ? "^Cash" : "^Next"]);
+      await app.steps(["sell:amount", "Sell with items", "^Rice", width >= 960 ? "^Cash" : "^Next"]);
       await check(app, `${width} Review and pay`);
     }
   });

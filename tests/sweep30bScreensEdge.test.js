@@ -62,7 +62,6 @@ const noSidewaysScroll = async (app, at) => assert.equal(await app.evaluate("doc
 
 async function addOne(app, name) {
   await app.click(`^${name}, `);
-  await app.click("^Add \\d");
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-summary]")`), `${name} in the sale`);
 }
 async function cashSale(app) {

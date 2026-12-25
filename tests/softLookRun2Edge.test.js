@@ -93,8 +93,8 @@ test("Sell item tiles: hairline, no avatar, nowrap stock chip, names at most two
       assert.equal(long.nameLines, 2, `${width}: the 40-character name takes two lines`);
       assert.equal(tiles.find((tile) => /^Motorbike/.test(tile.name)).nameCut, false, `${width}: Motorbike tyre 130/70-12 is not cut`);
       for (const tile of tiles) assert.ok(tile.height >= 48, `${width}: ${tile.name} keeps a 48px target`);
-      // Selected: choose Coffee (the keypad opens, Add 1), the tile gets the 2px border and the x-N badge.
-      await app.steps(["^Coffee", "^Add 1"]);
+      // Selected: a tap on Coffee adds one, the tile gets the 2px border and the x-N badge.
+      await app.steps(["^Coffee"]);
       await waitFor(() => app.evaluate(`!!document.querySelector('[data-item-tile="Coffee"] [data-count-badge]')`), "the badge on Coffee");
       const selected = (await app.evaluate(TILE_PROBE)).find((tile) => tile.name === "Coffee");
       assert.equal(selected.borderWidth, 2, `${width}: a selected tile has a 2px border`);

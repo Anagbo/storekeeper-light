@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
 import { isSellableProduct } from "../db/products.js";
 import { currentShopId } from "../db/shops.js";
+import { isRecordId } from "../lib/ids.js";
 import { formatGhs } from "../lib/money.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
@@ -161,6 +162,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
   kept.shown = recent ?? NO_SALES;
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [tappedId, setTappedId] = useState(null);
   const total = totalSaleItemsPesewas(cart);
   const normalizedQuery = query.trim().toLowerCase();
   const ordered = useMemo(() => {
@@ -210,18 +212,30 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
     updateCart(nextCart);
   }
 
+  // Wiring 20 TAP ADDS ONE: a tap on a tile of a whole-number unit adds one at once, with the checks and the words of
+  // Add on How many? (38). Kg and litre items open 38 first: one whole unit is the wrong start for them.
   function chooseProduct(product) {
+    const wholeUnit = !unitAllowsFraction(product.unit);
+    setTappedId(wholeUnit ? product.id : null);
     // Not priced yet (null, or 0 in older data): the owner types the price on 37 first.
     const unitPricePesewas = itemPricePesewas(product);
     if (cart.some((line) => line.productId === product.id)) {
       addProduct(product, unitPricePesewas);
       return;
     }
-    if (unitPricePesewas !== null) {
+    if (unitPricePesewas === null) {
+      onNavigate("HowMuchIsItem", { product, saleItems: cart });
+      return;
+    }
+    if (!wholeUnit) {
       onNavigate("HowManyItem", { product, saleItems: cart });
       return;
     }
-    onNavigate("HowMuchIsItem", { product, saleItems: cart });
+    if (!isRecordId(product.id)) {
+      setError(t("sellItems.updateFailed"));
+      return;
+    }
+    addProduct(product, unitPricePesewas);
   }
 
   function openQuantity(line) {
@@ -233,7 +247,13 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
     });
   }
 
-  return { result, query, setQuery, normalizedQuery, products, fewTiles, pressHandlers, cart, total, error, updateCart, chooseProduct, openQuantity };
+  // The item last tapped and what the sale has of it, for the notice that there is less than that (OverStockNotice).
+  const tapped = {
+    product: result?.products.find((product) => product.id === tappedId),
+    sellingMilli: cart.find((line) => line.productId === tappedId)?.quantityMilli ?? 0
+  };
+
+  return { result, query, setQuery, normalizedQuery, products, fewTiles, pressHandlers, cart, total, error, tapped, updateCart, chooseProduct, openQuantity };
 }
 
 // rules_global.sell_items_first 4: the quiet tile a salesperson sees above the tiles when the owner

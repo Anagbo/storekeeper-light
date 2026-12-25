@@ -147,9 +147,7 @@ test("20 new item: a newly created item appears as a tile and selects like any o
   assert.ok(milo, "the new item is a tile");
   assert.equal(milo.props["aria-label"], `Milo, ${screenMoney(300)}`);
   await app.tap(`Milo, ${screenMoney(300)}`);
-  assert.equal(app.route, "HowManyItem");
-  await app.tap(/^Add 1/);
-  assert.equal(app.route, "SellWithItems");
+  assert.equal(app.route, "SellWithItems", "a tap adds one, no How many? step");
   const selected = tile(app.view.tree, "Milo");
   assert.equal(selected.props["aria-label"], `Milo, ${screenMoney(300)}, 1 in the sale`);
   assert.equal(textOf(nodes(selected).find((node) => node.props["data-count-badge"] !== undefined)), "×1");

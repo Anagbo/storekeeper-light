@@ -10,12 +10,9 @@ export const sellSeed = (count, sales = "") => `await setPreference("posSetupCom
   for (let n = 1; n <= ${count}; n += 1) made.push(await createProduct({ name: "Item " + String(n).padStart(2, "0"), pricePesewas: 500 }));
   ${sales}`;
 
-// A tile into the sale the way a person does it: the tile, 1 on How many? (38), Add 1.
+// A tile into the sale the way a person does it: a tap on the tile adds one.
 export async function addItem(app, name) {
   await app.click(`^${name}, `);
-  await app.shows("Delete last digit");
-  await app.click("^1$");
-  await app.click("^Add 1$");
   await waitFor(() => app.evaluate(`!!document.querySelector('[data-item-tile="${name}"] [data-count-badge]')`), `${name} in the sale`);
 }
 

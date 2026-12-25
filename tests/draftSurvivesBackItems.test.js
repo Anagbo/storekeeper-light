@@ -45,15 +45,13 @@ async function open() {
 
 const cart = (app) => (app.params.saleItems ?? []).map((item) => [item.name, item.quantityMilli / 1000]);
 
-// 15 > Add items > 20 > Bread > 38 Add 2 > back on 20 with Bread × 2.
+// 15 > Add items > 20 > two taps on Bread (each adds one) > Bread × 2.
 async function to20WithBread(app) {
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^B?Bread/);
-  assert.equal(app.route, "HowManyItem");
-  await app.tap("2");
-  await app.tap(/^Add 2/);
+  await app.tap(/^B?Bread/);
   assert.equal(app.route, "SellWithItems");
   assert.deepEqual(cart(app), [["Bread", 2]]);
 }

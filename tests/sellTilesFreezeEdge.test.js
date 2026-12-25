@@ -27,7 +27,7 @@ async function seedFreeze() {
     items_json: JSON.stringify([{ productId: id(number), name: "Item", unit: "piece", quantityMilli: 1000, unitPricePesewas: 500, total_amount: 500 }]), note: ""
   }));
   await database.products.bulkAdd(["Apple", "Bread", "Coffee", "Dates", "Eggs", "Fish", "Gari", "Honey"].map((name, index) => ({
-    id: id(index + 1), shopId, name, active: true, unit: "piece", defaultPricePesewas: 500, createdAt: now, updatedAt: now
+    id: id(index + 1), shopId, name, active: true, unit: name === "Honey" ? "kg" : "piece", defaultPricePesewas: 500, createdAt: now, updatedAt: now
   })));
   await database.transactions.bulkAdd([...sales(8, 40, 0), ...sales(7, 30, 1), ...sales(6, 20, 2), ...sales(5, 10, 3)]);
   // Another phone's sales arrive (Apple becomes the most sold), and more than a minute goes by.
@@ -51,7 +51,7 @@ const RECORD = `(() => {
   return true;
 })()`;
 
-test("the four tiles keep their order through every return from How many? (340 and 1280)", { skip, timeout: 300_000 }, async () => {
+test("the four tiles keep their order through a return from How many? and a tap that adds one (340 and 1280)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const tiles = () => app.evaluate(`[...document.querySelectorAll("[data-item-tile]")].slice(0, 4).map((el) => el.dataset.itemTile)`);
     const badges = () => app.evaluate(`document.querySelectorAll("[data-item-tile] [data-count-badge]").length`);
@@ -70,12 +70,19 @@ test("the four tiles keep their order through every return from How many? (340 a
       let added = 0;
       for (const item of ["Honey", "Gari"]) {
         const before = await tiles();
-        await app.click(`^${item}, `);
-        await app.shows("Delete last digit");
-        await app.evaluate("window.__soldElsewhere()");
-        await app.click("^1$");
-        await app.send("Emulation.setCPUThrottlingRate", { rate: 20 });
-        await app.click("^Add 1$");
+        // Honey is sold by the kg, so its tile opens How many?; a tap on Gari adds one at once.
+        if (item === "Honey") {
+          await app.click(`^${item}, `);
+          await app.shows("Delete last digit");
+          await app.evaluate("window.__soldElsewhere()");
+          await app.click("^1$");
+          await app.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+          await app.click("^Add 1 kg$");
+        } else {
+          await app.evaluate("window.__soldElsewhere()");
+          await app.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+          await app.click(`^${item}, `);
+        }
         added += 1;
         await waitFor(async () => (await badges()) === added, `${width}: ${item} in the sale`, 30_000);
         await sleep(1500);

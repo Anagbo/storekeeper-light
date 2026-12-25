@@ -59,8 +59,8 @@ const CHOICES = [["^MoMo$", "MoMo"], ["^Owe$", "Owe"], ["^Split payment$", "Spli
 test("Select first on 55 (340px) and D9 (1280px): a tap only selects; Done for Cash, Next for the others", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, where, steps] of [
-      [340, "55", ["sell:amount", "Sell with items|Items, \\d+ added", "^Rice", "^Add 1", "^Next"]],
-      [1280, "D9", ["sell:amount", "Sell with items|Items, \\d+ added", "^Rice", "^Add 1"]]
+      [340, "55", ["sell:amount", "Sell with items|Items, \\d+ added", "^Rice", "^Next"]],
+      [1280, "D9", ["sell:amount", "Sell with items|Items, \\d+ added", "^Rice"]]
     ]) {
       await app.open("base", width, 900);
       await app.steps(steps);

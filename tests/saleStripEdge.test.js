@@ -86,7 +86,6 @@ async function cashSale(app, item = "Rice") {
   await app.toSell();
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
   await app.click(`^${item}, `);
-  await app.click("^Add \\d");
   await sleep(200);
   await app.click("^Next · ");
   await app.click("^Cash$");
@@ -176,7 +175,6 @@ for (const placement of PLACEMENTS) test(`the ${placement} strip after a cash sa
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-strip]")`), at("Done returns to Sell with the strip"));
       // The next item ends the strip; the Sell bar is back as before.
       await app.click("^Bread, ");
-      await app.click("^Add \\d");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-sale-strip]")`), at("the next item ends the strip"));
       const gone = await app.evaluate(MEASURE_STRIP);
       assert.equal(gone.nextBar, true, at("the Sell bar is there"));

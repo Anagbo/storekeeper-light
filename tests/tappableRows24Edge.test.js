@@ -188,7 +188,6 @@ test("a salesperson's phone: the strip after a cash sale, and 24 opens only thei
       await app.toSell();
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-tile]")`), "Sell");
       await app.click("^Bread, ");
-      await app.click("^Add \\d");
       await sleep(200);
       await app.click("^Next · ");
       await app.click("^Cash$");

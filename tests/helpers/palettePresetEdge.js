@@ -62,8 +62,7 @@ export function checkPresets(keys) {
           // An item in the sale, so that Next can be pressed and the count badge shows.
           if (name === "Sell") {
             await app.click("Rice");
-            await app.click("^Add 1$");
-            await waitFor(() => app.evaluate(`!!document.querySelector("[data-tab-bar]")`), "Sell again");
+            await waitFor(() => app.evaluate(`!!document.querySelector("[data-count-badge]")`), "Rice in the sale");
           }
           await sleep(400);
           const data = await picture(app, what);

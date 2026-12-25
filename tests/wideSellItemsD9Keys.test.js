@@ -48,13 +48,12 @@ async function open(width) {
   return app;
 }
 
-// 15 > + Add items > Cabbage (38 Add 1).
+// 15 > + Add items > Cabbage (a tap adds one).
 async function cartOfOne(app) {
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^CCabbage/);
-  await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
 }
 
@@ -79,7 +78,6 @@ test("D9 Enter: Done when enabled; never in Find item, a text field or on a focu
   assert.equal(pressKey("Enter"), false, "empty sale: Done is disabled, Enter does nothing");
   assert.match(app.text(), /Add an item first\. Then press Done or Enter\./);
   await app.tap(/^CCabbage/);
-  await app.tap(/^Add 1/);
   const field = { matches: (selector) => selector.includes("input"), closest: () => null };
   assert.equal(pressKey("Enter", field), false, "in Find item Enter is not Done");
   await app.settle();

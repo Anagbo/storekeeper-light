@@ -168,9 +168,8 @@ async function to20WithBread() {
   after(() => app.restoreConsole());
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
+  await app.tap(/^B?Bread/); // each tap adds one
   await app.tap(/^B?Bread/);
-  await app.tap("2");
-  await app.tap(/^Add 2/);
   assert.equal(app.route, "SellWithItems");
   return app;
 }
@@ -216,7 +215,6 @@ test("the phone's Back closes the sheet and stays on Sell; removing the last lin
   assert.equal(sheetOpen(app), false, "the sheet closes with the last line");
   assert.equal(find(app.view.tree, "data-sale-summary"), undefined, "and the row goes");
   await app.tap(/^B?Bread/);
-  await app.tap(/^Add 1/);
   assert.equal(sheetOpen(app), false, "a new item does not bring it back");
 });
 
@@ -243,10 +241,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
     const addNew = async (item) => {
       // rules_global.sell_tiles_four: an item outside the four tiles is behind Show more.
       if (!(await app.evaluate(`!!document.querySelector('[data-item-tile="${item}"]')`))) await app.click("^Show more$");
-      await app.click(`^${item}, `);
-      await app.shows("Delete last digit");
-      await app.click("^1$");
-      await app.click("^Add 1$");
+      await app.click(`^${item}, `); // a tap adds one
       await until(`document.querySelector('[data-item-tile="${item}"] [data-count-badge]')`, `${item} in the sale`);
     };
     const nextInView = async (at) => {

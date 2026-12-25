@@ -116,10 +116,8 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       await until(`${BAR}.offsetParent !== null`, `${at}: the bar comes back`);
 
       // Add the last item from far down the list, then tap Next where it is on the screen.
+      await app.click("^Item 200, "); // each tap adds one
       await app.click("^Item 200, ");
-      await app.shows("Delete last digit");
-      await app.click("^2$");
-      await app.click("^Add 2$");
       await until(`document.querySelector('[data-item-tile="Item 200"] [data-count-badge]')`, `${at}: Item 200 in the sale`);
       await until(`/Next · (GH)?₵6\\.00/.test(${NEXT}.textContent)`, `${at}: Next · GH₵6.00`);
       next = await app.evaluate(rect(NEXT));

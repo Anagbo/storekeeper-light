@@ -238,7 +238,7 @@ test("Payment tiles on Review and pay (keypad sale and items): mint, tick, 15px 
       await sleep(400);
       checkTiles(await app.evaluate(TILES), width, "Review and pay (keypad sale)", 60);
       await app.open("base", width, 900);
-      await app.steps(["sell:amount", "Sell with items", "^Rice", "^Add 1", "^Next"]);
+      await app.steps(["sell:amount", "Sell with items", "^Rice", "^Next"]);
       await sleep(400);
       checkTiles(await app.evaluate(TILES), width, "Review and pay", 60);
       assert.ok((await app.evaluate(PAGE)).scroll, `${width}: Review has no sideways scroll`);

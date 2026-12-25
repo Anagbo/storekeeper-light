@@ -46,10 +46,9 @@ async function open(options) {
   return app;
 }
 
-// One Rice in the cart: the tile asks how many (the quantity screen), then Add 1.
+// One Rice in the cart: a tap on the tile adds one.
 async function addRice(app) {
   await app.tap(/^Rice/);
-  await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
 }
 

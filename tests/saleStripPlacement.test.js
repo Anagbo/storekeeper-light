@@ -92,7 +92,6 @@ for (const [setting, placement] of [["bottom", "bottom"], ["top", "top"], ["midd
     };
     await tile();
     await app.tap(/^Bread, /);
-    await app.tap(/^Add \d/);
     await app.tap(/^Next · /);
     await app.tap("Cash");
     await app.tap(/^Done$/);
@@ -100,7 +99,6 @@ for (const [setting, placement] of [["bottom", "bottom"], ["top", "top"], ["midd
     assert.equal(nextBar(app), placement === "top");
     await tile();
     await app.tap(/^Bread, /);
-    await app.tap(/^Add \d/);
     assert.equal(strip(app), null);
     assert.match(app.text(), /Next · ₵5\.00/);
   });

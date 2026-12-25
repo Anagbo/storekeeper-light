@@ -258,7 +258,7 @@ test("pictures of the batch 9 Menu, Your shops, This sale, Review and pay and th
     await app.open("main", 340, 740);
     await app.toSell();
     await app.click("(Add items|With items|items)");
-    await app.steps(["^Bread", "^Add 1"]);
+    await app.steps(["^Bread"]);
     await app.click("^Show this sale$");
     await waitFor(() => has(app, "[data-sale-sheet]"), "This sale");
     await sleep(300);

@@ -47,13 +47,12 @@ async function open(width) {
   return app;
 }
 
-// 15 > + Add items > Cabbage (38 Add 1).
+// 15 > + Add items > Cabbage (a tap adds one).
 async function cartOfOne(app) {
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^C?Cabbage/);
-  await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
 }
 
@@ -125,7 +124,6 @@ test("D9 large_amount_confirm still asks before the save", async () => {
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^F?Fridge/);
-  await app.tap(/^Add 1/);
   await app.tap(/Done$/);
   assert.match(app.text(), /Large amount/);
   assert.equal(await db.transactions.count(), 0, "not saved yet");

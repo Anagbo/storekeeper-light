@@ -35,7 +35,8 @@ test("38 on the phone: Back to the left of Add {n} in the pinned bottom row", { 
       const at = `38 at ${width}x${height}`;
       await app.open("base", width, height);
       await app.toSell();
-      await app.steps(["^Rice"]);
+      // The tile adds one; 38 opens from the quantity of its line in the sale.
+      await app.steps(["^Rice", "^Show this sale$", "^Quantity Rice$"]);
       await waitFor(() => app.evaluate(TITLE), `${at}: How many Rice?`);
       // The longest realistic label: Add 1,000.
       await app.steps(["^1$", "^0$", "^0$", "^0$"]);
@@ -59,7 +60,7 @@ test("38 on the phone: Back to the left of Add {n} in the pinned bottom row", { 
       // Back returns to Sell with items, nothing added.
       await app.click("^Back$");
       await waitFor(() => app.evaluate(`!(${TITLE}) && [...document.querySelectorAll("button")].some((b) => b.offsetParent && /^Rice/.test(b.getAttribute("aria-label") || ""))`), `${at}: back on Sell with items`);
-      assert.equal(await app.evaluate(`[...document.querySelectorAll("button")].some((b) => b.offsetParent && /in this sale/.test(b.textContent))`), false, `${at}: nothing was added`);
+      assert.equal(await app.evaluate(`document.querySelector('[data-item-tile="Rice"] [data-count-badge]')?.textContent`), "×1", `${at}: nothing was added`);
     }
   });
 });
@@ -68,7 +69,7 @@ test("38 at 1280: the dialog over D9 keeps Back beside the title", { skip: SKIP,
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("base", 1280, 800);
     await app.toSell();
-    await app.steps(["^Rice"]);
+    await app.steps(["^Rice", "^Quantity Rice$"]);
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-wide-dialog]")`), "the 38 dialog");
     const s = await app.evaluate(`(() => {
       const dialog = document.querySelector("[data-wide-dialog]");

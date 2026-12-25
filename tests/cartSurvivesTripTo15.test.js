@@ -65,14 +65,12 @@ async function to15(app, typed = "") {
   if (typed) await app.keys([...typed]);
 }
 
-// 20: Cabbage × 1 and Carrots × 1 (38 Add 1 for each).
+// 20: Cabbage × 1 and Carrots × 1 (a tap on a tile adds one).
 async function cartOfTwo(app) {
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   assert.equal(app.route, "SellWithItems");
   await app.tap(/^C?Cabbage/);
-  await app.tap(/^Add 1/);
   await app.tap(/^C?Carrots/);
-  await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
 }
 

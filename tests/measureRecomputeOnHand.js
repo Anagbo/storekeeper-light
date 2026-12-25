@@ -172,7 +172,6 @@ await withEdgeApp({ seeds }, async (app) => {
         samples.sell.push(await measure("sell"));
         for (const item of ["Item 001", "Item 002", "Item 003"]) {
           await app.click(`^${item},`);
-          await app.click("^Add 1$");
           await waitFor(() => app.evaluate(`!!document.querySelector('[data-item-tile="${item}"] [data-count-badge]')`), `${item} in the cart`);
         }
         await app.click("^Next");

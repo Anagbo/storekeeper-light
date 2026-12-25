@@ -248,7 +248,6 @@ test("(c) Who is selling (87) and Seller PIN (88) at the start have Sell behind 
       await never("after Close");
       // Nobody is chosen, so the sale still asks.
       await app.click("^Bread");
-      await app.click("^Add 1$");
       await app.click("^Done$");
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-who-is-selling]")`), `${width}: Done asks who is selling`);
       assert.equal(await app.evaluate(`!!document.querySelector("[data-result-amount]")`), false, `${width}: nothing recorded`);

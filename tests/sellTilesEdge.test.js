@@ -115,10 +115,9 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
       await type("");
       await state(isClosed, "the search emptied");
 
-      // An item outside the four: it stays, with its badge, and Sell is closed again when it comes back.
+      // An item outside the four (behind Show more; the tap adds one): it stays, with its badge, after Show less.
       await app.click("^Item 200, ");
-      await app.click("^1$");
-      await app.click("^Add 1$");
+      await app.click("^Show less$");
       const chosen = await state((page) => page.badges.includes("Item 200") && page.tiles[0] === FOUR[0], "an item in the sale");
       assert.deepEqual(chosen.tiles, [...FOUR, "Item 200"], `${width}: after the four`);
       assert.equal(chosen.toggle.text, "Show more");
@@ -134,7 +133,7 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
   });
 });
 
-test("a tile that is pressed while the ranking arrives does not move; the tap opens that item (340px)", { skip, timeout: 300_000 }, async () => {
+test("a tile that is pressed while the ranking arrives does not move; the tap adds that item (340px)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const tiles = () => app.evaluate(`[...document.querySelectorAll("[data-item-tile]")].map((el) => el.dataset.itemTile)`);
     const mouse = (type, { x, y }) => app.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
@@ -170,7 +169,7 @@ test("a tile that is pressed while the ranking arrives does not move; the tap op
     // Lifted on the tile: the item that was pressed.
     const at = await pressFirst(199, second);
     await mouse("mouseReleased", at);
-    await app.shows("Delete last digit");
-    assert.match(await app.evaluate(`document.body.innerText`), /Item 200/);
+    await waitFor(() => app.evaluate(`document.querySelector('[data-item-tile="Item 200"] [data-count-badge]')?.textContent === "×1"`), "Item 200 in the sale");
+    assert.equal(await app.evaluate(`document.querySelectorAll("[data-count-badge]").length`), 1, "and only that item");
   });
 });

@@ -54,12 +54,17 @@ async function to20(app) {
   assert.equal(app.state.history.at(-1).current, "Sell", "15 opened 20");
 }
 
-// 38: Bread > Add 2.
+// The tile adds one Bread (wiring 20 TAP ADDS ONE); 38 from its line in the sale: Bread > Add 2.
 async function add38(app) {
   await app.tap(/^B?Bread/);
+  assert.equal(app.route, "SellWithItems");
+  await app.tap("Show this sale");
+  await app.tap("Quantity Bread");
   assert.equal(app.route, "HowManyItem");
   await app.tap("2");
   await app.tap(/^Add 2/);
+  assert.equal(app.route, "SellWithItems");
+  await app.phoneBack(); // closes the sale sheet, open again after 38
   assert.equal(app.route, "SellWithItems");
 }
 

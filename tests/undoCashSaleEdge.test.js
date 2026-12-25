@@ -55,7 +55,6 @@ async function cashSale(app) {
   await app.toSell();
   await waitFor(() => has(app, "[data-item-tile]"), "the tiles");
   await app.click("^Rice, ");
-  await app.click("^Add \\d");
   await app.click("^Next · ");
   await app.click("^Cash$");
   await app.click("^Done$");
@@ -142,7 +141,6 @@ for (const [width, height] of SIZES) {
 // A second sale while the first one's strip still shows: wait for a strip that is counting again.
 async function cashSaleAgain(app) {
   await app.click("^Rice, ");
-  await app.click("^Add \\d");
   await waitFor(async () => !(await has(app, "[data-sale-strip]")), "the strip ended by the next item");
   await app.click("^Next · ");
   await app.click("^Cash$");

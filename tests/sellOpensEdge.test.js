@@ -122,7 +122,6 @@ function steps(app, width, rows) {
     },
     async addRice() {
       await press('[data-item-tile="Rice"]');
-      await app.click("^Add 1");
       await is(`!!document.querySelector('[data-item-tile="Rice"] [data-count-badge]')`, "Rice in the sale");
     },
     // From Sell on Items; amount: what Next says on the phone (a regex source).

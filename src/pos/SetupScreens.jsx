@@ -4,11 +4,10 @@ import { formatGhs } from "../lib/money.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
 import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
-import { QUANTITY_SCALE, formatQuantity, isQuantityMilli, isTooSmallToSell, quantityMilliFromPad, quantityText } from "../lib/quantity.js";
-import { onHandOf } from "../lib/stockLevel.js";
+import { QUANTITY_SCALE, isQuantityMilli, isTooSmallToSell, quantityMilliFromPad, quantityText } from "../lib/quantity.js";
 import StockChip from "./StockChip.jsx";
-import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
-import { isOverStock, useStockOf } from "./useStockOf.js";
+import OverStockNotice from "./OverStockNotice.jsx";
+import { useStockOf } from "./useStockOf.js";
 import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction, unitLabel } from "../lib/units.js";
 import { amountTextToPesewas, COUNT_KEYPAD, MONEY_KEYPAD, pressAmountKey, QUANTITY_KEYPAD } from "./amountKeypad.js";
 import { posText as t } from "./i18n.js";
@@ -116,7 +115,6 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const stockProduct = useStockOf([product?.id]).find((row) => row.id === product?.id);
   const alreadyMilli = isEditingExisting ? 0 : (params.saleItems ?? []).find((item) => item.productId === product?.id)?.quantityMilli ?? 0;
   const sellingMilli = quantityMilli + alreadyMilli;
-  const overStock = isOverStock(stockProduct, sellingMilli);
   const pressCount = (key) => setPad((current) => {
     if (key === "." && !decimals) return current;
     return { text: pressAmountKey(current.fresh && key !== "Delete" ? "" : current.text, key, decimals ? QUANTITY_KEYPAD : COUNT_KEYPAD), fresh: false };
@@ -184,14 +182,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
         <output aria-live="polite" className="block break-words text-5xl font-amount-big">{`${pad.text || "0"}${typedUnit}`}</output>
       </PosCard>
       {/* Never blocks: Add stays as it is whatever is left. */}
-      {overStock && (
-        <div role="status" data-over-stock-notice="" className={`${AMBER_NOTICE} px-4 py-3`}>
-          <p className="text-[18px] font-name text-[#0F172A]">{onHandOf(stockProduct) > 0
-            ? t("stock.overTitle", { quantity: formatQuantity(onHandOf(stockProduct), stockProduct.unit), name: product.name })
-            : t("stock.overTitleNone", { name: product.name })}</p>
-          <p className={`text-[17px] ${AMBER_NOTICE_TEXT}`}>{t("stock.overLine", { quantity: formatQuantity(sellingMilli, stockProduct.unit) })}</p>
-        </div>
-      )}
+      <OverStockNotice product={stockProduct} name={product?.name} sellingMilli={sellingMilli} />
       <AmountKeypad decimalDisabled={!decimals} onKey={(key) => { pressCount(key); setError(""); }} />
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {bottomRow ? <PosBottomRow onBack={onBack}>{addButton}</PosBottomRow> : addButton}

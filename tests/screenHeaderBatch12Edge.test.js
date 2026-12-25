@@ -105,7 +105,8 @@ test("batch 12 at 340, 800 and 1280: How much is and How many use the shared hea
       await check(app, width, "how-much", /^How much is Soap/, { back: priceBack });
       await app.open("base", width, height);
       await app.toSell();
-      await app.steps(["^Rice"]);
+      // The tile adds one; How many opens from the quantity of its line (in the sale sheet on the phone).
+      await app.steps(["^Rice", ...(width < 768 ? ["^Show this sale$"] : []), "^Quantity Rice$"]);
       await waitFor(() => app.evaluate(`[...document.querySelectorAll("h1")].some((h) => h.getClientRects().length > 0 && /^How many Rice/.test(h.textContent.trim()))`), `${width}px: How many Rice`);
       const countBack = !(await has(app, "[data-pos-bottom-row]"));
       await check(app, width, "how-many", /^How many Rice/, { back: countBack });

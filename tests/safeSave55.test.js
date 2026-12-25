@@ -220,7 +220,6 @@ async function d9WithCabbage() {
   await app.sellByAmount();
   await app.tap(/^(Sell with items|Items, \d+ added)$/);
   await app.tap(/^CCabbage/);
-  await app.tap(/^Add 1/);
   assert.equal(app.route, "SellWithItems");
   return app;
 }
