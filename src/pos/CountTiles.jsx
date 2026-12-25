@@ -22,7 +22,7 @@ export function CountTiles({ filters, counts, selected: current, onChoose, mark,
             onClick={() => onChoose(value)}
             className={`min-h-14 flex-col gap-0.5! py-2 text-[17px] ${wide ? "flex-auto px-3" : "px-1.5"}`}
           >
-            {counts && <span data-count-tile-number="" {...{ [`${mark}-count`]: "" }} className={`text-[19px] font-amount-big leading-[28px] tabular-nums${wide ? "px-2.5" : ""}`}>{counts[value]}</span>}
+            {counts && <span data-count-tile-number="" {...{ [`${mark}-count`]: "" }} className={`text-[19px] font-amount-big leading-[28px] tabular-nums ${wide ? "px-2.5" : ""}`}>{counts[value]}</span>}
             <span data-count-tile-label="" {...{ [`${mark}-label`]: "" }} className={`min-w-0 max-w-full text-center ${wide ? "whitespace-nowrap" : "[overflow-wrap:anywhere]"}`}>{label}</span>
           </ChoiceChip>
         );

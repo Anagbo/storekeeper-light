@@ -44,7 +44,7 @@ const OWED = `(() => {
   return {
     sideways: document.documentElement.scrollWidth - innerWidth,
     corners: drawn.map((el) => ({ kind: kind(el), what: (el.getAttribute("aria-label") || el.textContent).replace(/\\s+/g, " ").trim().slice(0, 40), radius: getComputedStyle(el).borderTopLeftRadius, tag: el.tagName.toLowerCase() })),
-    chips: [...main.querySelectorAll("[data-owed-filter]")].map((el) => { const n = el.querySelector("[data-count-tile-number]"); const s = n && getComputedStyle(n); return { height: el.getBoundingClientRect().height, number: s && [s.fontSize, s.fontWeight, s.lineHeight].join(" "), label: getComputedStyle(el.querySelector("[data-count-tile-label]")).fontSize }; }),
+    chips: [...main.querySelectorAll("[data-owed-filter]")].map((el) => { const n = el.querySelector("[data-count-tile-number]"); const s = n && getComputedStyle(n); return { height: el.getBoundingClientRect().height, number: s && [s.fontSize, s.fontWeight, s.lineHeight].join(" "), digits: s && [s.fontVariantNumeric, s.paddingLeft].join(" "), label: getComputedStyle(el.querySelector("[data-count-tile-label]")).fontSize }; }),
     pane: (() => { const el = main.querySelector("[data-owed-detail]"); return el && getComputedStyle(el).borderTopLeftRadius; })()
   };
 })()`;
@@ -77,6 +77,8 @@ test("Owed: the chip numbers are 19px bold, chips and buttons have 14px corners,
       faults.push(...owedFaults(`${width}, people`, listed));
       for (const chip of listed.chips) {
         if (chip.number !== "19px 700 28px") faults.push(`${width}: a chip number is ${chip.number}`);
+        // The number of a wide chip keeps 10px beside it: the chip sizes to its words.
+        if (chip.digits !== `tabular-nums ${width === 1280 ? "10px" : "0px"}`) faults.push(`${width}: the digits of a chip are ${chip.digits}`);
         if (chip.label !== "17px") faults.push(`${width}: a chip label is ${chip.label}`);
         if (chip.height < 56) faults.push(`${width}: a chip is ${chip.height}px`);
       }
