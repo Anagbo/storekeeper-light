@@ -101,5 +101,39 @@ export function createSite(files) {
   return site;
 }
 
-// Waits (in the page) until the service worker has every file of its list and answers for the page.
-export const WORKER_READY = `navigator.serviceWorker.ready.then(() => navigator.serviceWorker.controller ? true : new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", () => resolve(true), { once: true })))`;
+// Where the service worker stands, as plain data: no query string, no storage. It runs in the page, so it uses nothing from outside.
+export function workerReport({ controller, registration, address, readyState, onLine, seconds }) {
+  const { origin, pathname, search } = new URL(address);
+  const stateOf = (worker) => worker?.state ?? "none";
+  return {
+    controller: Boolean(controller),
+    registration: Boolean(registration),
+    installing: stateOf(registration?.installing),
+    waiting: stateOf(registration?.waiting),
+    active: stateOf(registration?.active),
+    address: origin + pathname,
+    queryString: search ? "yes" : "no",
+    readyState,
+    onLine,
+    seconds
+  };
+}
+
+// Waits (in the page) until the service worker has every file of its list and answers for the page. After `ms` it fails and
+// says where the worker stands (app.evaluate makes that the error of the test).
+export const workerReady = (ms) => `(() => {
+  const start = performance.now();
+  const ready = navigator.serviceWorker.ready.then(() => navigator.serviceWorker.controller ? true : new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", () => resolve(true), { once: true })));
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(async () => {
+      const seconds = Math.round((performance.now() - start) / 100) / 10;
+      // The question about the registration may stay without an answer too.
+      const registration = await Promise.race([navigator.serviceWorker.getRegistration().catch(() => null), new Promise((resolve) => setTimeout(resolve, 2000, null))]);
+      const report = (${workerReport})({ controller: navigator.serviceWorker.controller, registration, address: location.href, readyState: document.readyState, onLine: navigator.onLine, seconds });
+      reject(new Error("the service worker did not take over the page: " + JSON.stringify(report)));
+    }, ${ms});
+  });
+  return Promise.race([ready, late]).finally(() => clearTimeout(timer));
+})()`;
+export const WORKER_READY = workerReady(30_000);

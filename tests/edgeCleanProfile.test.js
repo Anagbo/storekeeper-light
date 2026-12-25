@@ -7,7 +7,8 @@ import { createServer } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import test from "node:test";
-import { connectPage, findAppPage, launchOptions, newBrowserFolder } from "./helpers/edgeApp.js";
+import { workerReady, workerReport } from "./helpers/builtApp.js";
+import { connectPage,findAppPage, launchOptions, newBrowserFolder } from "./helpers/edgeApp.js";
 
 const APP = "http://127.0.0.1:5999/__start";
 const QUICK = { ms: 600, requestMs: 100 };
@@ -73,6 +74,36 @@ const failure = async (promise) => {
   assert.ok(Date.now() - start < 5000, `it gave up after ${Date.now() - start}ms`);
   return error.message;
 };
+
+// WORKER_READY (builtApp.js): the report of a service worker that does not take over, with made-up registrations.
+const PAGE = { address: "http://127.0.0.1:5999/shop?case=secret#part", readyState: "complete", onLine: true, seconds: 30 };
+const REPORT = { controller: false, registration: true, installing: "none", waiting: "none", active: "none", address: "http://127.0.0.1:5999/shop", queryString: "yes", readyState: "complete", onLine: true, seconds: 30 };
+for (const [name, given, expected] of [
+  ["installing", { registration: { installing: { state: "installing" } } }, { installing: "installing" }],
+  ["waiting beside an active one", { controller: {}, registration: { waiting: { state: "installed" }, active: { state: "activated" } } }, { controller: true, waiting: "installed", active: "activated" }],
+  ["active without control of the page", { controller: null, registration: { active: { state: "activating" } } }, { active: "activating" }],
+  ["registered without a worker", { registration: {} }, {}],
+  ["not registered", {}, { registration: false }]
+]) {
+  test(`the service worker report: ${name}`, () => assert.deepEqual(workerReport({ ...PAGE, ...given }), { ...REPORT, ...expected }));
+}
+
+// The expression as the page runs it, with a made-up navigator.
+const inPage = (serviceWorker, ms) => new Function("navigator", "location", "document", `return ${workerReady(ms)}`)({ serviceWorker, onLine: true }, { href: PAGE.address }, { readyState: "complete" });
+
+test("the wait for the service worker: true when it takes over, at once or later; an error with the report when it never does", async () => {
+  assert.equal(await inPage({ ready: Promise.resolve(), controller: {} }, 200), true);
+  assert.equal(await inPage({ ready: Promise.resolve(), controller: null, addEventListener: (_, listener) => setTimeout(listener, 20) }, 200), true);
+  const never = { ready: new Promise(() => {}), controller: null, getRegistration: async () => ({ installing: { state: "installing" } }) };
+  await assert.rejects(inPage(never, 50), (error) => {
+    const [, report] = /^the service worker did not take over the page: (.*)$/.exec(error.message);
+    const { seconds, ...rest } = JSON.parse(report);
+    assert.ok(seconds < 5);
+    const { seconds: _, ...asked } = { ...REPORT, installing: "installing" };
+    assert.deepEqual(rest, asked);
+    return true;
+  });
+});
 
 test("every run gets a new temporary profile and the three switches of a clean start", (t) => {
   const folders = [newBrowserFolder(), newBrowserFolder()];
