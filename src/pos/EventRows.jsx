@@ -46,8 +46,10 @@ function Details({ children }) {
 // `signatureAction`: 29/43 "Get signature" (wiring "Signature row and Get signature", 17 Nov 2026): on its
 // own line below the last row of the card, never beside the tag; the Signature row shows only the
 // status tag, which is never tappable. None on 73.
+// `invoiceAction`: 29/43 "Invoice" of a credit sale (rules_global.invoice), last on the card. None on 73, which
+// the customer looks at.
 // The Paid amount has no "+" on any screen (decision (4), 16 Nov 2026: the title says Paid).
-export default function EventRows({ event, creditTitle, signatureAction = null, onWhite = false }) {
+export default function EventRows({ event, creditTitle, signatureAction = null, invoiceAction = null, onWhite = false }) {
   if (event.type === "payment") {
     return (
       <Card kind="paid" onWhite={onWhite}>
@@ -91,6 +93,7 @@ export default function EventRows({ event, creditTitle, signatureAction = null, 
           )}
         </Details>
         {signatureAction && <div data-signature-action="" className="pt-1">{signatureAction}</div>}
+        {invoiceAction}
       </Card>
     );
   }

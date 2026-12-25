@@ -14,6 +14,7 @@ import { ScreenHeader } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
+import InvoiceButton from "./invoice/InvoiceButton.jsx";
 import { getSaleReceiptDetails } from "./saleReceipt.js";
 import { getSaleReceiptText, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { getMomoDisplayLabel } from "./momoMapping.js";
@@ -147,6 +148,8 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   const isSplit = details.paymentMethod === "split";
   const customerName = transaction?.customer_name ?? transaction?.customerName ?? "";
   const SaleCard = details.items.length ? StripCard : PosCard;
+  // Nothing for a cash sale (it has no invoice number).
+  const invoice = <InvoiceButton saleId={transaction.id} invoiceNo={transaction.invoice_no} className="self-center" />;
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -244,6 +247,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
               failed={actions.failed}
             />
           )}
+          {invoice}
           <PosActionBar secondary={<PosSecondaryButton type="button" className="w-full" onClick={onDone}>{t("saleRecorded.done")}</PosSecondaryButton>}>
             {!viewMode && (
               <PosPrimaryButton type="button" onClick={onNewSale} className="h-[68px] text-2xl">
@@ -268,6 +272,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         </PosSecondaryButton>
       </div>
       {receiptsOn && <ReceiptFailedLine failed={actions.failed} />}
+      {invoice}
       {/* View mode (V2-4): no New sale, the next sale is already open on Sell. */}
       {!viewMode && (
         <PosPrimaryButton type="button" onClick={onNewSale} className="mt-auto h-[68px] text-2xl">

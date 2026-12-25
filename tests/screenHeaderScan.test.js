@@ -31,7 +31,8 @@ function parts(source) {
 /** What each part of a file draws outside the shared parts: [{ name, problems }], only parts with a problem. */
 export function ownHeadings(source) {
   // Only a component imported from ScreenHeader.jsx is the shared one: a local ScreenHeader is a screen's own.
-  const imported = source.match(/import \{([^}]*)\} from "\.\/ScreenHeader\.jsx"/)?.[1] ?? "";
+  // "../" for a screen in a folder of src/pos (invoice/).
+  const imported = source.match(/import \{([^}]*)\} from "\.\.?\/ScreenHeader\.jsx"/)?.[1] ?? "";
   const all = parts(source);
   // The Saved as credit block draws the shared header for the two screens that show it (it is scanned itself).
   const summary = /import SavedCreditSummary\b[^;]*from "\.\/SavedCreditSummary\.jsx"/.test(source);

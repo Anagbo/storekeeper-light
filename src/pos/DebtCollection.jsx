@@ -57,6 +57,7 @@ const ACTION_PRIMARY = `border-transparent bg-primary text-on-primary ${SECONDAR
 const ACTION_SECONDARY = `border-transparent ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
 const HAIRLINE = "border border-edge";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
+import InvoiceButton from "./invoice/InvoiceButton.jsx";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
 const PAYMENT_METHODS = [
@@ -1252,6 +1253,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                         {t("creditRow.getSignature")}
                       </AddButton>
                     ) : null}
+                    invoiceAction={event.invoiceNo ? <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} className="mt-1" /> : null}
                   />
                 ))}
               </ul>

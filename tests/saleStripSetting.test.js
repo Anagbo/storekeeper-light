@@ -54,7 +54,7 @@ async function start(dev) {
   const { outputFiles } = await build({
     entryPoints: [fileURLToPath(new URL("../src/main.jsx", import.meta.url))],
     bundle: true, write: false, minify: true, format: "esm", platform: "browser", jsx: "automatic", logLevel: "silent",
-    loader: { ".js": "jsx", ".css": "empty" },
+    loader: { ".js": "jsx", ".css": "empty", ".ttf": "dataurl" },
     define: {
       "process.env.NODE_ENV": '"production"',
       "import.meta.env.DEV": String(dev),

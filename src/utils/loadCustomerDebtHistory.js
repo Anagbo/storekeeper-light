@@ -20,6 +20,8 @@ function creditSignedFields(transaction, signatures) {
     reason: getCreditReason(transaction),
     signatureRequired: transaction.signatureRequired === true,
     signed: Boolean(signature),
+    // rules_global.invoice: only a credit sale that took a number.
+    ...(transaction.invoice_no && { invoiceNo: transaction.invoice_no }),
     ...(signature && { signature })
   };
 }

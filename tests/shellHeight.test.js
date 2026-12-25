@@ -46,7 +46,7 @@ async function bundle() {
     splitting: false,
     platform: "browser",
     jsx: "automatic",
-    loader: { ".js": "jsx" },
+    loader: { ".js": "jsx", ".ttf": "dataurl" },
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
     nodePaths: [join(root, "node_modules")],
     logLevel: "silent"

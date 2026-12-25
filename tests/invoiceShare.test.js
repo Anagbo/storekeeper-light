@@ -25,10 +25,14 @@ test("a browser that cannot share files saves the file", async () => {
   }
 });
 
-test("a closed share sheet is not an error; another failure is", async () => {
+test("a closed share sheet is not an error and saves nothing; a share the browser refuses saves the file", async (context) => {
   const failing = (name) => ({ canShare: () => true, share: async () => { throw Object.assign(new Error(name), { name }); } });
+  const logged = context.mock.method(console, "error", () => {});
   await shareInvoice(file, { nav: failing("AbortError"), save: never });
-  await assert.rejects(shareInvoice(file, { nav: failing("NotAllowedError"), save: never }), { name: "NotAllowedError" });
+  assert.equal(logged.mock.callCount(), 0);
+  const saved = [];
+  await shareInvoice(file, { nav: failing("NotAllowedError"), save: (...args) => saved.push(args) });
+  assert.deepEqual(saved, [[file, "application/pdf", "INV-K7M2-A-0001.pdf"]]);
 });
 
 const root = new URL("../src/", import.meta.url);

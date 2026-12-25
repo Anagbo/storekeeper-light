@@ -74,8 +74,8 @@ async function bundle(seeds, env, startUp, eachLoad, seedOnly) {
     splitting: false,
     platform: "browser",
     jsx: "automatic",
-    // App.jsx imports theme.css; the page gets its CSS from appCss.
-    loader: { ".js": "jsx", ".css": "empty" },
+    // App.jsx imports theme.css; the page gets its CSS from appCss. The invoice fetches its fonts by address (?url).
+    loader: { ".js": "jsx", ".css": "empty", ".ttf": "dataurl" },
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": JSON.stringify(env) },
     nodePaths: [join(root, "node_modules")],
     logLevel: "silent",

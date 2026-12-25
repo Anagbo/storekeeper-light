@@ -19,6 +19,7 @@ import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, DISABLED_LOOK, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
+import InvoiceButton from "./invoice/InvoiceButton.jsx";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
 import { buildCreditSaleReceipt, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
@@ -1140,6 +1141,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
           wide={wide}
         />
       )}
+      <InvoiceButton saleId={result?.saleTransaction?.id} invoiceNo={result?.saleTransaction?.invoice_no} className="self-center" />
       {wide ? <PosActionBar secondary={details}>{done}</PosActionBar> : <>{details}{done}</>}
     </PosPage>
   );

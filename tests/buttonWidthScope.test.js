@@ -77,6 +77,13 @@ const allowed = {
   "TransactionTable.jsx": [
     ["personColumn && <col", "width: 160", "Person table column"]
   ],
+  // rules_global.invoice: 56px high, at most 240px wide, on every width.
+  "invoice/InvoiceButton.jsx": [
+    ["data-invoice-button=", "max-w-60", "Invoice of a credit sale (rules_global.invoice)"]
+  ],
+  "invoice/InvoiceSheet.jsx": [
+    ["data-invoice-share=", "max-w-60", "the button of the Invoice sheet (rules_global.invoice)"]
+  ],
   // wide_v2 B, C: the one size of the main button of every form lives here (PosActionBar), not on the screens.
   "../styles.css": [
     ["min-width: 240px;", "width: 240px", "the main button of the shared wide action bar"],
