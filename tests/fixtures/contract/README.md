@@ -18,7 +18,7 @@ ones before pushing.
 
 ## Decisions (owner, 30 Nov 2026)
 1. **Times are epoch milliseconds** (JSON integers) everywhere: `createdAt`, `updatedAt`, `deletedAt`, a change's `at` and field-clock `t`. ISO strings are rejected. The server stores them as `timestamptz` and returns the same epoch ms on pull.
-2. **Names stay as the app stores them.** Exceptions to camelCase: `total_amount`, `cost_price_pesewas`, `cost_at_sale_pesewas`, `items_json`. Sale lines are a JSON string in `items_json`; the server parses it for validation and filtering and returns it as the same string, with two exceptions. A sale pushed by a salesperson (`sale`, `installment_sale`, `installment_addon`, not a reversal): the server fills each empty `cost_at_sale_pesewas` (null or missing) of a line that has a `productId` with the item's cost it holds at receipt, once and never replacing a stored value, and returns that sale to the owner as re-serialised compact JSON (key order and number formats kept) with the costs in it; if no cost is filled, the string is stored as sent. A salesperson's own pull has the cost key removed (re-serialised). Date-only values (`dueDate`, `nextDueDate`) are `yyyy-mm-dd` strings.
+2. **Names stay as the app stores them.** Exceptions to camelCase: `total_amount`, `cost_price_pesewas`, `cost_at_sale_pesewas`, `items_json`. Sale lines are a JSON string in `items_json`; the server parses it for validation and filtering and returns it as the same string, with two exceptions. A sale pushed by a salesperson (`sale`, `installment_sale`, `installment_addon`, not a reversal): the server fills each empty `cost_at_sale_pesewas` (null or missing) of a line that has a `productId` with the item's cost it holds at receipt, once and never replacing a stored value, and returns that sale to the owner as re-serialised compact JSON (key order and number formats kept) with the costs in it; if no cost is filled, the string is stored as sent. A salesperson's own pull has the cost key removed (re-serialised). Date-only values (`dueDate`, `firstDueDate`, `nextDueDate`) are `yyyy-mm-dd` strings.
 3. **Event types:** `transaction` (its own `type` stays inside the payload: `sale`, `installment_sale`, `installment_addon`, `manual_debt`, `debt_adjustment`, `income`, `income_reversal`, `expense`, `supplier_payment`), `payment`, `reminder`, `signature`, `stockEvent`, and `attentionAck` (accepted, nothing sends it yet). Thing kinds: `product`, `customer`, `supplier`, `debt`, `shop`.
 4. **Deletion is `deletedAt` only.** A product with `active: false` is not deleted (the app is dropping `active`).
 5. **A debt collection writes two events for the same money:** a `payment` (it carries `signedAmountPesewas`) and an `income` transaction (it does not). Only records with `signedAmountPesewas` count toward balances. Never add the payment and the income together: the income is money in, the payment is the debt going down. See `batches/debt-collection.json`.
@@ -126,6 +126,25 @@ A credit sale can carry `invoice_no` in its `transaction` payload, next to its `
 - **Not unique, not checked.** The server does not build the number, does not check its format beyond the characters and the length, and has no unique rule for it, the same as `receipt_no`. Two phones of a shop do not clash because their letters differ.
 - **Sales are immutable.** The number is taken when the credit sale is saved. It cannot be added to a sale already sent: the same id with an `invoice_no` added or changed is `conflict`. Older credit sales have none: absent or `null` is fine.
 - A bad value makes the event `invalid`, and the rest of the batch is stored. The number is never written to the server's logs.
+
+**First due date.** A credit sale can also carry `firstDueDate` in its payload (`events/transaction-credit-sale.json`): the first due date of the sale, a `yyyy-mm-dd` string like `dueDate`, for example `"2026-12-14"`.
+
+- Optional. The app sends it on every credit sale that has a first due date: the first date of its instalment plan, or its plain due date (`dueDate` is then sent beside it, with the same value). Without a date the field is absent, and sales made before 25 Dec 2026 have none.
+- NOT checked by the server, stored and returned as sent, to every role.
+- The app's invoice reads it, so that its "Pay by" date never changes: a later payment or plan changes the debt, not the sale.
+
+## Stock arrived fields
+A `stockEvent` of kind `in` can carry three more payload fields (`events/stockEvent.json`, which shows a corrected line, the one record that can have all three). Each is optional, sent by the app, NOT checked by the server, and stored and returned as sent, to every role.
+
+| Field | Type | When the app sends it |
+|---|---|---|
+| `deliveryId` | string, a UUID made by the phone | on every line of one Stock arrived save, the same id on each: it groups the lines of a delivery. A corrected line keeps the id of the line it replaces |
+| `arrivedAt` | epoch milliseconds, a JSON integer | the start of the day the stock arrived, only when the chosen day is not today; `createdAt` stays the time of the save. A corrected line always has it: the old line's `arrivedAt`, or its `createdAt` when it had none |
+| `correctionOf` | string, the id of the stock event it replaces | only on the new line that corrects one typed wrong. The old line is undone by its own event with `reversalOf`, which carries none of these fields |
+
+- `correctionOf` is not a reversal field: the server does not look the id up, and it does not change which capability the event needs.
+- The time rules (`future_time`, before 2020) do not apply to `arrivedAt`.
+- Events sent without them stay as they are: absent is fine.
 
 ## Why access was lost
 All `403`. The server reads the database at every call, so the phone hears the reason on every later call, not only the first. The body is the code, a plain English `message`, and for `moved_shop` the shop the person belongs to now:

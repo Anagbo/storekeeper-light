@@ -128,7 +128,7 @@ test("restore from a backup continues after the highest invoice number restored,
 test("sync: invoice_no is in the push payload under the contract's name, and comes back as sent", async () => {
   await identify("A");
   const milo = await createProduct({ name: "Milo 400g", pricePesewas: 1200, costPricePesewas: 900 });
-  const sale = await creditSale({ amountPesewas: 2400, phone: "0241234567", saleItems: [saleLine({ productId: milo.id, name: "Milo 400g", quantity: 2, unitPricePesewas: 1200 })] });
+  const sale = await creditSale({ amountPesewas: 2400, phone: "0241234567", dueDate: "2026-12-14", saleItems: [saleLine({ productId: milo.id, name: "Milo 400g", quantity: 2, unitPricePesewas: 1200 })] });
   const wire = eventToWire("transactions", await db.transactions.get(sale.id));
   assert.equal(wire.payload.invoice_no, "INV-K7M2-A-0001");
   assert.equal(eventFromWire(wire).record.invoice_no, "INV-K7M2-A-0001");
