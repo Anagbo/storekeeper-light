@@ -14,8 +14,8 @@ export function useSavedCreditPhone(initialPhone) {
   return { phone, hasPhone: Boolean(toInternationalPhone(phone)), setAddedContact };
 }
 
-// invoice and details: wide only (WIDE BUTTON GRID), where Invoice joins Send and Copy's row and See details stands
-// beside + Add phone number. On the phone the caller puts them under this block.
+// invoice: directly after Copy receipt (INVOICE ORDER ON 31); on wide it joins Send and Copy's row (WIDE BUTTON
+// GRID). details: wide only, beside + Add phone number. On the phone the caller puts it under this block.
 export default function SavedCreditReceiptActions({ text, phone, hasPhone, customer, onSaveCustomerContact, onSaved, wide = false, showCopy = true, invoice = null, details = null }) {
   const actions = useReceiptActions(text, toInternationalPhone(phone) ?? "");
   const addPhone = (
@@ -46,7 +46,9 @@ export default function SavedCreditReceiptActions({ text, phone, hasPhone, custo
       </div>
       {showCopy && <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} />}
       <ReceiptFailedLine failed={actions.failed} />
-      {/* BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026): Send, Copy, then + Add phone number; the caller adds See details and Done. */}
+      {/* BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026) with INVOICE ORDER ON 31 (25 Dec 2026): Send, Copy, Invoice,
+          then + Add phone number; the caller adds See details and Done. */}
+      {invoice}
       {!hasPhone && addPhone}
     </>
   );

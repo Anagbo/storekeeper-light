@@ -1140,7 +1140,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
           onSaveCustomerContact={onSaveCustomerContact}
           onSaved={setAddedContact}
           wide={wide}
-          invoice={wide ? invoice : null}
+          invoice={invoice}
           details={wide ? details : null}
         />
       )}
@@ -1149,7 +1149,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
           {!receipts && <div data-button-row="">{invoice}{details}</div>}
           <PosActionBar grid>{done}</PosActionBar>
         </>
-      ) : <>{invoice}{details}{done}</>}
+      ) : <>{!receipts && invoice}{details}{done}</>}
     </PosPage>
   );
 }

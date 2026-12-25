@@ -449,6 +449,12 @@ button {
   flex-basis: 100%;
   text-align: center;
 }
+/* INVOICE ORDER ON 31 (25 Dec 2026): in a grid column "+ Add phone number" wraps. The + and the words are one run of
+   text, centred line by line, so the + never stands alone at the button's left edge. */
+[data-button-row] > button[data-look="add"] {
+  display: block;
+  text-align: center;
+}
 /* The Invoice sheet opened from a button in the footer covers the whole window. */
 [data-action-bar="panel"]:has([data-invoice-sheet]) {
   z-index: 70;

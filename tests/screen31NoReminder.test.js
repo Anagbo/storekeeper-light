@@ -23,7 +23,7 @@ function setOnline(onLine) {
   Object.defineProperty(globalThis, "window", { value: new EventTarget(), configurable: true });
 }
 
-async function show31(env, phone) {
+async function show31(env, phone, sale = {}) {
   const { default: CreditScreens } = await loadJsx("src/pos/CreditScreens.jsx", env);
   setLiveQuery(() => null);
   const params = {
@@ -31,7 +31,7 @@ async function show31(env, phone) {
     creditResult: {
       customerId: "c1", customerName: "ama", phone, debtId: "d1", amountPesewas: 2500, addedDebtPesewas: 2500,
       previousDebtPesewas: 0, totalDebtPesewas: 2500, initialPaymentPesewas: 0, initialPaymentParts: [],
-      debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now() }
+      debtAfter: { isInstallmentPlan: false }, saleTransaction: { createdAt: Date.now(), ...sale }
     }
   };
   const view = render({ type: CreditScreens, props: { route: "CreditSaved", params, onHome() {}, onNavigate() {}, onSaveCustomerContact() {}, shopName: "Shop" } });
@@ -61,6 +61,13 @@ for (const phone of ["0241234567", ""]) {
   test(`31 ${which}, receipts on, online: no offline line`, async () => {
     setOnline(true);
     assert.deepEqual(sequence(await show31(ON, phone)), ["Send receipt", "Copy receipt", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
+  });
+
+  // INVOICE ORDER ON 31 (25 Dec 2026): a sale with an invoice number has Invoice directly after Copy receipt.
+  test(`31 ${which}, with an invoice: Invoice directly after Copy receipt`, async () => {
+    setOnline(true);
+    const view = await show31(ON, phone, { id: "s1", invoice_no: "INV-K7M2-A-0001" });
+    assert.deepEqual(sequence(view), ["Send receipt", "Copy receipt", "Invoice", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
   });
 
   test(`31 ${which}, receipts off: See Ama's details and Done only`, async () => {
