@@ -13,11 +13,11 @@ import { loadInvoice } from "./loadInvoice.js";
 import { invoicePayBy } from "./payBy.js";
 import { shareInvoice } from "./shareInvoice.js";
 
-// The invoice of a stored credit sale: the sale as saved, the shop as it is now. An instalment sale has no due
-// date of its own; Pay by is then the first date of its plan, which the debt keeps (payBy.js).
+// The invoice of a stored credit sale: the sale as saved, the shop as it is now. An older instalment sale
+// has no first due date of its own; Pay by is then the first date of its plan, which the debt keeps (payBy.js).
 async function prepareInvoice(saleId) {
   const [sale, shop, momo] = await Promise.all([db.transactions.get(saleId), getShopRecord(), getMerchantMomoSettings()]);
-  const debt = sale?.debtId && !sale.dueDate ? await db.debts.get(sale.debtId) : null;
+  const debt = sale?.debtId && !sale.firstDueDate && !sale.dueDate ? await db.debts.get(sale.debtId) : null;
   const { makeInvoiceFile } = await loadInvoice().catch((cause) => {
     throw Object.assign(new Error("The invoice chunk did not load.", { cause }), { notLoaded: true });
   });

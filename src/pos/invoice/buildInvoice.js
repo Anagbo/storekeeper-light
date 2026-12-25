@@ -58,8 +58,8 @@ function invoiceLines(sale) {
   return lines;
 }
 
-// Everything the invoice says about the sale and the shop. payBy: the first date of the sale's instalment plan
-// (payBy.js), used only when the sale has no due date of its own.
+// Everything the invoice says about the sale and the shop. payBy: the first date of an older sale's
+// instalment plan (payBy.js), used only when the sale has no first due date and no due date of its own.
 export function invoiceDetails({ sale, shop, payBy = "" }) {
   if (!isReceiptNo(sale?.invoice_no)) throw new TypeError("The sale has no invoice number.");
   const totalPesewas = money(sale, "total_amount");
@@ -69,7 +69,7 @@ export function invoiceDetails({ sale, shop, payBy = "" }) {
   const when = new Date(sale.createdAt);
   const day = formatDayMonthYear(localDayKey(when));
   if (!day) throw new RangeError("The sale time is invalid.");
-  const dueDate = sale.dueDate || payBy || "";
+  const dueDate = sale.firstDueDate || sale.dueDate || payBy || "";
   const due = formatDayMonthYear(dueDate);
   return {
     invoiceNo: sale.invoice_no,

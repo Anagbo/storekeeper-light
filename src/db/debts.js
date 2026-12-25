@@ -556,6 +556,9 @@ export async function recordCreditSale({
     const savedItems = cleanSaleItems.length
       ? await withStockAtSale(await withCostAtSale(cleanSaleItems))
       : [{ name: cleanItemDescription, quantityMilli, unit: cleanUnit, total_amount: amountPesewas }];
+    // rules_global.invoice: the first due date stays on the sale (the invoice's Pay by), as a payment or a later
+    // plan changes the debt only. A plan's is the date its start gets (planStartFrom).
+    const firstDueDate = installmentPlan ? planStart?.plan.nextDueDate : dueDate;
     const transaction = {
       id: transactionId,
       ...(customer?.id && { customerId: customer.id }),
@@ -584,6 +587,7 @@ export async function recordCreditSale({
       pricePesewas: amountPesewas,
       note: cleanTransactionNote,
       ...(dueDate && !installmentPlan && { dueDate }),
+      ...(firstDueDate && { firstDueDate }),
       ...(salePaymentPesewas < amountPesewas && debtResult?.isAddon && { addonAmountPesewas: amountPesewas }),
       creditSaleGrossPesewas: amountPesewas,
       creditExtendedPesewas: amountPesewas - salePaymentPesewas,
