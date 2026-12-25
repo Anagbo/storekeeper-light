@@ -51,7 +51,7 @@ test("every approved word, the sale's figures and the shop's own details, one A4
   const written = file.pages[0].texts.map(({ text }) => text);
   for (const text of [
     "Ama’s Provision Store", "12 Market Road, Kumasi", "024 000 0000", "Invoice", "Invoice no. INV-K7M2-A-0001",
-    "For", "Kofi Mensah", "Sale on credit, 22 Dec 2026", "Date", "22 Dec 2026, 14:35", "Pay by", "Fri 8 Jan 2027",
+    "For", "Kofi Mensah", "Sale on credit", "Date", "22 Dec 2026, 14:35", "Pay by", "Fri 8 Jan 2027",
     "Item", "Qty", "Price", "Amount", "Rice, 5 kg bag", "2", "GH₵85.00", "GH₵170.00", "Tomato paste, tin", "GH₵33.00",
     "This sale", "GH₵345.00", "Paid today", "GH₵100.00", "Balance owed", "GH₵245.00",
     "How to pay", "Cash at the shop, or Mobile Money to", "MTN 024 000 0001 (Ama’s Provision Store)",
@@ -59,6 +59,7 @@ test("every approved word, the sale's figures and the shop's own details, one A4
     "This invoice stays open until the balance is GH₵0.00. Each payment you make gets its own receipt.",
     "Ama’s Provision Store · invoice made with StoreKeeper"
   ]) assert.ok(written.includes(text), `${text}\nin\n${written.join("\n")}`);
+  assert.equal(count(file.all, "22 Dec 2026"), 1, "the sale date once, under Date");
   assert.doesNotMatch(file.all, /Page \d|MOCK/);
   assert.equal(file.missing, 0);
   assert.equal(file.title, "INV-K7M2-A-0001");

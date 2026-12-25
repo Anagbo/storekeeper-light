@@ -154,7 +154,7 @@ export function buildInvoice({ sale, shop, payBy, formatMoney, fonts }) {
     page.rect(LEFT, top, WIDTH, height, { fill: TINT, radius: 9 });
     page.text(t("debtSaved.for"), LEFT + 14, top + 16, regular(9, GREY));
     names.forEach((text, index) => page.text(text, LEFT + 14, top + 32 + index * 15, bold(12.5)));
-    page.text(t("invoice.arose", { date: details.day }), LEFT + 14, top + 34 + names.length * 15, regular(9.5, GREY));
+    page.text(t("invoice.arose"), LEFT + 14, top + 34 + names.length * 15, regular(9.5, GREY));
     if (details.payBy) {
       page.text(t("signature.payBy"), 397, top + 16, { ...regular(9, GREY), align: "right" });
       page.text(details.payBy, 397, top + 32, { ...bold(11, GREEN), align: "right" });
