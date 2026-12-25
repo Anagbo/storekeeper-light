@@ -248,6 +248,7 @@ const NUMBER_ALLOWED = [
   ["lib/subscriptionTrial.js", "Number(value)", "trial length from the build environment"],
   ["pos/historyRows.js", "Number(timestamp)", "a timestamp (moved from DebtCollection.jsx, 16 Nov 2026)"],
   ["pos/DebtCollection.jsx", "Number(debt.lastReminderAt)", "a timestamp"],
+  ["pos/invoice/pdfWriter.js", "Number(value.toFixed(3))", "a position or size on the PDF page without trailing zeros"],
   ["pos/momoConfig.js", "Number(text)", "fee from the build environment, checked as digits first"],
   ["pos/planPayments.js", "Number(payment.createdAt)", "a timestamp"],
   ["pos/receiptTemplates.js", "Number(year)", "digits of an ISO date"],
@@ -266,8 +267,9 @@ const TIMES_100_ALLOWED = [
   ["pos/DebtCollection.jsx", "planProgress.progress * 100", "a percentage"],
   ["pos/ManualDebtScreens.jsx", "debt.installmentAmount) * 100", "a percentage"]
 ];
-// The one parseInt in src that is not an amount.
+// Every parseInt in src: none is an amount.
 const PARSE_ALLOWED = [
+  ["pos/invoice/pdfWriter.js", "parseInt(part, 16)", "two hex digits of a colour of the invoice"],
   ["theme/colourMath.js", "parseInt(value.slice(i, i + 2), 16)", "two hex digits of a palette colour"]
 ];
 
