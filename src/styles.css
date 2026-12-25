@@ -483,21 +483,24 @@ button {
 [data-button-row="person"][data-columns="3"] {
   max-width: 624px;
 }
-[data-button-row="person"][data-columns="3"] > :is(button, a) {
+[data-button-row="person"][data-columns="3"] > :is(button, a),
+[data-button-row="person"][data-columns="3"] > [data-own-row] > button {
   flex-basis: min(200px, calc((100% - 24px) / 3));
 }
+/* A row of its own whatever stands before it: the receipt pair, and + Add to debt in the pane. */
 [data-button-row="person"] > [data-own-row] {
   display: flex;
   flex-basis: 100%;
   justify-content: center;
+  gap: 12px;
 }
 /* "Receipt for GH₵12,345.00 payment" stays on two lines in 200px: its icon stands in the first line of the words
    instead of taking a column beside both lines. */
-[data-button-row="person"] > button[data-balance-receipt] {
+[data-button-row="person"] > [data-own-row] > button[data-balance-receipt] {
   display: block;
   text-align: center;
 }
-[data-button-row="person"] > [data-balance-receipt] > * {
+[data-button-row="person"] > [data-own-row] > [data-balance-receipt] > * {
   display: inline;
   vertical-align: middle;
 }

@@ -1145,8 +1145,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               {isLate ? lateReminder : reminderButton}
               {columns === 2 && <>{lastReminderLine}{callButton}{editContactButton}{correctBalanceButton}{showRecordButton}</>}
               {columns === 3 && <>{callButton}{lastReminderLine}{showRecordButton}{correctBalanceButton}{addDebtButton}</>}
-              {balanceReceiptButton}
-              {copyReceiptButton}
+              {/* RECEIPT PAIR ON WIDE (26 Dec 2026): the two are always one row together, and it is a new row. */}
+              {balanceReceiptText && <div data-own-row="">{balanceReceiptButton}{copyReceiptButton}</div>}
               {balanceReceiptText && <ReceiptOfflineLine online={balanceActions.online} className="-mt-1" wide />}
               {balanceReceiptText && <ReceiptFailedLine failed={balanceActions.failed} wide />}
               {/* In the pane "+ Add to debt" has the last row to itself. */}

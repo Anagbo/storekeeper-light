@@ -99,10 +99,12 @@ for (const [seed, who] of [["owed", "with a phone number"], ["nophone", "with no
             assert.ok(row.every((b) => Math.abs(b.w - row[0].w) <= 0.5), `${at}: equal columns`);
           }
         } else {
-          // Two columns; a button that is not there leaves no cell; "+ Add to debt" has the last row.
-          const cells = ["Collect", reminder, ...call, "Edit contact", "Correct balance", record, ...receipts];
+          // Two columns; a button that is not there leaves no cell; the receipt pair is always a row of its own
+          // (RECEIPT PAIR ON WIDE, 26 Dec 2026); "+ Add to debt" has the last row.
+          const cells = ["Collect", reminder, ...call, "Edit contact", "Correct balance", record];
           const expected = [];
           for (let i = 0; i < cells.length; i += 2) expected.push(cells.slice(i, i + 2));
+          if (receipts.length) expected.push(receipts);
           expected.push(["+ Add to debt"]);
           assert.deepEqual(lines(person).map((row) => row.map((b) => short(b.name))), expected, `${at}: the order`);
           assert.deepEqual(person.map((b) => short(b.name)), expected.flat(), `${at}: the focus order`);

@@ -29,7 +29,21 @@ people: `const { keepReceiptIdentity } = await import("./src/db/receiptNumber.js
   const esi = await recordCreditSale({ name: "Esi", phone: "0241234567", amountPesewas: 9000, dueDate: "2099-01-01", now: Date.now() - 86400000 * 2 });
   await recordDebtPayment({ debtId: esi.debtId, amountPesewas: 1000, paymentMethod: "cash" });
   const yaw = await recordCreditSale({ name: "Yaw", phone: "0244123456", amountPesewas: 9000, dueDate: "2026-01-02", now: Date.now() - 86400000 * 30 });
-  await recordDebtPayment({ debtId: yaw.debtId, amountPesewas: 1000, paymentMethod: "cash" });` };
+  await recordDebtPayment({ debtId: yaw.debtId, amountPesewas: 1000, paymentMethod: "cash" });`,
+// RECEIPT PAIR ON WIDE: Abena has two open debts (no Correct balance), Esi one, Kwame one and no phone number.
+pairs: `const { recordDebtPayment } = await import("./src/db/debts.js");
+  await openFreshShop();
+  const day = 86400000;
+  for (const [name, phone] of [["Abena", "0209876543"], ["Esi", "0241234567"], ["Kwame", ""]]) {
+    const sale = await recordCreditSale({ name, phone, amountPesewas: 9000, dueDate: "2099-01-01", now: Date.now() - day * 3 });
+    if (name === "Abena") {
+      const at = Date.now() - day * 2;
+      const first = await db.debts.get(sale.debtId);
+      await db.debts.add({ ...first, id: "second-debt", amountPesewas: 3000, createdAt: at, updatedAt: at });
+      await db.transactions.add({ id: "second-debt-record", customerId: sale.customerId, debtId: "second-debt", type: "manual_debt", signedAmountPesewas: 3000, amountPesewas: 3000, createdAt: at, updatedAt: at });
+    }
+    await recordDebtPayment({ debtId: sale.debtId, amountPesewas: 1000, paymentMethod: "cash" });
+  }` };
 const NO_RECEIPTS = { ...ENV, VITE_ENABLE_POS_RECEIPTS: "false" };
 
 const MEASURE = `(() => {
@@ -102,8 +116,20 @@ const FLOWS = {
   },
   // Wide only: the person as a page of its own, reached from 28's See {Name}'s details.
   "29page": (app) => personPage(app, "Esi", "^E?Esi"),
-  "43page": (app) => personPage(app, "Yaw", "^Y?Yaw")
+  "43page": (app) => personPage(app, "Yaw", "^Y?Yaw"),
+  // The people of RECEIPT PAIR ON WIDE (seed "pairs").
+  "Abena": (app) => personPane(app, "^A?Abena"),
+  "Kwame": (app) => personPane(app, "^K?Kwame"),
+  "Esi": (app) => personPane(app, "^E?Esi"),
+  "Abenapage": (app) => personPage(app, "Abena", "^A?Abena"),
+  "Kwamepage": (app) => personPage(app, "Kwame", "^K?Kwame"),
+  "Esipage": (app) => personPage(app, "Esi", "^E?Esi")
 };
+
+async function personPane(app, row) {
+  await app.steps(["^Owed$", row]);
+  await app.shows("Get signature");
+}
 
 // Part of the balance is collected, so the person still owes and every button of the page is there.
 async function personPage(app, name, row) {
@@ -267,6 +293,39 @@ test("29 and 43 as a page on wide (768, 1280): three equal columns, then Done, o
         const m = await app.evaluate(PERSON);
         assertOrder(m, PAGE_ROWS(reminder, name), at);
         assertColumns(m, at);
+      }
+    }
+  });
+});
+
+// RECEIPT PAIR ON WIDE (wiring 29 and 43, 26 Dec 2026): the receipt and Copy receipt are one row, always a new one. The
+// row before may end with an empty cell: its last button is then alone, centred. Only the grid's buttons are read here.
+const PAIR = [receipt, "Copy receipt"];
+const PAIR_CASES = [
+  { name: "Abena", say: "two open debts, no Correct balance",
+    pane: [["Collect", "Reminder"], ["Call", "Edit contact"], ["Show Abena the record"], PAIR, ["+ Add to debt"]],
+    page: [["Collect", "Reminder", "Call"], ["Show Abena the record", "+ Add to debt"], PAIR] },
+  { name: "Esi", say: "one debt",
+    pane: PANE_ROWS("Reminder", "Esi").slice(0, 5),
+    page: PAGE_ROWS("Reminder", "Esi").slice(0, 3) },
+  { name: "Kwame", say: "no phone number",
+    pane: [["Collect", "Reminder"], ["Edit contact", "Correct balance"], ["Show Kwame the record"], PAIR, ["+ Add to debt"]],
+    page: PAGE_ROWS("Reminder", "Kwame").slice(0, 3) }
+];
+
+test("29 on wide (1280, 1024), pane and page: the receipt and Copy receipt are one row of their own, whatever is missing before them", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const width of [1280, 1024]) {
+      for (const { name, say, pane, page } of PAIR_CASES) {
+        for (const [where, expected] of [["pane", pane], ["page", page]]) {
+          const at = `${name} (${say}), ${where} at ${width}`;
+          await open(app, where === "page" ? `${name}page` : name, width, 1500, "pairs");
+          if (name === "Abena" && width === 1280) await shoot(app, where === "page" ? "fix4-29-page-1280" : "fix4-29-1280");
+          const m = await app.evaluate(PERSON);
+          const grid = { ...m, buttons: m.buttons.slice(0, expected.flat().length) };
+          assertOrder(grid, expected, at);
+          assertColumns(grid, at);
+        }
       }
     }
   });
