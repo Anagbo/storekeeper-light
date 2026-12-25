@@ -15,7 +15,8 @@ const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, "").repl
 
 test("only src/export/loadExcel.js names the spreadsheet library", () => {
   assert.ok(files.includes(LOADER));
-  assert.deepEqual(files.filter((file) => /exceljs/i.test(read(file))), [LOADER]);
+  // Not the contract (wiring.json): its rules name the library in a sentence, and it loads nothing.
+  assert.deepEqual(files.filter((file) => file !== "pos/wiring.json" && /exceljs/i.test(read(file))), [LOADER]);
 });
 
 test("the loader names it once, inside import()", () => {

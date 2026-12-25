@@ -87,7 +87,7 @@ export default defineConfig(({ mode }) => {
         injectRegister: false,
         manifest: false,
         injectManifest: {
-          globPatterns: ["**/*.{css,html,ico,js,json,png,svg,webmanifest,woff,woff2}"],
+          globPatterns: ["**/*.{css,html,ico,js,json,png,svg,ttf,webmanifest,woff,woff2}"],
           manifestTransforms: [markOnDemand]
         }
       }),
