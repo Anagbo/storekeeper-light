@@ -707,7 +707,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
     </PosSecondaryButton>
   );
   const done = <PosPrimaryButton type="button" onClick={onHome} className="h-[68px] min-h-0 rounded-[20px] text-2xl">{t("collect.done")}</PosPrimaryButton>;
-  const addPhone = receiptsOn && !receiptPhone && !undone && (
+  const addPhoneButton = receiptsOn && !receiptPhone && !undone && (
     <AddButton data-add-phone="" onClick={() => setContactEditorOpen(true)} className="mt-1">
       {t("collect.addPhoneForReceipt")}
     </AddButton>
@@ -782,12 +782,12 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       )}
       {wide ? (
         <>
-          <div data-button-row="">{addPhone}{details}</div>
+          <div data-button-row="">{addPhoneButton}{details}</div>
           <PosActionBar grid>{done}</PosActionBar>
         </>
       ) : (
         <>
-          {addPhone}
+          {addPhoneButton}
           {details}
           <div data-bottom-row="" className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">{done}</div>
         </>
