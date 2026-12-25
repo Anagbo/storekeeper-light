@@ -657,11 +657,13 @@ export function PaymentTile({ icon: Icon, label, selected = false, disabled = fa
 // The same looks as PaymentTile (one selected look for every chooser): selected = 2px #03543F border, mint fill
 // and the one tick, here at the right; unselected = the white secondary with its hairline; disabled = the
 // disabled grey. `media` is the icon (or the joined Split icons) before the label.
+// Choosing a card moves nothing: as on the chips (VIEW_SELECTED_LOOK), every state has a 1px border and the selected
+// 2px line is that border plus 1px drawn inside it (owner, 25 Dec 2026).
 export function OptionCard({ media = null, label, selected = false, disabled = false, className = "", ...props }) {
   const look = disabled
-    ? DISABLED_LOOK
+    ? `border! ${DISABLED_LOOK}`
     : selected
-      ? "border-primary-alt bg-light text-on-light-alt"
+      ? "border! border-primary-alt bg-light text-on-light-alt inset-ring-1 inset-ring-primary-alt"
       : `border-transparent ${SECONDARY_TINT}`;
   return (
     <button

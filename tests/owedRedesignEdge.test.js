@@ -67,7 +67,7 @@ const SHEET = `(() => {
     heading: heading && { text: heading.textContent, size: parseFloat(cs(heading).fontSize) },
     choices: box(choices),
     cards: [...choices.querySelectorAll("[data-option-card]")].map((card) => ({ label: card.querySelector("[data-option-label]").textContent, pressed: card.getAttribute("aria-pressed"), ...box(card),
-      border: cs(card).borderTopWidth, borderColour: cs(card).borderTopColor, fill: cs(card).backgroundColor, tick: !!card.querySelector("[data-option-tick]"),
+      border: cs(card).borderTopWidth, line: parseFloat(cs(card).borderTopWidth) + Number((/0px 0px 0px (\\d+)px inset/.exec(cs(card).boxShadow) || [0, 0])[1]), borderColour:cs(card).borderTopColor, fill: cs(card).backgroundColor, tick: !!card.querySelector("[data-option-tick]"),
       tickRight: card.querySelector("[data-option-tick]") ? box(card).r - box(card.querySelector("[data-option-tick]")).r : null, labelSize: parseFloat(cs(card.querySelector("[data-option-label]")).fontSize) })),
     main: { text: main.textContent.trim(), ...box(main) }, column: { w: column.clientWidth - parseFloat(cs(column).paddingLeft) - parseFloat(cs(column).paddingRight) },
     scrollWidth: document.documentElement.scrollWidth, innerWidth
@@ -175,7 +175,9 @@ test("Collect sheet at 340, 800 and 1280: option cards with the selected look, R
         const selected = s.cards.find((c) => c.label === label);
         const others = s.cards.filter((c) => c.label !== label);
         assert.equal(selected.pressed, "true", `${at}: ${label} pressed`);
-        assert.equal(selected.border, "2px", `${at}: ${label} 2px border when selected`);
+        // Owner, 25 Dec 2026: the chosen 2px line is the 1px border plus 1px inside it, as on the tiles, so nothing moves.
+        for (const card of s.cards) assert.equal(card.border, "1px", `${at}: ${card.label} border`);
+        assert.equal(selected.line, 2, `${at}: ${label} 2px line when selected`);
         assert.ok(selected.tick && selected.tickRight >= 0 && selected.tickRight <= 24, `${at}: ${label} the tick at the right (${selected.tickRight})`);
         assert.notEqual(selected.fill, "rgb(255, 255, 255)", `${at}: ${label} the light fill`);
         for (const other of others) {
