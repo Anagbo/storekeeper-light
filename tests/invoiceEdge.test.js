@@ -36,13 +36,18 @@ async function shoot(app, name) {
   const { data } = await app.send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
 }
-// asWideAs: the name of a button beside it with the same width; without it, at most 240px.
+// The left and right it must have on the phone: See details on 31, and the inside of its card on 29/43.
+const DETAILS = `(() => { const { left, right } = [...document.querySelectorAll("main button")].find((button) => /’s details$/.test(button.textContent.trim())).getBoundingClientRect(); return { left, right }; })()`;
+const CARD = `(() => {
+  const card = document.querySelector("${BUTTON}").closest("[data-credit-row]"), { left, right } = card.getBoundingClientRect(), style = getComputedStyle(card);
+  return { left: left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft), right: right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight) };
+})()`;
+// asWideAs: one of the two above; without it, at most 240px.
 async function fits(app, selector, width, at, asWideAs = "") {
   const { width: wide, height, left, right } = await box(app, selector);
   assert.equal(Math.round(height), 56, `${at}: 56px high`);
   if (asWideAs) {
-    const other = await app.evaluate(`(() => { const { left, right } = [...document.querySelectorAll("main button")].find((button) => new RegExp(${JSON.stringify(asWideAs)}).test(button.textContent.trim())).getBoundingClientRect(); return { left, right }; })()`);
-    assert.deepEqual({ left, right }, other, `${at}: as wide as ${asWideAs}`);
+    assert.deepEqual({ left, right }, await app.evaluate(asWideAs), `${at}: full width`);
     assert.ok(wide > 240.5, `${at}: ${wide}px wide`);
   } else assert.ok(wide <= 240.5, `${at}: ${wide}px wide`);
   assert.ok(left >= 0 && right <= width, `${at}: on the screen`);
@@ -55,7 +60,7 @@ async function creditSaleHasInvoice(app, seed, width, height) {
   await app.steps(CREDIT);
   await is(app, `document.querySelector("${BUTTON}")`, `${at}: the button on Saved as credit`);
   // rules_global.invoice BUTTON WIDTH: the full width on the phone, like See details under it.
-  await fits(app, BUTTON, width, at, width < 768 ? "’s details$" : "");
+  await fits(app, BUTTON, width, at, width < 768 ? DETAILS : "");
   await shoot(app, `31-${seed}-${width}`);
   await app.evaluate(`(document.querySelector("${BUTTON}").click(), true)`);
   await is(app, `document.querySelector("[data-invoice-share]:not([disabled])")`, `${at}: the file is ready`);
@@ -88,7 +93,7 @@ async function creditSaleHasInvoice(app, seed, width, height) {
   await is(app, `document.querySelectorAll("[data-credit-row]").length === 2`, `${at}: both credit sales`);
   assert.equal(await count(app, BUTTON), 1, `${at}: one of the two`);
   await app.evaluate(`(document.querySelector("${BUTTON}").scrollIntoView({ block: "center" }), true)`);
-  await fits(app, BUTTON, width, `${at} customer`);
+  await fits(app, BUTTON, width, `${at} customer`, width < 768 ? CARD : "");
   await shoot(app, `29-${seed}-${width}`);
 }
 

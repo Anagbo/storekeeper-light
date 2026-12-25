@@ -803,7 +803,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   const canCorrect = useCan("correct_debts");
   const canAddDebt = useCan("add_manual_debt");
   // The pane below 1024 (layout.js: the same breakpoint as the wide My money): its buttons are stacked, full width.
-  const stacked = !useLayoutContext().wideMyMoney;
+  const { wide, wideMyMoney } = useLayoutContext();
+  const stacked = !wideMyMoney;
   const inRows = embedded && !stacked;
   const paneButton = stacked ? PANE_BUTTON_STACKED : PANE_BUTTON_ROW;
   const [contactEditorOpen, setContactEditorOpen] = useState(false);
@@ -1253,7 +1254,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                         {t("creditRow.getSignature")}
                       </AddButton>
                     ) : null}
-                    invoiceAction={event.invoiceNo ? <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} className="mt-1" /> : null}
+                    invoiceAction={event.invoiceNo ? <InvoiceButton saleId={event.transactionId} invoiceNo={event.invoiceNo} fullWidth={!wide} className="mt-1" /> : null}
                   />
                 ))}
               </ul>
