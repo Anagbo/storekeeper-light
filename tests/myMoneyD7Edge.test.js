@@ -147,7 +147,7 @@ test("My money phone: Where your money should be is a tinted bordered card like 
         const card = document.querySelector("[data-card=should-have-left]");
         const [heading, total] = [card.querySelector("[data-card-title]"), card.querySelector("[data-title-figure]")];
         return { card: look(card), moneyIn: look(document.querySelector("[data-card=money-in]")), spent: look(document.querySelector("[data-card=money-spent]")),
-          headingText: heading.textContent.trim(), headingTop: heading.getBoundingClientRect().top, headingRight: heading.getBoundingClientRect().right, total: total.getBoundingClientRect().toJSON(), totalText: total.textContent.trim(),
+          headingText: heading.textContent.trim(), headingTop: heading.getBoundingClientRect().top, headingBottom: heading.getBoundingClientRect().bottom, headingRight: heading.getBoundingClientRect().right, total: total.getBoundingClientRect().toJSON(), totalText: total.textContent.trim(),
           scrollWidth: document.documentElement.scrollWidth, innerWidth };
       })()`);
       const at = `${width}px`;
@@ -157,7 +157,10 @@ test("My money phone: Where your money should be is a tinted bordered card like 
       assert.deepEqual(m.card, m.moneyIn, `${at}: same look as Money in`);
       assert.deepEqual(m.card, m.spent, `${at}: same look as Money spent`);
       assert.doesNotMatch(m.headingText, /·|₵/, `${at}: the heading has no total`);
-      assert.ok(Math.abs(m.total.top - m.headingTop) <= 4 && m.total.left >= m.headingRight && /₵/.test(m.totalText), `${at}: the total is on the row of the heading, at its right (strips point 8)`);
+      // Which of the two it is, by the lines the heading needs: tests/stripsEdge.test.js.
+      const beside = Math.abs(m.total.top - m.headingTop) <= 4 && m.total.left >= m.headingRight;
+      const under = Math.abs(m.total.top - m.headingBottom) <= 4 && Math.abs(m.total.right - m.headingRight) <= 1;
+      assert.ok((beside || under) && /₵/.test(m.totalText), `${at}: the total is on the row of the heading at its right (strips point 8), or right under it at the right edge (point 9)`);
       assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
     }
   });

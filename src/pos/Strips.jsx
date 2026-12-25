@@ -9,21 +9,40 @@ import { CardTitle } from "./ScreenHeader.jsx";
 // What is no table stands 10px in, where the words of the strips begin, and is no wider than they are.
 const INSET = "[&>:not(table)]:mx-2.5 [&>:not(table)]:max-w-[calc(100%-20px)]";
 
+// The lines a title may take beside its figure (strips point 9).
+const TITLE_LINES = 2;
+
+// The ref of a title row: measures the title beside its figure, and marks the row (data-figure-under) when it needs more
+// lines than that. Again whenever the row, the title or the figure has another size (a turned phone, a longer amount, the
+// app's letters that came late); an observer answers before the frame is drawn, so nothing is seen to move.
+function keepTitleShort(row) {
+  const [title, figure] = row.children;
+  const measure = () => {
+    row.removeAttribute("data-figure-under");
+    const lines = Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight));
+    row.toggleAttribute("data-figure-under", lines > TITLE_LINES);
+  };
+  measure();
+  const observer = new ResizeObserver(measure);
+  for (const node of [row, title, figure]) observer.observe(node);
+  return () => observer.disconnect();
+}
+
 // The tinted card. title: the words of its heading (titleProps: as, id and so on), or left out when the card has a
 // heading of its own among its children. What is no table stands 10px in, where the words of the strips begin, and is no
 // wider than they are.
 // figure: the one total of the card, on the row of its title at the right (strips point 8), both 19px bold. It never
-// wraps or shrinks: a title that does not fit beside it goes on to a second line, and the figure stays on the first.
-// figureProps: its data-* mark.
+// wraps or shrinks: a title that does not fit beside it goes on to a second line, and the figure stays on the first; a
+// title that would need a third line has the figure on a row of its own under it (point 9). figureProps: its data-* mark.
 export function StripCard({ as: Tag = "section", title = null, titleProps = {}, figure = null, figureProps = {}, className = "", children, ...rest }) {
   const { as: TitleTag = "h2", ...titleRest } = titleProps;
   return (
     <Tag {...rest} data-strip-card="" className={`flex min-w-0 flex-col rounded-[22px] border border-edge bg-stripe px-[7px] pb-[7px] pt-[9px] text-[17px] text-[#0F172A] [&_[data-card-title]]:text-[19px] [&>table:first-child]:-mt-1.5 ${INSET} ${className}`}>
       {title !== null && figure === null && <CardTitle as={TitleTag} {...titleRest}>{title}</CardTitle>}
       {figure !== null && (
-        <div data-title-row="" className="flex min-w-0 items-baseline justify-between gap-3">
+        <div ref={keepTitleShort} data-title-row="" className="flex min-w-0 items-baseline justify-between gap-x-3 data-figure-under:flex-col data-figure-under:items-stretch">
           <CardTitle as={TitleTag} {...titleRest} className="flex-1 text-[19px]!">{title}</CardTitle>
-          <strong data-title-figure="" {...figureProps} className="shrink-0 whitespace-nowrap text-[19px] font-amount-big leading-snug tabular-nums">{figure}</strong>
+          <strong data-title-figure="" {...figureProps} className="shrink-0 whitespace-nowrap in-data-figure-under:self-end text-[19px] font-amount-big leading-snug tabular-nums">{figure}</strong>
         </div>
       )}
       {children}

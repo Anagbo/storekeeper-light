@@ -53,8 +53,16 @@ export const STRIPS = `(() => {
           // What both need on one line, 12px apart, and what there is.
           const look = getComputedStyle(parts[0]);
           pen.font = look.fontWeight + " " + look.fontSize + " " + look.fontFamily;
-          const needed = pen.measureText(text(parts[0])).width + 12 + parts[1].getBoundingClientRect().width;
-          return { room: row.getBoundingClientRect().width - needed, figure: text(parts[1]), sizes: parts.map((part) => getComputedStyle(part).fontSize), weights: parts.map((part) => getComputedStyle(part).fontWeight),
+          const figureWide = Math.max(...lines[1].map((r) => r.right)) - Math.min(...lines[1].map((r) => r.left));
+          const needed = pen.measureText(text(parts[0])).width + 12 + figureWide;
+          // Point 9: the lines the title needs in the room beside the figure, word by word.
+          const beside = row.getBoundingClientRect().width - 12 - figureWide;
+          let needs = 1, line = "";
+          for (const word of text(parts[0]).split(" ")) {
+            const longer = line ? line + " " + word : word;
+            if (line && pen.measureText(longer).width > beside) { needs += 1; line = word; } else line = longer;
+          }
+          return { needs, titleBottom: Math.max(...lines[0].map((r) => r.bottom)), figureTop: Math.min(...lines[1].map((r) => r.top)), room: row.getBoundingClientRect().width - needed, figure: text(parts[1]), sizes: parts.map((part) => getComputedStyle(part).fontSize), weights: parts.map((part) => getComputedStyle(part).fontWeight),
             // A part that starts below the end of another is on a second line (the dots of a hidden amount are smaller).
             oneLine: Math.max(...lines[1].map((r) => r.top)) < Math.min(...lines[1].map((r) => r.bottom)), titleLines: new Set(lines[0].map((r) => Math.round(r.bottom))).size,
             first: lines.map((rects) => (rects[0].top + rects[0].bottom) / 2), titleRight: Math.max(...lines[0].map((r) => r.right)), figureLeft: Math.min(...lines[1].map((r) => r.left)), fromRight: own.right - Math.max(...lines[1].map((r) => r.right)), cut: parts[1].scrollWidth > parts[1].clientWidth + 1 };
@@ -107,12 +115,17 @@ export function checkStrips(at, page, { palette = "default", percent = 7, ordina
     assert.equal(card.corner, "22px", where);
     assert.deepEqual(card.outside, [], `${where}: every word is inside the card`);
     if (card.titleRow) {
-      const { room, titleLines, figure, sizes, weights, oneLine, cut, first, titleRight, figureLeft, fromRight } = card.titleRow;
-      if (Math.abs(room) > 2) assert.equal(titleLines === 1, room > 0, `${where}: beside ${figure} there is ${room}px left, and the title has ${titleLines} lines`);
+      const { needs, titleBottom, figureTop, room, titleLines, figure, sizes, weights, oneLine, cut, first, titleRight, figureLeft, fromRight } = card.titleRow;
+      assert.ok(titleLines <= 2, `${where}: the title has ${titleLines} lines beside ${figure}, two at most (point 9)`);
       assert.deepEqual([sizes, weights], [["19px", "19px"], ["700", "700"]], `${where}: title and figure are 19px bold`);
       assert.ok(oneLine && !cut, `${where}: ${figure} is whole, on one line`);
-      assert.ok(Math.abs(first[0] - first[1]) <= 4, `${where}: ${figure} is on the first line of the title (${first})`);
-      assert.ok(titleRight < figureLeft, `${where}: the title ends before ${figure}`);
+      if (needs > 2) {
+        assert.ok(figureTop >= titleBottom - 4 && figureTop <= titleBottom + 8, `${where}: ${figure} has a row of its own under the title, which needs ${needs} lines beside it (${titleBottom}, ${figureTop})`);
+      } else {
+        if (Math.abs(room) > 2) assert.equal(titleLines === 1, room > 0, `${where}: beside ${figure} there is ${room}px left, and the title has ${titleLines} lines`);
+        assert.ok(Math.abs(first[0] - first[1]) <= 4, `${where}: ${figure} is on the first line of the title (${first})`);
+        assert.ok(titleRight < figureLeft, `${where}: the title ends before ${figure}`);
+      }
       assert.ok(Math.abs(fromRight - 18) <= 1, `${where}: ${figure} ends where the amounts in the strips end (${fromRight})`);
     }
     for (const { colour, inTable, sizes } of card.totals) {

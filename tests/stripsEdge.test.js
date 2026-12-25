@@ -7,6 +7,7 @@ import { seedBusiest } from "./helpers/busiestShop.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { LONG, seedLists } from "./helpers/headingsShop.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { screenMoney } from "./helpers/money.js";
 import { checkStrips, stripCounts, STRIPS } from "./helpers/stripChecks.js";
 
 // SLOW tier. rules_global.strips in real Edge at 340 and 1280: every list the module draws, with ordinary names, a name of
@@ -47,20 +48,21 @@ async function shot(app, name) {
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
 }
 
-// strips point 8: a shop that took in twice an amount and spent it once, so Money spent and Where your money should be are
-// both that amount; and one with nothing.
-const AMOUNTS = { zero: [0, "₵0.00", "₵0.00"], long: [370_381_300, "₵7,407,626.00", "₵3,703,813.00"], ones: [123_456_700, "₵2,469,134.00", "₵1,234,567.00"] };
-for (const [name, [pesewas]] of Object.entries(AMOUNTS)) {
+// strips points 8 and 9: what came in, what was spent and what is on the shelf (at 0 an item without a cost: an empty shelf
+// has no card). In the shops -spent Money spent and Where your money should be are the amount, in the others Money in.
+const AMOUNTS = {
+  zero: [0, 0, 0], week: [20_017_800, 0, 20_017_800], "week-spent": [40_035_600, 20_017_800, 20_017_800],
+  long: [370_381_300, 0, 370_381_300], "long-spent": [740_762_600, 370_381_300, 370_381_300], "ones-spent": [246_913_400, 123_456_700, 123_456_700]
+};
+for (const [name, [taken, spent, shelf]] of Object.entries(AMOUNTS)) {
   SEEDS[name] = `const shopId = await openFreshShop();
   await becomeRole(shopId, "owner");
   const now = Date.now();
-  if (${pesewas}) {
-    await recordCashSale({ amountPesewas: ${pesewas} * 2, attemptId: "title", now, saleItems: [] });
-    await recordExpense({ amountPesewas: ${pesewas}, paidAmountPesewas: ${pesewas}, category: "rent", paidWith: "cash", now });
-    const { recordStockArrived } = await import("./src/db/stock.js");
-    const item = await createProduct({ name: "Generator", pricePesewas: ${pesewas}, stock: { trackStock: true, unit: "piece", countedQuantityMilli: null } });
-    await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: 1000, unitCostPesewas: ${pesewas} }], now });
-  }`;
+  if (${taken}) await recordCashSale({ amountPesewas: ${taken}, attemptId: "title", now, saleItems: [] });
+  if (${spent}) await recordExpense({ amountPesewas: ${spent}, paidAmountPesewas: ${spent}, category: "rent", paidWith: "cash", now });
+  const item = await createProduct({ name: "Generator", pricePesewas: 100, stock: { trackStock: true, unit: "piece", countedQuantityMilli: ${shelf ? null : 1000} } });
+  const { recordStockArrived } = await import("./src/db/stock.js");
+  if (${shelf}) await recordStockArrived({ lines: [{ productId: item.id, quantityMilli: 1000, unitCostPesewas: ${shelf} }], now });`;
 }
 
 const press = (app, selector) => waitFor(() => app.evaluate(`(() => {
@@ -112,35 +114,33 @@ const PAGES = [
   ["busiest", "busiest", async (app) => { await details("WhatSells")(app); for (const part of ["days", "hours"]) await press(app, `[data-busiest-chart=${part}] [data-list-toggle]`); }, { "Busiest days and hours": 10 }]
 ];
 
-// Point 8. [the title, where its figure stands in AMOUNTS]
-const TITLE_ROWS = [["Money in", 1], ["Money spent", 2], ["Where your money should be", 2]];
+const TITLE_ROWS = ["Money in", "Money spent", "Where your money should be"];
 
-test("the one figure of a card is on the row of its title at 340 and 1280: 0.00, 3,703,813.00, 1,234,567.00 and hidden", { skip, timeout: 300_000 }, async () => {
+test("the one figure of a card is on the row of its title at 340, 360 and 1280, or under a title that needs three lines beside it: 0.00, 200,178.00, 3,703,813.00, 1,234,567.00 and hidden", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    for (const [width, height] of [[340, 1600], [1280, 1200]]) {
-      for (const [seed, amounts] of Object.entries(AMOUNTS)) {
+    for (const [width, height] of [[340, 1600], [360, 1600], [1280, 1200]]) {
+      for (const [seed, [taken, spent, onShelf]] of Object.entries(AMOUNTS)) {
         await app.open(seed, width, height);
         await app.tab("Money");
         const at = `${width}px, ${seed}`;
-        const rows = (page) => TITLE_ROWS.map(([title]) => page?.cards.find(({ name }) => name === title)?.titleRow);
-        const page = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0]?.figure === amounts[1] && now; }, `${at}: its cards`);
-        assert.deepEqual(rows(page).map((row) => row?.figure), TITLE_ROWS.map(([, place]) => amounts[place]), `${at}: the figure of every card is on its title row`);
+        const rows = (page) => TITLE_ROWS.map((title) => page?.cards.find(({ name }) => name === title)?.titleRow);
+        const wanted = [taken, spent, taken - spent].map(screenMoney);
+        const page = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0]?.figure === wanted[0] && now; }, `${at}: its cards`);
+        assert.deepEqual(rows(page).map((row) => row?.figure), wanted, `${at}: the figure of every card is on its title row`);
         await shot(app, `title-row-my-money-${width}-${seed}`);
         checkStrips(at, page);
         if (seed === "zero" && width === 1280) assert.ok(rows(page).every(({ titleLines }) => titleLines === 1), `${at}: every title is on one line`);
         if (seed === "long") {
-          // Three lines: "money should be" is wider than the 130px beside a figure of 12 letters.
-          if (width === 340) assert.ok(rows(page)[2].titleLines > 1, `${at}: the longest title wraps, its figure does not`);
+          if (width < 1280) assert.ok(rows(page)[2].needs > 2, `${at}: the longest title needs a third line beside its figure`);
           await app.click("Hide amounts|Show amounts");
           const hidden = await waitFor(async () => { const now = await app.evaluate(STRIPS); return rows(now)[0] && !/\d/.test(rows(now)[0].figure) && now; }, `${at}: hidden`);
           checkStrips(`${at}, hidden`, hidden);
-          assert.ok(rows(hidden).every((row) => row && !/\d/.test(row.figure)), `${at}: the hidden form is on the same row`);
+          assert.ok(rows(hidden).every((row) => row && !/\d/.test(row.figure)), `${at}: the hidden form is in the same place`);
           await app.click("Hide amounts|Show amounts");
         }
-        if (seed === "zero") continue; // Nothing on the shelf: no such card.
         await details("HowMyStockFared")(app);
         const shelf = (now) => now?.cards.find(({ name }) => name === "Money on your shelf")?.titleRow;
-        const stock = await waitFor(async () => { const now = await app.evaluate(STRIPS); return shelf(now)?.figure === amounts[2] && now; }, `${at}: Money on your shelf`);
+        const stock = await waitFor(async () => { const now = await app.evaluate(STRIPS); return shelf(now)?.figure === screenMoney(onShelf) && now; }, `${at}: Money on your shelf`);
         await shot(app, `title-row-stock-${width}-${seed}`);
         checkStrips(`${at}, Stock`, stock);
       }
