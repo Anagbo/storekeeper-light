@@ -269,8 +269,10 @@ test("nobody owes at all: the line that names Add debt, on every filter; a filte
   assert.deepEqual(names(someone), ["Efua Far"]);
   for (const [filter, words] of [["Late", "No late debts right now."], ["Due soon", "No due soon debts right now."]]) {
     pick(someone, filter);
-    const text = textOf(someone.tree);
-    assert.ok(text.includes(words) && text.includes(EMPTY_ALL) && !text.includes(NO_DEBTS_YET) && !text.includes(NO_MATCH), filter);
+    // One sentence (owner 25 Dec 2026): someone owes, so “No one owes you right now.” was not true here.
+    const card = [...walk(someone.tree)].find((node) => node.props?.["data-owed-empty"] !== undefined && typeof node.type === "string");
+    assert.equal(textOf(card), words, filter);
+    assert.ok(!textOf(someone.tree).includes(EMPTY_ALL) && !textOf(someone.tree).includes(NO_DEBTS_YET), filter);
   }
   setLiveQuery(null);
 });

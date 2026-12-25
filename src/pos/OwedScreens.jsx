@@ -241,16 +241,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
           </PosSecondaryButton>
         </section>
       ) : nobodyOwes ? <NoDebtsYet /> : visibleCustomers.length === 0 ? (
-        <section className="rounded-2xl border-2 border-edge-mid bg-white p-6 text-center">
-          <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
-          {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
-            <>
-              <p className="mt-3 font-body">{posText("owed.noOneOwes")}</p>
-              <p className="mt-1 text-helper text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
-            </>
-          )}
-          {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}
-        </section>
+        <EmptyCard filter={filter} searching={searching} listProps={listProps} />
       ) : (
         <section className="box-border flex min-w-0 w-full flex-col gap-3" aria-label={owedTileName(filter, searching, totalPesewas)}>
           <LimitedList rows={visibleCustomers} {...listProps}>{(shownRows) => (
@@ -295,6 +286,21 @@ function NoDebtsYet() {
   return <p data-empty-hint="" className="text-[17px] font-body">{posText("owed.empty")}{adds && ` ${posText("owed.emptyAdd")}`}</p>;
 }
 
+// The border and the corner of the cards of this screen that are not tappable: the empty card and the card on the right.
+const CARD = "rounded-[20px] border border-edge bg-white";
+
+// Nobody in this filter, or no match: one sentence, the one of what is chosen (owner 25 Dec 2026).
+const EMPTY_WORDS = { all: posText("owed.noOneOwes"), late: "No late debts right now.", soon: "No due soon debts right now." };
+function EmptyCard({ filter, searching, listProps }) {
+  return (
+    <section data-owed-empty="" className={`${CARD} p-6 text-center`}>
+      <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
+      <p className="mt-3 font-body">{searching ? posText("owed.noSearchMatches") : EMPTY_WORDS[filter]}</p>
+      {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}
+    </section>
+  );
+}
+
 const FILTERS = [["all", "All"], ["late", "Late"], ["soon", "Due soon"]];
 // The wide focus ring is one rule in styles.css (.pos-app:not([data-layout="phone"])).
 
@@ -334,7 +340,8 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
       <div data-owed-top="" className="flex min-w-0 flex-col gap-3">
         <ScreenHeader wide title="Owed" onBack={onBack} />
-        {!isLoading && !hasFailed && <p data-owed-count="" className="text-helper text-slate-600">{customers.length} {customers.length === 1 ? "person" : "people"} · {customers.filter((customer) => isDebtLate(customer.debt)).length} late</p>}
+        {/* Everybody who owes and everybody who is late, whichever filter is on: the counts of the chips. */}
+        {counts && <p data-owed-count="" className="text-helper text-slate-600">{counts.all} {counts.all === 1 ? "person" : "people"} · {counts.late} late</p>}
       </div>
       <div data-owed-columns="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
         <section data-owed-list="" aria-label={posText("owed.stillOwedNow")} className="flex min-w-0 flex-col gap-4">
@@ -351,16 +358,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
               <PosSecondaryButton type="button" onClick={onRetry}>Retry</PosSecondaryButton>
             </section>
           ) : nobodyOwes ? <NoDebtsYet /> : customers.length === 0 ? (
-            <section data-owed-empty="" className="rounded-2xl border-2 border-edge-mid bg-white p-6 text-center">
-              <UserRound className="mx-auto text-slate-400" size={34} aria-hidden="true" />
-              {searching ? <p className="mt-3 font-body">{posText("owed.noSearchMatches")}</p> : (
-                <>
-                  <p className="mt-3 font-body">{posText("owed.noOneOwes")}</p>
-                  <p className="mt-1 text-helper text-slate-700">{filter === "all" ? "Record a credit sale to see an outstanding balance here." : `No ${filter === "late" ? "late" : "due soon"} debts right now.`}</p>
-                </>
-              )}
-              {listProps.hasMore && <LimitedList rows={[]} {...listProps}>{() => null}</LimitedList>}
-            </section>
+            <EmptyCard filter={filter} searching={searching} listProps={listProps} />
           ) : (
             <>
               <LimitedList rows={customers} {...listProps}>{(shownRows) => (
@@ -395,7 +393,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
           )}
         </section>
         {/* wide_v2 G: nobody owes, one hint: the list's. The pane stays for a person just paid in full. */}
-        {(selected || !nobodyOwes) && <section data-owed-detail="" aria-label={selected ? displayName(selected.customerName) : "Selected person"} className="min-w-0 rounded-[20px] border border-edge bg-white p-5">
+        {(selected || !nobodyOwes) && <section data-owed-detail="" aria-label={selected ? displayName(selected.customerName) : "Selected person"} className={`min-w-0 ${CARD} p-5`}>
           {selected ? renderDetail({ customerId: selected.customerId, customerName: selected.customerName, debtId: selected.representativeDebtId })
             : !isLoading && !hasFailed && <p data-owed-pick="" className="text-[17px] font-body text-[#475569]">{posText("owed.pickPerson")}</p>}
         </section>}

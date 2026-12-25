@@ -220,6 +220,37 @@ test("search and filters keep a valid selection: kept while listed, otherwise th
   assert.equal(rowButton(app, "Amoto").props["aria-current"], "true", "phone search finds Amoto and selects him");
 });
 
+// Owner 25 Dec 2026 10:40: the line under the title counts everybody who owes and everybody who is late, as the chips do.
+test("the line under the title equals the All and Late chips on every filter, also when the filter is empty, with its one sentence", async () => {
+  const now = Date.now();
+  const owes = (name, days) => recordCreditSale({ name, amountPesewas: 2000, dueDate: iso(now + days * DAY), now: now - 40 * DAY });
+  const seen = async () => {
+    const app = await openOwed(1280);
+    const read = [];
+    for (const filter of ["All", "Late", "Due soon"]) {
+      await app.tap(filter);
+      const line = textOf(byData(app.view.tree, "data-owed-count")[0]);
+      const [people, late] = byData(listColumn(app), "data-owed-filter-count").map(textOf);
+      assert.deepEqual(line.match(/\d+/g), [people, late], `${filter}: the numbers of the chips`);
+      const card = byData(listColumn(app), "data-owed-empty")[0];
+      read.push([line, card ? textOf(card) : null]);
+    }
+    app.restoreConsole();
+    resetBrowserBack();
+    liveResults = new Map();
+    return read;
+  };
+  await owes("Kojo", 3);
+  assert.deepEqual(await seen(), [["1 person · 0 late", null], ["1 person · 0 late", "No late debts right now."], ["1 person · 0 late", null]]);
+  await owes("Efua", 30);
+  await owes("Abena", -12);
+  assert.deepEqual(await seen(), [["3 people · 1 late", null], ["3 people · 1 late", null], ["3 people · 1 late", null]]);
+  await db.debts.clear();
+  await owes("Abena", -12);
+  liveResults = new Map();
+  assert.deepEqual(await seen(), [["1 person · 1 late", null], ["1 person · 1 late", null], ["1 person · 1 late", "No due soon debts right now."]]);
+});
+
 test("a kept draft survives selecting another person and a sidebar tap", async () => {
   await seed();
   const app = await open(1280);
