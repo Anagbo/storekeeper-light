@@ -190,6 +190,11 @@ const SEEDS = kept({
   chipunreachable: `${START}\n${SIGNED_IN()}
   await recordCashSale({ amountPesewas: 500 });
   sessionStorage.setItem("inventoryServer", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("inventoryServer")), sync: "down" }));`,
+  // Records that wait for long and a server that cannot be reached: both warnings of the sidebar at once.
+  chipboth: `${START}\n${SIGNED_IN()}
+  await recordCashSale({ amountPesewas: 500 });
+  await db.outbox.toCollection().modify({ createdAt: Date.now() - 25 * 60000 });
+  sessionStorage.setItem("inventoryServer", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("inventoryServer")), sync: "down" }));`,
   chipnotsent: `${START}\n${SIGNED_IN()}\n${REFUSED}`,
   // The tallest sidebar: a signed-in owner of two shops with Not sent.
   chipworst: `${START}
@@ -725,6 +730,11 @@ const RECORDS_AND_MONEY = [
   { n: "22", name: "home-long-names", shops: LONG_NAMES, go: (on) => on.tab("Home") },
   { n: "32", name: "owed-long-names", shops: LONG_NAMES, go: (on) => on.tab("Owed") },
   { n: "43", name: "debtor-detail-long-name", shops: LONG_NAMES, go: async (on) => { await on.tab("Owed"); await on.tap(on.phone ? "^Open Nana Akosua" : "Nana Akosua"); } },
+  // The debts cannot be read (until the next load of the page): the card of a failed load, with Retry.
+  { n: "32", name: "owed-failed-load", shops: DATA, go: async (on) => {
+    await on.app.evaluate(`(() => { for (const read of ["getAll", "getAllRecords", "openCursor"]) { const real = IDBIndex.prototype[read]; if (real) IDBIndex.prototype[read] = function (...args) { if (this.objectStore.name === "debts") throw new Error("the debts cannot be read"); return real.apply(this, args); }; } return true; })()`);
+    await on.tab("Owed");
+  }, see: `[...document.querySelectorAll("main [role=alert]")].some((el) => /could not be loaded/.test(el.textContent))` },
   { n: "39", name: "items-long-names", shops: LONG_NAMES, go: items },
   { n: "26", name: "collect-pay-part", shops: DATA, go: async (on) => { await collect(on); await on.tap("^Pay part$"); }, see: title("/^Collect/") },
   { n: "27", name: "split-payment-collect", shops: DATA, go: async (on) => { await collect(on); await on.steps(["^Pay part$", "^5$", "^Split payment$", "^Next$"]); }, see: title("/Split payment/") },
@@ -1157,7 +1167,7 @@ test("sweep, part 7: the pictures on sheets", { skip, timeout: LIMIT }, async ()
 // its sides at many widths, for a sideways scroll or a cut edge.
 const BADGES = [
   ["device", "empty"], ["saved", "emptysigned"], ["waiting", "chipwaiting"], ["syncing", "chipsyncing"], ["not-sent", "chipnotsent"], ["not-sent-two-shops", "chipworst"], ["sign-in", "chipsignin"],
-  ["offline", "chipoffline"], ["server-unreachable", "chipunreachable"], ["locked", "chiplocked"], ["salesperson", "emptyseller"], ["shared-phone", "datashared"]
+  ["offline", "chipoffline"], ["server-unreachable", "chipunreachable"], ["both-warnings", "chipboth"], ["locked", "chiplocked"], ["salesperson", "emptyseller"], ["shared-phone", "datashared"]
 ];
 const WINDOWS = [[1024, 768], [1280, 800], [1920, 1080], [1280, 620], [1280, 720], [1366, 657], [1920, 950]];
 const SWEEP = [768, 800, 900, 1024, 1100, 1200, 1279, 1280, 1300, 1366, 1440, 1536, 1600, 1920, 2560];
@@ -1171,7 +1181,7 @@ test("wide inventory, part 5: the sidebar with every badge, and at many widths",
       const state = { shop: null, changed: true };
       await begin(app, state, {}, seed, 1280);
       // The chip comes after the counts are read; Syncing… after a second; the server is found unreachable after a try.
-      await sleep(["syncing", "server-unreachable"].includes(badge) ? 4_000 : 1_200);
+      await sleep(["syncing", "server-unreachable", "both-warnings"].includes(badge) ? 4_000 : 1_200);
       if (badge === "shared-phone") await app.evaluate(`[...document.querySelectorAll("[role=dialog] button")].find((b) => /^Close$/.test(b.getAttribute("aria-label") ?? ""))?.click(), true`);
       for (const folded of [false, true]) {
         if (folded) await app.click("^Collapse menu$").catch((error) => console.log(`the fold button: ${error.message}`));
