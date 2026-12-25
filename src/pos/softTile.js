@@ -7,7 +7,7 @@ import { formatGhs } from "../lib/money.js";
 // (the same edge as the read-only cards of point 15c, CARD_LOOK); its content and inside look are unchanged.
 // A soft tile that sits on a white card, sheet or dashed frame uses SOFT_TILE_FILL (no hairline).
 export const SOFT_TILE_EDGE = "border border-edge";
-export const SOFT_TILE_FILL = "rounded-[20px] bg-light-tile";
+export const SOFT_TILE_FILL = "rounded-card bg-light-tile";
 export const SOFT_TILE = `${SOFT_TILE_FILL} ${SOFT_TILE_EDGE}`;
 export const SOFT_TILE_DIVIDERS = "[&>div]:border-edge";
 export const SOFT_TILE_CHIP = "bg-light-tile";

@@ -257,9 +257,9 @@ test("the failed-load card, the empty card and the Pick a person card have the c
   await seed();
   const app = await openOwed(1280);
   await search(app, "zzz");
-  assert.deepEqual(corner(byData(listColumn(app), "data-owed-empty")[0]), ["rounded-[20px]"], "the empty card");
+  assert.deepEqual(corner(byData(listColumn(app), "data-owed-empty")[0]), ["rounded-card"], "the empty card");
   assert.ok(byData(detailColumn(app), "data-owed-pick").length, "Pick a person");
-  assert.deepEqual(corner(detailColumn(app)), ["rounded-[20px]"], "the Pick a person card");
+  assert.deepEqual(corner(detailColumn(app)), ["rounded-card"], "the Pick a person card");
   app.restoreConsole();
   resetBrowserBack();
   liveResults = new Map();
@@ -267,7 +267,16 @@ test("the failed-load card, the empty card and the Pick a person card have the c
   const failed = await openOwed(1280);
   const card = all(listColumn(failed)).find((node) => typeof node?.type === "string" && node.props.role === "alert");
   assert.match(textOf(card), /could not be loaded/);
-  assert.deepEqual(corner(card), ["rounded-[20px]"], "the failed-load card");
+  assert.deepEqual(corner(card), ["rounded-card"], "the failed-load card");
+});
+
+// sweep_30b_run2 point 2 (25 Dec 2026): one role per size, and no size written on the screen itself.
+test("the corners of Owed are the two roles: 20px for cards and the search box, 14px for chips and buttons", () => {
+  const read = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+  assert.match(read("styles.css"), /--radius-card: 20px;\s*--radius-control: 14px;/);
+  for (const [file, role] of [["pos/OwedScreens.jsx", "rounded-card"], ["pos/SearchField.jsx", "rounded-card"]]) {
+    assert.deepEqual([...new Set(read(file).match(/\brounded-[^\s"`}]+/g))], [role], file);
+  }
 });
 
 test("a kept draft survives selecting another person and a sidebar tap", async () => {

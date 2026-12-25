@@ -43,7 +43,7 @@ test("32: no pink block; the summary card is plain white with the label and the 
   // 16b b (17 Dec 2026): on the grey page the soft tile has the 1px #E2E8F0 hairline and no other border.
   assert.match(cls(card), /(^|\s)border border-edge(\s|$)/, "soft tile on the grey: the hairline");
   assert.ok(!/(^|\s)border/.test(cls(card).replace(/(^|\s)border border-edge(?=\s|$)/, " ")), "soft tile: no other border");
-  for (const want of ["bg-light-tile", "rounded-[20px]"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
+  for (const want of ["bg-light-tile", "rounded-card"]) assert.ok(cls(card).split(/\s+/).includes(want), want);
   assert.ok(textOf(card).includes(posText("owed.stillOwedNow")));
   const total = [...walk(card)].find((node) => node.props?.["data-owed-total"] !== undefined);
   assert.equal(textOf(total), `${screenMoney(5500)}`);

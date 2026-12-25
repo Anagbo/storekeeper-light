@@ -156,10 +156,10 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
       <SearchField value={query} onChange={setQuery} />
       {isLoading ? (
         <section role="status" aria-label="Loading outstanding balances" className="flex flex-col gap-3">
-          {[1, 2].map((customer) => <div key={customer} className="h-24 animate-pulse rounded-[20px] border border-edge bg-white" />)}
+          {[1, 2].map((customer) => <div key={customer} className="h-24 animate-pulse rounded-card border border-edge bg-white" />)}
         </section>
       ) : hasFailed ? (
-        <section role="alert" className="flex flex-col items-center gap-3 rounded-[20px] border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
+        <section role="alert" className="flex flex-col items-center gap-3 rounded-card border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
           <p className="font-name text-status-red-950">Outstanding balances could not be loaded. Try again.</p>
           <PosSecondaryButton type="button" onClick={() => setReloadKey((key) => key + 1)}>
             Retry
@@ -179,7 +179,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
               ? buildWhatsAppReminderText(customer.customerName, customer.balancePesewas, shopName)
               : null;
             return (
-              <article key={customer.id} role="listitem" data-owed-person={customer.id} className="min-w-0 w-full rounded-[20px] border border-edge bg-white p-4">
+              <article key={customer.id} role="listitem" data-owed-person={customer.id} className="min-w-0 w-full rounded-card border border-edge bg-white p-4">
                 <PersonRow
                   name={customer.customerName}
                   amountPesewas={customer.balancePesewas}
@@ -212,7 +212,7 @@ function NoDebtsYet() {
 }
 
 // The border and the corner of the cards of this screen that are not tappable: the empty card and the card on the right.
-const CARD = "rounded-[20px] border border-edge bg-white";
+const CARD = "rounded-card border border-edge bg-white";
 
 // Nobody in this filter, or no match: one sentence, the one of what is chosen (owner 25 Dec 2026).
 const EMPTY_WORDS = { all: posText("owed.noOneOwes"), late: "No late debts right now.", soon: "No debts are due soon." };
@@ -274,10 +274,10 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
           <SearchField value={query} onChange={setQuery} wide />
           {isLoading ? (
             <section role="status" aria-label="Loading outstanding balances" className="flex flex-col gap-3">
-              {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-[20px] border border-edge bg-white" />)}
+              {[1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-card border border-edge bg-white" />)}
             </section>
           ) : hasFailed ? (
-            <section role="alert" className="flex flex-col items-center gap-3 rounded-[20px] border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
+            <section role="alert" className="flex flex-col items-center gap-3 rounded-card border-2 border-status-red-300 bg-status-red-50 p-5 text-center">
               <p className="font-name text-status-red-950">Outstanding balances could not be loaded. Try again.</p>
               <PosSecondaryButton type="button" onClick={onRetry}>Retry</PosSecondaryButton>
             </section>
@@ -302,7 +302,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
                         aria-label={posText("person.openDetails", { name: shown })}
                         aria-current={current ? "true" : undefined}
                         onClick={() => onSelect(customer)}
-                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-[20px] p-4 text-left ${current ? "border-2 border-primary bg-light-row shadow-[inset_0_0_0_2px_var(--color-primary-ink)]" : "border border-edge bg-white hover:border-edge-dim"}`}
+                        className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-card p-4 text-left ${current ? "border-2 border-primary bg-light-row shadow-[inset_0_0_0_2px_var(--color-primary-ink)]" : "border border-edge bg-white hover:border-edge-dim"}`}
                       >
                         <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-name leading-tight">{shown}</span>
                         <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-amount leading-tight`}>{formatGhs(customer.balancePesewas)}</span>

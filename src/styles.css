@@ -54,6 +54,13 @@
   --text-helper: 13px;
 }
 
+/* The corner roles (rules_global.sweep_30b_run2 point 2, owner 25 Dec 2026), one role per size: rounded-card on the cards
+   and the search box, rounded-control on chips and buttons. The Owed list and the shared parts it is made of use them. */
+@theme {
+  --radius-card: 20px;
+  --radius-control: 14px;
+}
+
 /* The palette roles (src/theme/palettes.js, the `default` palette: the same names and values). Tailwind makes
    bg-primary, text-on-primary, border-edge and so on of them. static: every variable is written, also one no class
    uses yet. A colour is changed in palettes.js and here together; tests/palettes.test.js compares the two. */

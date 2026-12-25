@@ -569,7 +569,7 @@ export function PosPrimaryButton({ children, className = "", ...props }) {
 // Soft look (rules_global.visual_system, 17 Dec 2026): the "other" button is the secondary tint with
 // dark-green bold text and no outline. Disabled is the disabled grey (never the tint), its reason line beside it.
 // The danger tone keeps its red outline (red means danger).
-const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
+const OTHER_SHAPE = "flex min-h-[52px] items-center justify-center gap-2 rounded-control px-4 py-1.5 text-center text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 export const OTHER_BUTTON_CLASS = `${OTHER_SHAPE} ${SECONDARY_TINT} ${SECONDARY_DISABLED}`;
 const DANGER_BUTTON_CLASS = `${OTHER_SHAPE} border-2 border-status-red-900 bg-white text-status-red-900 ${SECONDARY_DISABLED}`;
 // tone="danger" (rules_global.button_system.danger, 17 Nov 2026): the same shape with a red border and
@@ -612,7 +612,7 @@ export function AddButton({ children, plus = true, size = "standard", role, chec
       {...(radio ? { role: "radio", "aria-checked": checked } : {})}
       {...(pressed !== undefined ? { "aria-pressed": Boolean(pressed) } : {})}
       {...props}
-      className={`relative flex min-w-0 items-center gap-1.5 rounded-[14px] border-2 ${look} ${layout} text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}
+      className={`relative flex min-w-0 items-center gap-1.5 rounded-control border-2 ${look} ${layout} text-[18px] font-button leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}
     >
       {selected && !props.disabled && <TickBadge data-add-tick="" data-tile-tick="" className="absolute right-1 top-1" />}
       {plus && <span aria-hidden="true" className="shrink-0">+</span>}
@@ -696,7 +696,7 @@ export function LeaveButton({ children, className = "", ...props }) {
 // iconOnly: the arrow alone in a 48px box, for the shared ScreenHeader (rules_global.screen_hierarchy), and a
 // 56px square in PosBottomRow (rules_global.back_button.icon_only_everywhere); the accessible name stays Back.
 export function PosBackButton({ iconOnly = false, className = "", ...props }) {
-  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex ${iconOnly ? "h-12 w-12" : "h-[52px] px-4"} shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] ${SECONDARY_TINT} text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{iconOnly ? null : t("items.back")}</button>;
+  return <button type="button" data-look="other" aria-label={t("items.back")} {...props} className={`flex ${iconOnly ? "h-12 w-12" : "h-[52px] px-4"} shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control ${SECONDARY_TINT} text-[18px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${className}`}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M19 12H5M11 5l-7 7 7 7" /></svg>{iconOnly ? null : t("items.back")}</button>;
 }
 
 // rules_global.back_button.bottom_rule (14 Dec 2026): the ONE bottom row with Back (56px square) to the left of
@@ -768,7 +768,7 @@ export const VIEW_SELECTED_LOOK = "border! border-primary-alt bg-light text-[#0F
 // The tick never covers the words (rules_global.items_page point 13). Words on one line are under it. Words that wrap do so
 // in even lines (text-balance), chosen or not, so the first line leaves the corner free: “Next cycle / (Every week)”, not
 // “Next cycle (Every / week)”.
-export const CHIP_FRAME = "rounded-[14px] border-2 font-button leading-tight text-balance";
+export const CHIP_FRAME = "rounded-control border-2 font-button leading-tight text-balance";
 // 4px over the top line: lower it would touch the last letters of “This month” at 340px. Never over the right
 // line, where it would count as overflow of the chip.
 export const CHIP_TICK = "absolute right-0 -top-1";

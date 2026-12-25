@@ -162,7 +162,7 @@ test("20 new item: a newly created item appears as a tile and selects like any o
 const classes = (node) => node.props.className.split(/\s+/);
 // Point 13 (17 Dec 2026): the add look is the secondary tint, never dashed; same 72px height, 2px (clear) frame and corners.
 // 16b a (17 Dec 2026): white with the 1px #94A3B8 line (important, over the clear 2px frame).
-const SAME_LOOK = ["min-h-[72px]", "border-2", "border-transparent", "border!", "border-edge-deep!", "bg-white", "text-primary-ink","rounded-[14px]"];
+const SAME_LOOK = ["min-h-[72px]", "border-2", "border-transparent", "border!", "border-edge-deep!", "bg-white", "text-primary-ink", "rounded-control"];
 const notDashed = (node) => assert.ok(!classes(node).includes("border-dashed"), "never dashed");
 const SUGAR = product({ id: productIdFor(3), name: "Sugar", defaultPricePesewas: 500 });
 const OIL = product({ id: productIdFor(4), name: "Oil", defaultPricePesewas: 3000 });

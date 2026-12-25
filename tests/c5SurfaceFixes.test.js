@@ -91,7 +91,7 @@ test("D6, 32: the wide All, Late and Due soon chips are the shared view chips, a
     assert.deepEqual(found.map((chip) => chip.props["data-chip"]), ["view", "view", "view"], `${width}`);
     assert.deepEqual(found.map((chip) => chip.props["aria-selected"]), [true, false, false], `${width}`);
     assert.deepEqual(found.map((chip) => chip.props["aria-pressed"]), [undefined, undefined, undefined], `${width}`);
-    for (const chip of found) assert.match(chip.props.className, /rounded-\[14px\]/, `${width}`);
+    for (const chip of found) assert.match(chip.props.className, /\brounded-control\b/, `${width}`);
   }
 });
 

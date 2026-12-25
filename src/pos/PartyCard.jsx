@@ -64,7 +64,7 @@ const AMOUNT_SIZES = { 22: "text-[22px]", 24: "text-[24px]", 26: "text-[26px]", 
 // Soft look (rules_global.visual_system, run 3): WhatsApp and Call are secondary buttons (the tint, a transparent
 // 2px frame keeps their 52px), the green action is the one filled button with no outline, an outlined Pay (46, not
 // urgent) is the tint, and a framed card is the 1px #E2E8F0 hairline.
-const SQUARE = `grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[14px] border-2 border-transparent ${SECONDARY_TINT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`;
+const SQUARE = `grid h-[52px] w-[52px] shrink-0 place-items-center rounded-control border-2 border-transparent ${SECONDARY_TINT} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`;
 
 // Top row: the name (bold 19px, up to 2 lines, capital first letter) and the amount (bold, never
 // shrunk or clipped) on the right; the due tag under the name. Bottom row: the green action (52px,
@@ -149,7 +149,7 @@ export function PartyCard({
     <Frame {...rest} className={`flex min-w-0 ${wide ? "flex-row items-center gap-4" : "flex-col gap-3"} ${framed ? "rounded-[20px] border border-edge bg-white p-4" : ""}`}>
       {wide ? <div className="min-w-0 flex-1">{top}</div> : top}
       <div className={`flex min-w-0 ${wide ? "shrink-0 gap-3" : "gap-2"} ${cardWide ? "mt-auto justify-end" : ""}`}>
-        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-[14px] border-2 border-transparent px-4 text-lg font-button ${action.outlined ? SECONDARY_TINT : "bg-primary text-on-primary"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
+        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-control border-2 border-transparent px-4 text-lg font-button ${action.outlined ? SECONDARY_TINT : "bg-primary text-on-primary"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
           {ActionIcon && <ActionIcon size={22} aria-hidden="true" className="shrink-0" />}{action.label}
         </button>
         {/* rules_global.whatsapp_links: a button that calls the shared opener (src/lib/openWhatsApp.js). */}
