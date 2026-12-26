@@ -293,7 +293,8 @@ export const POS_LINKS = Object.freeze([
   // Settings > New recovery code (asks for the PIN first).
   { from: "SettingsProfitTools", action: "newRecoveryCode", to: "RecoveryCode" },
   { from: "RecoveryCode", action: "done", to: "Home", via: "flow" },
-  // A6: after a recovery refused because the phone is someone else’s, Done goes to Sign in.
+  // A6: after a 77 or 78 refused because the phone is someone else’s, or whose shop could not be opened,
+  // Done goes to Sign in.
   { from: "RecoveryCode", action: "doneNotSignedIn", to: "SignIn" },
   // Entry points: 21 "Already have an account? Sign in", the Home 22 notice, Settings 47 rows.
   { from: "HowDoYouWantToSell", action: "signIn", to: "SignIn" },
@@ -360,6 +361,12 @@ export function backToSignInState(state, params = {}) {
   if (at >= 0) return { current: POS_ROUTES.SignIn, params: { ...state.history[at].params, ...params }, history: state.history.slice(0, at) };
   const behind = leaveAuthFlowState(state);
   return { current: POS_ROUTES.SignIn, params, history: [...behind.history, { current: behind.current, params: behind.params }] };
+}
+
+// What Sign in opens with after Done on such a 76: its failure line (thenSignIn), or none (notSignedIn: 76
+// said why). Always given, so an older line kept in the history entry never comes back.
+export function recoveryDoneParams({ phone, failure = null }) {
+  return { phone, failure, notice: null };
 }
 
 export function createRouteState(route = POS_ROUTES.Home, params = {}) {

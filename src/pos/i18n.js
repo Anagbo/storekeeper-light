@@ -1216,6 +1216,7 @@ const ENGLISH = Object.freeze({
   "auth.setNewPin": "Set new PIN",
   "auth.choosePinTitle": "Choose your own PIN",
   "auth.choosePinIntroBefore": "Your owner gave you a",
+  "auth.choosePinIntroBeforeOwner": "StoreKeeper support gave you a",
   "auth.choosePinIntroStrong": "temporary PIN.",
   "auth.choosePinIntroAfter": "Choose your own PIN to continue.",
   "auth.signInAgainTemporary": "Sign in again with your temporary PIN.",

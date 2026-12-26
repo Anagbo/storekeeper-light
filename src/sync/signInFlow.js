@@ -128,7 +128,13 @@ export async function afterSignIn(reply, {
     return { joined, opened: null, replaced: null, parked: null, question: true, sync: null };
   }
   setStartRoute(next);
-  await open(target);
+  try {
+    await open(target);
+  } catch (error) {
+    // Not opened, so nothing remounts: a later opening must not start on this route (76 without its code).
+    setStartRoute(null);
+    throw error;
+  }
   let replaced = null;
   let parked = null;
   if (empty && current && current !== target) {

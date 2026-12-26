@@ -45,6 +45,7 @@ import {
   leaveAuthFlowState,
   signInAgainState,
   backToSignInState,
+  recoveryDoneParams,
   withoutStockDraft
 } from "./routes.js";
 import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
@@ -1160,8 +1161,9 @@ export default function PosApp() {
   ) : route === POS_ROUTES.ConnectShop ? (
     <ConnectShop onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.RecoveryCode ? (
-    routeState.params?.notSignedIn === true
-      ? <RecoveryCode notSignedIn onDone={() => { commit((current) => backToSignInState(current, { phone: routeState.params.phone })); setNotice(""); }} />
+    // thenSignIn: the PIN is saved but the shop could not be opened; Sign in then says why (failure).
+    routeState.params?.notSignedIn === true || routeState.params?.thenSignIn === true
+      ? <RecoveryCode notSignedIn={routeState.params.notSignedIn === true} onDone={() => { commit((current) => backToSignInState(current, recoveryDoneParams(routeState.params))); setNotice(""); }} />
       : <RecoveryCode onDone={leaveAuthFlow} />
   ) : route === POS_ROUTES.NotSent ? (
     <NotSent onBack={navigateBack} onHome={goToStart} />

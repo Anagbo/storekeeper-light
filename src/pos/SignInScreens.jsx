@@ -3,7 +3,7 @@ import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logo
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
 import { isKnownOwnerPhone } from "../sync/role.js";
-import { afterSignIn, dropRecoveryCode, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
+import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { isLocked } from "../sync/ownerLock.js";
 import { canReconnect, reconnectOwner } from "../sync/reconnect.js";
@@ -73,7 +73,9 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       if (authErrorKind(error) === "pinChangeRequired") {
         holdTemporaryPin(pin);
         setPin("");
-        onNavigate("ChoosePin", { phone });
+        // The account's role, for the wording of 78. An older server does not send it.
+        const role = error.body?.role;
+        onNavigate("ChoosePin", { phone, ...((role === "owner" || role === "salesperson") && { role }) });
         return;
       }
       if (accessLostReason(error)) {
@@ -163,15 +165,22 @@ export function ForgotPin({ params = {}, onBack, onNavigate, supportNumber = sup
     if (!ready || busy) return;
     setBusy(true);
     setFailure(null);
+    let codeHeld = false;
     try {
       const reply = await recoverOwnerPin({ phone, recoveryCode: formatRecoveryCode(code), newPin: pin });
       setPin("");
       setAgain("");
       setCode("");
       holdRecoveryCode(reply.recoveryCode);
+      codeHeld = Boolean(reply.recoveryCode);
       const result = await afterSignIn(reply, { next: "RecoveryCode" });
       if (!result.opened && !result.question) onNavigate("RecoveryCode");
     } catch (error) {
+      // The PIN is set and the new code is here, but the shop could not be opened: 76 first, then Sign in.
+      if (codeHeld) {
+        onNavigate("RecoveryCode", { thenSignIn: true, phone, failure: authFailure(error) });
+        return;
+      }
       // The server set the new PIN and made a new code, but this phone belongs to someone else: the code
       // is shown on 76 (held in memory only) and the person is not signed in here.
       if (error?.code === PHONE_USED_BY_OTHER && error.recoveryCode) {
@@ -226,8 +235,10 @@ export function ForgotPin({ params = {}, onBack, onNavigate, supportNumber = sup
 // deleted.
 export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignInAgain }) {
   const phone = params.phone ?? getAuthState().phone ?? "";
-  // The note is only true for a salesperson. Read once, so nothing moves while the PIN is being saved.
-  const [ownerHere] = useState(() => isKnownOwnerPhone(phone));
+  // The wording: an owner's temporary PIN came from support, a salesperson's from the owner (who can reset it,
+  // the note). The role of the sign-in's reply; an older server sends none, then what this phone kept of the
+  // number; unknown is a salesperson. Read once, so nothing moves while the PIN is being saved.
+  const [ownerHere] = useState(() => (params.role ? params.role === "owner" : isKnownOwnerPhone(phone)));
   const [temporary, setTemporary] = useState(() => heldTemporaryPin());
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
@@ -257,6 +268,7 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
     setBusy(true);
     setFailure(null);
     let changed = false;
+    let codeHeld = false;
     try {
       const reply = await changePin({ phone, pin: temporary, newPin: pin });
       changed = true;
@@ -267,6 +279,7 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
       // After a support reset the reply brings an owner a new recovery code, once: 76 shows it, as after 77.
       const next = reply.recoveryCode ? "RecoveryCode" : null;
       if (next) holdRecoveryCode(reply.recoveryCode);
+      codeHeld = Boolean(next);
       const result = await afterSignIn(reply, { next });
       if (!result.opened && !result.question) {
         if (next) onNavigate(next);
@@ -274,6 +287,11 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
       }
     } catch (error) {
       dropJustSignedIn();
+      // The PIN is saved and the new code is here, but the shop could not be opened: 76 first, then Sign in.
+      if (codeHeld) {
+        onNavigate("RecoveryCode", { thenSignIn: true, phone, failure: authFailure(error) });
+        return;
+      }
       // The server refuses before it saves the PIN, so the temporary PIN stays held while 78 is up.
       if (accessLostReason(error)) {
         setPin("");
@@ -283,16 +301,23 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
       }
       const next = authFailure(error);
       // A6: the server saved the new PIN, then this phone turned out to be someone else’s. The temporary
-      // PIN is spent: Sign in says the PIN is saved and the person is not signed in here.
+      // PIN is spent: Sign in says the PIN is saved and the person is not signed in here. An owner's new code
+      // is shown first, on 76 with that line, as after 77.
       if (next.kind === "phoneUsedByOther") {
         forget();
+        if (error.recoveryCode) {
+          setPin("");
+          setAgain("");
+          holdRecoveryCode(error.recoveryCode);
+          onNavigate("RecoveryCode", { notSignedIn: true, phone });
+          return;
+        }
         onSignInAgain?.({ phone, failure: { kind: "pinSavedPhoneUsedByOther" } });
         return;
       }
       // The temporary PIN is spent (changed) or no longer accepted: only a new sign-in helps.
       if (changed || next.kind === "wrong") {
         forget();
-        dropRecoveryCode();
         onSignInAgain?.({ phone, failure: next });
         return;
       }
@@ -318,7 +343,7 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
   const note = ownerHere ? null : <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>;
   return (
     <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>
-      <IntroTile before={t("auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
+      <IntroTile before={t(ownerHere ? "auth.choosePinIntroBeforeOwner" : "auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin", "newPin")} describedBy={refusedField(failure, "pin", "newPin") ? "choose-pin-error" : undefined} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
