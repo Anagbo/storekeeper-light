@@ -881,6 +881,34 @@
    ]
   },
   {
+   "id": "medical",
+   "name": "Medical accessories and equipment",
+   "icon": "plus",
+   "popular": false,
+   "group": "Health",
+   "core": [
+    "Digital thermometer",
+    "Blood pressure monitor",
+    "Glucometer",
+    "Glucose test strips",
+    "Pulse oximeter",
+    "Nebulizer",
+    "Face masks",
+    "Disposable gloves",
+    "Hand sanitizer",
+    "Cotton wool",
+    "Gauze",
+    "Bandage",
+    "Plaster",
+    "First aid kit",
+    "Pregnancy test kit",
+    "Walking stick",
+    "Crutches",
+    "Wheelchair"
+   ],
+   "more": []
+  },
+  {
    "id": "building",
    "name": "Building materials",
    "icon": "hammer",
