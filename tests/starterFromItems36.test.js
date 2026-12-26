@@ -307,3 +307,42 @@ test("setup 52 (grouped): the chosen categories are passed on when items are add
   assert.deepEqual(finished, [{ starterCategories: ["provisions", "food", "hair"] }]);
   assert.equal(await db.products.count(), mergeStarterItems(["provisions", "food", "hair"]).core.length, "the ticked core list was added");
 });
+
+// ---- Medical accessories and equipment (owner, 26 Dec 2026) ----
+
+const MEDICAL = "Medical accessories and equipment";
+
+test("setup 36 with the medical category: its 18 items are ticked and added with blank prices, nothing else changed", async () => {
+  const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
+  const own = product({ name: "Rice", category: "Provisions shop", defaultPricePesewas: 1500 });
+  await db.products.add(own);
+  const before = await db.products.get(own.id);
+  const products = await db.products.toArray();
+  setLiveQuery(() => ({ products, error: "" }));
+  const finished = [];
+  const view = render({ type: ItemScreens, props: { route: "YourStarterList", params: { setupFlow: true, starterCategories: ["medical"] }, onBack() {}, onCompleteSetup: async (options) => { finished.push(options); } } });
+  assert.deepEqual(itemRows(view.tree).map(text), category("medical").core);
+  assert.ok(itemRows(view.tree).every((node) => node.props["aria-pressed"] === true), "all ticked");
+  assert.ok(!buttons(view.tree).some((node) => /^Show more/.test(text(node))), "nothing behind Show more");
+  button(view.tree, "Continue · 18 items").props.onClick();
+  await waitFor(() => finished.length === 1, "setup finished");
+  const added = (await db.products.toArray()).filter(({ id }) => id !== own.id);
+  assert.deepEqual(added.map(({ name }) => name).sort(), [...category("medical").core].sort());
+  assert.ok(added.every((item) => item.defaultPricePesewas === null && item.category === MEDICAL), "blank prices, the medical category");
+  assert.deepEqual(await db.products.get(own.id), before, "the item already there is unchanged");
+});
+
+test("setup 52 (grouped) lists the medical category with its count and its own Show all row", async () => {
+  const { default: ItemScreens } = await loadJsx("src/pos/ItemScreens.jsx");
+  setLiveQuery(() => ({ products: [], error: "" }));
+  const view = render({ type: ItemScreens, props: { route: "YourStarterListGrouped", params: { setupFlow: true, starterCategories: ["provisions", "medical"] }, onBack() {}, onCompleteSetup: async () => {} } });
+  const group = () => [...walk(view.tree)].find((node) => node.type === "section" && text(node).startsWith(MEDICAL));
+  assert.ok(group(), "the medical group");
+  assert.match(text(group()), /18 items/);
+  assert.deepEqual(itemRows(group()).map(text), category("medical").core.slice(0, 3));
+  const showAll = buttons(group()).find((node) => node.props["aria-label"] === `Show all ${MEDICAL}`);
+  assert.ok(showAll, "Show all {category}");
+  showAll.props.onClick();
+  view.rerender();
+  assert.deepEqual(itemRows(group()).map(text), category("medical").core);
+});

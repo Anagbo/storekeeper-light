@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+
+const SHOTS = "agent-handoff/layout-shots";
 
 // Wiring 36, "Starter list opened from My items 39" (decided 20 Nov 2026), in real Edge at 340, 360 and
 // 393px: no sideways scroll; every chip inside the screen, at least 44px high, its label on one or two lines, not cut
@@ -97,7 +100,7 @@ test("36 from 39 fits at 340, 360 and 393px: chips wrap, Added rows and Add N it
       await app.steps(["^More categories$"]);
       await sleep(300);
       m = await app.evaluate(MEASURE);
-      assert.equal(m.chips.length, 5 + 33 - 3, `${label}: every other category is a chip under More categories`);
+      assert.equal(m.chips.length, 5 + 34 - 3, `${label}: every other category is a chip under More categories`);
       checkChips(m, `${label} More categories`);
     }
   });
@@ -124,6 +127,62 @@ test("setup 35 -> 36 keeps its wording, and its categories are the chips when 36
       m = await app.evaluate(MEASURE);
       assert.deepEqual(m.chips.map(({ text }) => text), ["All", "Provisions shop", "Hair and beauty", "More categories"], `${label}: the setup categories are the chips`);
       checkChips(m, `${label} from 39`);
+    }
+  });
+});
+
+// Medical accessories and equipment (owner, 26 Dec 2026): chosen under More categories (51), then its group on the
+// grouped starter list (52), closed and with Show all pressed.
+const MEDICAL = "Medical accessories and equipment";
+const GROUP = `[...document.querySelectorAll("main section")].find((s) => s.textContent.trim().startsWith(${JSON.stringify(MEDICAL)}))`;
+const MEASURE_GROUP = `(() => {
+  const group = ${GROUP};
+  const parts = [...document.querySelectorAll("main h1, main h2, main h3, main p, main span, main button")].filter((el) => el.offsetParent && !el.closest(".sr-only"));
+  const showAll = group.querySelector("button[aria-expanded]");
+  const r = showAll.getBoundingClientRect();
+  return {
+    innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    outside: parts.filter((el) => { const b = el.getBoundingClientRect(); return b.left < -0.5 || b.right > innerWidth + 0.5; }).map((el) => el.textContent.trim()),
+    cut: parts.filter((el) => el.matches("button, h1, h2, h3") && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim()),
+    rows: [...group.querySelectorAll("button[aria-pressed]")].map((b) => ({ text: b.textContent.trim(), height: b.getBoundingClientRect().height })),
+    showAll: { name: showAll.getAttribute("aria-label"), width: r.width, height: r.height }
+  };
+})()`;
+
+test("setup 52 (grouped) with the medical category fits at 340 and 1280, closed and with all 18 items", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    const shoot = async (name) => {
+      await app.evaluate(`(${GROUP}.scrollIntoView({ block: "start" }), true)`);
+      await sleep(300);
+      mkdirSync(SHOTS, { recursive: true });
+      const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(`${SHOTS}/starter-${name}.png`, Buffer.from(data, "base64"));
+    };
+    for (const width of [340, 1280]) {
+      const label = `52 medical ${width}px`;
+      await app.open("fresh", width, 800);
+      await app.steps(["^With items", "^Continue$", "^Provisions shop$", "^More categories$", `^${MEDICAL}$`, "^Done$", "^Continue$"]);
+      await app.shows(" Continue · 32 items$");
+      await app.shows(`^Show all ${MEDICAL} `);
+      const check = (m, state, count) => {
+        const at = `${label} ${state}`;
+        assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll (${m.scrollWidth} > ${m.innerWidth})`);
+        assert.deepEqual(m.outside, [], `${at}: everything is inside the screen`);
+        assert.deepEqual(m.cut, [], `${at}: no text is cut`);
+        assert.equal(m.rows.length, count, `${at}: item rows`);
+        for (const row of m.rows) assert.ok(row.height >= 47.5, `${at}: ${row.text} is at least 48px high (${row.height})`);
+        assert.ok(m.showAll.height >= 47.5, `${at}: the list button is at least 48px high (${m.showAll.height})`);
+        if (width === 1280) assert.ok(m.showAll.width >= 159.5 && m.showAll.width <= 240.5, `${at}: the list button is 160 to 240px wide (${m.showAll.width})`);
+      };
+      let m = await app.evaluate(MEASURE_GROUP);
+      assert.equal(m.showAll.name, `Show all ${MEDICAL}`, label);
+      check(m, "closed", 3);
+      await shoot(`medical-closed-${width}`);
+      await app.steps([`^Show all ${MEDICAL}$`]);
+      await waitFor(() => app.evaluate(`${GROUP}.querySelectorAll("button[aria-pressed]").length === 18`), "all 18 medical items");
+      m = await app.evaluate(MEASURE_GROUP);
+      check(m, "open", 18);
+      await shoot(`medical-open-${width}`);
     }
   });
 });

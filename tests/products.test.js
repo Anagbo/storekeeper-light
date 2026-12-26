@@ -133,3 +133,32 @@ test("category search finds categories by name, including hardware splits", () =
   for (const id of ["building", "plumbing", "paint", "tools"]) assert.ok(ids.includes(id));
   assert.equal(starterData.categories.find(({ id }) => id === "electricals").group, "Phones and electronics");
 });
+
+// Names confirmed by the owner, 26 Dec 2026.
+const MEDICAL_ITEMS = [
+  "Digital thermometer", "Blood pressure monitor", "Glucometer", "Glucose test strips", "Pulse oximeter", "Nebulizer",
+  "Face masks", "Disposable gloves", "Hand sanitizer", "Cotton wool", "Gauze", "Bandage", "Plaster", "First aid kit",
+  "Pregnancy test kit", "Walking stick", "Crutches", "Wheelchair"
+];
+const medical = starterData.categories.find(({ id }) => id === "medical");
+
+test("Medical accessories and equipment is a starter category, under Health on More categories", () => {
+  assert.equal(medical?.name, "Medical accessories and equipment");
+  const health = getMoreCategoryGroups().find(({ group }) => group === "Health");
+  assert.deepEqual(health.categories.map(({ id }) => id), ["pharmacy", "medical"]);
+  assert.deepEqual(searchStarterCategories("medical").map(({ id }) => id), ["medical"]);
+});
+
+test("the medical category has its 18 items in order, names only (no price), with the fields of the other categories", () => {
+  assert.equal(MEDICAL_ITEMS.length, 18);
+  assert.deepEqual([...medical.core, ...medical.more], MEDICAL_ITEMS);
+  assert.deepEqual(mergeStarterItems(["medical"]).core.map(({ name }) => name), MEDICAL_ITEMS, "all 18 are on the starter list, ticked");
+  assert.deepEqual(Object.keys(medical), Object.keys(starterData.categories.find(({ id }) => id === "pharmacy")));
+});
+
+test("the medical category alone is a single list; with a long combined list it is grouped", () => {
+  assert.equal(shouldGroupStarterList(["medical"]), false);
+  assert.equal(shouldGroupStarterList(["provisions", "medical"]), true);
+  const group = groupCoreItemsByCategory(["provisions", "medical"]).find(({ category }) => category === medical.name);
+  assert.deepEqual(group.items.map(({ name }) => name), MEDICAL_ITEMS);
+});
