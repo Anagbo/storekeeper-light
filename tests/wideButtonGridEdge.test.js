@@ -101,6 +101,11 @@ const FLOWS = {
     await app.steps(width < 768 ? ["^Owed$", "^Collect from Ama", "^Received$"] : ["^Owed$", "^A?Ama", "^Collect( from|$)", "^Received$"]);
     await app.shows("See Ama’s details");
   },
+  // A cash sale (no Invoice): on wide 30 opens after it, on the phone its Details view from the strip on Sell.
+  "cash": async (app, width) => {
+    await app.steps(["sell:amount", "^5$", "^Done", ...(width < 768 ? ["^Details$"] : [])]);
+    await app.shows("Copy receipt");
+  },
   // The Saved screen of Add debt (ManualDebtSaved).
   "saved": async (app) => {
     await app.steps(["^Owed$", "Add debt$", "^Ama$|^AAma", "^Next", "^1$", "^0$", "type:Rice", "^Next", "^In 1 week$", "^Save · "]);
@@ -151,6 +156,9 @@ async function shoot(app, name) {
   const { data } = await app.send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
 }
+
+// PDF RECEIPT BUTTON (26 Dec 2026): four columns of 160px do not fit the panel, so two rows of two.
+const FOUR_RECEIPT_BUTTONS = [["Send receipt", "Copy receipt"], ["PDF receipt", "Invoice"]];
 
 function assertGrid(m, at) {
   assert.equal(m.overflow, false, `${at}: nothing overflows`);
@@ -357,7 +365,7 @@ test("30, 31 and 28 on wide: one column width, every row centred, Done left of N
     for (const [width, height] of WIDE) {
       let m = await open(app, "31", width, height);
       assertGrid(m, `31 at ${width}`);
-      assert.deepEqual(names(rows(m.buttons)), [["Send receipt", "Copy receipt", "Invoice"], ["+ Add phone number", "See Ama’s details"], ["Done"]], `31 at ${width}`);
+      assert.deepEqual(names(rows(m.buttons)), [...FOUR_RECEIPT_BUTTONS, ["+ Add phone number", "See Ama’s details"], ["Done"]], `31 at ${width}`);
       if (width === 1280) {
         await shoot(app, "fix3-31-1280");
         assertAddGroup(await app.evaluate(ADD_GROUP), "31 at 1280");
@@ -365,7 +373,7 @@ test("30, 31 and 28 on wide: one column width, every row centred, Done left of N
 
       m = await open(app, "30", width, height);
       assertGrid(m, `30 at ${width}`);
-      assert.deepEqual(names(rows(m.buttons)).filter((line) => line.join() !== "Undo"), [["Send receipt", "Copy receipt", "Invoice"], ["Done", "New sale"]], `30 at ${width}`);
+      assert.deepEqual(names(rows(m.buttons)).filter((line) => line.join() !== "Undo"), [...FOUR_RECEIPT_BUTTONS, ["Done", "New sale"]], `30 at ${width}`);
       if (width === 1280) await shoot(app, "fix3-30-1280");
 
       m = await open(app, "saved", width, height);
@@ -381,7 +389,7 @@ test("30, 31 and 28 on wide: one column width, every row centred, Done left of N
         assert.ok(button.lines === 1 && button.fits && button.height < 70, `28 at ${width}: "${button.text}" on one line (${JSON.stringify(button)})`);
       }
       assertGrid(m, `28 at ${width}`);
-      assert.deepEqual(rows(m.buttons).map((line) => line.length), [1, 2, 2, 1], `28 at ${width}: ${JSON.stringify(names(rows(m.buttons)))}`);
+      assert.deepEqual(rows(m.buttons).map((line) => line.length), [1, 3, 2, 1], `28 at ${width}: ${JSON.stringify(names(rows(m.buttons)))}`);
     }
   });
 });
@@ -397,11 +405,81 @@ test("30 and 31 on wide without the receipts flag: Invoice still shares its row"
   });
 });
 
-// PHONE STACK ON 30 and INVOICE ORDER ON 31 (25 Dec 2026): the order from the top.
+// PHONE STACK ON 30 and INVOICE ORDER ON 31 (25 Dec 2026), PDF RECEIPT BUTTON (26 Dec 2026): the order from the top.
 const PHONE_ORDER = {
-  "31": ["Send receipt", "Copy receipt", "Invoice", "+ Add phone number", "See Ama’s details", "Done"],
-  "30": ["Send receipt", "Copy receipt", "Invoice", "Done", "New sale"]
+  "31": ["Send receipt", "Copy receipt", "PDF receipt", "Invoice", "+ Add phone number", "See Ama’s details", "Done"],
+  "30": ["Send receipt", "Copy receipt", "PDF receipt", "Invoice", "Done", "New sale"],
+  "28": ["WhatsApp", "Copy receipt", "PDF receipt", "+ Add phone number", "See Ama’s details", "Done"],
+  "cash": ["Send receipt", "Copy receipt", "PDF receipt", "Done"]
 };
+
+// PDF RECEIPT BUTTON on 30, its Details view, 31 and 28 (rules_global.pdf_receipt), and the Receipt sheet it opens.
+const PDF_ROWS = { "31": FOUR_RECEIPT_BUTTONS, "30": FOUR_RECEIPT_BUTTONS, "28": [["WhatsApp", "Copy receipt", "PDF receipt"]], "cash": [["Send receipt", "Copy receipt", "PDF receipt"]] };
+const SHEET = `(() => {
+  const share = document.querySelector("[data-receipt-share]");
+  if (!share || share.disabled) return null;
+  const box = document.querySelector("[data-receipt-sheet] [role=dialog]");
+  const s = share.getBoundingClientRect();
+  return { title: box.querySelector("h1, h2").textContent.trim(), overflow: box.scrollWidth > box.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth, width: s.width, height: s.height,
+    onTop: share.contains(document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2)), alerts: box.querySelectorAll("[role=alert]").length };
+})()`;
+// Where a button ends, before and after scrolling to the end.
+const ENDS = (label) => `(() => {
+  const area = document.querySelector("[data-page-area]");
+  const button = [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === ${JSON.stringify(label)});
+  const at = () => { const r = button.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };
+  area.scrollTop = 0;
+  const first = at();
+  area.scrollTop = area.scrollHeight;
+  const end = at();
+  return { screen: innerHeight, first, end, scrolled: area.scrollTop };
+})()`;
+
+test("PDF receipt on 30, Details, 31 and 28 (340, 1280): 56px, full width on the phone, the grid on wide; its sheet", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    for (const [width, height] of [[340, 1200], [1280, 1000]]) {
+      for (const screen of ["30", "cash", "31", "28"]) {
+        const at = `${screen} at ${width}`;
+        const m = await open(app, screen, width, height);
+        await shoot(app, `pdfreceipt-${screen}-${width}`);
+        assert.equal(m.overflow, false, `${at}: nothing overflows`);
+        const pdf = m.buttons.filter((b) => b.text === "PDF receipt");
+        assert.equal(pdf.length, 1, `${at}: one PDF receipt`);
+        assert.ok(pdf[0].height >= 55.5 && pdf[0].height <= 60.5, `${at}: 56px (${pdf[0].height})`);
+        if (width === 340) {
+          assert.deepEqual(m.buttons.filter((b) => b.text !== "Undo").sort((a, b) => a.top - b.top).map((b) => b.text), PHONE_ORDER[screen], at);
+          assert.ok(Math.abs(pdf[0].width - Math.max(...m.buttons.map((b) => b.width))) <= 0.5 && pdf[0].width > 240.5, `${at}: full width (${pdf[0].width})`);
+        } else {
+          // Undo of a cash sale on wide 30 is as wide as the panel today (not a part of this rule).
+          assertGrid({ ...m, buttons: m.buttons.filter((b) => screen !== "cash" || b.text !== "Undo") }, at);
+          assert.deepEqual(names(rows(m.buttons)).filter((line) => line.some((text) => /receipt|Invoice/i.test(text))), PDF_ROWS[screen], at);
+        }
+        if (screen !== "30") continue;
+        await app.steps(["^PDF receipt$"]);
+        const sheet = await waitFor(() => app.evaluate(SHEET), `${at}: the file is made`);
+        await shoot(app, `pdfreceipt-sheet-${width}`);
+        assert.deepEqual([sheet.title, sheet.overflow, sheet.onTop, sheet.alerts], ["Receipt", false, true, 0], `${at}: the sheet`);
+        assert.ok(sheet.height >= 55.5 && sheet.width >= 159.5 && sheet.width <= 240.5, `${at}: Share ${sheet.width} by ${sheet.height}`);
+      }
+    }
+  });
+});
+
+test("small phones (360x667, 360x740): Done on 28 is always on the screen, New sale on 30 is reached by scrolling", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    const found = {};
+    for (const height of [667, 740]) {
+      for (const [screen, label] of [["28", "Done"], ["30", "New sale"]]) {
+        await open(app, screen, 360, height);
+        const m = found[`${screen} 360x${height}`] = await app.evaluate(ENDS(label));
+        const at = `${label} on ${screen} at 360x${height}: ${JSON.stringify(m)}`;
+        assert.ok(m.end.top >= 0 && m.end.bottom <= m.screen + 0.5, at);
+        if (screen === "28") assert.ok(m.first.bottom <= m.screen + 0.5, at);
+      }
+    }
+    if (SHOTS) writeFileSync(join(SHOTS, "pdfreceipt-positions.json"), JSON.stringify(found, null, 1));
+  });
+});
 
 test("30, 31, 28 and Add debt saved on the phone: full width, one above the other (340, 360, 393)", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {

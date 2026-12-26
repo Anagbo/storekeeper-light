@@ -261,8 +261,9 @@ test("30 fits without scrolling at 360x740 (receipts on online, receipts off)", 
 
 // Owner's decision (20 Nov 2026): with the receipts flag on AND offline, New sale ended 9px below the screen at
 // 360x740 (749 of 740), so the check circle at the top of 30 is 16px smaller (80px, every state); nothing else
-// changed. It now fits.
-test("30 fits without scrolling at 360x740, receipts on and offline (80px check circle)", { skip, timeout: 300_000 }, async () => {
+// changed. PDF RECEIPT BUTTON (26 Dec 2026): one more 56px button above Done, so offline Done starts below the fold;
+// it is reached by scrolling, whole.
+test("30 at 360x740, receipts on and offline: 80px check circle, Done fully visible at the end of the scroll", { skip, timeout: 300_000 }, async () => {
   let circle = null;
   let result = null;
   await withEdgeApp({ seeds: SEEDS, env: CASES_30[1][1] }, async (app) => {
@@ -272,8 +273,10 @@ test("30 fits without scrolling at 360x740, receipts on and offline (80px check 
     await app.steps(["sell:amount", "^5$", "^Done", "^Details$"]); // V2-4: 30 in view mode, opened by the strip
     await app.shows(" Done$");
     await sleep(300);
-    result = await app.measure();
     circle = await app.evaluate(`(() => { const r = document.querySelector("[data-check-circle]").getBoundingClientRect(); return { width: r.width, height: r.height, offline: !!document.querySelector("[data-receipt-offline]"), scrollTop: document.querySelector("[data-page-area]").scrollTop }; })()`);
+    await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]"); area.scrollTop = area.scrollHeight; return true; })()`);
+    await sleep(200);
+    result = await app.measure();
     await app.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   });
   assert.deepEqual([circle.width, circle.height], [80, 80], "the check circle is 80px");
