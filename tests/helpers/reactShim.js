@@ -86,7 +86,9 @@ export function useLiveQuery(query, deps, defaultValue) {
 const SETTINGS_ANSWERS = [
   [/\[record, hasItems\]/, { on: false, hasItems: true }],
   [/function readSellChoice\d*\(/, { stored: null, shown: "items" }],
-  [/function getShopLooks\d*\(/, { appPalette: null, exportLook: null }]
+  [/function getShopLooks\d*\(/, { appPalette: null, exportLook: null }],
+  // The Signature amount row: the build's default, as for a shop that never saved one.
+  [/signatureThresholdOf\d*\(/, 5000]
 ];
 export function setLiveQuery(handler) { shared.liveQuery = handler; }
 const React = { Component, lazy, Suspense, useState, useReducer, useRef, useEffect, useLayoutEffect, useInsertionEffect, useMemo, useCallback, useId, useTransition, useDeferredValue, useSyncExternalStore, createContext, useContext, memo, forwardRef, Fragment, StrictMode, createElement };

@@ -73,6 +73,21 @@ test("1H-2: the shop settings travel with the shop record to a new phone; one of
   await assert.rejects(importDatabaseFromJson(file(bad)), /not a supported StoreKeeper Light backup/);
 });
 
+test("a Signature amount of 0 (never ask) travels to a new phone; a negative one is refused", async () => {
+  await startShops();
+  await setPreference("signatureThresholdPesewas", 0);
+  const backup = await shopBackup();
+  assert.equal(backup.shop.record.signatureThresholdPesewas, 0);
+
+  await freshDevice(); // a new phone
+  await startShops();
+  await importDatabaseFromJson(file(backup));
+  assert.equal(await getPreference("signatureThresholdPesewas"), 0);
+
+  const bad = { ...backup, shop: { ...backup.shop, record: { ...backup.shop.record, signatureThresholdPesewas: -1 } } };
+  await assert.rejects(importDatabaseFromJson(file(bad)), /not a supported StoreKeeper Light backup/);
+});
+
 test("1H-2: a version 7 backup is refused with the older-backup message", async () => {
   const backup = await shopBackup();
   await assert.rejects(importDatabaseFromJson(file({ ...backup, formatVersion: 7 })), (error) =>

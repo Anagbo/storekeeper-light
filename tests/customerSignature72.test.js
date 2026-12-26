@@ -35,7 +35,7 @@ after(async () => {
 beforeEach(async () => {
   resetBrowserBack();
   liveResults = new Map();
-  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.signatures].filter(Boolean).map((table) => table.clear()));
+  await Promise.all([db.debts, db.customers, db.transactions, db.payments, db.settings, db.saveAttempts, db.signatures, db.shop].filter(Boolean).map((table) => table.clear()));
   await setPreference("posSetupCompleted", true);
   await recordCreditSale({ name: "Juju", amountPesewas: 1000, now: Date.now() - 3 * 86_400_000 });
 });
@@ -111,6 +111,23 @@ test("threshold on: GH₵50.00 is saved BEFORE 72 opens; 72 starts a fresh stack
   assert.match(text, /Sign here with your finger/);
   assert.doesNotMatch(text, /legal|proof|guaranteed/i);
 });
+
+// The shop's own Signature amount (47) is what the credit save reads; 0 never opens 72.
+for (const [saved, typed, route] of [
+  [2000, "19.99", "CreditSaved"],
+  [2000, "20", "CustomerSignature"],
+  [2000, "25", "CustomerSignature"],
+  [8000, "60", "CreditSaved"],
+  [0, "60", "CreditSaved"]
+]) {
+  test(`Signature amount ${saved} pesewas: a credit of ${typed} goes to ${route}`, async () => {
+    await setPreference("signatureThresholdPesewas", saved);
+    const app = await open();
+    await saleOnCredit(app, typed);
+    assert.equal(app.route, route);
+    assert.equal((await newest()).signatureRequired, route === "CustomerSignature");
+  });
+}
 
 for (const [name, leave] of [
   ["Skip for now", (app) => app.tap("Skip for now")],

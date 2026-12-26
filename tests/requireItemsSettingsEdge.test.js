@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
-import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // rules_global.sell_items_first 4 on 47 in real Edge: the owner's “Salespersons must add items” row
@@ -55,6 +55,87 @@ const ROW = `(() => {
     cardLine: (() => { const first = document.querySelector(".divide-y.divide-edge-soft > :not(:last-child)"); return first ? getComputedStyle(first).borderBottomWidth + " " + getComputedStyle(first).borderBottomColor : null; })()
   };
 })()`;
+
+const SHOTS = "agent-handoff/layout-shots";
+async function shot(app, name) {
+  mkdirSync(SHOTS, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(data, "base64"));
+}
+
+// The last row of Preferences, Signature amount (26 Dec 2026), and its sheet.
+const SIGNATURE_ROW = `(() => {
+  const row = document.querySelector("[data-signature-amount-row] > button");
+  if (!row) return null;
+  row.scrollIntoView({ block: "center" });
+  const r = row.getBoundingClientRect();
+  const value = row.querySelector("[data-signature-amount-value]");
+  const card = row.closest("[data-preferences-rows]") ?? document.querySelector("section[aria-labelledby=settings-preferences] > div");
+  return {
+    innerWidth, scrollWidth: document.documentElement.scrollWidth, height: r.height, left: r.left, right: r.right,
+    value: value.textContent, valueRight: value.getBoundingClientRect().right,
+    sizes: [...row.querySelectorAll("span")].map((span) => parseFloat(getComputedStyle(span).fontSize)),
+    last: card.lastElementChild === row.parentElement
+  };
+})()`;
+const SIGNATURE_SHEET = `(() => {
+  const form = document.querySelector("[data-signature-amount-form]");
+  const panel = form?.closest("[role=dialog]");
+  if (!panel) return null;
+  const box = (el) => el.getBoundingClientRect();
+  const input = form.querySelector("input");
+  const help = document.getElementById("settings-signature-amount-help");
+  const save = form.querySelector("[data-signature-amount-save]");
+  const inner = [...form.querySelectorAll("button, input, p, h2, [data-money-field]")].map(box);
+  return {
+    innerWidth, innerHeight, scrollWidth: document.documentElement.scrollWidth,
+    panel: { left: box(panel).left, right: box(panel).right, top: box(panel).top, bottom: box(panel).bottom, sw: panel.scrollWidth, cw: panel.clientWidth },
+    inside: inner.every((r) => r.left >= box(panel).left - 0.5 && r.right <= box(panel).right + 0.5),
+    value: input.value, name: input.getAttribute("aria-label"), inputSize: parseFloat(getComputedStyle(input).fontSize),
+    help: help.innerText.trim(), helpSize: getComputedStyle(help).fontSize, helpClipped: help.scrollWidth > help.clientWidth,
+    saveHeight: box(save).height, saveWidth: box(save).width
+  };
+})()`;
+
+test("47 Signature amount in Edge at 340 and 1280: the row and its sheet, nothing overflowing, and a save", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: { pilot: SEEDS.pilotItems }, env: ENV }, async (app) => {
+    for (const visit of [VISITS[0], VISITS[2]]) {
+      const at = `${visit.width}px`;
+      await app.open("pilot", visit.width, visit.height);
+      await app.steps(visit.settings);
+      const row = await waitFor(() => app.evaluate(SIGNATURE_ROW), `${at}: the Signature amount row`);
+      // The second width opens the same shop again: the seed makes it fresh, so the default is back.
+      assert.equal(row.value, "₵50.00", `${at}: the default`);
+      assert.ok(row.last, `${at}: the last row of the card`);
+      assert.ok(row.height >= 56, `${at}: a 56px target (${row.height})`);
+      assert.ok(row.left >= 0 && row.right <= row.innerWidth && row.valueRight <= row.right + 0.5, `${at}: the row is inside the screen`);
+      assert.ok(row.sizes.every((size) => size >= 17), `${at}: 17px or larger (${row.sizes})`);
+      assert.ok(row.scrollWidth <= row.innerWidth, `${at}: no sideways scroll`);
+      await shot(app, `sigamount-card-${visit.width}`);
+
+      await app.evaluate(`document.querySelector("[data-signature-amount-row] > button").click()`);
+      const sheet = await waitFor(() => app.evaluate(SIGNATURE_SHEET), `${at}: the sheet`);
+      await sleep(300);
+      await shot(app, `sigamount-sheet-${visit.width}`);
+      assert.equal(sheet.value, "50", `${at}: filled with the amount in force`);
+      assert.equal(sheet.name, "Signature amount, Ghana cedis", `${at}: the field's name`);
+      assert.equal(sheet.help, "Credit of this amount or more asks your customer to sign. Leave empty to never ask.", `${at}: the helper`);
+      assert.equal(sheet.helpSize, "13px", `${at}: helper size`);
+      assert.equal(sheet.helpClipped, false, `${at}: helper not clipped`);
+      assert.ok(sheet.inputSize >= 17, `${at}: field text ${sheet.inputSize}px`);
+      assert.ok(sheet.saveHeight >= 48, `${at}: Save is ${sheet.saveHeight}px high`);
+      if (visit.width >= 768) assert.ok(sheet.saveWidth >= 160 && sheet.saveWidth <= 240, `${at}: Save is ${sheet.saveWidth}px wide`);
+      assert.ok(sheet.panel.left >= 0 && sheet.panel.right <= sheet.innerWidth && sheet.panel.top >= 0 && sheet.panel.bottom <= sheet.innerHeight + 0.5, `${at}: the sheet is inside the screen`);
+      assert.ok(sheet.inside && sheet.panel.sw <= sheet.panel.cw && sheet.scrollWidth <= sheet.innerWidth, `${at}: nothing overflows`);
+
+      // The field has the focus with its amount selected, so typing replaces it.
+      await app.evaluate(`document.querySelector("[data-signature-amount-form] input").select()`);
+      await app.type("120");
+      await app.evaluate(`document.querySelector("[data-signature-amount-save]").click()`);
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-signature-amount-form]") && document.querySelector("[data-signature-amount-value]")?.textContent === "₵120.00"`), `${at}: the sheet closes and the row shows the new amount`);
+    }
+  });
+});
 
 const VISITS = [
   { width: 340, height: 760, settings: ["menu:open", "^Settings"] },
