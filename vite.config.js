@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -66,6 +68,20 @@ function localSubscriptionApi() {
   };
 }
 
+// The build's version (package.json and nowhere else, docs/versioning.md) and the commit it was built from: Vercel
+// names it, a build on a computer asks git, and without either it is "dev".
+function buildInfo() {
+  const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+  const vercelSha = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (vercelSha) return { version, commit: vercelSha.slice(0, 7) };
+  try {
+    const commit = execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return { version, commit: commit || "dev" };
+  } catch {
+    return { version, commit: "dev" };
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const localEnvironment = loadEnv(mode, process.cwd(), "");
   if (localEnvironment.SUBSCRIPTION_ENABLED !== undefined) {
@@ -76,7 +92,14 @@ export default defineConfig(({ mode }) => {
   }
   process.env.APP_URL = localEnvironment.APP_URL || process.env.APP_URL || "http://localhost:5173";
 
+  const { version, commit } = buildInfo();
+
   return {
+    // Read by src/appVersion.js.
+    define: {
+      __APP_VERSION__: JSON.stringify(version),
+      __APP_COMMIT__: JSON.stringify(commit)
+    },
     plugins: [
       react(),
       localSubscriptionApi(),

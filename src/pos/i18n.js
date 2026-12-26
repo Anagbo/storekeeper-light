@@ -510,6 +510,7 @@ const ENGLISH = Object.freeze({
   "settings.signatureAmountHelp": "Credit of this amount or more asks your customer to sign. Leave empty to never ask.",
   "settings.signatureAmountNever": "Never",
   "settings.signatureAmountSaveFailed": "The signature amount could not be saved. Try again.",
+  "settings.versionLine": "Version {version} ({commit})",
   "settings.momoPayments": "MoMo payments",
   "settings.momoSetUp": "Set up",
   "settings.momoNotSetUp": "Not set up",
