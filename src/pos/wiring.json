@@ -4306,6 +4306,13 @@
           "disabled_initially": true,
           "type": "selection_or_edit",
           "effect": "Uses the recovery code to set a new PIN (owner only). On success a NEW recovery code is shown (76). Disabled until the phone, a 12-character code, and two equal PINs are valid."
+        },
+        {
+          "label": "Contact support",
+          "role": null,
+          "disabled_initially": false,
+          "type": "link",
+          "effect": "The existing Contact support link (same component, same existing text, same WhatsApp target as on the other screens where it already shows), always shown under Set new PIN, and only when a support number is set. It is how an owner who lost both the PIN and the recovery code reaches support (the support reset, 26 Dec 2026). Never shown with a different text."
         }
       ],
       "inputs": [
@@ -4329,8 +4336,9 @@
       "bottom_bar": false,
       "rules": [
         "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
-        "Owner only. A salesperson who forgot the PIN asks the owner, who resets it from the devices and staff screens (a later mock).",
-        "Refused recovery (decided 7 Dec 2026): see 76. The new recovery code travels in memory only to 76, never in a log or in the error text."
+        "Owner only. A salesperson who forgot the PIN asks the owner, who resets it with Reset PIN on the Salesperson screen (83).",
+        "Refused recovery (decided 7 Dec 2026): see 76. The new recovery code travels in memory only to 76, never in a log or in the error text.",
+        "REFUSED RECOVERY LINE (decided 26 Dec 2026, owner): when the server refuses the recovery (the same answer for a wrong code, an unknown number and a locked account), the red line under the Recovery code box (box outlined red) reads “Check the number and recovery code.” NEW WORD, CONFIRMED 26 Dec 2026 (owner). It replaces the sign-in line “Check the number and PIN, or try again in 15 minutes.” on this screen only, because the lock does not stop a correct recovery code, so the 15-minute advice is wrong here. Other answers keep their existing lines (too many requests, no answer from the server). The existing Contact support link stays visible under Set new PIN. Sign in (74) keeps its own line unchanged."
       ]
     },
     "78": {
@@ -4593,6 +4601,13 @@
           "effect": "Only shown when the owner has two or more shops. Opens a sheet with the owner’s other shops; asks to confirm. Outlined button."
         },
         {
+          "label": "Reset PIN",
+          "role": null,
+          "disabled_initially": false,
+          "type": "selection_or_edit",
+          "effect": "Outlined 48px button between Move to another shop and Remove {name}, owner only (permission through can(...), the same one as Remove). Opens a sheet: title “Reset {name}’s PIN?”, the existing field Temporary PIN (same PinField, same masking, Show toggle and same checks as the Temporary PIN on Add a salesperson 84), the note “{name} will be signed out and must choose a new PIN.”, and two buttons Cancel and Reset PIN (the confirm button carries the same words as the opening button, as Remove does). Reset PIN stays disabled until the Temporary PIN is valid. Calls the existing server reset (POST /v1/shops/{shopId}/staff/{userId}/reset-pin with tempPin); the PIN is never stored, logged or kept in a draft. On success the sheet closes. A refusal or no answer from the server shows the existing line “Could not reach the server. Check your connection and try again.” in the sheet; the sheet stays open and nothing changes. Offline the button is not hidden: it shows the same line when tapped."
+        },
+        {
           "label": "Remove {name}",
           "role": null,
           "disabled_initially": false,
@@ -4606,7 +4621,8 @@
       "notes": [
         "Approved 2 Dec 2026 (mock). Owner only. SETTINGS_CARD rows: Role, Phone number, Shop, Phone (last seen).",
         "Soft grey note above the buttons: “Before you move or remove {name}, ask them to open StoreKeeper and wait for Saved ✓. Sales not sent yet cannot be sent to the old shop afterwards.”",
-        "Backend: a removed salesperson’s phone is blocked at once for sync; their earlier sales stay. Their phone number stays taken (support must re-add it): decide a rule before the pilot."
+        "Backend: a removed salesperson’s phone is blocked at once for sync; their earlier sales stay. Their phone number stays taken (support must re-add it): decide a rule before the pilot.",
+        "PIN RESET FOR A SALESPERSON (decided 26 Dec 2026, owner and architect, after the backend report owner-reset-report.md): the server already resets a salesperson's PIN (temporary PIN, all their sessions end, the lock clears, they must choose a new PIN at the next sign-in: Choose your own PIN 78). Until now no screen called it; the Add/Remove workaround is no longer needed. New words CONFIRMED 26 Dec 2026 (owner): button and confirm button “Reset PIN”; question “Reset {name}’s PIN?”; note “{name} will be signed out and must choose a new PIN.”; existing: field Temporary PIN, Cancel, “Could not reach the server. Check your connection and try again.”. The success message is NOT decided: use no new text (the sheet closes); the report lists any line the agent thinks is missing. The app already promises this on the Choose your own PIN screen (“Your owner can reset it if you forget it.”). The Add/Remove note above (“their phone number stays taken, support must re-add it”) is outdated: the server brings the same account back when the owner adds the same number again."
       ]
     },
     "84": {
