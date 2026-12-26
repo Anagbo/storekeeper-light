@@ -29,10 +29,16 @@ function SignatureAmountSheet({ amountPesewas, onClose }) {
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
+    const typed = amountTextToPesewas(text);
+    // Nothing changed: nothing is written, so a shop on the default does not get it as its own value.
+    if (typed === amountPesewas) {
+      onClose();
+      return;
+    }
     setBusy(true);
     setFailed(false);
     try {
-      await setPreference("signatureThresholdPesewas", amountTextToPesewas(text));
+      await setPreference("signatureThresholdPesewas", typed);
       onClose();
     } catch (error) {
       console.error("Could not save the signature amount.", error);
@@ -49,7 +55,7 @@ function SignatureAmountSheet({ amountPesewas, onClose }) {
           <MoneyField label={t("settings.signatureAmount")} value={text} onValue={(next) => { setText(next); setFailed(false); }} disabled={busy} autoFocus aria-describedby="settings-signature-amount-help" boxClassName="h-14 w-full rounded-xl border border-slate-500 px-3" textClassName="text-lg font-input" />
         </label>
         <p id="settings-signature-amount-help" className="text-helper font-body text-[#475569]">{t("settings.signatureAmountHelp")}</p>
-        {failed && <p role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t("settings.saveFailed")}</p>}
+        {failed && <p role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t("settings.signatureAmountSaveFailed")}</p>}
         <div ref={saveRef} className="flex scroll-mb-4 justify-end">
           <PosPrimaryButton type="submit" data-signature-amount-save="" disabled={busy} className={wide ? "max-w-60" : ""}>{t("settings.save")}</PosPrimaryButton>
         </div>
