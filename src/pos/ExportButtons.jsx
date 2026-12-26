@@ -3,8 +3,8 @@ import { Download } from "lucide-react";
 import { exportScreen, TooManyRowsError } from "../export/exportScreen.js";
 import { useCan } from "../sync/role.js";
 import { DownloadSheet } from "./DownloadSheet.jsx";
+import { FileActionButton, useFileAction } from "./FileActionButton.jsx";
 import { posText as t } from "./i18n.js";
-import { PosSecondaryButton } from "./PosComponents.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 import { useExportLook } from "./useExportLook.js";
 import { LoadLine } from "./WhatSellsMoney.jsx";
@@ -14,8 +14,8 @@ const FORMATS = [["xlsx", "export.excel"], ["csv", "export.csv"]];
 // The width on wide, for the header that holds them (ScreenHeader rightWidth).
 export const EXPORT_WIDTH_PX = 248;
 
-// The screen's own report as a file (docs/handoff/export-standard.md, BUTTONS): Excel and CSV side by side. While its
-// file is made a button is disabled and keeps its label. screen: "whatSells", "stock", "customers" or "allShops"
+// The screen's own report as a file (docs/handoff/export-standard.md, BUTTONS): Excel and CSV side by side, with the
+// spinner and the tick of every file action (FileActionButton.jsx); while one file is made both are disabled. screen: "whatSells", "stock", "customers" or "allShops"
 // (exportScreen.js). period: the period object the screen shows. combined: on My money, All
 // shops, what loadCombinedShops gave; without it the file is of the open shop. wide: from 1024px (layout.wideMyMoney), in
 // the right slot of the screen's header, beside the title (rules_global.wide_v2 F), two buttons of 120px; what went
@@ -23,7 +23,7 @@ export const EXPORT_WIDTH_PX = 248;
 // same two buttons (rules_global.phone_download); a file that fails after the sheet was closed opens it again, to say so.
 export function ExportButtons({ screen, period = null, combined = null, wide = false, className = "" }) {
   const allowed = useCan("view_reports");
-  const [busy, setBusy] = useState([]);
+  const file = useFileAction();
   // What went wrong, and for which days: another period takes the line away.
   const [failed, setFailed] = useState(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -32,23 +32,20 @@ export function ExportButtons({ screen, period = null, combined = null, wide = f
   const days = `${period?.from}-${period?.to}`;
   async function save(format) {
     setFailed(null);
-    setBusy((now) => [...now, format]);
     try {
-      await exportScreen({ screen, format, look, period, combined });
+      await file.run(format, () => exportScreen({ screen, format, look, period, combined }));
     } catch (error) {
       const tooMany = error instanceof TooManyRowsError;
       if (!tooMany) console.error("Could not make the file.", error);
       setFailed({ days, words: tooMany ? "export.tooManyRows" : "details.loadFailed" });
       setSheetOpen(true);
-    } finally {
-      setBusy((now) => now.filter((one) => one !== format));
     }
   }
   const choices = (
     <div data-export-buttons="" className={`min-w-0 ${wide ? className : ""}`} style={wide ? { width: EXPORT_WIDTH_PX } : undefined}>
       <div className="grid min-w-0 grid-cols-2 gap-2">
         {FORMATS.map(([format, label]) => (
-          <PosSecondaryButton key={format} type="button" data-export={format} disabled={busy.includes(format)} onClick={() => save(format)} className="min-h-14! min-w-0 text-[17px]!">{t(label)}</PosSecondaryButton>
+          <FileActionButton key={format} phase={file.phaseOf(format)} data-export={format} disabled={file.busy} onClick={() => save(format)} className="min-h-14! min-w-0 text-[17px]!">{t(label)}</FileActionButton>
         ))}
       </div>
       {failed?.days === days && <LoadLine loaded={{ failed: true }} failed={t(failed.words)} />}

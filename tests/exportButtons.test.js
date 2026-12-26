@@ -69,7 +69,7 @@ for (const width of [undefined, 1280]) {
     await shop();
     await open({ width });
     assert.deepEqual(fileControls(app.view.tree, Boolean(width)), width ? ["Excel", "CSV"] : ["Download"], "the phone: one button, no Excel or CSV on the page (rules_global.phone_download); on wide beside the title (rules_global.wide_v2 F)");
-    assert.deepEqual(await save("csv"), [true, "CSV", false]);
+    assert.deepEqual(await save("csv"), [true, "CSV", true], "both wait (rules_global.file_action_feedback)");
     assert.equal(button("csv").props.disabled, false);
     assert.deepEqual(files.map(({ name, blob }) => [name, blob.type]), [["Daily summary 2026-12-17 to 2026-12-18.csv", "text/csv;charset=utf-8"]]);
     const bytes = new Uint8Array(await files[0].blob.arrayBuffer());
@@ -88,7 +88,7 @@ for (const width of [undefined, 1280]) {
 test("Excel: the same days in a workbook, in the look of a shop that chose none", async () => {
   await shop();
   await open();
-  assert.deepEqual(await save("xlsx"), [true, "Excel", false]);
+  assert.deepEqual(await save("xlsx"), [true, "Excel", true]);
   assert.deepEqual(files.map(({ name }) => name), ["Daily summary 2026-12-17 to 2026-12-18.xlsx"]);
   const sheet = (await readBook(await files[0].blob.arrayBuffer())).getWorksheet("Daily summary");
   assert.deepEqual([sheet.getCell("C5").value, shownIn(sheet.getCell("D5")), shownIn(sheet.getCell("D6")), shownIn(sheet.getCell("D7"))], ["'=Kejetia", 7, 20, 27]);

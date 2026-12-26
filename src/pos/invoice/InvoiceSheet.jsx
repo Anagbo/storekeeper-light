@@ -3,10 +3,10 @@ import { db } from "../../db/db.js";
 import { getShopRecord } from "../../db/shops.js";
 import { formatGhs } from "../../lib/money.js";
 import { useBackHandler } from "../browserBack.js";
+import { FileActionButton, useFileAction } from "../FileActionButton.jsx";
 import { posText as t } from "../i18n.js";
 import { EventDetail, KeyValueRows } from "../KeyValueRows.jsx";
 import { getMerchantMomoSettings } from "../momoConfig.js";
-import { PosPrimaryButton } from "../PosComponents.jsx";
 import { SheetHandle, SheetHeader } from "../ScreenHeader.jsx";
 import { SHEET_EDGE } from "../softTile.js";
 import { loadInvoice } from "./loadInvoice.js";
@@ -41,7 +41,7 @@ export default function InvoiceSheet({ saleId, invoiceNo, onClose }) {
   const [invoice, setInvoice] = useState(null);
   const [problem, setProblem] = useState("");
   const closeRef = useRef(null);
-  const sharing = useRef(false);
+  const sharing = useFileAction();
   useBackHandler(true, onClose);
 
   useEffect(() => {
@@ -60,14 +60,14 @@ export default function InvoiceSheet({ saleId, invoiceNo, onClose }) {
     return () => opener?.focus?.();
   }, []);
 
-  // One share sheet at a time: a second tap while it is open would be refused.
+  // One share sheet at a time: a second tap while it is open would be refused (useFileAction).
   async function share() {
-    if (sharing.current) return;
-    sharing.current = true;
+    setProblem("");
     try {
-      await shareInvoice(invoice.file);
-    } finally {
-      sharing.current = false;
+      await sharing.run("share", () => shareInvoice(invoice.file));
+    } catch (error) {
+      console.error(`Could not share or save the invoice of sale ${saleId}.`, error);
+      setProblem(t("money.screenError"));
     }
   }
 
@@ -92,7 +92,7 @@ export default function InvoiceSheet({ saleId, invoiceNo, onClose }) {
           </>}
         </KeyValueRows>
         {problem && <p role="alert" className="text-[17px] text-[#0F172A]">{problem}</p>}
-        <PosPrimaryButton type="button" data-invoice-share="" disabled={!invoice} onClick={() => void share()} className="h-14 max-w-60 self-center">{t("invoice.share")}</PosPrimaryButton>
+        <FileActionButton main phase={sharing.phaseOf("share")} data-invoice-share="" disabled={!invoice || sharing.busy} onClick={() => void share()} className="h-14 max-w-60 self-center">{t("invoice.share")}</FileActionButton>
       </section>
     </div>
   );

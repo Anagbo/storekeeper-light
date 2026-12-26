@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { BackupIncompleteError, BackupShopError, BackupVersionError, exportDatabaseToJson, importDatabaseFromJson, validateBackupData } from "../utils/backup.js";
+import { FileActionButton, useFileAction } from "./FileActionButton.jsx";
 import { posText as t } from "./i18n.js";
 import { PosActionBar, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
@@ -47,6 +48,8 @@ export default function BackupRestore({ onBack }) {
   // A ref as well as the state, so a second tap in the same frame sees the first one.
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
+  // The spinner and the tick of Download backup (rules_global.file_action_feedback).
+  const download = useFileAction();
   useBackBlock(busy);
   const [pending, setPending] = useState(null);
   const [message, setMessage] = useState("");
@@ -63,7 +66,7 @@ export default function BackupRestore({ onBack }) {
     setBusy(true);
     reset();
     try {
-      await exportDatabaseToJson();
+      await download.run("backup", () => exportDatabaseToJson());
       setMessage(t("backup.downloaded"));
     } catch (backupError) {
       console.error("Could not export the local database.", backupError);
@@ -133,9 +136,9 @@ export default function BackupRestore({ onBack }) {
         <div data-backup-box={boxed ? "save" : undefined} className={boxed ? boxClass : "contents"}>
         <p className={textClass}>{t("backup.saveHelp")}</p>
         <p className={textClass}>{t("backup.privacy")}</p>
-        <PosActionBar pane={Boolean(pane)}><button type="button" onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} bg-primary-alt text-on-primary`}>
-          {busy ? t("backup.working") : t("backup.download")}
-        </button></PosActionBar>
+        <PosActionBar pane={Boolean(pane)}><FileActionButton look="button" phase={download.phaseOf("backup")} onClick={() => void downloadBackup()} disabled={busy} className={`${buttonBase} gap-2 bg-primary-alt text-on-primary`}>
+          {busy && !download.busy ? t("backup.working") : t("backup.download")}
+        </FileActionButton></PosActionBar>
         </div>
       </section>
 
