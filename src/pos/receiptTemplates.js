@@ -65,10 +65,21 @@ export function requireName(name, message) {
   return trimmed;
 }
 
-export function paymentParts(cashPesewas, momoPesewas) {
+export function paymentParts(cashPesewas, momoPesewas, money = amount) {
   return [
-    ...(cashPesewas > 0 ? [`Cash ${amount(cashPesewas)}`] : []),
-    ...(momoPesewas > 0 ? [`MoMo ${amount(momoPesewas)}`] : [])
+    ...(cashPesewas > 0 ? [`Cash ${money(cashPesewas)}`] : []),
+    ...(momoPesewas > 0 ? [`MoMo ${money(momoPesewas)}`] : [])
+  ];
+}
+
+// The lines of Saved as credit (31) under its items, each as [label, figure], for the text ("label: figure") and for
+// the two columns of its PDF. The due line (receiptDueLines) follows them.
+export function creditSaleSummary(sale, money = amount) {
+  const paidPesewas = sale.cashPesewas + sale.momoPesewas;
+  return [
+    ["This sale", money(sale.totalPesewas)],
+    ...(paidPesewas > 0 ? [["Paid today", `${money(paidPesewas)} (${paymentParts(sale.cashPesewas, sale.momoPesewas, money).join(", ")})`]] : []),
+    [`Balance owed as of ${formatDateTime(sale.timestamp)}`, money(sale.nowOwesPesewas)]
   ];
 }
 
@@ -230,22 +241,19 @@ export function creditSaleReceiptFields(result, shopName, { shopDetails } = {}) 
     owedPesewas: result.amountPesewas - paidPesewas,
     dueDate: debt.isInstallmentPlan ? "" : debt.dueDate,
     nowOwesPesewas: result.totalDebtPesewas,
-    debt
+    debt,
+    // Its PDF takes the words of its text (creditSaleSummary), not those of a sale on 30.
+    savedAsCredit: true
   };
 }
 
 export function buildCreditSaleReceipt(result, shopName, options = {}) {
   const sale = creditSaleReceiptFields(result, shopName, options);
-  const paidPesewas = sale.cashPesewas + sale.momoPesewas;
   return [
     ...receiptHead(sale.shopName, sale),
     formatDateTime(sale.timestamp),
     ...itemBlock(itemBlockLines(sale.items)),
-    `This sale: ${amount(sale.totalPesewas)}`,
-    ...(paidPesewas > 0
-      ? [`Paid today: ${amount(paidPesewas)} (${paymentParts(sale.cashPesewas, sale.momoPesewas).join(", ")})`]
-      : []),
-    `Balance owed as of ${formatDateTime(sale.timestamp)}: ${amount(sale.nowOwesPesewas)}`,
+    ...creditSaleSummary(sale).map(([label, figure]) => `${label}: ${figure}`),
     ...receiptDueLines(sale.debt, sale.nowOwesPesewas),
     "Thank you!"
   ].join("\n");

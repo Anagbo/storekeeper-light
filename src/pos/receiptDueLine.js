@@ -13,6 +13,12 @@ import { getPlanPeriodFigures, isValidDateString } from "../utils/installments.j
 //     is never broken by it).
 // `debt` is the debt as it stands now ({ isInstallmentPlan, installmentAmount, nextDueDate,
 // installmentPaymentCarryPesewas, dueDate }).
+// The same line as a label and its figure, for the two columns of the PDF receipt.
+export function dueLineParts(line) {
+  const [, label, value] = /^(Next payment|Due on):? (.+)$/.exec(line);
+  return [label, value];
+}
+
 export function receiptDueLines(debt, balancePesewas) {
   if (!debt || !Number.isSafeInteger(balancePesewas) || balancePesewas <= 0) return [];
   if (debt.isInstallmentPlan) {
