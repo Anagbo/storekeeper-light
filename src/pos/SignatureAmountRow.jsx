@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { setPreference } from "../db/preferences.js";
 import { formatGhs } from "../lib/formatGhs.js";
 import { amountTextToPesewas, pesewasToAmountText } from "./amountKeypad.js";
@@ -59,7 +60,7 @@ function SignatureAmountSheet({ amountPesewas, onClose }) {
 
 // 47 Settings, Preferences, owner only: the amount from which a new credit asks for a signature. amountPesewas
 // (signatureThresholdOf the shop record, read live by the page): the one in force, the default until one is
-// saved. 0 asks never and reads as a dash. The whole row opens the sheet.
+// saved. 0 asks never and reads as Never. The whole row opens the sheet.
 export default function SignatureAmountRow({ amountPesewas, wide = false }) {
   const [open, setOpen] = useState(false);
   const rowRef = useRef(null);
@@ -71,7 +72,11 @@ export default function SignatureAmountRow({ amountPesewas, wide = false }) {
     <div data-signature-amount-row="">
       <button ref={rowRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`flex min-h-14 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${wide ? "py-2" : "px-4 py-3"}`}>
         <span className={`min-w-0 font-name ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signatureAmount")}</span>
-        <span data-signature-amount-value="" className="ml-auto text-lg font-amount tabular-nums text-[#0F172A]">{amountPesewas > 0 ? formatGhs(amountPesewas) : "—"}</span>
+        {/* The amount and the arrow of a row that opens something (as MoMo payments) stay together. */}
+        <span className="ml-auto flex min-w-0 items-center gap-3">
+          <span data-signature-amount-value="" className="text-lg font-amount tabular-nums text-[#0F172A]">{amountPesewas > 0 ? formatGhs(amountPesewas) : t("settings.signatureAmountNever")}</span>
+          <ChevronRight data-row-arrow="" size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
+        </span>
       </button>
       {open && <SignatureAmountSheet amountPesewas={amountPesewas} onClose={close} />}
     </div>
