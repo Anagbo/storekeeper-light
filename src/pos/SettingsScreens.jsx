@@ -5,6 +5,7 @@ import { getPreference, setPreference } from "../db/preferences.js";
 import { getShopRecord, saveShopName as saveShopRecordName, SHOP_ADDRESS_MAX, SHOP_PHONE_MAX, updateShopFields } from "../db/shops.js";
 import { signatureThresholdOf } from "../config/features.js";
 import { useRequireItemsSwitch } from "./useRequireItems.js";
+import { versionLine } from "../appVersion.js";
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
@@ -365,6 +366,10 @@ export function SettingsProfitTools({
     <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-status-green-900">{t("settings.shopDetailsSaved")}</p>
   );
 
+  // Which build is running, for the merchant, the owner and support: the last line of the page for everyone who
+  // sees 47. Text to read or copy, not a control, so no can() asks for it.
+  const appVersionLine = <p data-app-version="" className="shrink-0 text-center text-helper font-body text-[#475569]">{versionLine()}</p>;
+
   if (!ready) {
     return (
       <PosPage wide={wide} rail={layoutMode === "rail"} className={`flex flex-col ${wide ? "gap-5" : "gap-3"}`}>
@@ -384,6 +389,7 @@ export function SettingsProfitTools({
             <SettingsPane id="shop" title={t("settings.groupAccount")}><AccountRows connection={connection} wide onNavigate={onNavigate} /></SettingsPane>
           </SettingsPaneContext.Provider>
         </div>
+        {appVersionLine}
       </PosPage>
     ) : (
       <PosPage className="flex flex-col gap-3">
@@ -391,6 +397,7 @@ export function SettingsProfitTools({
         <SettingsGroup id="settings-shop" title={t("settings.groupAccount")}><AccountRows connection={connection} onNavigate={onNavigate} /></SettingsGroup>
         {/* rules_global.settings_spacing: 24px above Done (the page's 12px gap and 12px more) and below it. */}
         <PosPrimaryButton type="button" data-settings-done="" onClick={onBack} className="mt-3 mb-3">{t("credit.done")}</PosPrimaryButton>
+        {appVersionLine}
       </PosPage>
     );
   }
@@ -471,6 +478,7 @@ export function SettingsProfitTools({
             <SettingsPaneContext.Provider value={layoutMode}>{pane}</SettingsPaneContext.Provider>
           </div>
         </div>
+        {appVersionLine}
       </PosPage>
     );
   }
@@ -547,6 +555,7 @@ export function SettingsProfitTools({
       {(shopNameErrors.message || error) && <p id={shopNameErrors.message ? "settings-shop-name-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{shopNameErrors.message || error}</p>}
       {/* rules_global.settings_spacing: 24px above Done (the page's 12px gap and 12px more) and below it. */}
       <PosPrimaryButton type="button" data-settings-done="" onClick={onBack} className="mt-3 mb-3">{t("credit.done")}</PosPrimaryButton>
+      {appVersionLine}
     </PosPage>
   );
 }
