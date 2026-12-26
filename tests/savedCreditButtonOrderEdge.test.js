@@ -9,7 +9,11 @@ import { ENV, SEEDS } from "./helpers/lookChecks.js";
 // stack (Add debt → saved, Sell → Owe → saved) at 340, 393 and 1280px; the page order is also the focus
 // order (no tabindex), so the DOM order must equal the visual order. Real Edge, real layout.
 
+// Measured at the end of the scroll: on the phone Done is pinned (26 Dec 2026), so only there does every button
+// that scrolls stand above it.
 const MEASURE = `(() => {
+  const area = document.querySelector("[data-page-area]");
+  area.scrollTop = area.scrollHeight;
   const wanted = /^(Send receipt|Copy receipt|\\+ Add phone number|See .+details|Done)$/;
   const buttons = [...document.querySelectorAll("main button, main a[href]")]
     .filter((el) => el.offsetParent)
