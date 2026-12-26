@@ -26,6 +26,7 @@ const seeds = {
     if (init.method === "GET" && path === "/v1/devices") return json(200, []);
     if (path.endsWith("/staff/u-2/reset-pin")) {
       window.__resets += 1;
+      await window.__hold;
       return window.__refuse ? json(500, { error: "failed" }) : json(204);
     }
     return json(404, { error: "not_found" });
@@ -88,8 +89,15 @@ test("83 Reset PIN and its sheet at 340, 800 and 1280; 77 refused at 340", { ski
       await app.evaluate(`document.querySelector("[data-staff-reset-confirm]").scrollIntoView({ block: "end" })`);
       await shot(app, `83-sheet-${width}`);
 
-      await app.evaluate(`document.querySelector("[data-staff-reset-confirm]").click()`);
+      const idle = await boxOf(app, "[data-staff-reset-confirm]");
+      await app.evaluate(`window.__hold = new Promise((resolve) => { window.__answer = resolve; }); document.querySelector("[data-staff-reset-confirm]").click()`);
+      await waitFor(() => app.evaluate(`document.querySelector("[data-staff-reset-confirm]").innerText.trim() === "Resetting…"`), `${width}: Resetting…`);
+      const sending = await boxOf(app, "[data-staff-reset-confirm]");
+      assert.deepEqual([sending.width, sending.height, sending.disabled], [idle.width, idle.height, true], `${width}: the same size while it is sent`);
+      await fits(app, `${width} resetting`);
+      await app.evaluate("window.__answer()");
       await waitFor(async () => (await sheetText(app)).includes(LINE), `${width}: the server line`);
+      assert.equal(await app.evaluate(`document.querySelector("[data-staff-reset-confirm]").innerText.trim()`), "Reset PIN", `${width}: the label is back`);
       await fits(app, `${width} refused sheet`);
       await shot(app, `83-refused-${width}`);
       // The refusal emptied the field: the temporary PIN is typed again.

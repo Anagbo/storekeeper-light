@@ -1410,6 +1410,7 @@ const ENGLISH = Object.freeze({
   "staff.moveFailed": "{name} could not be moved. Try again.",
   "staff.moveOffline": "Connect to the internet to move {name}.",
   "staff.resetPin": "Reset PIN",
+  "staff.resettingPin": "Resetting…",
   "staff.resetPinAsk": "Reset {name}’s PIN?",
   "staff.resetPinNote": "{name} will be signed out and must choose a new PIN.",
   "sharedPhone.offline": "Connect to the internet to change this phone.",

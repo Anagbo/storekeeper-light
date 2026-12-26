@@ -495,7 +495,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff,
       <p data-staff-reset-note="" className="text-[17px] font-body text-[#475569]">{t("staff.resetPinNote", { name })}</p>
       {(resetFailed || !online) && <AuthNotice>{t("auth.offline")}</AuthNotice>}
       <DialogButtons>
-        <PosPrimaryButton type="submit" data-staff-reset-confirm="" disabled={busy || !isFullPin(tempPin)}>{t("staff.resetPin")}</PosPrimaryButton>
+        <PosPrimaryButton type="submit" data-staff-reset-confirm="" disabled={busy || !isFullPin(tempPin)} aria-busy={busy || undefined}>{busy ? t("staff.resettingPin") : t("staff.resetPin")}</PosPrimaryButton>
         <PosSecondaryButton type="button" onClick={closeReset} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
       </DialogButtons>
     </form>

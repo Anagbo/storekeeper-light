@@ -157,6 +157,21 @@ test("83 Reset PIN: a refusal and no answer show the server line in the sheet, w
   }
 });
 
+test("83 Reset PIN: the confirm button reads Resetting… while it is sent, and Reset PIN again after a refusal", async () => {
+  let refuse;
+  answer = () => new Promise((resolve) => { refuse = () => resolve([500, { error: "failed" }]); });
+  const { view } = await openSheet();
+  type(view, TEMP);
+  const look = () => [textOf(confirm(view)), confirm(view).props.disabled, confirm(view).props["aria-busy"]];
+  assert.deepEqual(look(), ["Reset PIN", false, undefined]);
+  submit(view);
+  await until(view, () => refuse, "it is sent");
+  assert.deepEqual(look(), ["Resetting…", true, true]);
+  refuse();
+  await until(view, () => has(view, LINE), "the server line");
+  assert.deepEqual(look(), ["Reset PIN", true, undefined], "the PIN is typed again first");
+});
+
 test("83 Reset PIN: offline the button still works and the sheet shows the server line; nothing is sent", async () => {
   setOnline(false);
   const { view } = await open83();
