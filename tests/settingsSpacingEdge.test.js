@@ -51,6 +51,36 @@ async function shot(app, name) {
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
 }
 
+// The version line, the last thing on the page: scrolled to the end it is on screen and not under anything.
+const VERSION = `(() => {
+  const line = document.querySelector("[data-app-version]");
+  if (!line || document.fonts.status !== "loaded") return null;
+  const area = document.querySelector("[data-page-area]");
+  area.scrollTop = area.scrollHeight;
+  const box = line.getBoundingClientRect();
+  const style = getComputedStyle(line);
+  return {
+    text: line.textContent, size: style.fontSize, select: style.userSelect, top: box.top, bottom: box.bottom, ih: innerHeight,
+    hit: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === line,
+    sw: document.documentElement.scrollWidth, iw: innerWidth
+  };
+})()`;
+
+test("Settings at 340x667: the version line is at the end, 13px, with no sideways scroll", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    await app.open("s", 340, 667);
+    await app.openMenu("^Menu$");
+    await app.click("^Settings$");
+    const m = await waitFor(() => app.evaluate(VERSION), "the version line");
+    assert.equal(m.text, "Version 0.0.0 (dev)");
+    assert.equal(m.size, "13px");
+    assert.notEqual(m.select, "none", "the text can be selected");
+    assert.ok(m.top >= 0 && m.bottom <= m.ih && m.hit, `on screen after scrolling (${m.top} to ${m.bottom} of ${m.ih})`);
+    assert.ok(m.sw <= m.iw, "no sideways scroll");
+    await shot(app, "version-340");
+  });
+});
+
 test("Settings at 340 and 1280: the Shop Save width and the space around Done", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const [width, height] of [[340, 740], [1280, 900]]) {
