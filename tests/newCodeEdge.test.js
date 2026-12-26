@@ -26,14 +26,29 @@ const seeds = {
     return json(404, { error: "not_found" });
   });
   const { setStartRoute } = await import("./src/sync/signInFlow.js");
+  setStartRoute("SignIn");`,
+  // Never signed in on this phone: the role comes with the 403. The shop is not on the phone and cannot be fetched.
+  lost: `
+  sessionStorage.clear();
+  await openFreshShop();
+  const auth = await import("./src/sync/auth.js");
+  await auth.setApiUrl("http://fake.test");
+  const json = (status, body) => ({ ok: status < 300, status, text: async () => JSON.stringify(body) });
+  auth.setAuthFetch(async (url) => {
+    const path = new URL(url).pathname;
+    if (path === "/v1/auth/login") return json(403, { error: "pin_change_required", role: "owner" });
+    if (path === "/v1/auth/change-pin") return json(200, { accessToken: "a", refreshToken: "stub-refresh", accessExpiresAt: Date.now() + 900000, refreshExpiresAt: Date.now() + 86400000, userId: "owner-1", role: "owner", shopIds: ["0193a8c0-0000-7000-8000-0000000000c5"], name: "Ama Mensah", needsRecoveryCode: false, recoveryCode: "${CODE}" });
+    return json(503, null);
+  });
+  const { setStartRoute } = await import("./src/sync/signInFlow.js");
   setStartRoute("SignIn");`
 };
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 
-async function shot(app, name) {
+async function shot(app, name, run = "newcode") {
   mkdirSync(SHOTS, { recursive: true });
   const { data } = await app.send("Page.captureScreenshot", { format: "png" });
-  writeFileSync(`${SHOTS}/newcode-${name}.png`, Buffer.from(data, "base64"));
+  writeFileSync(`${SHOTS}/${run}-${name}.png`, Buffer.from(data, "base64"));
 }
 async function fill(app, selector, text, index = 0) {
   await waitFor(() => app.evaluate(`(() => { const el = document.querySelectorAll(${JSON.stringify(selector)})[${index}]; if (!el) return false; el.focus(); return true; })()`), selector);
@@ -92,5 +107,39 @@ test("78 then 76 with a new recovery code at 340 and 1280", { skip, timeout: 300
       assert.equal(after.includes(CODE), false, `${width}: the code is gone`);
       assert.doesNotMatch(after, /Save my PIN|Your recovery code/, `${width}: out of the sign-in screens`);
     }
+  });
+});
+
+// Contract 78, THE NEW CODE IS NEVER LOST UNSEEN and ROLE IN THE SERVER REPLY (26 Dec 2026).
+test("78 with the support line for an owner new on this phone at 340 and 1280; at 340 the shop fetch fails and 76 has the code", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds }, async (app) => {
+    for (const [width, height] of [[1280, 800], [340, 740]]) {
+      await app.open("lost", width, height);
+      await fill(app, "main input[type=tel]", "0244123456");
+      await fill(app, "[data-pin-field] input", TEMP);
+      await app.click("^Sign in$");
+      await app.shows("^\\s*Save my PIN$");
+      const text = (await bodyText(app)).replace(/\s+/g, " ");
+      assert.match(text, /StoreKeeper support gave you a temporary PIN\. Choose your own PIN to continue\./, `${width}: the support line`);
+      assert.doesNotMatch(text, /Your owner/, `${width}: no salesperson wording`);
+      await fits(app, `${width} 78`);
+      await shot(app, `78-${width}`, "codelost");
+    }
+    await fill(app, "[data-pin-field] input", NEW_PIN, 0);
+    await fill(app, "[data-pin-field] input", NEW_PIN, 1);
+    await app.click("^Save my PIN$");
+    await waitFor(async () => (await codeShown(app)) === CODE, "76 with the code");
+    await fits(app, "340 76");
+    await shot(app, "76-340", "codelost");
+    const kept = await app.evaluate(KEPT);
+    assert.ok(kept.includes("+233244123456"), "the check reads the real stores");
+    for (const secret of [CODE, TEMP, NEW_PIN]) assert.equal(kept.includes(secret), false, "no secret is kept");
+    await app.evaluate(`document.querySelector("[data-written-row] input").click()`);
+    await app.click("^Done$");
+    await app.shows("^\\s*Sign in$");
+    const after = await bodyText(app);
+    assert.match(after, /Could not reach the server\. Check your connection and try again\./, "Sign in with its usual line");
+    assert.equal(after.includes(CODE), false, "the code is gone");
+    await fits(app, "340 74");
   });
 });

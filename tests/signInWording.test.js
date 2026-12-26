@@ -58,6 +58,8 @@ test("the mock's intro tiles and titles", () => {
   assert.equal(posText("auth.signInIntroStrong") + " " + posText("auth.signInIntroAfter"), "Sign in with your phone number and PIN. If a shop owner added you, use the temporary PIN they gave you. You will choose your own PIN next.");
   assert.equal([posText("auth.forgotIntroBefore"), posText("auth.forgotIntroStrong"), posText("auth.forgotIntroAfter")].join(" "), "Use your recovery code to set a new PIN. You get a new recovery code afterwards.");
   assert.equal([posText("auth.choosePinIntroBefore"), posText("auth.choosePinIntroStrong"), posText("auth.choosePinIntroAfter")].join(" "), "Your owner gave you a temporary PIN. Choose your own PIN to continue.");
+  // An owner's comes from support (contract 78, AFTER A SUPPORT RESET, 26 Dec 2026).
+  assert.equal([posText("auth.choosePinIntroBeforeOwner"), posText("auth.choosePinIntroStrong"), posText("auth.choosePinIntroAfter")].join(" "), "StoreKeeper support gave you a temporary PIN. Choose your own PIN to continue.");
   assert.equal(posText("auth.recoveryIntroStrong") + " " + posText("auth.recoveryIntroAfter"), "Write this code on paper. If you forget your PIN, this code lets you set a new one. We show it only once.");
   for (const [key, title] of [["auth.signInTitle", "Sign in"], ["auth.connectTitle", "Connect my shop"], ["auth.recoveryTitle", "Your recovery code"], ["auth.forgotTitle", "Forgot your PIN"], ["auth.choosePinTitle", "Choose your own PIN"], ["notSent.title", "Not sent"]]) {
     assert.equal(posText(key), title);

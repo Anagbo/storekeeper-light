@@ -194,6 +194,38 @@ test("78 refused: the temporary PIN is dropped, Sign in shows the line once, not
   assert.equal(errorLine(view), undefined, "gone once the person types");
 });
 
+// Contract 78, THE NEW CODE IS NEVER LOST UNSEEN (b), 26 Dec 2026: an owner's reply carries a new code.
+test("78 refused for an owner with a new code: 76 first with the line of 77, then Sign in without a line", async () => {
+  app.resetBrowserBack();
+  routes["POST /v1/auth/change-pin"] = () => [200, session({ role: "owner", needsRecoveryCode: false, recoveryCode: NEW_CODE })];
+  const before = await everythingStored();
+  app.holdTemporaryPin(PIN);
+  let flow = app.pushRoute(app.pushRoute(app.createRouteState("Home"), "SignIn", { phone: "1", notice: "temporaryPin" }), "ChoosePin", { phone: "0244123456" });
+  const choose = render({ type: app.ChoosePin, props: { params: flow.params, onSignedIn: () => assert.fail("not signed in"), onSignInAgain: () => assert.fail("76 comes first"), onNavigate: (route, params) => { flow = app.pushRoute(flow, route, params); } } });
+  flushEffects(choose, { tracked: true });
+  type(choose, pinInputs(choose)[0], NEW_PIN);
+  type(choose, pinInputs(choose)[1], NEW_PIN);
+  await submit(choose);
+
+  assert.deepEqual([flow.current, flow.params], ["RecoveryCode", { notSignedIn: true, phone: "0244123456" }], "a flag and the phone, never the code");
+  assert.equal(app.heldRecoveryCode(), NEW_CODE);
+  assert.equal(app.heldTemporaryPin(), "", "the temporary PIN is spent");
+  assert.deepEqual(pinInputs(choose).map((input) => input.props.value), ["", ""]);
+  assert.equal(app.getAuthState().state, "signedOut");
+  assert.equal(await everythingStored(), before, "nothing on the phone changed, so no code either");
+  assert.doesNotMatch(before, /N9CF/);
+
+  const code = render({ type: app.RecoveryCode, props: { notSignedIn: true, onDone: () => { flow = app.backToSignInState(flow, app.recoveryDoneParams(flow.params)); }, clipboard: { writeText: async () => {} } } });
+  flushEffects(code, { tracked: true });
+  assert.equal(textOf(errorLine(code)), RECOVERED);
+  assert.equal(textOf([...walk(code.tree)].find((node) => node.props?.["data-recovery-code"] !== undefined)), NEW_CODE);
+  [...walk(code.tree)].find((node) => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } });
+  code.rerender();
+  button(code, "Done").props.onClick();
+  assert.equal(app.heldRecoveryCode(), "", "dropped on Done");
+  assert.deepEqual([flow.current, flow.params, flow.history.map((entry) => entry.current)], ["SignIn", { phone: "0244123456", failure: null, notice: null }, ["Home"]], "no older line comes back");
+});
+
 test("78 normal case still signs in", async () => {
   await app.setShopIdentity({ shopId: app.currentShopId(), localOwnerActorId: fixture("login").response.userId });
   routes["POST /v1/auth/change-pin"] = () => [200, session()];

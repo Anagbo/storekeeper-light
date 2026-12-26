@@ -375,6 +375,94 @@ test("78 on a new phone: the joined shop opens on 76 when the reply has a code, 
   }
 });
 
+// Contract 78, THE NEW CODE IS NEVER LOST UNSEEN (a), 26 Dec 2026: on 78 and on 77 the PIN is saved and the
+// code received, then the shop cannot be fetched.
+async function fillForgot(view) {
+  type(view, phoneInput(view), "0244123456");
+  type(view, inputs(view).find((node) => node.props.autoCapitalize === "characters"), "K7MQ4XPD9TWF");
+  type(view, pinInputs(view)[0], NEW_PIN);
+  type(view, pinInputs(view)[1], NEW_PIN);
+  await submit(view);
+}
+
+for (const [screen, path, name] of [["78", "change-pin", "ChoosePin"], ["77", "recover-owner-pin", "ForgotPin"]]) {
+  test(`${screen} on a new phone, the shop fetch fails: 76 opens with the code, Done goes to Sign in with its usual line`, async () => {
+    app.resetBrowserBack();
+    const local = app.currentShopId();
+    const serverShop = "0193a8c0-0000-7000-8000-0000000000c3";
+    server.registerShop(serverShop);
+    routes[`POST /v1/auth/${path}`] = () => [200, session([serverShop], { role: "owner", needsRecoveryCode: false, recoveryCode: CODE })];
+    routes["GET /v1/sync/pull"] = () => [503, undefined];
+    let flow = app.pushRoute(app.pushRoute(app.createRouteState("Home"), "SignIn", { phone: "1" }), name, { phone: "0244123456" });
+    const props = { params: flow.params, onNavigate: (route, params) => { flow = app.pushRoute(flow, route, params); }, onSignedIn: () => assert.fail("76 comes first"), onSignInAgain: () => assert.fail("76 comes first") };
+    if (name === "ChoosePin") await savePin(choosePin(props));
+    else await fillForgot(render({ type: app.ForgotPin, props }));
+
+    assert.equal(app.currentShopId(), local, "the shop was not opened");
+    assert.equal(flow.current, "RecoveryCode");
+    assert.equal(flow.params.thenSignIn, true);
+    assert.equal(flow.params.notSignedIn, undefined, "not the line about another person");
+    assert.doesNotMatch(JSON.stringify(flow), /K7MQ/, "the code is not in the route state");
+    assert.equal(app.getAuthState().state, "signedIn", "the new PIN works, the session is saved");
+    assert.equal(app.takeStartRoute(), null);
+
+    const code = render({ type: app.RecoveryCode, props: { onDone: () => { flow = app.backToSignInState(flow, app.recoveryDoneParams(flow.params)); }, clipboard: { writeText: async () => {} } } });
+    flushEffects(code, { tracked: true });
+    assert.equal(textOf([...walk(code.tree)].find((node) => node.props?.["data-recovery-code"] !== undefined)), CODE);
+    assert.equal(errorLine(code), undefined);
+    const stored = await everythingStored();
+    assert.ok(stored.includes("+233244123456"), "the check reads the real stores");
+    assert.doesNotMatch(stored, new RegExp(`K7MQ|${PIN}|${NEW_PIN}`));
+    [...walk(code.tree)].find((node) => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } });
+    code.rerender();
+    [...walk(code.tree)].find((node) => node.type === "button" && textOf(node) === "Done").props.onClick();
+    assert.equal(app.heldRecoveryCode(), "", "dropped on Done");
+    assert.deepEqual([flow.current, flow.history.map((entry) => entry.current)], ["SignIn", ["Home"]]);
+    const { view } = signIn({ params: flow.params });
+    assert.equal(textOf(notice(view)), "Could not reach the server. Check your connection and try again.");
+    assert.equal(errorLine(view), undefined);
+  });
+}
+
+test("a shop that cannot be opened after the join leaves no start route behind (76 without its code)", async () => {
+  const serverShop = "0193a8c0-0000-7000-8000-0000000000c4";
+  const failing = app.afterSignIn({ shopIds: [serverShop] }, { next: "RecoveryCode", join: async () => {}, lastUsed: async () => serverShop, open: async () => { throw new Error("not opened"); } });
+  await assert.rejects(failing, /not opened/);
+  assert.equal(app.takeStartRoute(), null);
+});
+
+// ROLE IN THE SERVER REPLY (26 Dec 2026): the role of the 403 decides the wording of 78.
+test("74 to 78: the reply’s role decides the top line and the note; without it, what this phone kept", async () => {
+  const NOTE = /Only you should know this PIN\. Your owner can reset it if you forget it\./;
+  const OWNER_LINE = "StoreKeeper support gave you a temporary PIN. Choose your own PIN to continue.";
+  const SALES_LINE = "Your owner gave you a temporary PIN. Choose your own PIN to continue.";
+  const shopId = app.currentShopId();
+  async function opened(role) {
+    routes["POST /v1/auth/login"] = () => [403, { error: "pin_change_required", ...(role && { role }) }];
+    const { view, done } = signIn();
+    await fillSignIn(view);
+    await submit(view);
+    const [[route, params]] = done.navigated;
+    assert.equal(route, "ChoosePin");
+    const tree = choosePin({ params }).tree;
+    const text = textOf(tree).replace(/\s+/g, " ");
+    assert.ok([...walk(tree)].some((node) => ["b", "strong", "span"].includes(node.type) && textOf(node).trim() === "temporary PIN."), "the words of their own, in bold");
+    return { params, owner: text.includes(OWNER_LINE), sales: text.includes(SALES_LINE), note: NOTE.test(text) };
+  }
+  const asOwner = { owner: true, sales: false, note: false };
+  const asSales = { owner: false, sales: true, note: true };
+  const phone = "244123456";
+  // Nobody ever signed in here.
+  assert.deepEqual(await opened("owner"), { params: { phone, role: "owner" }, ...asOwner });
+  assert.deepEqual(await opened("salesperson"), { params: { phone, role: "salesperson" }, ...asSales });
+  assert.deepEqual(await opened(undefined), { params: { phone }, ...asSales }, "an older server, not known here");
+  assert.deepEqual(await opened("something"), { params: { phone }, ...asSales }, "an unknown role is no role");
+  // Kept here as an owner's number: the fallback, and the reply still wins over it.
+  await app.rememberShopAccounts([shopId], { userId: "me", role: "owner", phone: "+233244123456" }, { replace: true });
+  assert.deepEqual(await opened(undefined), { params: { phone }, ...asOwner });
+  assert.deepEqual(await opened("salesperson"), { params: { phone, role: "salesperson" }, ...asSales });
+});
+
 test("78: the salesperson note is hidden for a number kept here as an owner’s, and shown to anyone else", async () => {
   const NOTE = /Only you should know this PIN\. Your owner can reset it if you forget it\./;
   const shopId = app.currentShopId();
