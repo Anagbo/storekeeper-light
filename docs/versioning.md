@@ -25,4 +25,5 @@ Settings shows both, for example `Version 2.0.0 (a1b2c3d)`.
 
 The old tag `v2-release` stays, as another name for `v2.0.0`.
 
-The next release will be 2.1.0 (PDF receipt, signature amount).
+2.1.0 is this release (PDF receipt, signature amount). The next free number is 2.1.1 (fixes) or 2.2.0
+(features).
