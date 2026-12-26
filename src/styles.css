@@ -254,6 +254,18 @@ button {
   outline: none;
 }
 
+/* rules_global.file_action_feedback point 1: the PRESSED STATE of every button, phone and wide, while a finger or the
+   mouse is down. A solid button (and the Sell circle) takes the darker shade of its own green, an outlined one the soft
+   green of the selected states. No transition, so it shows and goes at once. A disabled button shows none. It is not in
+   a layer, so it wins over the fill and the hover classes. */
+:is(button, a):active:not(:disabled, [aria-disabled="true"]):is(.bg-primary, .bg-primary-alt),
+button:active:not(:disabled) > [data-sell-circle] {
+  background-color: var(--color-primary-pressed);
+}
+:is(button, a):active:not(:disabled, [aria-disabled="true"]).bg-white {
+  background-color: var(--color-light);
+}
+
 /* Shared phone (88, 89; 5 Dec 2026): a thin green ring instead of the heavy one, on a control marked
    data-thin-ring and on the buttons inside a marked form. "inset" keeps it inside a clipped list row. */
 .pos-app button[data-thin-ring]:focus-visible,
