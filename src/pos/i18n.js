@@ -650,6 +650,17 @@ const ENGLISH = Object.freeze({
   "receipt.offline": "You are offline. WhatsApp will send it when you are back online.",
   "receipt.sendFailed": "WhatsApp could not open. Use Copy receipt and paste it into a message.",
   "receipt.copyFailed": "The receipt could not be copied. Try again.",
+  // rules_global.pdf_receipt (words confirmed by the owner, 26 Dec 2026, or those of the text receipt). Reused:
+  // Received, Total, Paid, Cash, MoMo, Owed, Now owes, Item, Amount, and the invoice's Qty, Price, Share, footer.
+  "receipt.pdf": "PDF receipt",
+  "receipt.word": "Receipt",
+  "receipt.number": "Receipt no.",
+  "receipt.date": "Date",
+  "receipt.receivedFrom": "Received from",
+  "receipt.balanceNow": "Balance owed now",
+  "receipt.nothingOwed": "Nothing owed now",
+  "receipt.owedPayBy": "{amount}, pay by {date}",
+  "receipt.shareFailed": "Could not share this receipt. Try again.",
   // rules_global.invoice (words approved by the owner, 25 Dec 2026). The invoice's other words are reused:
   // Item, Amount, For, Pay by, This sale, Paid today. "invoice.word" is its title and the button that
   // opens the sheet; "invoice.share" is the button inside the sheet (owner, 25 Dec 2026).
