@@ -506,6 +506,8 @@ const ENGLISH = Object.freeze({
   "settings.groupShops": "Your shops",
   "settings.save": "Save",
   "settings.showProfitHelper": "A good guess, not exact",
+  "settings.signatureAmount": "Signature amount",
+  "settings.signatureAmountHelp": "Credit of this amount or more asks your customer to sign. Leave empty to never ask.",
   "settings.momoPayments": "MoMo payments",
   "settings.momoSetUp": "Set up",
   "settings.momoNotSetUp": "Not set up",

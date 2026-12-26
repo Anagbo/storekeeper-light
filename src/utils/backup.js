@@ -190,7 +190,8 @@ const SHOP_SETTING_CHECKS = Object.freeze({
   posSetupCompleted: (value) => typeof value === "boolean",
   starterCategories: (value) => Array.isArray(value) && value.every((id) => typeof id === "string"),
   showEstimatedProfit: (value) => typeof value === "boolean",
-  signatureThresholdPesewas: (value) => Number.isSafeInteger(value) && value > 0,
+  // 0 is a saved setting here: never ask (47, Signature amount).
+  signatureThresholdPesewas: (value) => Number.isSafeInteger(value) && value >= 0,
   largeAmountLimitPesewas: (value) => Number.isSafeInteger(value) && value > 0
 });
 

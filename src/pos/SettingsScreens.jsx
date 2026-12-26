@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight, Cloud, CreditCard, Database, Home, LogIn, Smartphone, Store, Users } from "lucide-react";
 import { getPreference, setPreference } from "../db/preferences.js";
 import { getShopRecord, saveShopName as saveShopRecordName, SHOP_ADDRESS_MAX, SHOP_PHONE_MAX, updateShopFields } from "../db/shops.js";
+import { signatureThresholdOf } from "../config/features.js";
 import { useRequireItemsSwitch } from "./useRequireItems.js";
 import { displayName } from "../lib/displayName.js";
 import { formatDate } from "../lib/formatDate.js";
@@ -29,6 +30,7 @@ import { StaffAndDevices } from "./StaffScreens.jsx";
 import ColoursRow from "./ColoursRow.jsx";
 import ExcelLookRow from "./ExcelLookRow.jsx";
 import SellChoiceRow from "./SellChoiceRow.jsx";
+import SignatureAmountRow from "./SignatureAmountRow.jsx";
 import { readSellChoice } from "./sellOpening.js";
 import { useShopPaletteKey } from "./ShopPalette.jsx";
 import { useExportLook } from "./useExportLook.js";
@@ -196,6 +198,8 @@ export function SettingsProfitTools({
   const sellChoice = useLiveQuery(readSellChoice, []);
   const paletteKey = useShopPaletteKey();
   const exportLook = useExportLook();
+  // The amount from which a credit asks for a signature (the last row of Preferences), as the credit save reads it.
+  const signatureAmount = useLiveQuery(async () => signatureThresholdOf(await getShopRecord()), []);
   // Wiring 47: every signed-in owner gets Add a shop (86), with one shop or several (manage_shops).
   const { canAdd, read: shopsRead } = useOwnerShops();
   // The name that was really saved. With none saved it is empty and the field shows My shop as a grey
@@ -337,7 +341,7 @@ export function SettingsProfitTools({
   // sweep_30b point 25: one wait for the whole page. Its title is drawn at once and every row in one go when each
   // answer it shows is read, so no row comes late and moves the ones under it.
   const ready = connection.read && (!changesSettings || (storedRead && shopsRead && sellChoice
-    && (!owner || (requireItems && (!connection.shopId || (paletteKey && exportLook))))));
+    && (!owner || (requireItems && signatureAmount !== undefined && (!connection.shopId || (paletteKey && exportLook))))));
 
   // The two optional fields and their helper, the same on phone and wide (labels and names kept).
   const labelClass = wide ? "block text-[17px] font-name" : "mb-1 block text-[17px] font-name";
@@ -450,6 +454,7 @@ export function SettingsProfitTools({
               {requireItemsRow}
               <ColoursRow shown={paletteKey} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
               <ExcelLookRow shown={exportLook} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
+              {owner && <SignatureAmountRow wide amountPesewas={signatureAmount} />}
             </div>
           </div>
         )}
@@ -503,6 +508,7 @@ export function SettingsProfitTools({
           {requireItemsRow}
           <ColoursRow shown={paletteKey} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
           <ExcelLookRow shown={exportLook} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
+          {owner && <SignatureAmountRow amountPesewas={signatureAmount} />}
         </SettingsGroup>
       )}
 

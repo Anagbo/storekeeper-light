@@ -23,14 +23,15 @@ export function parseSignatureThreshold(raw) {
 export const SIGNATURE_THRESHOLD_PESEWAS = parseSignatureThreshold(import.meta.env?.VITE_SIGNATURE_THRESHOLD_PESEWAS);
 
 // Data model 1H-2: the threshold is a shop setting (shop.signatureThresholdPesewas, synced with the shop
-// record); the build value above is its default when the shop has none. No screen edits it yet.
+// record), set on 47 in Preferences (Signature amount). The build value above is its default when the
+// shop has none; a saved 0 means never ask.
 export function signatureThresholdOf(shop) {
   const value = shop?.signatureThresholdPesewas;
-  return Number.isSafeInteger(value) && value > 0 ? value : SIGNATURE_THRESHOLD_PESEWAS;
+  return Number.isSafeInteger(value) && value >= 0 ? value : SIGNATURE_THRESHOLD_PESEWAS;
 }
 
 // The amount of ONE credit event (the Owe part of a sale, the amount added for a manual debt); an
-// older balance is never counted. Exactly the threshold asks.
+// older balance is never counted. Exactly the threshold asks; a threshold of 0 never does.
 export function needsSignature(amountPesewas, thresholdPesewas = SIGNATURE_THRESHOLD_PESEWAS) {
-  return Number.isSafeInteger(amountPesewas) && amountPesewas > 0 && amountPesewas >= thresholdPesewas;
+  return thresholdPesewas > 0 && Number.isSafeInteger(amountPesewas) && amountPesewas > 0 && amountPesewas >= thresholdPesewas;
 }
