@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { openDownload } from "./helpers/downloadButton.js";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 import { readPdf } from "./helpers/readPdf.js";
@@ -97,6 +98,100 @@ async function creditSaleHasInvoice(app, seed, width, height) {
   await fits(app, BUTTON, width, `${at} customer`, width < 768 ? CARD : "");
   await shoot(app, `29-${seed}-${width}`);
 }
+
+// rules_global.file_action_feedback: the pressed state of a solid and an outlined button, and one size of a file button
+// while it is idle, busy and done. The pictures go to agent-handoff/layout-shots. window.__hold keeps the two times of
+// FileActionButton.jsx (400 ms busy, 2 seconds done) waiting, so that each state can be measured: a slow save.
+const HOLD = `${FAKE_SHARE}
+  window.__hold = false;
+  window.__held = [];
+  window.__release = () => { for (const go of window.__held.splice(0)) go(); };
+  const realTimeout = window.setTimeout;
+  window.setTimeout = (go, ms, ...rest) => (window.__hold && (ms === 400 || ms === 2000) ? (window.__held.push(go), 0) : realTimeout(go, ms, ...rest));`;
+async function feedbackShot(app, name) {
+  const folder = "agent-handoff/layout-shots";
+  mkdirSync(folder, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(folder, `feedback-${name}.png`), Buffer.from(data, "base64"));
+}
+const colourOf = (app, selector) => app.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).backgroundColor`);
+const token = (app, name) => app.evaluate(`(() => { const probe = document.createElement("i"); probe.style.backgroundColor = "var(${name})"; document.body.append(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour; })()`);
+// The mouse goes down on the button, off it, and up there: pressed and let go, and no click.
+async function pressed(app, selector, name, at) {
+  const { x, y } = await app.evaluate(`(() => { const { left, top, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: left + width / 2, y: top + height / 2 }; })()`);
+  const mouse = (type, place) => app.send("Input.dispatchMouseEvent", { type, button: "left", clickCount: 1, ...place });
+  const idle = await colourOf(app, selector);
+  await mouse("mousePressed", { x, y });
+  const down = await colourOf(app, selector);
+  // Just above the button, inside its sheet: on the dark part around it, it would close the sheet.
+  const above = { x, y: y - 34 };
+  await mouse("mouseMoved", { ...above, buttons: 1 });
+  await mouse("mouseReleased", above);
+  assert.notEqual(down, idle, `${at}: it shows that it is pressed`);
+  assert.equal(down, await token(app, name), `${at}: ${name}`);
+  assert.equal(await app.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).transitionDuration`), "0s", `${at}: at once`);
+  await waitFor(async () => (await colourOf(app, selector)) === idle, `${at}: as before when let go`);
+}
+const FILE_BUTTON = (selector) => `(() => {
+  const el = document.querySelector(${JSON.stringify(selector)}), { width, height, left, right } = el.getBoundingClientRect(), icon = el.querySelector("svg");
+  return { phase: el.dataset.filePhase, size: [width, height], label: el.textContent, disabled: el.disabled, busy: el.getAttribute("aria-busy"), spins: icon ? getComputedStyle(icon).animationName !== "none" : null, inside: left >= 0 && right <= innerWidth && el.scrollWidth <= el.clientWidth, sideways: document.documentElement.scrollWidth > innerWidth };
+})()`;
+// One button from the tap to the tick and back, with its pictures.
+async function threeStates(app, selector, label, name, other = "") {
+  const look = () => app.evaluate(FILE_BUTTON(selector));
+  const phase = (wanted) => waitFor(async () => { const seen = await look(); return seen.phase === wanted && seen; }, `${name}: ${wanted}`);
+  const idle = await phase("idle");
+  const same = { size: idle.size, label, inside: true, sideways: false };
+  assert.deepEqual(idle, { ...same, phase: "idle", disabled: false, busy: null, spins: null }, name);
+  await app.evaluate(`(window.__hold = true, document.querySelector(${JSON.stringify(selector)}).click(), true)`);
+  assert.deepEqual(await phase("busy"), { ...same, phase: "busy", disabled: true, busy: "true", spins: true }, name);
+  if (other) assert.equal(await app.evaluate(`document.querySelector(${JSON.stringify(other)}).disabled`), true, `${name}: the other button waits`);
+  await feedbackShot(app, `${name}-busy`);
+  await app.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  assert.equal((await look()).spins, false, `${name}: a still arc with reduced motion`);
+  await app.send("Emulation.setEmulatedMedia", { features: [] });
+  await app.evaluate("(window.__release(), true)");
+  assert.deepEqual(await phase("done"), { ...same, phase: "done", disabled: false, busy: null, spins: false }, name);
+  await feedbackShot(app, `${name}-done`);
+  await waitFor(() => app.evaluate("window.__held.length > 0"), `${name}: the tick waits`);
+  await app.evaluate("(window.__release(), window.__hold = false, true)");
+  assert.deepEqual(await phase("idle"), idle, name);
+}
+test("a pressed button shows it; Share, Excel and CSV keep their size while busy and done", { skip, timeout: 300_000 }, async () => {
+  const all = JSON.stringify(JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities);
+  const reports = `${shop()}
+    await rememberShopAccounts([shopId], { userId: "u-1", role: "owner", capabilities: ${all}, planCapabilities: ${all}, limits: {}, planId: "any" }, { replace: true });`;
+  await withEdgeApp({ seeds: { reports }, env: ENV, eachLoad: HOLD }, async (app) => {
+    // The files themselves are checked in exportEdge.test.js; none is kept here.
+    await app.send("Browser.setDownloadBehavior", { behavior: "deny" });
+    for (const [width, height] of [[340, 740], [1280, 800]]) {
+      await app.open("reports", width, height);
+      await app.steps(CREDIT);
+      await is(app, `document.querySelector("${BUTTON}")`, `${width}px: the button on Saved as credit`);
+      await app.evaluate(`(document.querySelector("${BUTTON}").click(), true)`);
+      await is(app, `document.querySelector("[data-invoice-share]:not([disabled])")`, `${width}px: the file is ready`);
+      await sleep(200);
+      await pressed(app, "[data-invoice-share]", "--color-primary-pressed", `${width}px Share`);
+      await threeStates(app, "[data-invoice-share]", "Share", `invoice-${width}`);
+      assert.equal(await app.evaluate("window.__shared.length"), 1, `${width}px: shared once`);
+
+      await app.open("reports", width, height);
+      if (width < 768) {
+        await app.tab("Money");
+        await is(app, `document.querySelector("[data-more-details-row]")`, "the More details row");
+        await app.evaluate(`(document.querySelector("[data-more-details-row]").click(), true)`);
+      } else await app.click("^More details$");
+      await app.click("^What sells$");
+      await is(app, `document.querySelector("[data-money-total]")`, `${width}px: What sells`);
+      if (width < 768) await openDownload(app);
+      await sleep(400);
+      await pressed(app, "[data-export=xlsx]", "--color-light", `${width}px Excel`);
+      await threeStates(app, "[data-export=xlsx]", "Excel", `download-${width}`, "[data-export=csv]");
+      await threeStates(app, "[data-export=csv]", "CSV", `download-csv-${width}`, "[data-export=xlsx]");
+      if (width < 768) assert.equal(await count(app, "[data-download-sheet]"), 1, "the Download sheet stays open");
+    }
+  });
+});
 
 // Two halves, a browser each, side by side: never more than two.
 describe("Invoice: on a credit sale with a number only; its sheet shares a real PDF", { skip, concurrency: 2 }, () => {
