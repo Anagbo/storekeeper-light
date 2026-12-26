@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
-import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
+import { isKnownOwnerPhone } from "../sync/role.js";
+import { afterSignIn, dropRecoveryCode, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { isLocked } from "../sync/ownerLock.js";
 import { canReconnect, reconnectOwner } from "../sync/reconnect.js";
@@ -223,8 +224,10 @@ export function ForgotPin({ params = {}, onBack, onNavigate, supportNumber = sup
 // the one just typed on 74 (held in memory); without it (a reload), or when it no longer works, the
 // person goes back to Sign in (onSignInAgain). Back, or Sign out when nothing is behind it. Nothing is
 // deleted.
-export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
+export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignInAgain }) {
   const phone = params.phone ?? getAuthState().phone ?? "";
+  // The note is only true for a salesperson. Read once, so nothing moves while the PIN is being saved.
+  const [ownerHere] = useState(() => isKnownOwnerPhone(phone));
   const [temporary, setTemporary] = useState(() => heldTemporaryPin());
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
@@ -261,8 +264,14 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
       setPin("");
       setAgain("");
       noteJustSignedIn();
-      const result = await afterSignIn(reply);
-      if (!result.opened && !result.question) onSignedIn?.();
+      // After a support reset the reply brings an owner a new recovery code, once: 76 shows it, as after 77.
+      const next = reply.recoveryCode ? "RecoveryCode" : null;
+      if (next) holdRecoveryCode(reply.recoveryCode);
+      const result = await afterSignIn(reply, { next });
+      if (!result.opened && !result.question) {
+        if (next) onNavigate(next);
+        else onSignedIn?.();
+      }
     } catch (error) {
       dropJustSignedIn();
       // The server refuses before it saves the PIN, so the temporary PIN stays held while 78 is up.
@@ -283,6 +292,7 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
       // The temporary PIN is spent (changed) or no longer accepted: only a new sign-in helps.
       if (changed || next.kind === "wrong") {
         forget();
+        dropRecoveryCode();
         onSignInAgain?.({ phone, failure: next });
         return;
       }
@@ -305,7 +315,7 @@ export function ChoosePin({ params = {}, onBack, onSignedIn, onSignInAgain }) {
   const signOutButton = <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="shrink-0">{t("settings.signOut")}</PosSecondaryButton>;
   // Wide: the note is above the action bar at the bottom of the panel.
   const wide = Boolean(useTaskColumn());
-  const note = <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>;
+  const note = ownerHere ? null : <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>;
   return (
     <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>
       <IntroTile before={t("auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />

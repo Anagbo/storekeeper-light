@@ -1156,7 +1156,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.ForgotPin ? (
     <ForgotPin params={routeState.params} onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.ChoosePin ? (
-    <ChoosePin params={routeState.params} onBack={routeState.history.length ? navigateBack : undefined} onSignedIn={leaveAuthFlow} onSignInAgain={(params) => { commit((current) => signInAgainState(current, params)); setNotice(""); }} />
+    <ChoosePin params={routeState.params} onBack={routeState.history.length ? navigateBack : undefined} onNavigate={navigate} onSignedIn={leaveAuthFlow} onSignInAgain={(params) => { commit((current) => signInAgainState(current, params)); setNotice(""); }} />
   ) : route === POS_ROUTES.ConnectShop ? (
     <ConnectShop onBack={navigateBack} onNavigate={navigate} />
   ) : route === POS_ROUTES.RecoveryCode ? (

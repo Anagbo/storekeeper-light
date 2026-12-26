@@ -315,6 +315,79 @@ test("78: Sign in takes its place, reusing the Sign in behind it; Home stays und
   assert.deepEqual([lone.current, lone.history.map((entry) => entry.current)], ["SignIn", ["Sell"]], "layout_v2 point 12: the start (Sell) is under it, not Home");
 });
 
+// Contract 78, AFTER A SUPPORT RESET (26 Dec 2026): the change-pin reply brings an owner a new code, once.
+async function savePin(choose) {
+  type(choose, pinInputs(choose)[0], NEW_PIN);
+  type(choose, pinInputs(choose)[1], NEW_PIN);
+  await submit(choose);
+}
+
+test("78: a reply with a new recovery code opens 76 with it; Done goes to Home; it is stored nowhere and no reminder is left", async () => {
+  app.resetBrowserBack();
+  const shopId = app.currentShopId();
+  server.registerShop(shopId);
+  routes["POST /v1/auth/change-pin"] = () => [200, session([shopId], { role: "owner", needsRecoveryCode: false, recoveryCode: CODE })];
+  let flow = app.pushRoute(app.pushRoute(app.createRouteState("Home"), "SignIn", {}), "ChoosePin", { phone: "0244123456" });
+  let left = 0;
+  const choose = choosePin({ onSignedIn: () => { left += 1; }, onNavigate: (route, params) => { flow = app.pushRoute(flow, route, params); } });
+  await savePin(choose);
+  assert.equal(left, 0, "not Home yet");
+  assert.equal(flow.current, "RecoveryCode");
+  assert.doesNotMatch(JSON.stringify(flow), /K7MQ/, "the code is not in the route state");
+
+  const code = render({ type: app.RecoveryCode, props: { onDone: () => { flow = app.leaveAuthFlowState(flow); }, clipboard: { writeText: async () => {} } } });
+  flushEffects(code, { tracked: true });
+  assert.equal(textOf([...walk(code.tree)].find((node) => node.props?.["data-recovery-code"] !== undefined)), CODE);
+  assert.equal(globalThis.__posBrowserBack.handlers.length, 1, "the phone back is held on 76");
+  const stored = await everythingStored();
+  assert.ok(stored.includes("+233244123456"), "the check reads the real stores");
+  assert.doesNotMatch(stored, new RegExp(`K7MQ|${PIN}|${NEW_PIN}`));
+  [...walk(code.tree)].find((node) => node.type === "input" && node.props.type === "checkbox").props.onChange({ target: { checked: true } });
+  code.rerender();
+  [...walk(code.tree)].find((node) => node.type === "button" && textOf(node) === "Done").props.onClick();
+  assert.equal(flow.current, "Home");
+  assert.equal(app.heldRecoveryCode(), "", "dropped after Done");
+  assert.equal(app.getAuthState().needsRecoveryCode, false, "no reminder");
+  assert.equal((await app.appDb.meta.get("auth")).needsRecoveryCode, false, "nor after a restart");
+});
+
+test("78: a reply without a code goes straight on, as before", async () => {
+  const shopId = app.currentShopId();
+  server.registerShop(shopId);
+  routes["POST /v1/auth/change-pin"] = () => [200, session([shopId], { role: "owner", needsRecoveryCode: false })];
+  let left = 0;
+  const navigated = [];
+  await savePin(choosePin({ onSignedIn: () => { left += 1; }, onNavigate: (...args) => navigated.push(args) }));
+  assert.equal(left, 1);
+  assert.deepEqual(navigated, []);
+  assert.equal(app.heldRecoveryCode(), "");
+});
+
+test("78 on a new phone: the joined shop opens on 76 when the reply has a code, on Home when it has none", async () => {
+  for (const [serverShop, recoveryCode, start] of [["0193a8c0-0000-7000-8000-0000000000c1", CODE, "RecoveryCode"], ["0193a8c0-0000-7000-8000-0000000000c2", undefined, null]]) {
+    server.registerShop(serverShop);
+    routes["POST /v1/auth/change-pin"] = () => [200, session([serverShop], { role: "owner", needsRecoveryCode: false, recoveryCode })];
+    await savePin(choosePin({ onSignInAgain: () => assert.fail("signed in"), onNavigate: () => assert.fail("the remount opens it") }));
+    assert.equal(app.currentShopId(), serverShop);
+    assert.equal(app.takeStartRoute(), start);
+    assert.equal(app.heldRecoveryCode(), recoveryCode ?? "");
+    app.dropRecoveryCode();
+  }
+});
+
+test("78: the salesperson note is hidden for a number kept here as an owner’s, and shown to anyone else", async () => {
+  const NOTE = /Only you should know this PIN\. Your owner can reset it if you forget it\./;
+  const shopId = app.currentShopId();
+  const noteShown = () => NOTE.test(textOf(choosePin().tree));
+  assert.equal(noteShown(), true, "never signed in here: not known, as before");
+  await app.rememberShopAccounts([shopId], { userId: "me", role: "owner", phone: "+233244123456" }, { replace: true });
+  assert.equal(noteShown(), false, "an owner");
+  await app.rememberShopAccounts([shopId], { userId: "me", role: "owner", phone: "+233208765432" }, { replace: true });
+  assert.equal(noteShown(), true, "a salesperson new on the owner’s phone");
+  await app.rememberShopAccounts([shopId], { userId: "u-2", role: "salesperson", phone: "+233244123456" }, { replace: true });
+  assert.equal(noteShown(), true, "a salesperson");
+});
+
 test("77: the recovery code is grouped and forgiving; Set new PIN recovers and holds the new code for 76", async () => {
   const shopId = app.currentShopId();
   server.registerShop(shopId);

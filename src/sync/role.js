@@ -7,8 +7,9 @@
 // - Signed out: the role of the last sign-in to the shop (src/db/shopAccounts.js), also after a restart;
 //   an unknown role counts as salesperson.
 import { useSyncExternalStore } from "react";
-import { shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
-import { getShopState, subscribeShop } from "../db/shopState.js";
+import { accountsWithPhone, shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
+import { currentShopCountry, getShopState, subscribeShop } from "../db/shopState.js";
+import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
 import { CAPABILITIES, capabilitiesForRole, isCapability, SALESPERSON_CAPABILITIES } from "./capabilities.js";
 import { isLocked, subscribeOwnerLock } from "./ownerLock.js";
@@ -28,6 +29,17 @@ export function isOwnerAccount(account) {
 // A kept account or a session reply that says salesperson (not an unknown role).
 export function isSalespersonAccount(account) {
   return account?.role === "salesperson";
+}
+
+// 78, before the PIN is saved: is this number known on this phone as an owner's? The server's "PIN change
+// required" does not say who the person is, so only what an earlier sign-in kept can tell. A number that was
+// never signed in here, or that was also a salesperson's, is a no.
+export function isKnownOwnerPhone(phone) {
+  const number = toInternationalPhone(phone, currentShopCountry());
+  if (!number) return false;
+  const auth = getAuthState();
+  const kept = [...accountsWithPhone(number), ...(auth.phone === number ? [auth] : [])].filter(({ role }) => role);
+  return kept.length > 0 && kept.every(isOwnerAccount);
 }
 
 // Pure. `account` is the shop's kept account, or null when nobody ever signed in to it.

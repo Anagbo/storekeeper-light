@@ -285,6 +285,8 @@ export const POS_LINKS = Object.freeze([
   { from: "SignIn", action: "signedIn", to: "Home", via: "flow" },
   { from: "ForgotPin", action: "back", to: "SignIn", via: "history" },
   { from: "ChoosePin", action: "saved", to: "Home", via: "flow" },
+  // After a support reset the reply carries an owner's new recovery code: 76 first, Home after Done.
+  { from: "ChoosePin", action: "savedWithNewCode", to: "RecoveryCode" },
   { from: "ForgotPin", action: "recovered", to: "RecoveryCode" },
   { from: "ConnectShop", action: "back", to: "SettingsProfitTools", via: "history" },
   { from: "ConnectShop", action: "connected", to: "RecoveryCode" },

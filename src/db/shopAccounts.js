@@ -29,6 +29,11 @@ export function shopAccount(shopId) {
   return (shopId && accounts[shopId]) || null;
 }
 
+// Every account kept with this phone number (international form), one per shop; [] when there is none.
+export function accountsWithPhone(phone) {
+  return phone ? Object.values(accounts).filter((account) => account?.phone === phone) : [];
+}
+
 export function subscribeShopAccounts(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
