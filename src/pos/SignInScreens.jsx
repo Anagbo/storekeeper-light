@@ -6,7 +6,8 @@ import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, hold
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { isLocked } from "../sync/ownerLock.js";
 import { canReconnect, reconnectOwner } from "../sync/reconnect.js";
-import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, TextLink, refusedField, useAuthPhone } from "./AuthForm.jsx";
+import { supportWhatsAppNumber } from "../lib/supportContact.js";
+import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, SupportLink, TextLink, refusedField, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
@@ -140,8 +141,10 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   );
 }
 
-// 77 Forgot your PIN (owner only). On success a new recovery code is shown (76).
-export function ForgotPin({ params = {}, onBack, onNavigate }) {
+// 77 Forgot your PIN (owner only). On success a new recovery code is shown (76). A refused recovery is said
+// under the code in its own words, not Sign in's: the lock never stops a correct code (REFUSED RECOVERY LINE).
+// Contact support is always under the button, for an owner who lost both the PIN and the code.
+export function ForgotPin({ params = {}, onBack, onNavigate, supportNumber = supportWhatsAppNumber(), share }) {
   const [phone, setPhone] = useState(() => startingPhone(params));
   const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
@@ -192,18 +195,25 @@ export function ForgotPin({ params = {}, onBack, onNavigate }) {
   }
 
   const change = (setter) => (value) => { setter(value); setFailure(null); };
+  const wrong = failure?.kind === "wrong";
   return (
     <AuthPage title={t("auth.forgotTitle")} onBack={onBack}>
       <IntroTile before={t("auth.forgotIntroBefore")} strong={t("auth.forgotIntroStrong")} after={t("auth.forgotIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} errorId={refusedField(failure, "phone") ? "forgot-pin-error" : undefined} />
-        <RecoveryCodeField value={code} onChange={(value) => { setCode(value); setFailure(null); }} />
+        <div className="flex flex-col gap-1.5">
+          <RecoveryCodeField value={code} onChange={(value) => { setCode(value); setFailure(null); }} invalid={wrong} describedBy={wrong ? "forgot-pin-error" : undefined} />
+          {wrong && <AuthFailureLine failure={failure} id="forgot-pin-error" refused="auth.refused.pin" wrong="auth.wrongPhoneOrCode" />}
+        </div>
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin", "newPin")} describedBy={refusedField(failure, "pin", "newPin") ? "forgot-pin-error" : undefined} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />
         {mismatch ? <FieldHint>{t("auth.pinsDoNotMatch")}</FieldHint>
           : codeShort && <FieldHint>{t("auth.recoveryCodeShort")}</FieldHint>}
-        <AuthFailureLine failure={failure} id="forgot-pin-error" refused="auth.refused.pin" />
-        <PosActionBar><PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.setNewPin")}</PosPrimaryButton></PosActionBar>
+        {/* No support link of its own: the one under Set new PIN is always there. */}
+        {!wrong && <AuthFailureLine failure={failure} id="forgot-pin-error" refused="auth.refused.pin" supportNumber={null} />}
+        <PosActionBar reason={supportNumber ? <SupportLink supportNumber={supportNumber} share={share} /> : null}>
+          <PosPrimaryButton type="submit" disabled={!ready || busy}>{t("auth.setNewPin")}</PosPrimaryButton>
+        </PosActionBar>
       </form>
     </AuthPage>
   );

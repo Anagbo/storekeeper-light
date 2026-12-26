@@ -833,7 +833,8 @@ test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", a
       continue;
     }
     assert.equal(textOf(errorLine(sign)), reply[1].error === "invalid_credentials" ? WRONG_74 : sentence, `74 ${reply[1].error}`);
-    assert.equal(textOf(errorLine(forgot)), sentence, `77 ${reply[1].error}`);
+    // REFUSED RECOVERY LINE (26 Dec 2026): 77 has its own words, the 15-minute advice is only for Sign in.
+    assert.equal(textOf(errorLine(forgot)), reply[1].error === "invalid_credentials" ? "Check the number and recovery code." : sentence, `77 ${reply[1].error}`);
     // 78 cannot retry a temporary PIN that is refused: it hands the line to Sign in.
     if (reply[1].error === "invalid_credentials") assert.deepEqual(sentBack.map((params) => params.failure), [{ kind: "wrong" }], "78 goes back to Sign in");
     else assert.equal(textOf(errorLine(choose)), reply[1].error === "invalid_newPin" ? "Choose a different 6-digit PIN." : sentence, `78 ${reply[1].error}`);

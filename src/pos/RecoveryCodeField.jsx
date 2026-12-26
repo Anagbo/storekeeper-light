@@ -38,7 +38,8 @@ export function nextRecoveryCode(previous, typed) {
   return formatRecoveryCode(plain, { trailing: !deleting });
 }
 
-export default function RecoveryCodeField({ value, onChange, label = t("auth.recoveryCode") }) {
+// invalid: the box is outlined red; describedBy: the id of the line under it that says why.
+export default function RecoveryCodeField({ value, onChange, label = t("auth.recoveryCode"), invalid = false, describedBy }) {
   const id = useId();
   return (
     <div data-recovery-code-field="" className="flex flex-col gap-1.5">
@@ -56,7 +57,9 @@ export default function RecoveryCodeField({ value, onChange, label = t("auth.rec
         data-lpignore="true"
         data-1p-ignore=""
         maxLength={RECOVERY_CODE_LENGTH + 2}
-        className="h-14 w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-4 font-mono text-[19px] font-input tracking-[0.08em] text-[#0F172A]"
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        className={`h-14 w-full min-w-0 rounded-[14px] border ${invalid ? "border-status-error" : "border-slate-500"} bg-white px-4 font-mono text-[19px] font-input tracking-[0.08em] text-[#0F172A]`}
       />
     </div>
   );

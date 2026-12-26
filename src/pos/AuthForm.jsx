@@ -91,18 +91,25 @@ export function TextLink({ children, ...props }) {
   return <button type="button" {...props} className="flex min-h-12 w-full items-center justify-center rounded-lg px-3 text-[18px] font-button text-primary-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">{children}</button>;
 }
 
+// Contact support: WhatsApp to the support number (the caller shows it only when one is set). Under a
+// refusal (AuthFailureLine) and always on 77, under Set new PIN.
+export function SupportLink({ supportNumber, share = openWhatsApp }) {
+  return <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, anyCountry: true, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>;
+}
+
 // UI polish 3, item 7: the one failure line of 74, 75, 77, 78 and the new recovery code PIN step
 // (failure from authFailure.js). No answer: the amber notice. A refusal: the red line with an honest
 // sentence; "refused" is the i18n key of the screen's own generic sentence, which offers support (the
 // screen 79 support number, hidden when VITE_SUPPORT_WHATSAPP is empty). onSignIn: the Sign in link
 // under "already has an account" (75). fieldKeys: a screen's own sentence (i18n key) for a refused field.
 // wrongNote: a second line under the wrong phone or PIN sentence only (i18n key; Sign in 74, B1).
-export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wrongExtraNote, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
+// wrong: a screen's own sentence (i18n key) for refused credentials (77, where a code is typed, not a PIN).
+export function AuthFailureLine({ failure, id, refused, fieldKeys, wrong = "auth.wrongPhoneOrPin", wrongNote, wrongExtraNote, onSignIn, supportNumber = supportWhatsAppNumber(), share = openWhatsApp }) {
   if (!failure) return null;
   if (failure.kind === "offline") return <AuthNotice>{t("auth.offline")}</AuthNotice>;
   if (failure.kind === "busy") return <AuthNotice>{t("auth.busy")}</AuthNotice>;
   const text = {
-    wrong: () => t("auth.wrongPhoneOrPin"),
+    wrong: () => t(wrong),
     tooManyAttempts: () => t("auth.tooManyAttempts"),
     alreadyRegistered: () => t("auth.alreadyRegistered"),
     shopHasAccount: () => t("auth.shopHasAccount"),
@@ -119,9 +126,7 @@ export function AuthFailureLine({ failure, id, refused, fieldKeys, wrongNote, wr
         {text}
       </AuthErrorLine>
       {["alreadyRegistered", "shopHasAccount"].includes(failure.kind) && onSignIn && <PosSecondaryButton type="button" data-sign-in-link="" onClick={onSignIn}>{t("auth.signIn")}</PosSecondaryButton>}
-      {["refused", "phoneNotReady", "alreadyRegistered", "shopHasAccount"].includes(failure.kind) && supportNumber && (
-        <TextLink data-support-link="" onClick={() => void share({ text: t("auth.supportText"), phone: supportNumber, anyCountry: true, title: t("auth.contactSupport") })}>{t("auth.contactSupport")}</TextLink>
-      )}
+      {["refused", "phoneNotReady", "alreadyRegistered", "shopHasAccount"].includes(failure.kind) && supportNumber && <SupportLink supportNumber={supportNumber} share={share} />}
     </div>
   );
 }
