@@ -108,13 +108,23 @@ const RESULT = { saleTransaction: CREDIT, amountPesewas: 22800, initialPaymentPe
 const RESULT_PLAN = { ...RESULT, installmentPlan: PLAN, debtAfter: PLAN };
 const BALANCE_AS_OF = `Balance owed as of ${WHEN}`;
 
+// A sample of 31 or 28 for the owner (INVOICE_PDF_DIR only), its lines printed as the eye reads them: the strings
+// of one height, left to right.
+function sample(name, file) {
+  keepSample(name, file.bytes);
+  if (!process.env.INVOICE_PDF_DIR) return;
+  const lines = file.pages.flatMap(({ texts }) => [...new Set(texts.map(({ y }) => y))].sort((a, b) => b - a)
+    .map((height) => texts.filter(({ y }) => y === height).sort((a, b) => a.x - b.x).map(({ text }) => text).join("  |  ")));
+  console.log([`--- ${name}`, ...lines].join("\n"));
+}
+
 test("Saved as credit (31): the words and figures of its own text receipt, not those of 30", async () => {
   const file = await pdfOf({ sale: creditSaleReceiptFields(RESULT, SHOP, { shopDetails }) });
-  keepSample("receipt-saved-as-credit.pdf", file.bytes);
+  sample("receipt-saved-credit-due.pdf", file);
   has(file, ["Receipt no. K7M2-A-0042", "This sale", "GH₵228.00", "Paid today", "GH₵100.00 (Cash GH₵60.00, MoMo GH₵40.00)", BALANCE_AS_OF, "GH₵155.00", "Due on", "08/01/2027", "Thank you!"]);
   assert.doesNotMatch(file.all, /^(Total|Paid|Owed|Now owes)$|pay by|Kofi/m);
   const plan = await pdfOf({ sale: creditSaleReceiptFields(RESULT_PLAN, SHOP, { shopDetails }) });
-  keepSample("receipt-saved-as-credit-plan.pdf", plan.bytes);
+  sample("receipt-saved-credit-plan.pdf", plan);
   has(plan, ["This sale", "Paid today", BALANCE_AS_OF, "Next payment", "GH₵15.00 on 29/12/2026"]);
   assert.doesNotMatch(plan.all, /Due on|pay by/);
 });
@@ -193,6 +203,15 @@ test("28: every line of the text receipt is on the PDF, with Due on, with a plan
     const text = buildPaymentReceiptFromCollection(result, SHOP);
     assert.match(text, has28);
     hasEveryLine(await pdfOf({ payment: paymentReceiptFields(result, SHOP) }), text);
+  }
+});
+
+test("28: the samples of a payment with a plan and of one with a date to pay by, with the shop’s address and phone", async () => {
+  const cases = [["receipt-payment-plan.pdf", collection({ debtAfter: PLAN }), ["Next payment", "GH₵15.00 on 29/12/2026"]], ["receipt-payment-due.pdf", collection(), ["Due on", "08/01/2027"]]];
+  for (const [name, result, due] of cases) {
+    const file = await pdfOf({ payment: { ...paymentReceiptFields(result, SHOP), shopDetails } });
+    sample(name, file);
+    has(file, [SHOP, "12 Market Road, Kumasi", "024 000 0000", ...due]);
   }
 });
 
