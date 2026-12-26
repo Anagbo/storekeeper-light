@@ -93,6 +93,8 @@ async function tap(app, { x, y }) {
 
 // A tap whose file goes to a folder of its own: the finished file, read. The folders are looked at again at the end.
 async function tapForFile(app, button, folder, extension) {
+  // Both buttons wait while a file is made (rules_global.file_action_feedback).
+  await waitFor(() => app.evaluate(`!document.querySelector("[data-export]:disabled")`), "the buttons ready for a tap");
   await app.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: folder });
   await tap(app, button);
   const name = await waitFor(() => existsSync(folder) && readdirSync(folder).find((file) => file.endsWith(extension)), `a ${extension} file`);

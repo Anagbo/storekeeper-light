@@ -72,6 +72,8 @@ async function tap(app, { x, y }) {
   for (const type of ["mousePressed", "mouseReleased"]) await app.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
 }
 async function tapForFile(app, index, folder, extension) {
+  // Both buttons wait while a file is made (rules_global.file_action_feedback).
+  await waitFor(() => app.evaluate(`!document.querySelector("[data-export]:disabled")`), "the buttons ready for a tap");
   // The page may still grow while its cards load: the place of the button once it stands still.
   let last = null;
   const page = await waitFor(async () => {
