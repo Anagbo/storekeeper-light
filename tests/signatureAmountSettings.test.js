@@ -55,13 +55,63 @@ for (const width of [undefined, 1280]) {
     assert.equal(await stored(), undefined, "opening Settings saves nothing");
   });
 
-  test(`${where}: a saved value is shown, and a saved 0 is a dash`, async () => {
+  test(`${where}: a saved value is shown, and a saved 0 reads Never`, async () => {
     await m.db.shop.update(shopId, { signatureThresholdPesewas: 12050 });
     const app = await openSettings({ width });
     assert.equal(shownAmount(app), "₵120.50");
     await m.db.shop.update(shopId, { signatureThresholdPesewas: 0 });
     await reread(app);
-    assert.equal(shownAmount(app), "—");
+    assert.equal(shownAmount(app), "Never");
+  });
+
+  test(`${where}: the row ends with the arrow of a row that opens`, async () => {
+    const app = await openSettings({ width });
+    const last = [...walk(rowButton(app))].filter((node) => node.type === "svg").at(-1);
+    assert.notEqual(last?.props["data-row-arrow"], undefined);
+    assert.match(last.props.className ?? "", /lucide-chevron-right/);
+    assert.equal(last.props["aria-hidden"], "true");
+  });
+
+  // A written shop record is what syncs: Save without a change must not touch it.
+  test(`${where}: Save with the amount unchanged closes the sheet and writes nothing`, async () => {
+    for (const [saved, typed] of [[undefined, undefined], [undefined, "50.00"], [12050, undefined], [0, undefined]]) {
+      const at = `saved ${saved}, field ${typed ?? "as opened"}`;
+      await m.db.shop.update(shopId, { signatureThresholdPesewas: saved });
+      const app = await openSettings({ width });
+      await openSheet(app);
+      if (typed !== undefined) input(app).props.onChange({ target: { value: typed } });
+      await app.settle();
+      const before = await m.shops.getShopRecord();
+      let writes = 0;
+      const count = () => { writes += 1; };
+      m.db.shop.hook("updating", count);
+      marked(app, "data-signature-amount-form")[0].props.onSubmit({ preventDefault() {} });
+      await reread(app);
+      m.db.shop.hook("updating").unsubscribe(count);
+      assert.equal(marked(app, "data-signature-amount-form").length, 0, `${at}: the sheet closed`);
+      assert.equal(writes, 0, `${at}: no write`);
+      assert.deepEqual(await m.shops.getShopRecord(), before, `${at}: the shop record is as it was`);
+    }
+  });
+
+  test(`${where}: a refused save says the signature amount could not be saved, and keeps the sheet`, async () => {
+    const app = await openSettings({ width });
+    await openSheet(app);
+    const full = () => { throw new Error("no room"); };
+    m.db.shop.hook("updating", full);
+    const log = console.error;
+    console.error = () => {};
+    try {
+      await save(app, "75");
+    } finally {
+      console.error = log;
+      m.db.shop.hook("updating").unsubscribe(full);
+    }
+    const alert = nodes(app).find((node) => node.props?.role === "alert");
+    assert.equal(textOf(alert), "The signature amount could not be saved. Try again.");
+    assert.doesNotMatch(app.text(), /shop name could not be saved/);
+    assert.equal(input(app).props.value, "75", "what was typed is kept");
+    assert.equal(await stored(), undefined);
   });
 
   test(`${where}: the sheet saves pesewas, saves an empty field as 0, and Close saves nothing`, async () => {
@@ -82,7 +132,7 @@ for (const width of [undefined, 1280]) {
     assert.equal(input(app).props.value, "75.5");
     await save(app, "");
     assert.equal(await stored(), 0);
-    assert.equal(shownAmount(app), "—");
+    assert.equal(shownAmount(app), "Never");
 
     await openSheet(app);
     assert.equal(input(app).props.value, "");

@@ -74,6 +74,8 @@ const SIGNATURE_ROW = `(() => {
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth, height: r.height, left: r.left, right: r.right,
     value: value.textContent, valueRight: value.getBoundingClientRect().right,
+    // The arrow of a row that opens: after the amount, on its line, inside the row.
+    arrow: (() => { const a = row.querySelector("[data-row-arrow]"); if (!a) return null; const b = a.getBoundingClientRect(), v = value.getBoundingClientRect(); return { width: b.width, left: b.left, right: b.right, off: Math.abs((b.top + b.bottom) / 2 - (v.top + v.bottom) / 2) }; })(),
     sizes: [...row.querySelectorAll("span")].map((span) => parseFloat(getComputedStyle(span).fontSize)),
     last: card.lastElementChild === row.parentElement
   };
@@ -97,9 +99,18 @@ const SIGNATURE_SHEET = `(() => {
   };
 })()`;
 
-test("47 Signature amount in Edge at 340 and 1280: the row and its sheet, nothing overflowing, and a save", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
+function checkRow(row, at) {
+  assert.ok(row.height >= 56, `${at}: a 56px target (${row.height})`);
+  assert.ok(row.left >= 0 && row.right <= row.innerWidth && row.valueRight <= row.right + 0.5, `${at}: the row is inside the screen`);
+  assert.ok(row.arrow && row.arrow.width > 0, `${at}: the arrow is drawn`);
+  assert.ok(row.arrow.left >= row.valueRight && row.arrow.right <= row.right + 0.5 && row.arrow.off <= 2, `${at}: the arrow is after the amount, on its line (${JSON.stringify(row.arrow)})`);
+  assert.ok(row.sizes.every((size) => size >= 17), `${at}: 17px or larger (${row.sizes})`);
+  assert.ok(row.scrollWidth <= row.innerWidth, `${at}: no sideways scroll`);
+}
+
+test("47 Signature amount in Edge at 340x667 and 1280: the row with its arrow and with Never, its sheet, nothing overflowing", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { pilot: SEEDS.pilotItems }, env: ENV }, async (app) => {
-    for (const visit of [VISITS[0], VISITS[2]]) {
+    for (const visit of [{ ...VISITS[0], height: 667 }, VISITS[2]]) {
       const at = `${visit.width}px`;
       await app.open("pilot", visit.width, visit.height);
       await app.steps(visit.settings);
@@ -107,16 +118,13 @@ test("47 Signature amount in Edge at 340 and 1280: the row and its sheet, nothin
       // The second width opens the same shop again: the seed makes it fresh, so the default is back.
       assert.equal(row.value, "₵50.00", `${at}: the default`);
       assert.ok(row.last, `${at}: the last row of the card`);
-      assert.ok(row.height >= 56, `${at}: a 56px target (${row.height})`);
-      assert.ok(row.left >= 0 && row.right <= row.innerWidth && row.valueRight <= row.right + 0.5, `${at}: the row is inside the screen`);
-      assert.ok(row.sizes.every((size) => size >= 17), `${at}: 17px or larger (${row.sizes})`);
-      assert.ok(row.scrollWidth <= row.innerWidth, `${at}: no sideways scroll`);
-      await shot(app, `sigamount-card-${visit.width}`);
+      checkRow(row, at);
+      await shot(app, `sigfix-row-${visit.width}`);
 
       await app.evaluate(`document.querySelector("[data-signature-amount-row] > button").click()`);
       const sheet = await waitFor(() => app.evaluate(SIGNATURE_SHEET), `${at}: the sheet`);
       await sleep(300);
-      await shot(app, `sigamount-sheet-${visit.width}`);
+      await shot(app, `sigfix-sheet-${visit.width}`);
       assert.equal(sheet.value, "50", `${at}: filled with the amount in force`);
       assert.equal(sheet.name, "Signature amount, Ghana cedis", `${at}: the field's name`);
       assert.equal(sheet.help, "Credit of this amount or more asks your customer to sign. Leave empty to never ask.", `${at}: the helper`);
@@ -133,6 +141,15 @@ test("47 Signature amount in Edge at 340 and 1280: the row and its sheet, nothin
       await app.type("120");
       await app.evaluate(`document.querySelector("[data-signature-amount-save]").click()`);
       await waitFor(() => app.evaluate(`!document.querySelector("[data-signature-amount-form]") && document.querySelector("[data-signature-amount-value]")?.textContent === "₵120.00"`), `${at}: the sheet closes and the row shows the new amount`);
+
+      // Emptied and saved: never ask.
+      await app.evaluate(`document.querySelector("[data-signature-amount-row] > button").click()`);
+      await waitFor(() => app.evaluate(SIGNATURE_SHEET), `${at}: the sheet again`);
+      await app.evaluate(`(() => { const input = document.querySelector("[data-signature-amount-form] input"); input.focus(); input.select(); document.execCommand("delete"); })()`);
+      await app.evaluate(`document.querySelector("[data-signature-amount-save]").click()`);
+      const never = await waitFor(async () => { const r = await app.evaluate(`!document.querySelector("[data-signature-amount-form]") && ${SIGNATURE_ROW}`); return r?.value === "Never" && r; }, `${at}: the row reads Never`);
+      checkRow(never, `${at} Never`);
+      await shot(app, `sigfix-never-${visit.width}`);
     }
   });
 });
