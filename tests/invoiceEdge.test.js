@@ -108,11 +108,11 @@ const HOLD = `${FAKE_SHARE}
   window.__release = () => { for (const go of window.__held.splice(0)) go(); };
   const realTimeout = window.setTimeout;
   window.setTimeout = (go, ms, ...rest) => (window.__hold && (ms === 400 || ms === 2000) ? (window.__held.push(go), 0) : realTimeout(go, ms, ...rest));`;
-async function feedbackShot(app, name) {
+async function feedbackShot(app, name, run = "feedback") {
   const folder = "agent-handoff/layout-shots";
   mkdirSync(folder, { recursive: true });
   const { data } = await app.send("Page.captureScreenshot", { format: "png" });
-  writeFileSync(join(folder, `feedback-${name}.png`), Buffer.from(data, "base64"));
+  writeFileSync(join(folder, `${run}-${name}.png`), Buffer.from(data, "base64"));
 }
 const colourOf = (app, selector) => app.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).backgroundColor`);
 const token = (app, name) => app.evaluate(`(() => { const probe = document.createElement("i"); probe.style.backgroundColor = "var(${name})"; document.body.append(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour; })()`);
@@ -192,6 +192,36 @@ test("a pressed button shows it; Share, Excel and CSV keep their size while busy
     }
   });
 });
+
+// rules_global.invoice, FAILED SHARE LINE: the share sheet refuses the file, and saving it instead fails too.
+const FAILING_SHARE = `${FAKE_SHARE}
+  Object.defineProperty(navigator, "share", { configurable: true, value: async () => { throw new DOMException("test: refused", "NotAllowedError"); } });
+  URL.createObjectURL = () => { throw new Error("test: not saved"); };`;
+const FAILED_LINE = `(() => {
+  const line = document.querySelector("[data-invoice-sheet] [role=alert]");
+  if (!line) return null;
+  const { left, right, height } = line.getBoundingClientRect(), style = getComputedStyle(line);
+  return { text: line.textContent, size: style.fontSize, lines: Math.round(height / parseFloat(style.lineHeight)), inside: left >= 0 && right <= innerWidth && line.scrollWidth <= line.clientWidth };
+})()`;
+test("a failed share: the line in the sheet, at most two lines, and Share as before", { skip, timeout: 300_000 }, () =>
+  withEdgeApp({ seeds, env: ENV, eachLoad: FAILING_SHARE }, async (app) => {
+    for (const [width, height] of [[340, 740], [1280, 800]]) {
+      await app.open("owner", width, height);
+      await app.steps(CREDIT);
+      await is(app, `document.querySelector("${BUTTON}")`, `${width}px: the button on Saved as credit`);
+      await app.evaluate(`(document.querySelector("${BUTTON}").click(), true)`);
+      await is(app, `document.querySelector("[data-invoice-share]:not([disabled])")`, `${width}px: the file is ready`);
+      const idle = await app.evaluate(FILE_BUTTON("[data-invoice-share]"));
+      await app.evaluate(`(document.querySelector("[data-invoice-share]").click(), true)`);
+      const { lines, ...line } = await waitFor(() => app.evaluate(FAILED_LINE), `${width}px: the line`);
+      assert.deepEqual(line, { text: "Could not share this invoice. Try again.", size: "17px", inside: true }, `${width}px`);
+      assert.ok(lines >= 1 && lines <= 2, `${width}px: ${lines} lines`);
+      assert.deepEqual(await app.evaluate(FILE_BUTTON("[data-invoice-share]")), idle, `${width}px: no tick, and it can be tapped`);
+      await fits(app, "[data-invoice-share]", width, `${width}px failed`);
+      await sleep(200);
+      await feedbackShot(app, `failed-${width}`, "invoicewords");
+    }
+  }));
 
 // Two halves, a browser each, side by side: never more than two.
 describe("Invoice: on a credit sale with a number only; its sheet shares a real PDF", { skip, concurrency: 2 }, () => {

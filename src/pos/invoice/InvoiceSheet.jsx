@@ -26,6 +26,8 @@ async function prepareInvoice(saleId) {
     // The number and the network 62 shows the customer.
     shop: { ...shop, momoReceivingNumber: momo.number, momoReceivingNetwork: momo.network },
     payBy: invoicePayBy(sale, debt)
+  }).catch((cause) => {
+    throw Object.assign(new Error("The invoice file could not be made.", { cause }), { notMade: true });
   });
   return {
     file,
@@ -48,7 +50,7 @@ export default function InvoiceSheet({ saleId, invoiceNo, onClose }) {
     let live = true;
     prepareInvoice(saleId).then((ready) => { if (live) setInvoice(ready); }, (error) => {
       console.error(`Could not make the invoice of sale ${saleId}.`, error);
-      if (live) setProblem(t(error?.notLoaded ? "credit.screenNotLoaded" : "money.screenError"));
+      if (live) setProblem(error?.notMade ? "invoice.shareFailed" : error?.notLoaded ? "credit.screenNotLoaded" : "money.screenError");
     });
     return () => { live = false; };
   }, [saleId]);
@@ -60,14 +62,21 @@ export default function InvoiceSheet({ saleId, invoiceNo, onClose }) {
     return () => opener?.focus?.();
   }, []);
 
+  // After a file that could not be made, the tap makes it again: the line says Try again.
+  async function makeAndShare() {
+    const ready = await prepareInvoice(saleId);
+    setInvoice(ready);
+    return shareInvoice(ready.file);
+  }
+
   // One share sheet at a time: a second tap while it is open would be refused (useFileAction).
   async function share() {
     setProblem("");
     try {
-      await sharing.run("share", () => shareInvoice(invoice.file));
+      await sharing.run("share", () => (invoice ? shareInvoice(invoice.file) : makeAndShare()));
     } catch (error) {
       console.error(`Could not share or save the invoice of sale ${saleId}.`, error);
-      setProblem(t("money.screenError"));
+      setProblem("invoice.shareFailed");
     }
   }
 
@@ -91,8 +100,8 @@ export default function InvoiceSheet({ saleId, invoiceNo, onClose }) {
             <EventDetail amount label={t("invoice.balance")} name="balance-owed">{formatGhs(invoice.owedPesewas)}</EventDetail>
           </>}
         </KeyValueRows>
-        {problem && <p role="alert" className="text-[17px] text-[#0F172A]">{problem}</p>}
-        <FileActionButton main phase={sharing.phaseOf("share")} data-invoice-share="" disabled={!invoice || sharing.busy} onClick={() => void share()} className="h-14 max-w-60 self-center">{t("invoice.share")}</FileActionButton>
+        {problem && <p role="alert" className="text-[17px] text-[#0F172A]">{t(problem)}</p>}
+        <FileActionButton main phase={sharing.phaseOf("share")} data-invoice-share="" disabled={(!invoice && problem !== "invoice.shareFailed") || sharing.busy} onClick={() => void share()} className="h-14 max-w-60 self-center">{t("invoice.share")}</FileActionButton>
       </section>
     </div>
   );

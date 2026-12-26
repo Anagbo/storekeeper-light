@@ -655,6 +655,7 @@ const ENGLISH = Object.freeze({
   // opens the sheet; "invoice.share" is the button inside the sheet (owner, 25 Dec 2026).
   "invoice.word": "Invoice",
   "invoice.share": "Share",
+  "invoice.shareFailed": "Could not share this invoice. Try again.",
   "invoice.number": "Invoice no.",
   "invoice.issuedOn": "Issued on",
   "invoice.arose": "Sale on credit",
