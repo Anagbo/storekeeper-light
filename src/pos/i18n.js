@@ -669,7 +669,7 @@ const ENGLISH = Object.freeze({
   "invoice.reference": "Send your payment reference:",
   "invoice.thanks": "Thank you!",
   "invoice.staysOpen": "This invoice stays open until the balance is {zero}. Each payment you make gets its own receipt.",
-  "invoice.footer": "{shop} · invoice made with StoreKeeper",
+  "invoice.footer": "{shop} · Powered by StoreKeeper", // the PDF receipt's too (owner, 26 Dec 2026)
   "invoice.page": "Page {n} of {m}",
   "saleRecorded.done": "Done",
   "saleRecorded.newSale": "New sale",

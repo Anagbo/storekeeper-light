@@ -59,7 +59,7 @@ test("every approved word, the sale's figures and the shop's own details, one A4
     "How to pay", "Cash at the shop, or Mobile Money to", "MTN 024 000 0001 (Ama’s Provision Store)",
     "Send your payment reference:", "INV-K7M2-A-0001", "Thank you!",
     "This invoice stays open until the balance is GH₵0.00. Each payment you make gets its own receipt.",
-    "Ama’s Provision Store · invoice made with StoreKeeper"
+    "Ama’s Provision Store · Powered by StoreKeeper"
   ]) assert.ok(written.includes(text), `${text}\nin\n${written.join("\n")}`);
   assert.equal(count(file.all, "22/12/2026"), 1, "the sale date once, under Issued on");
   assert.doesNotMatch(file.all, /Page \d|MOCK/);
