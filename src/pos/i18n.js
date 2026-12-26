@@ -1408,6 +1408,9 @@ const ENGLISH = Object.freeze({
   "staff.moved": "{name} was moved to {shop}.",
   "staff.moveFailed": "{name} could not be moved. Try again.",
   "staff.moveOffline": "Connect to the internet to move {name}.",
+  "staff.resetPin": "Reset PIN",
+  "staff.resetPinAsk": "Reset {name}’s PIN?",
+  "staff.resetPinNote": "{name} will be signed out and must choose a new PIN.",
   "sharedPhone.offline": "Connect to the internet to change this phone.",
   // The browser is online but the server did not answer (a network error or a timeout; never a 4xx or 5xx answer).
   "server.unreachable": "Can’t reach StoreKeeper right now. Try again in a moment.",

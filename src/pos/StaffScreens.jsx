@@ -4,11 +4,11 @@ import { getShopState } from "../db/shopState.js";
 import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { currentShopName } from "../db/shops.js";
-import { addStaff, getAuthState, moveStaff, removeStaff } from "../sync/auth.js";
+import { addStaff, getAuthState, moveStaff, removeStaff, resetStaffPin } from "../sync/auth.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import { planRefusalOf } from "../sync/planRefusal.js";
 import { limit, useCan } from "../sync/role.js";
-import { AuthErrorLine, AuthPhoneField, AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
+import { AuthErrorLine, AuthNotice, AuthPhoneField,AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
@@ -347,10 +347,10 @@ export function AddSalesperson({ onBack, onReturnTo }) {
 }
 
 // 83 Salesperson: Role, Phone number, Shop, Phone (last seen), the grey note, Move to another shop (only
-// for an owner with two or more shops: a list of the owner's other shops, then a question) and Remove
-// {name} (red outlined: the one allowed red, for a destructive action), which asks first. Moved or
-// removed: back to 82, which asks the server again.
-export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff }) {
+// for an owner with two or more shops: a list of the owner's other shops, then a question), Reset PIN (a
+// sheet with a temporary PIN) and Remove {name} (red outlined: the one allowed red, for a destructive
+// action), which asks first. Moved or removed: back to 82, which asks the server again.
+export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff, resetPin = resetStaffPin }) {
   const online = useOnline();
   const wide = useWide();
   const wideDialog = useWideDialogs();
@@ -363,6 +363,12 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
   const busyRef = useRef(false);
   const [failure, setFailure] = useState(null);
   const [moveFailure, setMoveFailure] = useState(null);
+  // Reset PIN: the temporary PIN is only in this screen's state, never in params, drafts or logs, and is
+  // emptied when the sheet closes. Nobody but someone who manages staff sees the button.
+  const managesStaff = useCan("manage_staff");
+  const [resetting, setResetting] = useState(false);
+  const [tempPin, setTempPin] = useState("");
+  const [resetFailed, setResetFailed] = useState(false);
   // What Try again repeats after a request got no answer.
   const retryRef = useRef(null);
   useBackBlock(busy);
@@ -411,6 +417,32 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
     }
   }
 
+  function closeReset() {
+    if (busyRef.current) return;
+    setTempPin("");
+    setResetFailed(false);
+    setResetting(false);
+  }
+
+  async function submitReset(event) {
+    event.preventDefault();
+    if (!isFullPin(tempPin) || !online || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setResetFailed(false);
+    try {
+      await resetPin(openShopId, person.userId, { tempPin });
+      setTempPin("");
+      setResetting(false);
+    } catch (error) {
+      console.warn("Could not reset the salesperson's PIN.", error?.message);
+      setResetFailed(true);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   const details = [
     [t("staff.roleLabel"), t("staff.salesperson")],
     [t("staff.phoneNumber"), formatPhoneForDisplay(person.phone)],
@@ -453,8 +485,22 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
       </DialogButtons>
     </>
   ) : null;
+  // The same field and check as 84. Offline the sheet still opens and says why nothing can be sent.
+  const resetSheet = (
+    <form onSubmit={(event) => void submitReset(event)} className="flex flex-col gap-3" autoComplete="off" noValidate>
+      <CardTitle as="h2" id="staff-reset-title" className="break-words">{t("staff.resetPinAsk", { name })}</CardTitle>
+      <PinField label={t("staff.tempPin")} value={tempPin} onChange={(value) => { setTempPin(value); setResetFailed(false); }} autoFocus disabled={busy} />
+      {tempPin !== "" && !isFullPin(tempPin) && <FieldHint>{t("staff.needTempPin")}</FieldHint>}
+      <p data-staff-reset-note="" className="text-[17px] font-body text-[#475569]">{t("staff.resetPinNote", { name })}</p>
+      {(resetFailed || !online) && <AuthNotice>{t("auth.offline")}</AuthNotice>}
+      <DialogButtons>
+        <PosPrimaryButton type="submit" data-staff-reset-confirm="" disabled={busy || !isFullPin(tempPin)}>{t("staff.resetPin")}</PosPrimaryButton>
+        <PosSecondaryButton type="button" onClick={closeReset} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      </DialogButtons>
+    </form>
+  );
   const offline = !online;
-  const moveOffline = !online && canSwitch && otherShops.length > 0;
+  const moveOffline =!online && canSwitch && otherShops.length > 0;
   const unreachable = online && (failure === "offline" || moveFailure === "offline");
   const tryAgain = () => retryRef.current?.();
   return (
@@ -484,6 +530,16 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff 
         </WideDialog>
       ) : (
         <section role="dialog" aria-labelledby="staff-move-title" data-staff-move-sheet="" className="flex flex-col gap-3 rounded-[18px] border border-edge bg-white p-4">{moveSheet}</section>
+      ))}
+      {managesStaff && (!resetting || wideDialog) && (
+        <PosSecondaryButton type="button" data-staff-reset="" onClick={() => setResetting(true)} disabled={busy} className={wide ? "w-full max-w-[240px]" : "w-full"}>
+          {t("staff.resetPin")}
+        </PosSecondaryButton>
+      )}
+      {managesStaff && resetting && (wideDialog ? (
+        <WideDialog labelledBy="staff-reset-title" onClose={closeReset}>{resetSheet}</WideDialog>
+      ) : (
+        <section role="dialog" aria-labelledby="staff-reset-title" data-staff-reset-sheet="" className="flex flex-col gap-3 rounded-[18px] border border-edge bg-white p-4">{resetSheet}</section>
       ))}
       {offline && <StaffLine>{t("staff.removeOffline", { name })}</StaffLine>}
       {failure === "failed" && <AuthErrorLine id="staff-remove-failed">{t("staff.removeFailed", { name })}</AuthErrorLine>}

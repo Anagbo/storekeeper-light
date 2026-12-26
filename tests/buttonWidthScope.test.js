@@ -63,6 +63,7 @@ const allowed = {
     ["setAttempt((count) => count + 1)", "max-w-[240px]", "wide Staff and devices retry"],
     ['open("AddSalesperson")', "max-w-[240px]", "wide Staff and devices add action"],
     ["data-staff-move=", "max-w-[240px]", "wide staff detail move action"],
+    ["data-staff-reset=", "max-w-[240px]", "wide staff detail Reset PIN action"],
     ["data-staff-remove=", "max-w-[240px]", "wide staff detail remove action"]
   ],
   "StockNotice.jsx": [
