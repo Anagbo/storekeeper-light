@@ -3,8 +3,8 @@ import { formatDate, formatTime } from "../../lib/formatDate.js";
 import { formatQuantity, isQuantityMilli } from "../../lib/quantity.js";
 import { isReceiptNo } from "../../lib/receiptNo.js";
 import { posText as t } from "../i18n.js";
-import { receiptDueLines } from "../receiptDueLine.js";
-import { formatDateTime, receiptShop } from "../receiptTemplates.js";
+import { dueLineParts, receiptDueLines } from "../receiptDueLine.js";
+import { creditSaleSummary, formatDateTime, receiptShop } from "../receiptTemplates.js";
 import { bold, clean, fitText, GREEN, GREY, regular, RULE, splitRows, STRIPE, TINT, WHITE, wrapText } from "./buildInvoice.js";
 import { createPdf } from "./pdfWriter.js";
 
@@ -58,8 +58,13 @@ function saleDetails(sale) {
     ...parts,
     owedPesewas,
     payBy: formatDate(sale.dueDate || ""),
-    // Under Owed only, as in the text.
-    nowOwesPesewas: owedPesewas > 0 && isMoney(sale.nowOwesPesewas) ? sale.nowOwesPesewas : null
+    // Under Owed only, as in the text. Saved as credit (31) always says the balance, as its text does.
+    nowOwesPesewas: sale.savedAsCredit ? money(sale, "nowOwesPesewas")
+      : owedPesewas > 0 && isMoney(sale.nowOwesPesewas) ? sale.nowOwesPesewas : null,
+    savedAsCredit: Boolean(sale.savedAsCredit),
+    timestamp: sale.timestamp,
+    // The due line of the text of Saved as credit; the text of a sale on 30 has none.
+    dueLines: sale.savedAsCredit ? receiptDueLines(sale.debt, sale.nowOwesPesewas).map(dueLineParts) : []
   };
 }
 
@@ -73,8 +78,8 @@ function paymentDetails(payment) {
     receivedPesewas: parts.cashPesewas + parts.momoPesewas,
     ...parts,
     balancePesewas: money(payment, "personOwedPesewas"),
-    // The line of the text receipt, only with a plan.
-    nextPayment: payment.plan?.isInstallmentPlan ? receiptDueLines(payment.plan, payment.remainingPesewas).join("") : ""
+    // The line of the text receipt: Next payment with a plan, Due on for a debt with a date.
+    dueLines: receiptDueLines(payment.plan, payment.remainingPesewas).map(dueLineParts)
   };
 }
 
@@ -112,7 +117,10 @@ export function buildReceipt({ sale, payment, formatMoney, fonts }) {
     return pdf;
   }
 
-  const totals = totalRows(details.sale);
+  // The mint bar and the lines under it.
+  const { bar, list } = details.sale.savedAsCredit ? creditTotals(details.sale)
+    : { bar: [t("split.total"), formatMoney(details.sale.totalPesewas)], list: totalRows(details.sale) };
+  const totals = measured(list);
   const rows = details.sale.lines.map((line) => {
     const names = wrap(line.name, ITEM_WIDTH, regular(9), 3);
     return {
@@ -124,14 +132,15 @@ export function buildReceipt({ sale, payment, formatMoney, fonts }) {
     };
   });
   // A sale by amount only has no lines and no table, as in the text. The parts under the table stay together.
-  const pages = rows.length ? splitRows(rows, BOTTOM - y - HEADING_HEIGHT, BOTTOM - TOP - HEADING_HEIGHT, 78 + totals.length * TOTAL_ROW) : [[]];
+  const under = totals.reduce((sum, { parts }) => sum + parts.length * TOTAL_ROW, 0);
+  const pages = rows.length ? splitRows(rows, BOTTOM - y - HEADING_HEIGHT, BOTTOM - TOP - HEADING_HEIGHT, 78 + under) : [[]];
   pages.forEach((pageRows, index) => {
     if (index) {
       page = pdf.addPage();
       y = TOP;
     }
     if (pageRows.length) drawTable(pageRows);
-    if (index === pages.length - 1) drawTotals(details.sale.totalPesewas, totals);
+    if (index === pages.length - 1) drawTotals(bar, totals);
     drawFooter(index + 1, pages.length);
   });
   return pdf;
@@ -201,42 +210,62 @@ export function buildReceipt({ sale, payment, formatMoney, fonts }) {
     ];
   }
 
-  function drawRows(list) {
-    for (const { label, value, strong } of list) {
+  // Saved as credit (31): the words and lines of its text receipt. Its first line stands in the mint bar; the
+  // balance, its last, is bold; then the due line.
+  function creditTotals(saleParts) {
+    const [bar, ...rest] = creditSaleSummary(saleParts, formatMoney);
+    const summary = rest.map(([label, value], index) => ({ label, value, strong: index === rest.length - 1 }));
+    return { bar, list: [...summary, ...dueRows(saleParts.dueLines)] };
+  }
+
+  function dueRows(dueLines) {
+    return dueLines.map(([label, value]) => ({ label, value }));
+  }
+
+  // Each line with its style and the parts of its figure. Paid parts in brackets that do not fit beside their
+  // label go to a line of their own, at the same size.
+  function measured(list) {
+    return list.map(({ label, value, strong }) => {
       const style = strong ? bold(10.5) : regular(10.5);
+      const space = COLUMNS.amount - COLUMNS.item - pdf.measure(label, style) - 8;
+      const parts = pdf.measure(value, style) > space ? value.split(/ (?=\()/) : [value];
+      return { label, style, space, parts };
+    });
+  }
+
+  function drawRows(lines) {
+    for (const { label, style, space, parts } of lines) {
       page.text(label, COLUMNS.item, y + 12, style);
-      page.text(value, COLUMNS.amount, y + 12, { ...fit(value, 250, style), align: "right" });
-      y += TOTAL_ROW;
+      parts.forEach((part, index) => {
+        page.text(part, COLUMNS.amount, y + 12, { ...fit(part, index ? COLUMNS.amount - COLUMNS.item : space, style), align: "right" });
+        y += TOTAL_ROW;
+      });
     }
   }
 
-  function drawTotals(totalPesewas, list) {
-    const total = formatMoney(totalPesewas);
+  function drawTotals([label, figure], lines) {
     page.rect(LEFT, y, WIDTH, 32, { fill: TINT, radius: 7 });
-    page.text(t("split.total"), COLUMNS.item, y + 21, bold(12.5, GREEN));
-    page.text(total, COLUMNS.amount, y + 21, { ...fit(total, 230, bold(14, GREEN)), align: "right" });
+    page.text(label, COLUMNS.item, y + 21, bold(12.5, GREEN));
+    page.text(figure, COLUMNS.amount, y + 21, { ...fit(figure, 230, bold(14, GREEN)), align: "right" });
     y += 38;
-    drawRows(list);
+    drawRows(lines);
     drawThanks();
   }
 
-  function drawPayment({ receivedPesewas, balancePesewas, nextPayment, ...parts }) {
+  function drawPayment({ receivedPesewas, balancePesewas, dueLines, ...parts }) {
     const received = formatMoney(receivedPesewas);
     page.text(t("collect.received"), COLUMNS.item, y + 12, regular(10.5, GREY));
     page.text(received, COLUMNS.item, y + 40, fit(received, WIDTH - 20, bold(26, GREEN)));
     y += 56;
     page.line(LEFT, y, RIGHT, y, { color: RULE });
     y += 8;
-    drawRows([
+    drawRows(measured([
       ...paidRows(parts),
       balancePesewas > 0
         ? { label: t("receipt.balanceNow"), value: formatMoney(balancePesewas), strong: true }
-        : { label: t("receipt.nothingOwed"), value: "", strong: true }
-    ]);
-    if (nextPayment) {
-      page.text(nextPayment, COLUMNS.item, y + 12, fit(nextPayment, WIDTH - 20, regular(10.5)));
-      y += TOTAL_ROW;
-    }
+        : { label: t("receipt.nothingOwed"), value: "", strong: true },
+      ...dueRows(dueLines)
+    ]));
     drawThanks();
   }
 

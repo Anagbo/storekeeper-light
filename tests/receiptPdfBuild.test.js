@@ -102,19 +102,149 @@ test("a sale with a part owed (30): Owed and Now owes as the text has them", asy
   allOnPage(file.pages);
 });
 
-test("Saved as credit (31): the figures of its text receipt, with the Owed and Now owes lines", async () => {
-  const result = { saleTransaction: CREDIT, amountPesewas: 22800, initialPaymentPesewas: 10000, totalDebtPesewas: 15500, dueDate: "2027-01-08", debtAfter: { isInstallmentPlan: false },
-    initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 6000 }, { paymentMethod: "momo", amountPesewas: 4000 }] };
-  const text = buildCreditSaleReceipt(result, SHOP, { shopDetails });
-  const file = await pdfOf({ sale: creditSaleReceiptFields(result, SHOP, { shopDetails }) });
-  for (const figure of ["GH₵228.00", "GH₵60.00", "GH₵40.00", "GH₵155.00", "GH₵170.00", "GH₵58.00"]) {
-    assert.ok(text.includes(figure) && file.all.includes(figure), figure);
+// The credit sale of Saved as credit (31): one-time, with a due date; or with a payment plan.
+const RESULT = { saleTransaction: CREDIT, amountPesewas: 22800, initialPaymentPesewas: 10000, totalDebtPesewas: 15500, dueDate: "2027-01-08", debtAfter: { isInstallmentPlan: false },
+  initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 6000 }, { paymentMethod: "momo", amountPesewas: 4000 }] };
+const RESULT_PLAN = { ...RESULT, installmentPlan: PLAN, debtAfter: PLAN };
+const BALANCE_AS_OF = `Balance owed as of ${WHEN}`;
+
+test("Saved as credit (31): the words and figures of its own text receipt, not those of 30", async () => {
+  const file = await pdfOf({ sale: creditSaleReceiptFields(RESULT, SHOP, { shopDetails }) });
+  keepSample("receipt-saved-as-credit.pdf", file.bytes);
+  has(file, ["Receipt no. K7M2-A-0042", "This sale", "GH₵228.00", "Paid today", "GH₵100.00 (Cash GH₵60.00, MoMo GH₵40.00)", BALANCE_AS_OF, "GH₵155.00", "Due on", "08/01/2027", "Thank you!"]);
+  assert.doesNotMatch(file.all, /^(Total|Paid|Owed|Now owes)$|pay by|Kofi/m);
+  const plan = await pdfOf({ sale: creditSaleReceiptFields(RESULT_PLAN, SHOP, { shopDetails }) });
+  keepSample("receipt-saved-as-credit-plan.pdf", plan.bytes);
+  has(plan, ["This sale", "Paid today", BALANCE_AS_OF, "Next payment", "GH₵15.00 on 29/12/2026"]);
+  assert.doesNotMatch(plan.all, /Due on|pay by/);
+});
+
+// Nothing paid: no Paid today line, as in the text. Paid parts too wide for the line go under it, at the same size.
+test("Saved as credit: nothing paid has no Paid today; very long paid parts take a second line", async () => {
+  const none = { ...RESULT, initialPaymentPesewas: 0, initialPaymentParts: [], saleTransaction: { ...CREDIT, cashReceivedPesewas: 0, momoReceivedPesewas: 0, creditExtendedPesewas: 22800 } };
+  assert.doesNotMatch((await pdfOf({ sale: creditSaleReceiptFields(none, SHOP, { shopDetails }) })).all, /Paid/);
+  const lines = [line("Generator", 1, 200_000_000)];
+  const big = { ...RESULT, amountPesewas: 200_000_000, initialPaymentPesewas: 101_234_567, totalDebtPesewas: 98_765_433,
+    initialPaymentParts: [{ paymentMethod: "cash", amountPesewas: 51_234_567 }, { paymentMethod: "momo", amountPesewas: 50_000_000 }],
+    saleTransaction: saleOf({ ...CREDIT, items_json: JSON.stringify(lines), amountPesewas: 200_000_000, total_amount: 200_000_000 }, lines) };
+  const file = await pdfOf({ sale: creditSaleReceiptFields(big, SHOP, { shopDetails }) });
+  has(file, ["Paid today", "GH₵1,012,345.67", "(Cash GH₵512,345.67, MoMo GH₵500,000.00)"]);
+  const written = file.pages[0].texts;
+  const at = (text) => written.find((part) => part.text === text);
+  assert.equal(at("Paid today").y - at("(Cash GH₵512,345.67, MoMo GH₵500,000.00)").y, 18);
+  assert.equal(at("(Cash GH₵512,345.67, MoMo GH₵500,000.00)").size, 10.5);
+  assert.equal(at("Paid today").y - at(BALANCE_AS_OF).y, 36);
+  allOnPage(file.pages);
+});
+
+// What the PDF writes for one line of a text receipt: runs of strings that stand one after the other. The label of a
+// line and its figure are two columns; the parts paid are one line each.
+function writtenFor(line) {
+  const shop = /^Receipt from (.+)$/.exec(line);
+  if (shop) return [["Receipt"], [shop[1]]];
+  const item = /^(.+) × (.+?): (.+)$/.exec(line);
+  if (item) return [[item[1]], [item[2]], [item[3]]];
+  const received = /^Received from (.+): (\S+) \((.+)\)$/.exec(line);
+  if (received) {
+    const [, name, total, how] = received;
+    const parts = how.includes("GH") ? how.split(", ") : [`${how} ${total}`];
+    return [["Received from", name], ["Received", total], ...parts.map((part) => [part])];
   }
-  has(file, ["Receipt no. K7M2-A-0042", "Total", "GH₵228.00", "Owed", "GH₵128.00, pay by 08/01/2027", "Now owes", "GH₵155.00"]);
-  // With a plan the text names no date to pay by.
-  const plan = await pdfOf({ sale: creditSaleReceiptFields({ ...result, installmentPlan: PLAN, debtAfter: PLAN }, SHOP, { shopDetails }) });
-  has(plan, ["Owed", "GH₵128.00"]);
-  assert.doesNotMatch(plan.all, /pay by/);
+  const paid = /^Paid: (.+)$/.exec(line);
+  if (paid) return paid[1].split(", ").map((part) => ["Paid", part]);
+  const when = /^(\d\d\/\d\d\/\d{4}),? (\d\d:\d\d)$/.exec(line);
+  if (when) return [["Date", `${when[1]}, ${when[2]}`]];
+  const due = /^(Due on) (.+)$/.exec(line) ?? /^(.*): (.+)$/.exec(line);
+  return due ? [[due[1], due[2]]] : [[line]];
+}
+function hasEveryLine(file, text) {
+  const written = file.written;
+  for (const textLine of text.split("\n").filter(Boolean)) {
+    for (const run of writtenFor(textLine)) {
+      const found = written.some((_, start) => run.every((part, index) => written[start + index] === part));
+      assert.ok(found, `${textLine}: ${run.join(" | ")}\nin\n${written.join("\n")}`);
+    }
+  }
+}
+
+test("30: every line of the text receipt is on the PDF with the same words and figures", async () => {
+  for (const [transaction, options] of [[saleOf(), {}], [CREDIT, { nowOwesPesewas: 15500 }]]) {
+    const file = await pdfOf({ sale: saleReceiptFields(transaction, SHOP, { shopDetails, ...options }) });
+    hasEveryLine(file, buildSaleReceiptFromTransaction(transaction, SHOP, { shopDetails, ...options }));
+  }
+});
+
+test("31: every line of the text receipt is on the PDF, with a due date and with a payment plan", async () => {
+  for (const [result, last] of [[RESULT, "Due on 08/01/2027"], [RESULT_PLAN, "Next payment: GH₵15.00 on 29/12/2026"]]) {
+    const text = buildCreditSaleReceipt(result, SHOP, { shopDetails });
+    assert.ok(text.split("\n").includes(last), text);
+    hasEveryLine(await pdfOf({ sale: creditSaleReceiptFields(result, SHOP, { shopDetails }) }), text);
+  }
+});
+
+test("28: every line of the text receipt is on the PDF, with Due on, with a plan, split and paid off", async () => {
+  const cases = [
+    [collection(), /^Due on 08\/01\/2027$/m],
+    [collection({ debtAfter: PLAN }), /^Next payment: GH₵15\.00 on 29\/12\/2026$/m],
+    [collection({ parts: [{ paymentMethod: "cash", amountPesewas: 2000 }, { paymentMethod: "momo", amountPesewas: 3000 }] }), /\(Cash GH₵20\.00, MoMo GH₵30\.00\)/],
+    [collection({ remainingPesewas: 0, personOwedPesewas: 0 }), /^Nothing owed now$/m]
+  ];
+  for (const [result, has28] of cases) {
+    const text = buildPaymentReceiptFromCollection(result, SHOP);
+    assert.match(text, has28);
+    hasEveryLine(await pdfOf({ payment: paymentReceiptFields(result, SHOP) }), text);
+  }
+});
+
+// DESIGN LOCK (owner, 26 Dec 2026): the look of the three approved samples. A change of size, colour or place fails.
+const COLOURS = { "0.024 0.306 0.231": "green", "0.059 0.09 0.165": "ink", "0.278 0.333 0.412": "grey", "1 1 1": "white" };
+const MINT = "0.82 0.98 0.898 rg";
+const HAIR = "0.796 0.835 0.882 RG 1 w";
+function looks(file) {
+  const { content, texts } = file.pages[0];
+  const colours = [...content.matchAll(/ Tf (\S+ \S+ \S+) rg /g)].map(([, colour]) => COLOURS[colour] ?? colour);
+  return (text) => {
+    const index = texts.findIndex((part) => part.text === text);
+    assert.ok(index >= 0, text);
+    const { size, font } = texts[index];
+    return `${size} ${font.replace("StoreKeeperInvoice-", "")} ${colours[index]}`;
+  };
+}
+function looksLike(file, expected) {
+  const look = looks(file);
+  for (const [text, style] of expected) assert.equal(look(text), style, text);
+  const { dictionary, content, texts } = file.pages[0];
+  assert.match(dictionary, /\/MediaBox \[0 0 420 595\]/);
+  const footer = texts.at(-1);
+  assert.deepEqual([footer.text, footer.x, footer.y], [`${SHOP} · Powered by StoreKeeper`, 32, 33], "the footer, 8pt, 32 from the left");
+  assert.ok(content.includes(`${HAIR} 32 47 m 388 47 l S`), "the hairline above the footer");
+  const title = texts.find((part) => part.text === "Receipt");
+  assert.ok(Math.abs(title.x - 310) < 1.5, `Receipt ends at the right margin (${title.x})`);
+}
+const HEAD = [[SHOP, "15 Bold green"], ["Receipt", "21 Bold green"], ["12 Market Road, Kumasi", "9 Regular grey"], ["024 000 0000", "9 Regular grey"],
+  ["Date", "8.5 Regular grey"], [WHEN, "10.5 Bold ink"], ["Thank you!", "11 Bold green"], [`${SHOP} · Powered by StoreKeeper`, "8 Regular grey"]];
+const TABLE = [["Item", "9 Bold white"], ["Qty", "9 Bold white"], ["Price", "9 Bold white"], ["Amount", "9 Bold white"], ["Rice, 5 kg bag", "9 Regular ink"], ["GH₵85.00", "9 Regular ink"]];
+
+test("design lock: page size, type, colours and places of the sale, Saved as credit and payment receipts", async () => {
+  const sale = await pdfOf({ sale: saleReceiptFields(CREDIT, SHOP, { shopDetails, nowOwesPesewas: 15500 }) });
+  looksLike(sale, [...HEAD, ...TABLE, ["Receipt no. K7M2-A-0042", "9 Bold ink"], ["Total", "12.5 Bold green"], ["GH₵228.00", "14 Bold green"],
+    ["Paid", "10.5 Regular ink"], ["Owed", "10.5 Regular ink"], ["Now owes", "10.5 Bold ink"], ["GH₵155.00", "10.5 Bold ink"]]);
+  const credit = await pdfOf({ sale: creditSaleReceiptFields(RESULT_PLAN, SHOP, { shopDetails }) });
+  looksLike(credit, [...HEAD, ...TABLE, ["This sale", "12.5 Bold green"], ["GH₵228.00", "14 Bold green"], ["Paid today", "10.5 Regular ink"],
+    [BALANCE_AS_OF, "10.5 Bold ink"], ["GH₵155.00", "10.5 Bold ink"], ["Next payment", "10.5 Regular ink"], ["GH₵15.00 on 29/12/2026", "10.5 Regular ink"]]);
+  const payment = await pdfOf({ payment: { ...paymentReceiptFields(collection(), SHOP), shopDetails } });
+  looksLike(payment, [...HEAD, ["Received from", "8.5 Regular grey"], ["Kofi Mensah", "12 Bold ink"], ["Received", "10.5 Regular grey"],
+    ["GH₵50.00", "26 Bold green"], ["Paid", "10.5 Regular ink"], ["Balance owed now", "10.5 Bold ink"], ["Due on", "10.5 Regular ink"], ["08/01/2027", "10.5 Regular ink"]]);
+  // The mint card and bar, the table's stripes, the hairlines; labels 42 from the left, lines 18 apart.
+  assert.deepEqual([sale, credit, payment].map(({ pages }) => pages[0].content.split(MINT).length - 1), [2, 2, 1]);
+  for (const { pages } of [sale, credit]) assert.ok(pages[0].content.includes("0.973 0.98 0.988 rg") && /0\.024 0\.306 0\.231 rg 37 [\d.]+ m/.test(pages[0].content), "stripes and the green heading, its corners 5");
+  assert.equal(payment.pages[0].content.split(HAIR).length - 1, 2, "under the amount and above the footer");
+  const place = (file, text) => file.pages[0].texts.find((part) => part.text === text);
+  assert.equal(place(sale, "Total").x, 42);
+  assert.equal(place(credit, "This sale").x, 42);
+  assert.equal(place(credit, "Paid today").y - place(credit, BALANCE_AS_OF).y, 18);
+  assert.equal(place(credit, BALANCE_AS_OF).y - place(credit, "Next payment").y, 18);
+  assert.equal(place(payment, "Balance owed now").y - place(payment, "Due on").y, 18);
 });
 
 test("a payment (28): Received above the amount, the balance, and never a Receipt no.", async () => {
@@ -139,7 +269,7 @@ test("a payment: Next payment only with a plan, two parts, and nothing owed", as
   const next = /^Next payment: .+$/m.exec(text)[0];
   assert.equal(next, "Next payment: GH₵15.00 on 29/12/2026");
   const file = await pdfOf({ payment: paymentReceiptFields(planned, SHOP) });
-  has(file, [next, "Cash GH₵20.00", "MoMo GH₵30.00", "GH₵50.00"]);
+  has(file, ["Next payment", "GH₵15.00 on 29/12/2026", "Cash GH₵20.00", "MoMo GH₵30.00", "GH₵50.00"]);
   assert.deepEqual(amounts(file.all), amounts(text));
 
   const paidOff = collection({ remainingPesewas: 0, personOwedPesewas: 0 });
