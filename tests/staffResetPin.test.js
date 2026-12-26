@@ -149,6 +149,9 @@ test("83 Reset PIN: a refusal and no answer show the server line in the sheet, w
     submit(view);
     await until(view, () => has(view, LINE), "the server line");
     assert.ok(textOf(sheet(view)).includes(LINE), "in the sheet");
+    assert.equal(pinInput(view).props.value, "", "the temporary PIN is dropped after a refusal");
+    assert.equal(confirm(view).props.disabled, true, "nothing to send until it is typed again");
+    type(view, TEMP);
     assert.equal(confirm(view).props.disabled, false, "can be tried again");
     assert.deepEqual(returned, []);
   }

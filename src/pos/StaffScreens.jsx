@@ -364,7 +364,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff,
   const [failure, setFailure] = useState(null);
   const [moveFailure, setMoveFailure] = useState(null);
   // Reset PIN: the temporary PIN is only in this screen's state, never in params, drafts or logs, and is
-  // emptied when the sheet closes. Nobody but someone who manages staff sees the button.
+  // emptied when the sheet closes and after a refusal (it is typed again). Nobody but someone who manages staff sees the button.
   const managesStaff = useCan("manage_staff");
   const [resetting, setResetting] = useState(false);
   const [tempPin, setTempPin] = useState("");
@@ -436,6 +436,7 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff,
       setResetting(false);
     } catch (error) {
       console.warn("Could not reset the salesperson's PIN.", error?.message);
+      setTempPin("");
       setResetFailed(true);
     } finally {
       busyRef.current = false;

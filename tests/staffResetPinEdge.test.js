@@ -92,6 +92,10 @@ test("83 Reset PIN and its sheet at 340, 800 and 1280; 77 refused at 340", { ski
       await waitFor(async () => (await sheetText(app)).includes(LINE), `${width}: the server line`);
       await fits(app, `${width} refused sheet`);
       await shot(app, `83-refused-${width}`);
+      // The refusal emptied the field: the temporary PIN is typed again.
+      assert.equal(await app.evaluate(`document.querySelector("[data-pin-field] input").value`), "", `${width}: the PIN is dropped`);
+      await fill(app, "[data-pin-field] input", TEMP);
+      await waitFor(async () => !(await boxOf(app, "[data-staff-reset-confirm]")).disabled, `${width}: enabled again`);
       await app.evaluate(`window.__refuse = false; document.querySelector("[data-staff-reset-confirm]").click()`);
       await waitFor(() => app.evaluate(`!${SHEET}`), `${width}: the sheet closes`);
       await sleep(100);
