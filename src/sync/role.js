@@ -42,6 +42,18 @@ export function isKnownOwnerPhone(phone) {
   return kept.length > 0 && kept.every(isOwnerAccount);
 }
 
+// Contract 78, ROLE IN THE SERVER REPLY: the account's role in a 403 pin_change_required, as the route params
+// of 78: { role }, or {} when the reply has none (an older server) or one this app does not know.
+export function pinChangeRoleParams(error) {
+  const role = error?.body?.role;
+  return role === "owner" || role === "salesperson" ? { role } : {};
+}
+
+// 78: whether an owner chooses the PIN. The reply's role first, then what this phone kept of the number.
+export function ownerChoosesPin({ role } = {}, phone) {
+  return role ? role === "owner" : isKnownOwnerPhone(phone);
+}
+
 // Pure. `account` is the shop's kept account, or null when nobody ever signed in to it.
 // A parked shop (wiring 74, src/db/shops.js) is never "local only": signed in, the session's role (a
 // salesperson session is never owner there); signed out, the kept account's role, else salesperson.

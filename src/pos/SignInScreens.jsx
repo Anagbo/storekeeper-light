@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
-import { isKnownOwnerPhone } from "../sync/role.js";
+import { ownerChoosesPin, pinChangeRoleParams } from "../sync/role.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { isLocked } from "../sync/ownerLock.js";
@@ -74,8 +74,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
         holdTemporaryPin(pin);
         setPin("");
         // The account's role, for the wording of 78. An older server does not send it.
-        const role = error.body?.role;
-        onNavigate("ChoosePin", { phone, ...((role === "owner" || role === "salesperson") && { role }) });
+        onNavigate("ChoosePin", { phone, ...pinChangeRoleParams(error) });
         return;
       }
       if (accessLostReason(error)) {
@@ -238,7 +237,7 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
   // The wording: an owner's temporary PIN came from support, a salesperson's from the owner (who can reset it,
   // the note). The role of the sign-in's reply; an older server sends none, then what this phone kept of the
   // number; unknown is a salesperson. Read once, so nothing moves while the PIN is being saved.
-  const [ownerHere] = useState(() => (params.role ? params.role === "owner" : isKnownOwnerPhone(phone)));
+  const [ownerHere] = useState(() => ownerChoosesPin(params, phone));
   const [temporary, setTemporary] = useState(() => heldTemporaryPin());
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
