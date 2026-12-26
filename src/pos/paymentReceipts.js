@@ -100,7 +100,9 @@ export function buildDebtAddedReceipt({ shopName, customerName, timestamp = Date
   ].join("\n");
 }
 
-export function buildPaymentReceiptFromCollection(result, shopName) {
+// The ONE place that gathers the figures of a payment's receipt (28), for the text (buildPaymentReceipt) and for
+// the PDF (invoice/buildReceipt.js, rules_global.pdf_receipt).
+export function paymentReceiptFields(result, shopName) {
   const sumFor = (method) => (result?.parts ?? [])
     .filter((part) => part.paymentMethod === method)
     .reduce((sum, part) => sum + part.amountPesewas, 0);
@@ -109,7 +111,7 @@ export function buildPaymentReceiptFromCollection(result, shopName) {
   if (cashPesewas + momoPesewas !== result?.amountPesewas) {
     throw new TypeError("The receipt payment parts do not match the recorded collection total.");
   }
-  return buildPaymentReceipt({
+  return {
     shopName,
     customerName: result.customerName,
     timestamp: result.createdAt,
@@ -118,7 +120,11 @@ export function buildPaymentReceiptFromCollection(result, shopName) {
     remainingPesewas: result.remainingPesewas,
     personOwedPesewas: Number.isSafeInteger(result.personOwedPesewas) ? result.personOwedPesewas : result.remainingPesewas,
     plan: result.debtAfter ?? null
-  });
+  };
+}
+
+export function buildPaymentReceiptFromCollection(result, shopName) {
+  return buildPaymentReceipt(paymentReceiptFields(result, shopName));
 }
 
 // 29/43 (wiring "Collection receipt"): the receipt covers the person's latest payment only, with the
