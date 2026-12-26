@@ -8,7 +8,7 @@ import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { Check, Plus, Undo2 } from "lucide-react";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
-import { PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
+import { PosActionBar, PosCard, PosPage, PosPrimaryButton, PosResultBar, PosSecondaryButton, RESULT_BAR_PAGE, useTaskColumn } from "./PosComponents.jsx";
 import { enterMeansNewSale } from "./resultKeys.js";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
@@ -161,7 +161,8 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   const pdf = receiptsOn && <PdfReceiptButton sale={receipt.pdfFields} />;
 
   return (
-    <PosPage className="flex flex-col gap-3">
+    // Phone, a sale just made: New sale is pinned (PosResultBar). The Details view of an earlier sale has none.
+    <PosPage className={`${wide || viewMode ? "" : RESULT_BAR_PAGE} flex flex-col gap-3`}>
       <section className="pt-2 text-center">
         {/* Undone: the owner's label takes the place of Sale recorded, and the green tick goes. */}
         <div data-check-circle="" className={`mx-auto mb-3 grid h-20 w-20 place-items-center rounded-full ${undo.undone ? "bg-[#E2E8F0] text-[#475569]" : "bg-status-green-900 text-white"}`}>
@@ -289,9 +290,11 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
       </div>
       {/* View mode (V2-4): no New sale, the next sale is already open on Sell. */}
       {!viewMode && (
-        <PosPrimaryButton type="button" onClick={onNewSale} className="mt-auto h-[68px] text-2xl">
-          <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
-        </PosPrimaryButton>
+        <PosResultBar>
+          <PosPrimaryButton type="button" onClick={onNewSale} className="h-[68px] text-2xl">
+            <Plus size={28} aria-hidden="true" />{t("saleRecorded.newSale")}
+          </PosPrimaryButton>
+        </PosResultBar>
       )}
       </>}
     </PosPage>
