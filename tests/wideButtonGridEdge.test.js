@@ -89,6 +89,10 @@ const FLOWS = {
     await app.steps(["sell:amount", "^5$", "^Owe$", "^Ama$|^AAma", "^Next", "^In 1 week$", "^Save · "]);
     await app.shows("See Ama’s details");
   },
+  "31phone": async (app) => {
+    await app.steps(["sell:amount", "^5$", "^Owe$", "Kojo Boateng", "^Next", "^In 1 week$", "^Save · "]);
+    await app.shows("See Kojo Boateng’s details");
+  },
   "30": async (app) => {
     await app.steps(["sell:amount", "^8$", "^Next · ", "^Split payment$", "^Next$", "Edit Cash amount"]);
     await waitFor(() => app.evaluate(`(() => { const input = document.querySelector("[role=dialog] input, main input"); if (!input) return false; input.focus(); input.select(); return true; })()`), "the part editor");
@@ -465,19 +469,76 @@ test("PDF receipt on 30, Details, 31 and 28 (340, 1280): 56px, full width on the
   });
 });
 
-test("small phones (360x667, 360x740): Done on 28 is always on the screen, New sale on 30 is reached by scrolling", { skip, timeout: 600_000 }, async () => {
+// PINNED PRIMARY BUTTON ON PHONES (26 Dec 2026): New sale on 30 and Done on 31 stand in the bar of Done on 28.
+// The button before and after scrolling, the last button that scrolls, and the bar's look.
+const PINNED = `(() => {
+  const area = document.querySelector("[data-page-area]");
+  const bar = document.querySelector("main [data-bottom-row]");
+  const primary = bar.querySelector("button");
+  const onTop = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+  const at = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, onTop: onTop(el) }; };
+  area.scrollTop = 0;
+  const first = at(primary);
+  const s = getComputedStyle(bar);
+  const look = [s.position, s.bottom, s.backgroundColor, s.borderTopWidth, s.borderTopColor, s.paddingTop, s.paddingBottom, s.paddingLeft, bar.getBoundingClientRect().left, bar.getBoundingClientRect().width].join(" ");
+  area.scrollTop = area.scrollHeight;
+  const others = [...document.querySelectorAll("main button")].filter((b) => b.offsetParent && !bar.contains(b));
+  const last = others.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+  const result = { screen: innerHeight, label: primary.textContent.trim(), first, end: at(primary), last: { text: last.textContent.trim(), ...at(last) }, barTop: bar.getBoundingClientRect().top,
+    offline: !!document.querySelector("[data-receipt-offline]"), overflow: document.documentElement.scrollWidth > innerWidth, scrolled: area.scrollTop, look };
+  area.scrollTop = 0;
+  return result;
+})()`;
+// The Details view of an earlier sale has no New sale and no bar: Done is where the page ends.
+const NO_BAR = `document.querySelector("main [data-bottom-row]") === null && ![...document.querySelectorAll("main button")].some((b) => b.textContent.trim() === "New sale")`;
+const offline = (app, on) => app.send("Network.emulateNetworkConditions", { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+const PINNED_CASES = [["28", "28", "Done"], ["30", "30", "New sale"], ["30 offline", "30", "New sale"], ["31 no phone", "31", "Done"], ["31 with a phone", "31phone", "Done"]];
+
+test("small phones (340x667, 360x667, 360x740): New sale on 30 and Done on 31 are pinned like Done on 28", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     const found = {};
-    for (const height of [667, 740]) {
-      for (const [screen, label] of [["28", "Done"], ["30", "New sale"]]) {
-        await open(app, screen, 360, height);
-        const m = found[`${screen} 360x${height}`] = await app.evaluate(ENDS(label));
-        const at = `${label} on ${screen} at 360x${height}: ${JSON.stringify(m)}`;
-        assert.ok(m.end.top >= 0 && m.end.bottom <= m.screen + 0.5, at);
-        if (screen === "28") assert.ok(m.first.bottom <= m.screen + 0.5, at);
+    await app.send("Network.enable");
+    for (const [width, height] of [[340, 667], [360, 667], [360, 740]]) {
+      const looks = new Set();
+      for (const [name, screen, label] of PINNED_CASES) {
+        const at = `${name} at ${width}x${height}`;
+        const m = await open(app, screen, width, height);
+        if (name === "30 offline") {
+          await offline(app, true);
+          await sleep(400);
+        }
+        if (screen === "30") assert.deepEqual(m.buttons.map((b) => b.text).filter((text) => text !== "Undo"), PHONE_ORDER["30"], `${at}: part owed, all five buttons`);
+        const fileName = `pdffix-${name.replaceAll(" ", "-")}-${width}x${height}`;
+        await shoot(app, fileName);
+        const pinned = found[at] = await app.evaluate(PINNED);
+        const said = `${at}: ${JSON.stringify(pinned)}`;
+        assert.equal(pinned.label, label, said);
+        assert.equal(pinned.overflow, false, said);
+        assert.equal(pinned.offline, name === "30 offline", said);
+        for (const spot of [pinned.first, pinned.end]) assert.ok(spot.onTop && spot.top >= 0 && spot.bottom <= pinned.screen + 0.5, `${said}: the button is fully on the screen`);
+        assert.ok(pinned.last.onTop && pinned.last.bottom <= pinned.barTop + 0.5, `${said}: the last button that scrolls is above the bar`);
+        looks.add(pinned.look);
+        if (name === "30 offline") await offline(app, false);
+      }
+      assert.equal(looks.size, 1, `${width}x${height}: one bar on 28, 30 and 31: ${[...looks]}`);
+      for (const down of [false, true]) {
+        await open(app, "cash", width, height);
+        await offline(app, down);
+        await sleep(400);
+        assert.equal(await app.evaluate(NO_BAR), true, `30 Details at ${width}x${height}: no New sale, no bar`);
+        const done = found[`30 Details${down ? " offline" : ""} at ${width}x${height}`] = await app.evaluate(ENDS("Done"));
+        assert.ok(done.end.top >= 0 && done.end.bottom <= done.screen + 0.5, `30 Details at ${width}x${height}: Done is reached ${JSON.stringify(done)}`);
+        await shoot(app, `pdffix-30-details${down ? "-offline" : ""}-${width}x${height}`);
+        await offline(app, false);
       }
     }
-    if (SHOTS) writeFileSync(join(SHOTS, "pdfreceipt-positions.json"), JSON.stringify(found, null, 1));
+    // Wide layouts do not change: no bar.
+    for (const screen of ["30", "31"]) {
+      await open(app, screen, 1280, 1000);
+      await shoot(app, `pdffix-${screen}-1280`);
+      assert.equal(await app.evaluate(`document.querySelector("main [data-bottom-row]") === null`), true, `${screen} at 1280: no pinned bar`);
+    }
+    if (SHOTS) writeFileSync(join(SHOTS, "pdffix-positions.json"), JSON.stringify(found, null, 1));
   });
 });
 
