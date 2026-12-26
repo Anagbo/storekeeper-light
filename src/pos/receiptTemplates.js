@@ -37,17 +37,23 @@ function formatDueDate(dateString) {
   return formatDate(dateString);
 }
 
+// The shop's own lines on a receipt, as text and as a PDF (rules_global.pdf_receipt): empty when not filled.
+export function receiptShop(name, shopDetails) {
+  const details = shopDetails ?? getShopState();
+  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  return { name: text(name), address: text(details?.address), phone: text(details?.phone) };
+}
+
 // rules_global.receipt_identity: every receipt that starts “Receipt from” carries, in this order, the shop
 // name, the address (only when filled), the phone (only when filled) and, on a sale with a number only,
 // “Receipt no. {code}-{letter}-{number}”; then the date and time. The address and phone are the open
 // shop's (src/db/shopState.js) unless the caller gives shopDetails.
 export function receiptHead(shop, { receiptNo, shopDetails } = {}) {
-  const details = shopDetails ?? getShopState();
-  const text = (value) => (typeof value === "string" ? value.trim() : "");
+  const { address, phone } = receiptShop(shop, shopDetails);
   return [
     `Receipt from ${shop}`,
-    ...(text(details?.address) ? [text(details.address)] : []),
-    ...(text(details?.phone) ? [text(details.phone)] : []),
+    ...(address ? [address] : []),
+    ...(phone ? [phone] : []),
     // A sale saved before this change, or on a phone with no letter or shop code yet, has none.
     ...(isReceiptNo(receiptNo) ? [`Receipt no. ${receiptNo}`] : [])
   ];
@@ -59,10 +65,21 @@ export function requireName(name, message) {
   return trimmed;
 }
 
-export function paymentParts(cashPesewas, momoPesewas) {
+export function paymentParts(cashPesewas, momoPesewas, money = amount) {
   return [
-    ...(cashPesewas > 0 ? [`Cash ${amount(cashPesewas)}`] : []),
-    ...(momoPesewas > 0 ? [`MoMo ${amount(momoPesewas)}`] : [])
+    ...(cashPesewas > 0 ? [`Cash ${money(cashPesewas)}`] : []),
+    ...(momoPesewas > 0 ? [`MoMo ${money(momoPesewas)}`] : [])
+  ];
+}
+
+// The lines of Saved as credit (31) under its items, each as [label, figure], for the text ("label: figure") and for
+// the two columns of its PDF. The due line (receiptDueLines) follows them.
+export function creditSaleSummary(sale, money = amount) {
+  const paidPesewas = sale.cashPesewas + sale.momoPesewas;
+  return [
+    ["This sale", money(sale.totalPesewas)],
+    ...(paidPesewas > 0 ? [["Paid today", `${money(paidPesewas)} (${paymentParts(sale.cashPesewas, sale.momoPesewas, money).join(", ")})`]] : []),
+    [`Balance owed as of ${formatDateTime(sale.timestamp)}`, money(sale.nowOwesPesewas)]
   ];
 }
 
@@ -129,47 +146,62 @@ function owedSaleLines(transaction) {
   return readSaleItems(transaction, transaction.amountPesewas);
 }
 
-// A cash/MoMo sale, or a sale partly on credit. Item lines appear only when the sale has lines.
+// The lines of a receipt, field by field (a stored line also holds its cost). The unit price is for the PDF's
+// Price column only; readSaleItems keeps the order of the stored lines.
+function receiptItems(items, transaction) {
+  const stored = typeof transaction.items_json === "string" ? JSON.parse(transaction.items_json) : transaction.items_json ?? [];
+  return items.map(({ name, quantityMilli, unit, total_amount, amountPesewas }, index) => ({
+    name,
+    quantityMilli,
+    unit,
+    unitPricePesewas: stored[index]?.unitPricePesewas,
+    amountPesewas: amountPesewas ?? total_amount
+  }));
+}
+
+// The ONE place that gathers the figures of a sale's receipt, for the text (buildSaleReceipt) and for the PDF
+// (invoice/buildReceipt.js, rules_global.pdf_receipt): a cash/MoMo sale, or a sale partly on credit. Item lines
+// appear only when the sale has lines.
 // nowOwesPesewas: the person’s balance after this sale (Sale recorded’s Now owes), for a sale with a part owed.
-export function buildSaleReceiptFromTransaction(transaction, shopName, { items, dueDate = "", nowOwesPesewas, shopDetails } = {}) {
+export function saleReceiptFields(transaction, shopName, { items, dueDate = "", nowOwesPesewas, shopDetails } = {}) {
   const owedPesewas = transaction.creditExtendedPesewas ?? 0;
   // The number saved with the sale, exactly as saved (a receipt sent again shows the same one).
   const receiptNo = transaction.receipt_no;
   if (transaction.paymentType !== "credit" && owedPesewas === 0) {
     const details = getSaleReceiptDetails(transaction);
-    return buildSaleReceipt({
+    return {
       shopName,
       receiptNo,
       shopDetails,
       timestamp: details.timestamp,
-      items: items ?? details.items,
+      items: receiptItems(items ?? details.items, transaction),
       totalPesewas: details.amountPesewas,
       cashPesewas: details.cashReceivedPesewas,
       momoPesewas: details.momoReceivedPesewas
-    });
+    };
   }
-  return buildSaleReceipt({
+  return {
     shopName,
     receiptNo,
     shopDetails,
     timestamp: transaction.createdAt,
     // ITEM 37: every line of the sale, the lines Sale recorded shows, also when part of it is owed.
-    items: (items ?? owedSaleLines(transaction)).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
-      name,
-      quantityMilli,
-      unit,
-      amountPesewas: amountPesewas ?? total_amount
-    })),
+    items: receiptItems(items ?? owedSaleLines(transaction), transaction),
     totalPesewas: transaction.amountPesewas,
     cashPesewas: transaction.cashReceivedPesewas ?? 0,
     momoPesewas: transaction.momoReceivedPesewas ?? 0,
     owedPesewas,
     dueDate: dueDate || transaction.dueDate || "",
     nowOwesPesewas
-  });
+  };
 }
 
-export function buildCreditSaleReceipt(result, shopName, { shopDetails } = {}) {
+export function buildSaleReceiptFromTransaction(transaction, shopName, options = {}) {
+  return buildSaleReceipt(saleReceiptFields(transaction, shopName, options));
+}
+
+// The same for the credit sale of Saved as credit (31), whose text has its own words (buildCreditSaleReceipt).
+export function creditSaleReceiptFields(result, shopName, { shopDetails } = {}) {
   const transaction = result?.saleTransaction;
   const shop = requireName(shopName, "A shop name is required for the receipt.");
   if (!transaction || !Number.isSafeInteger(result.amountPesewas) || result.amountPesewas <= 0) {
@@ -197,21 +229,32 @@ export function buildCreditSaleReceipt(result, shopName, { shopDetails } = {}) {
   const debt = result.debtAfter?.isInstallmentPlan
     ? result.debtAfter
     : { isInstallmentPlan: false, dueDate: result.installmentPlan ? "" : result.dueDate ?? "" };
+  return {
+    shopName: shop,
+    shopDetails,
+    receiptNo: transaction.receipt_no,
+    timestamp: transaction.createdAt,
+    items: receiptItems(owedSaleLines(transaction), transaction),
+    totalPesewas: result.amountPesewas,
+    cashPesewas,
+    momoPesewas,
+    owedPesewas: result.amountPesewas - paidPesewas,
+    dueDate: debt.isInstallmentPlan ? "" : debt.dueDate,
+    nowOwesPesewas: result.totalDebtPesewas,
+    debt,
+    // Its PDF takes the words of its text (creditSaleSummary), not those of a sale on 30.
+    savedAsCredit: true
+  };
+}
+
+export function buildCreditSaleReceipt(result, shopName, options = {}) {
+  const sale = creditSaleReceiptFields(result, shopName, options);
   return [
-    ...receiptHead(shop, { receiptNo: transaction.receipt_no, shopDetails }),
-    formatDateTime(transaction.createdAt),
-    ...itemBlock(itemBlockLines(owedSaleLines(transaction).map(({ name, quantityMilli, unit, total_amount, amountPesewas }) => ({
-      name,
-      quantityMilli,
-      unit,
-      amountPesewas: amountPesewas ?? total_amount
-    })))),
-    `This sale: ${amount(result.amountPesewas)}`,
-    ...(paidPesewas > 0
-      ? [`Paid today: ${amount(paidPesewas)} (${paymentParts(cashPesewas, momoPesewas).join(", ")})`]
-      : []),
-    `Balance owed as of ${formatDateTime(transaction.createdAt)}: ${amount(result.totalDebtPesewas)}`,
-    ...receiptDueLines(debt, result.totalDebtPesewas),
+    ...receiptHead(sale.shopName, sale),
+    formatDateTime(sale.timestamp),
+    ...itemBlock(itemBlockLines(sale.items)),
+    ...creditSaleSummary(sale).map(([label, figure]) => `${label}: ${figure}`),
+    ...receiptDueLines(sale.debt, sale.nowOwesPesewas),
     "Thank you!"
   ].join("\n");
 }

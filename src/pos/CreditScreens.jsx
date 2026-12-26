@@ -14,14 +14,15 @@ import { PLAN_ERROR } from "../lib/planErrors.js";
 import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, isValidDateString, localDateString, PAYMENT_FREQUENCIES, prepareInstallmentPlan } from "../utils/installments.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
-import { AddButton, ChoiceChip, TickBadge, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, TickBadge, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosResultBar, RESULT_BAR_PAGE, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, DISABLED_LOOK, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
 import InvoiceButton from "./invoice/InvoiceButton.jsx";
+import PdfReceiptButton from "./invoice/PdfReceiptButton.jsx";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
-import { buildCreditSaleReceipt, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
+import { buildCreditSaleReceipt, creditSaleReceiptFields, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { isSaveOutcomeUnknown } from "../lib/saveAttempt.js";
@@ -1113,7 +1114,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
   const invoice = <InvoiceButton saleId={result?.saleTransaction?.id} invoiceNo={result?.saleTransaction?.invoice_no} fullWidth={!wide} className="self-center" />;
   const receipts = Boolean(receiptsOn && receiptText);
   return (
-    <PosPage className="flex flex-col gap-2">
+    <PosPage className={`${wide ? "" : RESULT_BAR_PAGE} flex flex-col gap-2`}>
       <SavedCreditSummary
         name={shownName}
         owesPesewas={totalDebtPesewas}
@@ -1134,6 +1135,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
       {receipts && (
         <SavedCreditReceiptActions
           text={receiptText}
+          pdf={<PdfReceiptButton sale={creditSaleReceiptFields(result, shopName)} />}
           phone={phone}
           hasPhone={hasPhone}
           customer={contact}
@@ -1149,7 +1151,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
           {!receipts && <div data-button-row="">{invoice}{details}</div>}
           <PosActionBar grid>{done}</PosActionBar>
         </>
-      ) : <>{!receipts && invoice}{details}{done}</>}
+      ) : <>{!receipts && invoice}{details}<PosResultBar>{done}</PosResultBar></>}
     </PosPage>
   );
 }

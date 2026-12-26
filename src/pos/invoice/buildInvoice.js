@@ -22,17 +22,19 @@ const ITEM_WIDTH = 190;
 const ROW = { height: 24, lineHeight: 13 };
 const HEADING_HEIGHT = 32;
 
-const GREEN = "#064E3B";
-const TINT = "#D1FAE5";
-const INK = "#0F172A";
-const GREY = "#475569";
-const RULE = "#CBD5E1";
-const STRIPE = "#F8FAFC";
-const regular = (size, color = INK) => ({ font: "regular", size, color });
-const bold = (size, color = INK) => ({ font: "bold", size, color });
+// The look and the text helpers are exported for the PDF receipt (buildReceipt.js), which has the same style.
+export const GREEN = "#064E3B";
+export const TINT = "#D1FAE5";
+export const INK = "#0F172A";
+export const GREY = "#475569";
+export const RULE = "#CBD5E1";
+export const STRIPE = "#F8FAFC";
+export const WHITE = "#FFFFFF";
+export const regular = (size, color = INK) => ({ font: "regular", size, color });
+export const bold = (size, color = INK) => ({ font: "bold", size, color });
 
 // One line of plain text: line breaks and every kind of space become one space.
-const clean = (value) => (typeof value === "string" ? value.normalize("NFC").replace(/[\s\p{Cc}]+/gu, " ").trim() : "");
+export const clean = (value) => (typeof value === "string" ? value.normalize("NFC").replace(/[\s\p{Cc}]+/gu, " ").trim() : "");
 const isMoney = (value) => Number.isSafeInteger(value) && value >= 0;
 
 function money(sale, field) {
@@ -160,7 +162,7 @@ export function buildInvoice({ sale, shop, payBy, formatMoney, fonts }) {
   }
 
   function drawTable(pageRows) {
-    const white = bold(10, "#FFFFFF");
+    const white = bold(10, WHITE);
     page.rect(LEFT, y, WIDTH, ROW.height, { fill: GREEN, radius: 5 });
     page.text(t("items.nameFallback"), COLUMNS.item, y + 15.5, white);
     page.text(t("invoice.quantity"), COLUMNS.quantity, y + 15.5, { ...white, align: "right" });
@@ -215,7 +217,7 @@ export function buildInvoice({ sale, shop, payBy, formatMoney, fonts }) {
 
 // The rows of each page. The parts under the table need `after` points on the last page; when they do not
 // fit under its rows, the last row goes with them to a new page, so no page has a heading and no row.
-function splitRows(rows, firstSpace, nextSpace, after) {
+export function splitRows(rows, firstSpace, nextSpace, after) {
   const pages = [[]];
   let space = firstSpace;
   for (const row of rows) {
@@ -232,7 +234,7 @@ function splitRows(rows, firstSpace, nextSpace, after) {
 
 // At most `most` lines no wider than `width`; a word too long for a line is broken, and text that does not
 // fit ends with an ellipsis. Empty text has no line.
-function wrapText(pdf, text, width, style, most) {
+export function wrapText(pdf, text, width, style, most) {
   const fits = (value) => pdf.measure(value, style) <= width;
   const lines = [];
   let rest = text;
@@ -253,7 +255,7 @@ function wrapText(pdf, text, width, style, most) {
 }
 
 // The style, smaller when the text is wider than its place (a very large amount).
-function fitText(pdf, text, width, style) {
+export function fitText(pdf, text, width, style) {
   const wide = pdf.measure(text, style);
   return wide > width ? { ...style, size: (style.size * width) / wide } : style;
 }

@@ -162,6 +162,7 @@ test("Saved as credit without a phone: Done is visible without scrolling (360x74
         })()`);
         console.log(`fold ${flow} ${width}x${height}: Done bottom ${m.bottom.toFixed(1)}, ${m.gap.toFixed(1)}px above the bottom edge (height ${m.height.toFixed(1)})`);
         assert.ok(m.height >= 47.5, `${flow} ${width}x${height}: Done is 48px or taller`);
+        // On 31 (Sell → Owe) Done is pinned (26 Dec 2026), so it is visible without scrolling below the extra PDF receipt.
         if (mustFit) assert.ok(m.gap >= 0 && m.top >= 0, `${flow} ${width}x${height}: Done is fully visible (${m.gap}px above the bottom)`);
       }
     }

@@ -46,8 +46,10 @@ test("lazy: only loadInvoice.js names the chunk, once, inside import(); its part
   const code = withoutComments(read("pos/invoice/loadInvoice.js"));
   assert.match(code, /\bimport\(\s*"\.\/invoiceFile\.js"\s*\)/);
   assert.equal(code.match(/invoiceFile/g).length, 1);
-  assert.deepEqual(importing("buildInvoice\\.js"), ["pos/invoice/invoiceFile.js"]);
-  assert.deepEqual(importing("pdfWriter\\.js"), ["pos/invoice/buildInvoice.js"]);
+  // The PDF receipt (rules_global.pdf_receipt) is in the same chunk: its builder shares the invoice's look and writer.
+  assert.deepEqual(importing("buildReceipt\\.js"), ["pos/invoice/invoiceFile.js"]);
+  assert.deepEqual(importing("buildInvoice\\.js").sort(), ["pos/invoice/buildReceipt.js", "pos/invoice/invoiceFile.js"]);
+  assert.deepEqual(importing("pdfWriter\\.js").sort(), ["pos/invoice/buildInvoice.js", "pos/invoice/buildReceipt.js"]);
   assert.deepEqual(importing("StoreKeeperInvoice-\\w+\\.ttf"), ["pos/invoice/invoiceFile.js"]);
 });
 

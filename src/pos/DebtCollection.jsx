@@ -17,7 +17,7 @@ import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
 import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
-import { buildLatestPaymentReceipt, getCollectionReceiptText } from "./paymentReceipts.js";
+import { buildLatestPaymentReceipt, getCollectionReceiptText, paymentReceiptFields } from "./paymentReceipts.js";
 import { isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import AmountKeypad from "./AmountKeypad.jsx";
 import { pressAmountKey } from "./amountKeypad.js";
@@ -29,7 +29,7 @@ import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
 import { getDebtEntryReason, getOpenDebtEntryReason } from "../lib/creditReason.js";
-import { AddButton, ChoiceChip, OptionCard, PaymentTile, PosActionBar, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, OptionCard, PaymentTile, PosActionBar, PosBackButton, PosBottomRow, BOTTOM_ROW_PAGE, PosPage, PosPrimaryButton, PosResultBar, RESULT_BAR_PAGE, PosSecondaryButton, PosStatusTag, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import CustomerContactEditor from "./CustomerContactEditor.jsx";
 import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
@@ -58,6 +58,7 @@ const ACTION_SECONDARY = `border-transparent ${SECONDARY_TINT} ${SECONDARY_DISAB
 const HAIRLINE = "border border-edge";
 import EventRows, { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import InvoiceButton from "./invoice/InvoiceButton.jsx";
+import PdfReceiptButton from "./invoice/PdfReceiptButton.jsx";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
 const PAYMENT_METHODS = [
@@ -656,6 +657,8 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
   const countdown = remainingSeconds > 0 && !undone ? ` · ${remainingSeconds}s` : "";
   const sendLabel = receiptReady ? t("collect.receiptShare") : `${t("collect.whatsapp")}${countdown}`;
   const copyLabel = receiptReady ? t("receipt.copy") : `${t("receipt.copy")}${countdown}`;
+  // rules_global.pdf_receipt: with Send receipt and Copy receipt, after them, and held back by Undo as they are.
+  const pdf = receiptsOn && <PdfReceiptButton payment={paymentReceiptFields(result, shopName)} disabled={!receiptReady} label={`${t("receipt.pdf")}${countdown}`} />;
 
   useEffect(() => {
     if (!savedCustomer) return;
@@ -712,7 +715,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
     // sticky row sticks to the page area's bottom); the rest scrolls above it. The pinned row has the
     // page background and a 16px (or safe-area) gap under Done, and takes its own place in the flow,
     // so nothing ends up hidden behind it. No bottom bar on 28.
-    <PosPage className="overflow-visible! pb-0! mx-auto flex max-w-xl flex-col gap-3 px-4 sm:px-6">
+    <PosPage className={`${RESULT_BAR_PAGE} mx-auto flex max-w-xl flex-col gap-3 px-4 sm:px-6`}>
       <section className="amount-fit-container pt-2 text-center">
         <div data-check-circle="" className="mx-auto mb-2 grid h-20 w-20 place-items-center rounded-full bg-status-green-900 text-white">
           <Check size={56} strokeWidth={2.2} aria-hidden="true" />
@@ -751,6 +754,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
               oneLine
               send={<SendReceiptButton onClick={() => void actions.send()} disabled={!receiptReady} label={sendLabel} ariaLabel={t("collect.receiptShare")} />}
               copy={<CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} disabled={!receiptReady} label={copyLabel} ariaLabel={receiptReady ? undefined : t("receipt.copy")} className="h-14!" />}
+              pdf={pdf}
               online={actions.online || !receiptReady}
               failed={receiptReady ? actions.failed : null}
             />
@@ -769,6 +773,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
       </div>
       {receiptsOn && <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} disabled={!receiptReady} label={copyLabel} ariaLabel={receiptReady ? undefined : t("receipt.copy")} />}
       {receiptsOn && receiptReady && <ReceiptFailedLine failed={actions.failed} />}
+      {pdf}
       </>}
       {/* payment_received_layout: one helper line explains the wait (text-helper, #475569), then one dashed
           "+ Add phone number" button 12px under it (the helper never touches the dashed button). */}
@@ -784,7 +789,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
         <>
           {addPhoneButton}
           {details}
-          <div data-bottom-row="" className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">{done}</div>
+          <PosResultBar>{done}</PosResultBar>
         </>
       )}
       {contactEditorOpen && (

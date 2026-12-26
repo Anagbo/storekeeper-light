@@ -15,8 +15,9 @@ export function useSavedCreditPhone(initialPhone) {
 }
 
 // invoice: directly after Copy receipt (INVOICE ORDER ON 31); on wide it joins Send and Copy's row (WIDE BUTTON
-// GRID). details: wide only, beside + Add phone number. On the phone the caller puts it under this block.
-export default function SavedCreditReceiptActions({ text, phone, hasPhone, customer, onSaveCustomerContact, onSaved, wide = false, showCopy = true, invoice = null, details = null }) {
+// GRID). pdf: PDF receipt (rules_global.pdf_receipt), between the two; none on Add debt, which is not a sale.
+// details: wide only, beside + Add phone number. On the phone the caller puts it under this block.
+export default function SavedCreditReceiptActions({ text, phone, hasPhone, customer, onSaveCustomerContact, onSaved, wide = false, showCopy = true, pdf = null, invoice = null, details = null }) {
   const actions = useReceiptActions(text, toInternationalPhone(phone) ?? "");
   const addPhone = (
     <AddPhoneForWhatsApp customer={customer} onSaveCustomerContact={onSaveCustomerContact} onSaved={onSaved} label={t("collect.addPhoneForReceipt")} />
@@ -27,6 +28,7 @@ export default function SavedCreditReceiptActions({ text, phone, hasPhone, custo
         <ReceiptPair
           send={<SendReceiptButton onClick={() => void actions.send()} className="min-h-14 w-full" />}
           copy={showCopy ? <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} className="h-14!" /> : null}
+          pdf={pdf}
           invoice={invoice}
           online={actions.online}
           failed={actions.failed}
@@ -46,8 +48,9 @@ export default function SavedCreditReceiptActions({ text, phone, hasPhone, custo
       </div>
       {showCopy && <CopyReceiptButton onClick={() => void actions.copy()} copied={actions.copied} />}
       <ReceiptFailedLine failed={actions.failed} />
-      {/* BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026) with INVOICE ORDER ON 31 (25 Dec 2026): Send, Copy, Invoice,
-          then + Add phone number; the caller adds See details and Done. */}
+      {/* BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026) with INVOICE ORDER ON 31 (25 Dec 2026): Send, Copy, PDF receipt,
+          Invoice, then + Add phone number; the caller adds See details and Done. */}
+      {pdf}
       {invoice}
       {!hasPhone && addPhone}
     </>

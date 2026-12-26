@@ -457,6 +457,15 @@ button:active:not(:disabled) > [data-sell-circle] {
   margin: 0;
   overflow-wrap: anywhere;
 }
+/* Four receipt buttons (rules_global.pdf_receipt): four columns do not fit the panel, so the row is exactly two of its
+   columns wide and they stand two by two, never one alone. */
+[data-receipt-pair] > [data-button-row]:has(> button:nth-of-type(4)) {
+  width: calc(2 * clamp(160px, calc((100% - 24px) / 3), 240px) + 12px);
+  margin-inline: auto;
+}
+[data-receipt-pair] > [data-button-row]:has(> button:nth-of-type(4)) > button {
+  flex-basis: calc((100% - 12px) / 2);
+}
 [data-button-row] > p {
   flex-basis: 100%;
   text-align: center;

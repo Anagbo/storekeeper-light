@@ -718,6 +718,14 @@ export function PosPinnedBar({ aboveTabBar = false, className = "", children, ..
   return <div data-pinned-bar="" {...props} className={`${PINNED_BAR} mt-auto ${pinnedBottom(aboveTabBar)} ${className}`}>{children}</div>;
 }
 const BOTTOM_ROW_PINNED = `${PINNED_BAR} pt-2 ${pinnedBottom(false)}`;
+
+// PINNED PRIMARY BUTTON ON PHONES: the bar of a result screen (Done on 28 and 31, New sale on 30). It sticks to the
+// bottom of the page area, the page scrolls above it, and it takes its own place at the end, so nothing stays hidden
+// behind it. The page takes RESULT_BAR_PAGE: not a scroll box of its own, no padding under the bar.
+export const RESULT_BAR_PAGE = "overflow-visible! pb-0!";
+export function PosResultBar({ children }) {
+  return <div data-bottom-row="" className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">{children}</div>;
+}
 export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason = null, className = "", inBar = false }) {
   const { wide } = useLayoutContext();
   const taskColumn = useTaskColumn();
