@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
+import { DAILY_TABLE } from "../src/export/dailySummary.js";
+import { RECORD_COLUMNS } from "../src/export/records.js";
 import { formatGhs, formatMoney, SHARED_MONEY } from "../src/lib/formatGhs.js";
 import { buildInvoice, invoiceDetails } from "../src/pos/invoice/buildInvoice.js";
 import { invoiceFonts, keepSample, readPdf } from "./helpers/readPdf.js";
@@ -51,7 +53,7 @@ test("every approved word, the sale's figures and the shop's own details, one A4
   const written = file.pages[0].texts.map(({ text }) => text);
   for (const text of [
     "Ama’s Provision Store", "12 Market Road, Kumasi", "024 000 0000", "Invoice", "Invoice no. INV-K7M2-A-0001",
-    "For", "Kofi Mensah", "Sale on credit", "Date", "22/12/2026, 14:35", "Pay by", "08/01/2027",
+    "For", "Kofi Mensah", "Sale on credit", "Issued on", "22/12/2026, 14:35", "Pay by", "08/01/2027",
     "Item", "Qty", "Price", "Amount", "Rice, 5 kg bag", "2", "GH₵85.00", "GH₵170.00", "Tomato paste, tin", "GH₵33.00",
     "This sale", "GH₵345.00", "Paid today", "GH₵100.00", "Balance owed", "GH₵245.00",
     "How to pay", "Cash at the shop, or Mobile Money to", "MTN 024 000 0001 (Ama’s Provision Store)",
@@ -59,12 +61,21 @@ test("every approved word, the sale's figures and the shop's own details, one A4
     "This invoice stays open until the balance is GH₵0.00. Each payment you make gets its own receipt.",
     "Ama’s Provision Store · invoice made with StoreKeeper"
   ]) assert.ok(written.includes(text), `${text}\nin\n${written.join("\n")}`);
-  assert.equal(count(file.all, "22/12/2026"), 1, "the sale date once, under Date");
+  assert.equal(count(file.all, "22/12/2026"), 1, "the sale date once, under Issued on");
   assert.doesNotMatch(file.all, /Page \d|MOCK/);
   assert.equal(file.missing, 0);
   assert.equal(file.title, "INV-K7M2-A-0001");
   assert.ok(file.bytes.length < 100_000, `${file.bytes.length} bytes`);
   allOnPage(file.pages);
+});
+
+// Owner, 26 Dec 2026: only the invoice says Issued on.
+test("the sale date stands under Issued on, never Date; the exported lists still say Date", async () => {
+  const { all } = await invoice(MOCK_SALE);
+  assert.match(all, /^Issued on\n22\/12\/2026, 14:35$/m);
+  assert.doesNotMatch(all, /^Date$/m);
+  assert.equal(RECORD_COLUMNS[0].heading, "Date");
+  assert.equal(DAILY_TABLE.columns[0].heading, "Date");
 });
 
 test("cost, stock, the customer's phone, Ghana Card number, reason and notes are nowhere in the file", async () => {

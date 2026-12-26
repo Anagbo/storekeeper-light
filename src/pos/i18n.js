@@ -656,7 +656,7 @@ const ENGLISH = Object.freeze({
   "invoice.word": "Invoice",
   "invoice.share": "Share",
   "invoice.number": "Invoice no.",
-  "invoice.date": "Date",
+  "invoice.issuedOn": "Issued on",
   "invoice.arose": "Sale on credit",
   "invoice.quantity": "Qty",
   "invoice.price": "Price",

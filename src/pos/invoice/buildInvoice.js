@@ -154,7 +154,7 @@ export function buildInvoice({ sale, shop, payBy, formatMoney, fonts }) {
       page.text(t("signature.payBy"), 397, top + 16, { ...regular(9, GREY), align: "right" });
       page.text(details.payBy, 397, top + 32, { ...bold(11, GREEN), align: "right" });
     }
-    page.text(t("invoice.date"), RIGHT - 14, top + 16, { ...regular(9, GREY), align: "right" });
+    page.text(t("invoice.issuedOn"), RIGHT - 14, top + 16, { ...regular(9, GREY), align: "right" });
     page.text(details.date, RIGHT - 14, top + 32, { ...bold(11), align: "right" });
     return top + height + 20;
   }
