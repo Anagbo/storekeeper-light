@@ -4,3 +4,5 @@
 // first invoice works offline too.
 export const loadInvoice = () => import("./invoiceFile.js");
 export const loadInvoiceSheet = () => import("./InvoiceSheet.jsx");
+// The sheet of the PDF receipt (rules_global.pdf_receipt); its file is made by the same chunk as the invoice's.
+export const loadReceiptSheet = () => import("./ReceiptSheet.jsx");

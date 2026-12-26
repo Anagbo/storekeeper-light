@@ -155,7 +155,7 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
     }
     if (result.page.startsWith("30")) {
       const names = result.buttons.map((button) => button.text);
-      assert.deepEqual(names, result.page === "30 flag on" ? ["Send receipt", "Copy receipt", "Done", "New sale"] : ["Done", "New sale"], `${where}: the buttons`);
+      assert.deepEqual(names, result.page === "30 flag on" ? ["Send receipt", "Copy receipt", "PDF receipt", "Done", "New sale"] : ["Done", "New sale"], `${where}: the buttons`);
       const widest = Math.max(...result.buttons.map((button) => button.box.width));
       for (const button of result.buttons) {
         assert.equal(button.lines, 1, `${where} / ${button.text}: one line`);
@@ -242,8 +242,8 @@ test("30 in the real app at 340, 360 and 393px wide: stacked buttons on one line
       const label = `30 flag ${name} ${width}x740`;
       const { m, offline: lineShown } = await visit30(env, offline, width, 740);
       assert.ok(m.scrollWidth <= m.innerWidth, `${label}: no sideways scroll`);
-      const main = m.controls.filter((c) => ["Send receipt", "Copy receipt", "Done", "New sale"].includes(c.text));
-      assert.deepEqual(main.map((c) => c.text), name === "off" ? ["Done"] : ["Send receipt", "Copy receipt", "Done"], `${label}: the buttons in order (view mode: no New sale)`);
+      const main = m.controls.filter((c) => ["Send receipt", "Copy receipt", "PDF receipt", "Done", "New sale"].includes(c.text));
+      assert.deepEqual(main.map((c) => c.text), name === "off" ? ["Done"] : ["Send receipt", "Copy receipt", "PDF receipt", "Done"], `${label}: the buttons in order (view mode: no New sale)`);
       for (const c of main) assert.equal(c.lines, 1, `${label}: ${c.text} on one line`);
       assert.equal(lineShown, offline, `${label}: the offline line only offline`);
     }

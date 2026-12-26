@@ -20,8 +20,9 @@ import { AMBER_NOTICE, AMBER_NOTICE_TEXT, DISABLED_LOOK, SECONDARY_TINT, SOFT_TI
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
 import InvoiceButton from "./invoice/InvoiceButton.jsx";
+import PdfReceiptButton from "./invoice/PdfReceiptButton.jsx";
 import SavedCreditReceiptActions, { useSavedCreditPhone } from "./SavedCreditReceiptActions.jsx";
-import { buildCreditSaleReceipt, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
+import { buildCreditSaleReceipt, creditSaleReceiptFields, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { isSaveOutcomeUnknown } from "../lib/saveAttempt.js";
@@ -1134,6 +1135,7 @@ function CreditSaved({ params, onHome, onNavigate, onSaveCustomerContact, shopNa
       {receipts && (
         <SavedCreditReceiptActions
           text={receiptText}
+          pdf={<PdfReceiptButton sale={creditSaleReceiptFields(result, shopName)} />}
           phone={phone}
           hasPhone={hasPhone}
           customer={contact}

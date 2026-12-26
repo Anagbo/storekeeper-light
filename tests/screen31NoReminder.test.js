@@ -55,19 +55,19 @@ for (const phone of ["0241234567", ""]) {
   // BUTTON ORDER ON SAVED AS CREDIT (14 Dec 2026, ITEM 29): Send receipt, line, Copy receipt, + Add phone number, See details, Done.
   test(`31 ${which}, receipts on, offline: Send receipt, line, Copy receipt, Add phone (no phone only), See Ama's details, Done`, async () => {
     setOnline(false);
-    assert.deepEqual(sequence(await show31(ON, phone)), phone ? ["Send receipt", "line", "Copy receipt", "See Ama’s details", "Done"] : ["Send receipt", "line", "Copy receipt", ADD_PHONE, "See Ama’s details", "Done"]);
+    assert.deepEqual(sequence(await show31(ON, phone)), ["Send receipt", "line", "Copy receipt", "PDF receipt", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
   });
 
   test(`31 ${which}, receipts on, online: no offline line`, async () => {
     setOnline(true);
-    assert.deepEqual(sequence(await show31(ON, phone)), ["Send receipt", "Copy receipt", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
+    assert.deepEqual(sequence(await show31(ON, phone)), ["Send receipt", "Copy receipt", "PDF receipt", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
   });
 
-  // INVOICE ORDER ON 31 (25 Dec 2026): a sale with an invoice number has Invoice directly after Copy receipt.
-  test(`31 ${which}, with an invoice: Invoice directly after Copy receipt`, async () => {
+  // INVOICE ORDER ON 31 (25 Dec 2026) with rules_global.pdf_receipt (26 Dec 2026): Copy receipt, PDF receipt, Invoice.
+  test(`31 ${which}, with an invoice: Invoice directly after PDF receipt`, async () => {
     setOnline(true);
     const view = await show31(ON, phone, { id: "s1", invoice_no: "INV-K7M2-A-0001" });
-    assert.deepEqual(sequence(view), ["Send receipt", "Copy receipt", "Invoice", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
+    assert.deepEqual(sequence(view), ["Send receipt", "Copy receipt", "PDF receipt", "Invoice", ...(phone ? [] : [ADD_PHONE]), "See Ama’s details", "Done"]);
   });
 
   test(`31 ${which}, receipts off: See Ama's details and Done only`, async () => {

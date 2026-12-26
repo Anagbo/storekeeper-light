@@ -115,17 +115,18 @@ export function ReceiptFailedLine({ failed, wide = false }) {
   return <p role="alert" className={`text-center text-[17px] font-body text-[#475569]`}>{failed}</p>;
 }
 
-// Wide D11 (wiring "30, 31, 28 results", 23 Nov 2026) on the WIDE BUTTON GRID: Send receipt, Copy receipt and, when
-// the screen has one, Invoice in one row (styles.css data-button-row), the offline line full width directly under it
-// (it still explains Send receipt), then the failed line. oneLine (28, COUNTDOWN LABELS ON WIDE 28): less side padding
-// and icon gap, so "WhatsApp · 10s" and "Copy receipt · 10s" stay on one line.
-export function ReceiptPair({ send, copy, invoice = null, online, failed, oneLine = false }) {
+// Wide D11 (wiring "30, 31, 28 results", 23 Nov 2026) on the WIDE BUTTON GRID: Send receipt, Copy receipt, PDF receipt
+// and, when the screen has one, Invoice in one row (styles.css data-button-row; four are two rows of two), the offline
+// line full width directly under it (it still explains Send receipt), then the failed line. oneLine (28, COUNTDOWN
+// LABELS ON WIDE 28): less side padding and icon gap, so "WhatsApp · 10s" and "Copy receipt · 10s" stay on one line.
+export function ReceiptPair({ send, copy, pdf = null, invoice = null, online, failed, oneLine = false }) {
   return (
     <>
       <div data-receipt-pair="" className="flex flex-col gap-2">
         <div data-button-row="" data-one-line={oneLine ? "" : undefined}>
           {send}
           {copy}
+          {pdf}
           {invoice}
         </div>
         <ReceiptOfflineLine online={online} wide />

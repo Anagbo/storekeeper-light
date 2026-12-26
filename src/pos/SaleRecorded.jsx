@@ -16,7 +16,8 @@ import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import InvoiceButton from "./invoice/InvoiceButton.jsx";
 import { getSaleReceiptDetails } from "./saleReceipt.js";
-import { getSaleReceiptText, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
+import PdfReceiptButton from "./invoice/PdfReceiptButton.jsx";
+import { getSaleReceiptText, isReceiptTemplatesEnabled, saleReceiptFields } from "./receiptTemplates.js";
 import { getMomoDisplayLabel } from "./momoMapping.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { formatQuantity } from "../lib/quantity.js";
@@ -28,7 +29,12 @@ import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, ReceiptPair, 
 function readReceipt(transaction, shopName, nowOwesPesewas) {
   try {
     const options = Number.isSafeInteger(nowOwesPesewas) ? { nowOwesPesewas } : {};
-    return { details: getSaleReceiptDetails(transaction), receiptText: getSaleReceiptText(transaction, shopName, options) };
+    return {
+      details: getSaleReceiptDetails(transaction),
+      receiptText: getSaleReceiptText(transaction, shopName, options),
+      // The PDF receipt: the same fields as the text. Without the receipts flag there is neither.
+      pdfFields: isReceiptTemplatesEnabled() ? saleReceiptFields(transaction, shopName, options) : null
+    };
   } catch (error) {
     console.warn(`Sale ${transaction?.id ?? "(no id)"} was saved, but its receipt could not be built.`, error);
     return null;
@@ -151,6 +157,8 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   const SaleCard = details.items.length ? StripCard : PosCard;
   // Nothing for a cash sale (it has no invoice number).
   const invoice = <InvoiceButton saleId={transaction.id} invoiceNo={transaction.invoice_no} fullWidth={!wide} className="self-center" />;
+  // rules_global.pdf_receipt: with Send receipt and Copy receipt, after them.
+  const pdf = receiptsOn && <PdfReceiptButton sale={receipt.pdfFields} />;
 
   return (
     <PosPage className="flex flex-col gap-3">
@@ -234,7 +242,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
 
       {/* Buttons on 30 (17 Nov 2026) and PHONE STACK ON 30 (25 Dec 2026): on the phone all stacked, full width, never
           side by side. Send receipt (other, WhatsApp icon), the offline line 8px under it, Copy receipt (other),
-          Invoice (where offered), Done (other), New sale (main). The receipt buttons only with the receipts flag on. */}
+          PDF receipt (other), Invoice (where offered), Done (other), New sale (main). The receipt buttons only with the receipts flag on. */}
       {/* As on 31: the stack follows the card and the main button sits at the bottom. */}
       {/* Wide D11 on the WIDE BUTTON GRID: Send, Copy and Invoice in one row with the offline line under it, then the
           action bar with Done and New sale (main), centred in the same columns; the same buttons as the phone. Without
@@ -245,6 +253,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
             <ReceiptPair
               send={<SendReceiptButton look="other" onClick={() => void actions.send()} />}
               copy={<CopyReceiptButton look="other" onClick={() => void actions.copy()} copied={actions.copied} />}
+              pdf={pdf}
               invoice={invoice}
               online={actions.online}
               failed={actions.failed}
@@ -272,6 +281,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         )}
         {receiptsOn && <CopyReceiptButton look="other" className="h-14!" onClick={() => void actions.copy()} copied={actions.copied} />}
         {receiptsOn && <ReceiptFailedLine failed={actions.failed} />}
+        {pdf}
         {invoice}
         <PosSecondaryButton type="button" className="h-14! w-full" onClick={onDone}>
           {t("saleRecorded.done")}

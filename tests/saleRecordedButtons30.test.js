@@ -46,7 +46,8 @@ test("30, receipts on, offline: Send receipt, offline line, Copy receipt, Done, 
   const all = nodes(view.tree);
   const order = all.filter((node) => node.type === "button" || node.props["data-receipt-offline"] !== undefined)
     .map((node) => (node.type === "button" ? textOf(node).trim() : "offline line"));
-  assert.deepEqual(order, ["Send receipt", "offline line", "Copy receipt", "Done", "New sale"]);
+  // PDF RECEIPT BUTTON (26 Dec 2026): after Copy receipt.
+  assert.deepEqual(order, ["Send receipt", "offline line", "Copy receipt", "PDF receipt", "Done", "New sale"]);
   for (const button of buttons(view.tree)) {
     const name = textOf(button).trim();
     assert.match(cls(button), /(^|\s)w-full(\s|$)/, `${name}: full width`);

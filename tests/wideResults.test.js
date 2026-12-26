@@ -65,9 +65,9 @@ async function show(screen, { wide, env = ON, onNewSale = () => {} } = {}) {
 }
 
 const PHONE_BUTTONS = {
-  "30": ["Send receipt", "Copy receipt", "Done", "New sale"],
-  "31": ["Send receipt", "Copy receipt", "See Ama’s details", "Done"],
-  "28": ["Undo", "Send receipt", "Copy receipt", "See Ama’s details", "Done"]
+  "30": ["Send receipt", "Copy receipt", "PDF receipt", "Done", "New sale"],
+  "31": ["Send receipt", "Copy receipt", "PDF receipt", "See Ama’s details", "Done"],
+  "28": ["Undo", "Send receipt", "Copy receipt", "PDF receipt", "See Ama’s details", "Done"]
 };
 
 for (const screen of ["30", "31", "28"]) {

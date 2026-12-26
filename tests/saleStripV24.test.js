@@ -169,12 +169,14 @@ test("Details opens 30 in view mode (the stored sale, no New sale); Done and the
   await cashSale(app, "12");
   assert.ok(lastSale(), `the strip after the sale (${app.route}: ${app.text().slice(0, 200)})`);
   const id = lastSale().transactionId;
+  assert.equal(stripButtons(app).some((text) => /PDF/.test(text)), false, "no PDF receipt on the strip");
   await app.tap("Details");
   assert.equal(app.route, "SaleRecorded");
   assert.equal(app.state.params.viewSaleId, id);
   assert.match(app.text(), /Sale recorded/);
   assert.match(app.text(), /₵12\.00/);
   assert.ok(hasButton(app, /^Copy receipt$/), "Copy receipt as on 30");
+  assert.ok(hasButton(app, /^PDF receipt$/), "PDF receipt as on 30");
   assert.ok(hasButton(app, /Send receipt/), "Send receipt as on 30");
   assert.equal(hasButton(app, /New sale/), false, "no New sale in view mode");
   await app.tap("Done");
