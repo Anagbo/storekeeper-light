@@ -4285,7 +4285,7 @@
       "rules": [
         "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
         "No Back is offered: Done is the only exit, so the code cannot be skipped by accident.",
-        "Opens after Connect my shop (75), after a PIN recovery (77) and after Settings > New recovery code (asks for the PIN first). Under Done: “Lost both your PIN and this code? Contact StoreKeeper support.”",
+        "Opens after Connect my shop (75), after a PIN recovery (77), after Choose your own PIN (78) when the reply carries a new recovery code (an owner’s first PIN after a support reset, decided 26 Dec 2026) and after Settings > New recovery code (asks for the PIN first). Under Done: “Lost both your PIN and this code? Contact StoreKeeper support.”",
         "After a refused recovery (decided 7 Dec 2026): when the owner recovers the PIN on a phone that is already used by another person (error phone_used_by_other), the server has already set the new PIN and made a new recovery code. 77 still opens this screen with the new code, and shows above the code (auth.recoveredPhoneUsedByOther): “Your new PIN is set. This phone is already used by another person, so you’re not signed in here. Write down this code, then sign in on your own phone with your new PIN.” The person is NOT signed in: Done goes to Sign in (74), back to the 74 that led to 77 if there is one (route RecoveryCode.doneNotSignedIn → 74), not to 22. The code is held in memory only, never stored or logged, and dropped when this screen closes. Nothing on the phone changes (unsent records, sign-in, accounts and shop data stay)."
       ]
     },
@@ -4350,7 +4350,7 @@
           "role": null,
           "disabled_initially": true,
           "type": "selection_or_edit",
-          "effect": "Changes the temporary PIN to the new PIN, then returns to Home 22. Disabled until the temporary PIN is six digits and the two new PINs are valid and equal."
+          "effect": "Changes the temporary PIN to the new PIN, then returns to Home 22. If the server's reply carries a NEW RECOVERY CODE (an owner's first PIN after a support reset, see the rule below), Your recovery code 76 opens first with that code and Home 22 follows on Done. Disabled until the temporary PIN is six digits and the two new PINs are valid and equal."
         }
       ],
       "inputs": [
@@ -4371,7 +4371,8 @@
       "rules": [
         "Added 30 Nov 2026 (sign-in mock approved). No bottom bar. Selling never waits for sign-in: every screen here is reachable only by choice or when a phone has no shop yet. PINs are never stored in drafts, logs, i18n keys or test snapshots; the PIN boxes are masked with a Show toggle (48px). Phone fields use PhoneField with the shop country (international form is sent to the server).",
         "Opens right after a sign-in whose reply says the PIN must be changed (a new salesperson, or after the owner reset the PIN). No Back. Note under the button: “Only you should know this PIN. Your owner can reset it if you forget it.”",
-        "Refused after the PIN was saved (decided 7 Dec 2026): when the phone is already used by another person (phone_used_by_other) the server has already saved the new PIN. Do not leave the person on 78 with an error: drop the temporary PIN from memory and go to Sign in (74) with the line auth.pinSavedPhoneUsedByOther (see 74). There is only one server call; nothing on the phone changes."
+        "Refused after the PIN was saved (decided 7 Dec 2026): when the phone is already used by another person (phone_used_by_other) the server has already saved the new PIN. Do not leave the person on 78 with an error: drop the temporary PIN from memory and go to Sign in (74) with the line auth.pinSavedPhoneUsedByOther (see 74). There is only one server call; nothing on the phone changes.",
+        "AFTER A SUPPORT RESET (decided 26 Dec 2026, owner and architect, backend run auth-support-reset, report 26 Dec): when an owner has lost both the PIN and the recovery code, support resets the account (a temporary PIN, valid 24 hours, given by voice; the old recovery code is used up). The owner signs in with it, lands here, and chooses a PIN. When that owner had no unused recovery code, the change-pin reply carries a new recovery code once (field recoveryCode, the same name registration and recovery use; the reply also says needsRecoveryCode: false). The app must then open 76 with the code (held in memory only, never stored or logged, dropped when 76 closes) and show Home 22 only after Done on 76, exactly as after a PIN recovery (77). A reply without a code behaves as today. NO NEW WORDS (76 keeps its words). For an OWNER the note under the button, “Only you should know this PIN. Your owner can reset it if you forget it.”, is NOT shown (it is only true for a salesperson); a salesperson sees it as before."
       ]
     },
     "79": {
