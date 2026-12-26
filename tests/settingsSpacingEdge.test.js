@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // SLOW tier. Settings look (21 Dec 2026): the Shop Save is the card's width on the phone and 240px on wide,
-// at the right (wide_v2 B, C), 56px; on the phone Done has 24px or more above it and below it. SHOTS=<folder> keeps pictures at 340.
+// at the right (wide_v2 B, C), 56px; on the phone Done has 24px or more above it and below it. The version line:
+// the end of the phone page, the foot of the section list on wide. SHOTS=<folder> keeps pictures at 340, 768 and 1280.
 const SHOTS = process.env.SHOTS;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SEED = `
@@ -81,7 +82,44 @@ test("Settings at 340x667: the version line is at the end, 13px, with no sideway
   });
 });
 
-test("Settings at 340 and 1280: the Shop Save width and the space around Done", { skip, timeout: 300_000 }, async () => {
+// Wide: the line is the foot of the section list, and nothing is under the two columns.
+const FOOT = `(() => {
+  const line = document.querySelector("[data-app-version]");
+  const list = document.querySelector("[data-settings-list]");
+  const columns = document.querySelector("[data-settings-columns]");
+  const row = document.querySelector("[data-settings-row]");
+  if (!line || !list || !row || document.fonts.status !== "loaded") return null;
+  const box = line.getBoundingClientRect();
+  const style = getComputedStyle(line);
+  return {
+    inList: list.contains(line), underColumns: columns.nextElementSibling?.textContent ?? "",
+    size: style.fontSize, color: style.color, align: style.textAlign,
+    left: box.left - row.getBoundingClientRect().left,
+    foot: list.getBoundingClientRect().bottom - parseFloat(getComputedStyle(list).paddingBottom) - box.bottom,
+    hit: document.elementFromPoint(box.left + 4, box.top + box.height / 2) === line,
+    sw: document.documentElement.scrollWidth, iw: innerWidth
+  };
+})()`;
+
+test("Settings at 768 and 1280: the version line is at the foot of the section list, 13px, left", { skip, timeout: 300_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const [width, height] of [[768, 800], [1280, 800]]) {
+      await app.open("s", width, height);
+      await app.click("^Settings$");
+      await sleep(300);
+      const m = await waitFor(() => app.evaluate(FOOT), `${width}px: the version line`);
+      assert.ok(m.inList, `${width}px: in the section list`);
+      assert.equal(m.underColumns, "", `${width}px: nothing under the two columns`);
+      assert.deepEqual([m.size, m.color, m.align], ["13px", "rgb(71, 85, 105)", "left"]);
+      assert.ok(Math.abs(m.left) <= 0.5, `${width}px: starts where the rows start (${m.left})`);
+      assert.ok(Math.abs(m.foot) <= 0.5 && m.hit, `${width}px: at the bottom of the column, on screen (${m.foot})`);
+      assert.ok(m.sw <= m.iw, `${width}px: no sideways scroll`);
+      await shot(app, `versionwide-${width}`);
+    }
+  });
+});
+
+test("Settings at 340 and 1280: the Shop Save width and the space around Done",{ skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const [width, height] of [[340, 740], [1280, 900]]) {
       await app.open("s", width, height);

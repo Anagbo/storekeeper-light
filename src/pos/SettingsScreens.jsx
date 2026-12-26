@@ -366,9 +366,11 @@ export function SettingsProfitTools({
     <p ref={savedLine} id="settings-shop-saved" role="status" className="self-end text-right text-[17px] font-button text-status-green-900">{t("settings.shopDetailsSaved")}</p>
   );
 
-  // Which build is running, for the merchant, the owner and support: the last line of the page for everyone who
-  // sees 47. Text to read or copy, not a control, so no can() asks for it.
-  const appVersionLine = <p data-app-version="" className="shrink-0 text-center text-helper font-body text-[#475569]">{versionLine()}</p>;
+  // Which build is running, for the merchant, the owner and support, for everyone who sees 47: the last line of
+  // the page, or on wide the foot of the section list, where it takes no height from the pane. Text to read or
+  // copy, not a control, so no can() asks for it.
+  const versionText = (place) => <p data-app-version="" className={`shrink-0 ${place} text-helper font-body text-[#475569]`}>{versionLine()}</p>;
+  const appVersionLine = versionText("text-center");
 
   if (!ready) {
     return (
@@ -473,12 +475,12 @@ export function SettingsProfitTools({
         <div data-settings-columns="" className="grid min-h-0 min-w-0 flex-1 gap-6" style={{ gridTemplateColumns: rail ? "280px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
           <nav data-settings-list="" aria-label={t("settings.title")} className="-m-1 flex min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-1">
             {sections.map((id) => <SectionRow key={id} id={id} {...rows[id]} current={id === section} onClick={() => select(id)} />)}
+            {versionText("mt-auto text-left")}
           </nav>
           <div data-settings-detail="" className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
             <SettingsPaneContext.Provider value={layoutMode}>{pane}</SettingsPaneContext.Provider>
           </div>
         </div>
-        {appVersionLine}
       </PosPage>
     );
   }
