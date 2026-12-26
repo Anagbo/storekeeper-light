@@ -467,7 +467,7 @@ const ENGLISH = Object.freeze({
   "settings.saveShopName": "Save shop name",
   "settings.shopAddress": "Shop address",
   "settings.shopPhone": "Shop phone number",
-  "settings.shopDetailsHelper": "Shown on your receipts.",
+  "settings.shopDetailsHelper": "Shown on your receipts and invoices.",
   "settings.subscriptionTitle": "Subscription",
   "settings.subscriptionActive": "Your monthly subscription is active.",
   "settings.subscriptionInactive": "Pay {amount} per month with Mobile Money through Paystack.",

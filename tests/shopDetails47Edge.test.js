@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
 // rules_global.receipt_identity, real Edge: the Settings Shop card with Shop address, Shop phone number
-// and the helper “Shown on your receipts.” at 340, 360 and 393: nothing overflows, fields and Save are
+// and the helper “Shown on your receipts and invoices.” at 340, 360 and 393: nothing overflows, fields and Save are
 // 48px or taller, the helper is visible under the fields.
 const SEED = `
   for (const info of await indexedDB.databases()) {
@@ -49,8 +49,9 @@ test("Settings Shop card: address, phone and helper fit at 340, 360 and 393", { 
       }
       for (const [name, r] of [["address", m.address], ["phone", m.phone], ["Save", m.save]]) assert.ok(r.h >= 48, `${width}px: ${name} is ${r.h}px`);
       assert.equal(m.phoneValue, "024 412 3456", "the saved phone fills the field");
-      assert.equal(m.helperText, "Shown on your receipts.");
+      assert.equal(m.helperText, "Shown on your receipts and invoices.");
       assert.ok(m.helperVisible && m.helper.top >= m.phone.bottom, `${width}px: the helper is visible under the fields`);
+      assert.ok(m.helper.h <= 42, `${width}px: the helper is one or two lines (${m.helper.h}px)`);
       assert.equal(m.helperFont, "13px", "helper lines are 13px (wide_v2, 23 Dec 2026)");
       assert.equal(m.helperColor, "rgb(71, 85, 105)");
     }

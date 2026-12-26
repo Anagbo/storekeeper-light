@@ -12,7 +12,7 @@ import { freshShop, goTo, openAs } from "./helpers/roleApp.js";
 import { drawSettings } from "./helpers/settingsPage.js";
 
 // rules_global.receipt_identity (15 Dec 2026): in Settings 47, the Shop card has two optional fields
-// under the shop name, Shop address and Shop phone number, with the helper “Shown on your receipts.”;
+// under the shop name, Shop address and Shop phone number, with the helper “Shown on your receipts and invoices.”;
 // one Save keeps name, address and phone in one shop change (owner only), trimmed, at most 80 and 20.
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
@@ -53,7 +53,8 @@ for (const layoutMode of ["phone", "sidebar"]) {
     const text = textOf(view.tree);
     assert.ok(text.indexOf("Shop name") < text.indexOf("Shop address"), "under the shop name");
     assert.ok(text.indexOf("Shop address") < text.indexOf("Shop phone number"));
-    assert.match(text, /Shown on your receipts\./);
+    assert.match(text, /Shown on your receipts and invoices\./);
+    assert.doesNotMatch(text, /Shown on your receipts\./, "the line before 26 Dec 2026");
     const address = byId(view.tree, "settings-shop-address");
     const phone = byId(view.tree, "settings-shop-phone");
     assert.equal(address.props.maxLength, 80);
