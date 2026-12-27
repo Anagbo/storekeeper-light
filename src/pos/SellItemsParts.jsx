@@ -297,9 +297,12 @@ export function ItemSearch({ query, onChange, onFocusChange }) {
 // stay on.
 // The colours of a tile in the sale (fill and border).
 const SELECTED_TILE_COLOURS = "border-primary bg-light-tab";
-// As wide as the Less pill (icon, count, padding), with no words of its own: the room its tap area covers and the
-// room a name leaves for it.
-const PILL_ROOM = "invisible block h-0 min-w-12 overflow-hidden whitespace-nowrap pl-6 pr-1.5 text-[17px] font-button tabular-nums before:content-[attr(data-room)]";
+// The count of the Less pill as room with no words of its own, so it is as wide as the pill whatever the count.
+const PILL_ROOM = "invisible overflow-hidden whitespace-nowrap text-[17px] font-button tabular-nums before:content-[attr(data-room)]";
+// The tap area is the pill's width (icon and padding, 48px at least). The name leaves that less the 14px of the pill
+// that lie outside its box (the tile's border and padding, and the overhang), with 4px between them.
+const PILL_TAP_ROOM = `block h-0 min-w-12 pl-6 pr-1.5 ${PILL_ROOM}`;
+const PILL_NAME_ROOM = `float-right ml-1 h-[21px] min-w-[34px] pl-4 ${PILL_ROOM}`;
 
 const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, onLess, badgeSign, tight, className }) {
   const unitPrice = itemPricePesewas(product);
@@ -317,7 +320,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
   // gives a tile of about 62px. No avatar at any phone width (owner, 22 Dec 2026): it only repeats the first letter
   // of the name and takes the room a price and its chip need to share one line.
   // Wide Sell and Stock arrived keep their spacing and the avatar.
-  const priceClass = `col-span-2 block whitespace-nowrap text-[17px] font-amount ${tight ? "leading-tight " : ""}tabular-nums text-primary-ink`;
+  const priceClass = `block whitespace-nowrap text-[17px] font-amount ${tight ? "leading-tight " : ""}tabular-nums text-primary-ink`;
   // Sell only: a tile in the sale has Less on its badge (Stock arrived passes no onLess).
   const less = inSaleLine ? onLess : undefined;
   const badgeText = `${withUnit && badgeSign === "×" ? "" : badgeSign}${inSale}`;
@@ -340,14 +343,17 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
           {product.name.charAt(0).toUpperCase()}
         </span>
       )}
-      <span className={`${less ? `grid grid-cols-[minmax(0,1fr)_auto] ${tight ? "" : "gap-y-0.5"}` : `flex flex-col ${tight ? "" : "gap-0.5"}`} min-w-0 flex-1`}>
+      <span className={`flex min-w-0 flex-1 flex-col ${tight ? "" : "gap-0.5"}`}>
         {/* sweep_30b point 23: on Sell at most two lines, then …; the button's name says the whole name. Stock arrived
             keeps the whole name. */}
-        <strong data-tile-name="" className={`min-w-0 break-words ${badgeSign === "×" ? "line-clamp-2" : ""} text-[17px] font-name leading-tight text-slate-900 ${inSaleLine && !less ? "mr-9" : ""}`}>{product.name}</strong>
-        {/* The name's line stops short of the pill. */}
-        {less && <span aria-hidden="true" data-room={badgeText} className={`col-start-2 row-start-1 -mr-3.5 ml-1 ${PILL_ROOM}`} />}
+        <strong data-tile-name="" className={`min-w-0 ${less && !/\S{12}/.test(product.name) ? "" : "break-words"}${badgeSign === "×" ? "line-clamp-2" : ""} text-[17px] font-name leading-tight text-slate-900 ${inSaleLine && !less ? "mr-9" : ""}`}>
+          {/* The pill reaches down only the first line: that line stops short of it, the next has the whole width.
+              In a block of its own, so the float works inside the two-line clamp. A word too wide to stand beside the
+              pill goes under it whole; only a name with a very long word may break inside it. */}
+          {less ? <span className="block"><span aria-hidden="true" data-room={badgeText} className={PILL_NAME_ROOM} />{product.name}</span> : product.name}
+        </strong>
         {left ? (
-          <span className={`col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 ${tight ? "" : "gap-y-0.5"}`}>
+          <span className={`flex min-w-0 flex-wrap items-center gap-x-2 ${tight ? "" : "gap-y-0.5"}`}>
             <span data-tile-price="" className={priceClass}>{priceText}</span>
             <StockChip product={product} compact tight={tight} />
           </span>
@@ -374,7 +380,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
         }}
         className="absolute -right-1 -top-[18px] z-[1] flex h-12 flex-col rounded-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring"
       >
-        <span aria-hidden="true" data-room={badgeText} className={PILL_ROOM} />
+        <span aria-hidden="true" data-room={badgeText} className={PILL_TAP_ROOM} />
       </button>
     )}
     </div>
