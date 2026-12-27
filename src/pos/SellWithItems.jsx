@@ -109,8 +109,9 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       aria-haspopup="dialog"
       aria-expanded={showSheet}
       onClick={() => setSheetOpen(true)}
-      // The ::before is measured from inside the 2px border: -6px is Next's top, -2px the button's own sides.
-      className={`relative flex h-[30px] w-full min-w-0 items-center justify-center gap-1 rounded-[18px] border-2 px-2 ${SELECTED_TILE_COLOURS} text-helper font-button leading-tight text-primary before:absolute before:-inset-x-0.5 before:-bottom-1.5 before:h-12 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
+      // The ::before is measured from inside the 2px border: -6px is Next's top. It never reaches past the sides (the
+      // border takes a tap itself), so it adds no sideways overflow.
+      className={`relative flex h-[30px] w-full min-w-0 items-center justify-center gap-1 rounded-[18px] border-2 px-2 ${SELECTED_TILE_COLOURS} text-helper font-button leading-tight text-primary before:absolute before:inset-x-0 before:-bottom-1.5 before:h-12 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
     >
       {lineText}
       <ChevronUp size={16} aria-hidden="true" className="shrink-0" />
