@@ -295,8 +295,8 @@ export function ItemSearch({ query, onChange, onFocusChange }) {
 // Without edit_items (a salesperson) nobody sets a price or adds an item: on Sell a tile without a price
 // is off ("No price yet") and there is no + New item. On Stock arrived no price is needed, so its tiles
 // stay on.
-// The colours of a tile in the sale (fill and border).
-const SELECTED_TILE_COLOURS = "border-primary bg-light-tab";
+// The colours of a tile in the sale (fill and border). The summary button of 20 has the same ones.
+export const SELECTED_TILE_COLOURS = "border-primary bg-light-tab";
 // The count of the Less pill as room with no words of its own, so it is as wide as the pill whatever the count.
 const PILL_ROOM = "invisible overflow-hidden whitespace-nowrap text-[17px] font-button tabular-nums before:content-[attr(data-room)]";
 // The tap area is the pill's width (icon and padding, 48px at least). The name leaves that less the 14px of the pill

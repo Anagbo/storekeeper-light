@@ -9,7 +9,7 @@ import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
 import { isOverStock } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, OwnerNeedsItems, SellTiles, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, OwnerNeedsItems, SELECTED_TILE_COLOURS, SellTiles, useSellCart } from "./SellItemsParts.jsx";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { useTypingOnSell } from "./typingOnSell.js";
@@ -85,13 +85,14 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   // of the page area directly above the tab bar, so the page drops its overflow (clip keeps sideways overflow cut
   // without making the page its own scroll box) and its bottom padding; the bar keeps its own place at the end, so
   // the last tile is never under it. No Back: 20 is the Sell tab's root. It hides while Find item has focus.
-  // SUMMARY ABOVE NEXT (27 Dec 2026): above the full-width Next, one 13px line, cut with an ellipsis. With no lines
-  // it is Next's reason. With lines it is the sale summary (the item count words; the total is in Next's own label),
-  // and it opens the sale sheet; with lines but Next off (a salesperson's sale with only an Other amount line) it
-  // shows the reason instead of the count and still opens the sheet. Either way the text is Next's description.
-  // The line is low, so its tap area (the ::before) is 48px: down to Next and up over the foot of the page area;
-  // the spacer below keeps the last tile clear of it.
-  // SALE SHEET: on the phone the lines live in the sheet only, opened from this line.
+  // SUMMARY BUTTON ABOVE NEXT (27 Dec 2026): in the 30px slot above the full-width Next, 13px, cut with an ellipsis.
+  // With no lines it is Next's reason, as plain text. With lines it is the summary button (the item count words; the
+  // total is in Next's own label), in the look of a selected item tile, and it opens the sale sheet; with lines but
+  // Next off (a salesperson's sale with only an Other amount line) it shows the reason instead of the count and still
+  // opens the sheet. Either way the text is Next's description.
+  // The button is 30px high, so its tap area (the ::before) is 48px: down to Next and 8px up over the foot of the
+  // page area; the spacer below keeps the last tile clear of it.
+  // SALE SHEET: on the phone the lines live in the sheet only, opened from this button.
   // While it is open the tiles and Find item are dimmed and inert; the bar stays usable.
   const lineId = nextReason ? "items-next-why" : "items-sale-summary";
   const lineText = (
@@ -108,7 +109,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       aria-haspopup="dialog"
       aria-expanded={showSheet}
       onClick={() => setSheetOpen(true)}
-      className="relative flex min-h-4 w-full min-w-0 items-center justify-center gap-1 text-helper font-body leading-tight text-[#475569] before:absolute before:inset-x-0 before:-bottom-1 before:h-12 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring"
+      // The ::before is measured from inside the 2px border: -6px is Next's top, -2px the button's own sides.
+      className={`relative flex h-[30px] w-full min-w-0 items-center justify-center gap-1 rounded-[18px] border-2 px-2 ${SELECTED_TILE_COLOURS} text-helper font-button leading-tight text-primary before:absolute before:-inset-x-0.5 before:-bottom-1.5 before:h-12 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
     >
       {lineText}
       <ChevronUp size={16} aria-hidden="true" className="shrink-0" />
@@ -142,7 +144,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {error && !showSheet && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       </div>
       {showSheet && <div data-sale-sheet-dim="" aria-hidden="true" className="fixed inset-0 z-[9] bg-slate-950/60" onClick={closeSheet} />}
-      {/* The room the line's tap area takes above the bar (with the page's gaps, 24px at the end of the list). */}
+      {/* Extra room at the end of the list, over the summary's tap area (with the page's gaps, 24px above the bar). */}
       {count > 0 && <div data-sale-line-room="" aria-hidden="true" />}
       <SellBar
         barRef={barRef}
