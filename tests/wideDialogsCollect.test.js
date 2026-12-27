@@ -118,12 +118,12 @@ test("25 on wide, opened from Owed: Owed stays behind with its header as it was,
   }
 });
 
-test("25 on the phone is unchanged: Home behind it, and Close goes to the start", async () => {
+test("25 on the phone is a sheet with Home behind it, and Close leaves the screen it was opened on", async () => {
   const app = await open();
   await open25(app);
   assert.ok(drawn(app, "Home"));
   await app.tap("Close");
-  app.expectAtStart("Close on 25 goes to the start (layout_v2 point 12)");
+  app.expectAtHome("Close on 25 leaves the screen under it (device_back_key point 2)");
 });
 
 test("54 Correct balance on wide is a WideDialog with the phone content; Escape and the scrim are Cancel", async () => {
