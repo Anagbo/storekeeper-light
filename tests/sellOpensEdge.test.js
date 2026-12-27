@@ -306,7 +306,7 @@ sellTest("after a sale, an undone sale, a sign-in, the lock and a shop switch", 
       await on.addRice();
       await app.click("^Next · ");
       await on.is(`!!document.querySelector("[data-charge-sheet]")`, "Review and pay");
-      await app.click("^Back$");
+      await app.click("^Close$"); // 55 is a sheet with an X and no Back (sheet_no_back)
       await on.opens("Back out of 55", visit, "items");
       await app.click("^Next · ");
       await app.click("^Cash$");

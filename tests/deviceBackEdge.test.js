@@ -127,7 +127,7 @@ test("the browser's back walks every chain back to the start, one screen a press
     ]);
 
     await walk("Split", [
-      { name: "Review and pay", go: click("^5$", "^Next · "), shows: /Review and/, control: "^Back$" },
+      { name: "Review and pay", go: click("^5$", "^Next · "), shows: /Review and/, control: "^Close$" },
       { name: "Split payment", go: click("^Split payment$", "^Next$"), shows: /^Split payment \|/, control: "^Back$" },
       { name: "Who owes", go: click("^Remove Cash$", "^Owe$"), shows: /^Who /, control: "^Back$" },
       { name: "When will they pay?", go: click("^[AK]?Amoto", "^Next"), shows: /^When will/, control: "^Back$" }

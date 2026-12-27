@@ -47,12 +47,13 @@ test("tint buttons, chips and tiles: tint, no dark outline at rest, focus ring; 
       const tiles = await app.evaluate(looksOf("[data-payment-tile]:not([aria-pressed=true]):not([disabled])"));
       assert.ok(tiles.length >= 1, at("an unselected payment tile"));
       for (const tile of tiles) assertSecondaryTint(tile, at(`tile ${tile.text}`));
-      // Back (the shared PosBackButton) in the bottom row.
-      await waitFor(() => app.evaluate(lookOf("button[data-look=other][aria-label=Back]")), "Back");
-      const back = await app.evaluate(lookOf("button[data-look=other][aria-label=Back]"));
-      assertSecondaryTint(back, at("Back"));
-      assert.ok(back.height >= 52, at("Back stays 52px or more"));
-      assertFocusRing(await readFocusRing(app, "button[data-look=other][aria-label=Back]"), at("Back"));
+      // 55 is a sheet: its X (the shared SheetHeader) in the title row; no Back (sheet_no_back).
+      const CLOSE_55 = "[data-charge-sheet] button[data-look=other][aria-label=Close]";
+      await waitFor(() => app.evaluate(lookOf(CLOSE_55)), "the X");
+      const close = await app.evaluate(lookOf(CLOSE_55));
+      assertSecondaryTint(close, at("the X"));
+      assert.ok(close.height >= 48, at("the X stays 48px or more"));
+      assertFocusRing(await readFocusRing(app, CLOSE_55), at("the X"));
       const main = await app.evaluate(lookOf("[data-look=main]"));
       // emerald-900 (#064E3B) is computed as oklch(0.378 0.077 168.94) by Tailwind.
       assert.match(main.bg, /^oklch\(0\.378 /, at("the main button keeps the dark-green fill"));

@@ -18,14 +18,14 @@ const SHOP = { ...SEEDS, base: `${SEEDS.base}
 const SALE = ["sell:amount", "^5$", "^Next · "];
 // before: the main button's width at 340 beside the worded Back (193.06px, measured on 7198cde).
 const SCREENS = [
-  { name: "55", steps: SALE, title: "Review and charge", main: "^Done$", before: 193.1 },
   { name: "17", steps: [...SALE, "^Owe$", "^Next$"], title: "Who owes you", main: "^Next", before: 193.1 },
   { name: "19", steps: [...SALE, "^Owe$", "^Next$", "^[AK]?Amoto", "^Next", "A little at a time"], title: "A little at a time", main: "^Save", before: 193.1 },
   { name: "20", steps: ["sell:items"], title: null, main: "^Next", before: null },
   { name: "26", steps: ["^Owed$", "^Collect from Amoto", "^Pay part$"], title: "^Collect from", main: "Received$", before: 193.1 }
 ];
 
-const ROOT = `(document.querySelector("[data-charge-sheet]") ?? document)`;
+// 55 is not in SCREENS: on the phone it is a sheet with an X and has no Back (sheet_no_back).
+const ROOT = `document`;
 
 const MEASURE = (main) => `(() => {
   const root = ${ROOT};
@@ -53,7 +53,7 @@ async function open(app, screen, width) {
   await sleep(500);
 }
 
-test("pictures at 340 of 55, 17, 19, 20 and 26", { skip: skip || (!SHOTS && "no BOTTOM_BACK_SHOTS_DIR"), timeout: 600_000 }, async () => {
+test("pictures at 340 of 17, 19, 20 and 26", { skip: skip || (!SHOTS && "no BOTTOM_BACK_SHOTS_DIR"), timeout: 600_000 }, async () => {
   mkdirSync(SHOTS, { recursive: true });
   await withEdgeApp({ seeds: SHOP, env: ENV }, async (app) => {
     for (const screen of SCREENS) {

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV, SEEDS } from "./helpers/lookChecks.js";
 
-// rules_global.back_button.bottom_rule (14 Dec 2026), phase 1, real Edge at 340, 360 and 393 (x640): on 55,
+// rules_global.back_button.bottom_rule (14 Dec 2026), phase 1, real Edge at 340, 360 and 393 (x640): on
 // 16, New person, Manual debt and 26 (pay part) Back is in the shared bottom row left of the main button,
 // both 56px, the row stays in view while the page scrolls, nothing overflows, targets are 48px or more and
 // the main label stays on one line. Back and the phone back key go where Back went before. At 1280 (wide)
@@ -21,24 +21,21 @@ const MOMO_SEEDS = { ...SEEDS, momo: `${SEEDS.base}
 const SCREENS = [
   { name: "18 When will they pay?", steps: ["sell:amount", "^5$", "^Next · ", "^Owe$", "^Next$", "^[AK]?Amoto", "^Next"], wideSteps: ["Owed|owe", "Add debt$", "^[AK]?Amoto", "^Next", "^1$", "^0$", "type:Rice", "^Next"], title: "^When will", main: "^SaveOwes ", lines: 2 },
   { name: "62 Customer sends", seed: "momo", steps: ["sell:amount", "^5$", "^Next · ", "^MoMo$", "^Next$", "Customer sends to my number"], wideSteps: ["Owed|owe", "^Collect( from|$)", "^Pay part$", "^5$", "^MoMo$", "^Next$", "Customer sends to my number"], title: "^Customer sends$", main: "^Received$" },
-  { name: "55 Review and pay", steps: ["sell:amount", "^5$", "^Next · "], title: "Review and charge", main: "^Done$" },
   { name: "16 Split payment", steps: ["sell:amount", "^5$", "^Next · ", "^Split payment$", "^Next$"], title: "Split payment", main: "^Done$" },
   { name: "New person", steps: ["^Owed$", "Add debt$", "New person"], title: "New person", main: "^Next$" },
   { name: "Manual debt amount", steps: ["^Owed$", "Add debt$", "^[AK]?Amoto", "^Next"], title: "How much do they owe?", main: "^Next$" },
   { name: "26 Collect pay part", steps: ["^Owed$", "^Collect from Amoto", "^Pay part$"], wideSteps: ["Owed|owe", "^Collect( from|$)", "^Pay part$"], title: "^Collect from", main: "Received$" }
 ];
 
-// layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell (Sell below is inert). Its title, its own
-// pinned row and its scrolling body are read there; the rules measured are the same.
-const SHEET = `document.querySelector("[data-charge-sheet]")`;
-const H1 = `(${SHEET}?.querySelector("h2") ?? [...document.querySelectorAll("main h1")].find((el) => el.offsetParent))`;
-const AREA = `(${SHEET}?.querySelector("[data-charge-body]") ?? document.querySelector("[data-page-area]"))`;
+// 55 is not here: on the phone it is a sheet with an X and has no Back (sheet_no_back, sheetNoBackEdge.test.js).
+const H1 = `[...document.querySelectorAll("main h1")].find((el) => el.offsetParent)`;
+const AREA = `document.querySelector("[data-page-area]")`;
 const titleIs = (title) => `(() => { const h = ${H1}; return !!h && new RegExp(${JSON.stringify(title)}).test(h.textContent.trim()); })()`;
 const where = `(() => { const h = ${H1}; const d = document.querySelector("[role=dialog] h2, [role=dialog] #collect-title"); return (h ? h.textContent.trim() : "") + "|" + (d ? d.textContent.trim() : ""); })()`;
 
 const MEASURE = (main) => `(() => {
   const re = new RegExp(${JSON.stringify(main)});
-  const root = ${SHEET} ?? document;
+  const root = document;
   const row = root.querySelector("[data-pos-bottom-row]");
   const h1 = ${H1};
   const back = [...root.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Back" && b.offsetParent);
@@ -154,7 +151,7 @@ test("phase 1 screens: Back and the phone back key go where Back went before (34
 
 test("wide (1280): Back stays beside the title, no bottom row", { skip: SKIP, timeout: 900_000 }, async () => {
   await withEdgeApp({ seeds: MOMO_SEEDS, env: ENV }, async (app) => {
-    for (const screen of SCREENS.filter((item) => !item.name.startsWith("55"))) {
+    for (const screen of SCREENS) {
       await open(app, { ...screen, steps: screen.wideSteps ?? screen.steps }, 1280, 900);
       const m = await app.evaluate(MEASURE(screen.main));
       assert.ok(!m.row, `${screen.name} 1280: no bottom row`);

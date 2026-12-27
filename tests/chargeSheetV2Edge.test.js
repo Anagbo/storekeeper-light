@@ -5,11 +5,11 @@ import { ENV } from "./helpers/lookChecks.js";
 import { addItem, sellSeed } from "./helpers/sellBar.js";
 
 // layout_v2 point 8 step b (V2-3) in real Edge at 340x667 and 360x740: Review and pay is a sheet over Sell. At most
-// 85% of the screen, under the header, white with a rounded top; the body scrolls and the Back + main button row
-// stays pinned and visible (main button 56px, every control 48px or more); nothing overflows sideways; focus moves
-// into the sheet and back to Next when it closes; Sell below is inert (a tap on the dim area closes the sheet, it
-// never reaches Sell); Back, the phone's back and the dim area close it. With 1 and with 5 lines. At 1280x800 D9
-// is unchanged: no sheet.
+// 85% of the screen, under the header, white with a rounded top; the body scrolls and the main button row
+// stays pinned and visible (main button 56px and full width, no Back beside it: sheet_no_back; every control 48px or
+// more); nothing overflows sideways; focus moves into the sheet and back to Next when it closes; Sell below is inert
+// (a tap on the dim area closes the sheet, it never reaches Sell); the X, the phone's back and the dim area close
+// it. With 1 and with 5 lines. At 1280x800 D9 is unchanged: no sheet.
 const SEEDS = { shop: sellSeed(6) };
 const skip = !browser && "no browser";
 const SIZES = [[340, 667], [360, 740]];
@@ -21,7 +21,7 @@ const SHEET = `(() => {
   const body = sheet.querySelector("[data-charge-body]");
   const row = sheet.querySelector("[data-charge-row]");
   const main = sheet.querySelector('[data-look="main"]');
-  const back = row.querySelector('button[aria-label="Back"]');
+  const backs = sheet.querySelectorAll('button[aria-label="Back"]').length;
   const header = document.querySelector("[data-pos-header]");
   const behind = document.querySelector("[data-charge-behind]");
   const dimAt = document.elementFromPoint(innerWidth / 2, box(header).bottom + 8);
@@ -33,7 +33,7 @@ const SHEET = `(() => {
     sheet: box(sheet), radius: parseFloat(cs.borderTopLeftRadius), bg: cs.backgroundColor,
     role: sheet.getAttribute("role"), name: document.getElementById(sheet.getAttribute("aria-labelledby"))?.textContent,
     body: { ...box(body), scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, overflowY: getComputedStyle(body).overflowY },
-    row: box(row), main: { ...box(main), text: main.textContent.trim() }, back: back && box(back),
+    row: box(row), main: { ...box(main), text: main.textContent.trim() }, backs,
     header: box(header),
     focusInside: sheet.contains(document.activeElement),
     behindInert: behind?.inert === true, behindHidden: behind?.getAttribute("aria-hidden") === "true",
@@ -58,9 +58,10 @@ function checkSheet(s, at) {
   assert.ok(s.sheet.height <= s.innerHeight * 0.85 + 1, `${at}: at most 85% of the screen (${s.sheet.height} of ${s.innerHeight})`);
   assert.ok(Math.abs(s.sheet.bottom - s.innerHeight) <= 1, `${at}: on the bottom edge`);
   assert.ok(s.sheet.top >= s.header.bottom - 0.5, `${at}: under the header`);
-  assert.ok(s.row.top >= s.sheet.top && s.row.bottom <= s.innerHeight + 0.5, `${at}: the Back and main button row is visible`);
+  assert.ok(s.row.top >= s.sheet.top && s.row.bottom <= s.innerHeight + 0.5, `${at}: the main button row is visible`);
   assert.ok(s.main.height >= 55.5, `${at}: main button 56px (${s.main.height})`);
-  assert.ok(s.back && s.back.height >= 47.5 && Math.abs(s.back.top - s.main.top) <= 1, `${at}: Back beside the main button`);
+  assert.equal(s.backs, 0, `${at}: no Back on a sheet with an X`);
+  assert.ok(Math.abs(s.main.width - (s.row.width - 32)) <= 1, `${at}: the main button is full width (${s.main.width} of ${s.row.width})`);
   assert.deepEqual(s.small, [], `${at}: every control 48px or more`);
   assert.deepEqual(s.outside, [], `${at}: nothing outside the screen`);
   assert.ok(s.scrollWidth <= s.innerWidth, `${at}: no sideways scroll`);
@@ -85,7 +86,7 @@ test("the Review and pay sheet at 340x667 and 360x740: 1 line, then 5 lines; foc
       assert.equal(one.lines, 1, `${at}: one sale line`);
       assert.equal(one.focusInside, true, `${at}: focus moved into the sheet`);
       assert.equal(one.main.text, "Done", `${at}: Done for Cash`);
-      await app.click("^Back$");
+      await app.click("^Close$");
       await closed(app);
       // Next takes focus as soon as it can be pressed (the items may still be loading when Sell shows).
       const focused = await waitFor(() => app.evaluate(`document.activeElement?.closest("[data-sell-bar]") ? document.activeElement.textContent.replace(/\\s+/g, " ").trim() : ""`), `${at}: focus back on Next`, 3000).catch(() => "");
@@ -114,13 +115,13 @@ test("the Review and pay sheet at 340x667 and 360x740: 1 line, then 5 lines; foc
   });
 });
 
-test("the sheet closes with Back, the phone's back and the dim area; Sell keeps the cart (340x667)", { skip, timeout: 600_000 }, async () => {
+test("the sheet closes with the X, the phone's back and the dim area; Sell keeps the cart (340x667)", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("shop", 340, 667);
     await app.toSell();
     await addItem(app, "Item 01");
     for (const [name, close] of [
-      ["Back", () => app.click("^Back$")],
+      ["the X", () => app.click("^Close$")],
       ["the phone's back", () => app.evaluate("history.back(), true")],
       ["the dim area", () => app.evaluate(`(() => { const h = document.querySelector("[data-pos-header]").getBoundingClientRect(); document.elementFromPoint(innerWidth / 2, h.bottom + 8).click(); return true; })()`)]
     ]) {
