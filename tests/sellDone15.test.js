@@ -73,7 +73,7 @@ test("15: Next is the 56px button of the Sell bar above the tab bar, in view at 
       assert.ok(Math.abs(top.keyGap - 8) < 0.5, `${label}: the key spacing is unchanged, 8px (${top.keyGap})`);
       assert.ok(top.sellBarHolds && Math.abs(top.done.height - 56) < 0.5, `${label}: Next is the Sell bar's 56px button (${top.done.height})`);
       // V2-3b: directly above the Sell circle's 8px float clearance on the tab bar.
-      assert.ok(Math.abs(top.sellBar.bottom + 8 - top.tabTop) < 1 && top.sellBar.height <= 72.5, `${label}: the bar is 72px or less, directly above the tab bar's 8px float clearance`);
+      assert.ok(Math.abs(top.sellBar.bottom + 8 - top.tabTop) < 1 && Math.abs(top.sellBar.height - 88) < 0.5, `${label}: the bar is 88px (the bar of 20), directly above the tab bar's 8px float clearance (${top.sellBar.height})`);
       // Point 15b (soft look run 3): with no amount Next is disabled, and a disabled primary is the one disabled
       // grey (#E2E8F0, text #64748B), never a faded green. Solid green is checked below, once an amount is typed.
       assert.equal(top.doneDisabled, true, `${label}: Next is disabled with no amount`);

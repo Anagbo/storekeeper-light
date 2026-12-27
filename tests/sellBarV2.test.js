@@ -5,10 +5,10 @@ import { ENV } from "./helpers/lookChecks.js";
 import { addItem, checkBar, readSell, sellSeed } from "./helpers/sellBar.js";
 
 // layout_v2 point 7 THE BAR (V2-2), real Edge at 340x667 and 360x740. On the Sell tab roots (20 and the phone 15) the
-// bar replaces the Next bar: one row of 72px or less directly above the tab bar, white with the top hairline; left
-// the summary (the item count and the total) that opens the existing sale sheet, right Next · {total} (today's
-// label, handler and disabled state, it opens 55). No Back on a tab root. With nothing in the sale the summary is
-// not there: only the disabled Next and its reason line, inside the bar. 15 has the same bar, its reason on the left.
+// bar replaces the Next bar: 88px directly above the tab bar, white with the top hairline; left the summary (the item
+// count and the total) that opens the existing sale sheet, right Next · {total} (today's label, handler and disabled
+// state, it opens 55). No Back on a tab root. With nothing in the sale the summary is not there: only the disabled,
+// full-width Next and its reason line above it. 15 always has that full-width form (wiring 15 SAME NEXT BAR AS ITEMS).
 const SEEDS = { shop: sellSeed(12) };
 const skip = !browser && "no browser";
 const SIZES = [[340, 667], [360, 740]];
@@ -73,7 +73,7 @@ test("20: with the sale empty the summary is not there; removing the last line i
   });
 });
 
-test("15 (Amount): the same bar; empty with its reason on the left, then Next · {amount}; no Back (340x667, 360x740)", { skip, timeout: 600_000 }, async () => {
+test("15 (Amount): the same bar; empty with its reason above Next, then Next · {amount}; no Back (340x667, 360x740)", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of SIZES) {
       const at = `${width}x${height} 15`;
