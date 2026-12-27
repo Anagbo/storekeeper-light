@@ -6,7 +6,7 @@ import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { focusElement, returnFocusTarget } from "./dialogFocus.js";
 import { posText as t } from "./i18n.js";
-import { CancelButton, LockSheet, useLockWait, WaitLines } from "./OwnerLock.jsx";
+import { LockSheet, useLockWait, WaitLines } from "./OwnerLock.jsx";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { SheetHeader } from "./ScreenHeader.jsx";
@@ -84,10 +84,9 @@ export function ChangeLockPin({ onCancel, onDone, change = changeLockPin, readWa
         <PinField id="owner-lock-pin-again" label={t("sharedPhone.pinAgain")} value={again} onChange={type(setAgain)} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
         {yours.failedLine}
         {reason && !blockedBy && <FieldHint id="owner-lock-reason">{reason}</FieldHint>}
-        <div ref={saveRef} className="scroll-mb-4">
+        <DialogButtons noCancel buttonsRef={saveRef} className="scroll-mb-4">
           <PosPrimaryButton type="submit" disabled={!ready || busy} aria-describedby={blockedBy ?? (reason ? "owner-lock-reason" : undefined)}>{busy ? t("sharedPhone.saving") : t("sharedPhone.pinSave")}</PosPrimaryButton>
-        </div>
-        <CancelButton onClick={cancel} disabled={busy} />
+        </DialogButtons>
       </form>
     </LockSheet>
   );

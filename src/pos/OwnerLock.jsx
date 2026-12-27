@@ -5,12 +5,12 @@ import { useBackBlock } from "./browserBack.js";
 import { FOCUSABLE, trapTabTarget } from "./dialogFocus.js";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
-import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPrimaryButton } from "./PosComponents.jsx";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
 import { useOnline } from "./useOnline.js";
 import { useKeyboardInset,useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 
 // The owner lock's sheets (rules_global.owner_lock points 3, 5 and 6), built as the seller PIN's (SellerPin.jsx):
 // a bottom sheet on the phone, a dialog on wide. PosApp opens Set and Unlock from the Lock and Unlock rows of the Menu
@@ -44,10 +44,6 @@ export function LockSheet({ titleId, mark = "data-owner-lock-sheet", onClose, ch
       </section>
     </div>
   );
-}
-
-export function CancelButton(props) {
-  return <PosSecondaryButton type="button" {...props} className="w-full">{t("staff.cancel")}</PosSecondaryButton>;
 }
 
 // Lock was tapped with a PIN already set and the phone did not lock: a line over the top of the page, where the
@@ -105,10 +101,9 @@ export function SetLockPin({ onCancel, save = setLockPin }) {
         <PinField id="owner-lock-pin-again" label={t("sharedPhone.pinAgain")} value={again} onChange={change(setAgain)} length={SELLER_PIN_LENGTH} thinRing enterKeyHint="go" />
         {failed && <AuthErrorLine id="owner-lock-failed">{t("ownerLock.failed")}</AuthErrorLine>}
         {reason && <FieldHint id="owner-lock-reason">{reason}</FieldHint>}
-        <div ref={saveRef} className="scroll-mb-4">
+        <DialogButtons noCancel buttonsRef={saveRef} className="scroll-mb-4">
           <PosPrimaryButton type="submit" disabled={!ready || busy} aria-describedby={reason ? "owner-lock-reason" : undefined}>{busy ? t("sharedPhone.saving") : t("ownerLock.save")}</PosPrimaryButton>
-        </div>
-        <CancelButton onClick={cancel} disabled={busy} />
+        </DialogButtons>
       </form>
     </LockSheet>
   );
@@ -202,7 +197,6 @@ export function UnlockPhone({ onCancel, onUnlocked, onForgot, check = unlock, re
           <TextLink onClick={onForgot} aria-describedby="owner-lock-forgot">{t("auth.forgotPin")}</TextLink>
           <p id="owner-lock-forgot" className="text-center text-helper font-body text-[#475569]">{online ? t("ownerLock.forgotLine") : t("signOut.offline")}</p>
         </div>
-        <CancelButton onClick={onCancel} />
       </form>
     </LockSheet>
   );

@@ -15,11 +15,11 @@ import { fieldErrorProps } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import MoneyField from "./MoneyField.jsx";
 import { LockSheet } from "./OwnerLock.jsx";
-import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPrimaryButton } from "./PosComponents.jsx";
 import { SheetHeader } from "./ScreenHeader.jsx";
 import { costProblem, STEP } from "./StockArrived.jsx";
 import { useShowAboveKeyboard } from "./useShowAboveKeyboard.js";
-import { useWideDialogs } from "./WideDialog.jsx";
+import { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 
 // rules_global.delivery_correction points 1 to 3, 8 and 9: Correct this delivery, one line of a delivery that was
 // typed wrong. A bottom sheet on the phone, a dialog on wide. The fields are those of Stock arrived (80), filled
@@ -110,10 +110,9 @@ export default function CorrectDelivery({ event, item, onClose, onCorrected, onR
         )}
         {failed && <AuthErrorLine id="correct-delivery-failed">{t(`deliveries.${failed}`)}</AuthErrorLine>}
         {reason && <FieldHint id="correct-delivery-why">{reason}</FieldHint>}
-        <div ref={saveRef} className="flex scroll-mb-4 flex-col gap-3">
+        <DialogButtons noCancel buttonsRef={saveRef} className="scroll-mb-4">
           <PosPrimaryButton type="button" data-correct-save="" disabled={saving || !ready} aria-describedby={failed ? "correct-delivery-failed" : reason ? "correct-delivery-why" : undefined} onClick={() => void save()}>{saving ? t("items.saving") : t("items.save")}</PosPrimaryButton>
-          <PosSecondaryButton type="button" disabled={saving} onClick={close} className="w-full">{t("staff.cancel")}</PosSecondaryButton>
-        </div>
+        </DialogButtons>
       </div>
     </LockSheet>
   );

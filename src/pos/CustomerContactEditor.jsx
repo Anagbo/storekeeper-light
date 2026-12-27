@@ -2,7 +2,7 @@ import { useState } from "react";
 import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatGhanaCard } from "../utils/formatters.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPrimaryButton } from "./PosComponents.jsx";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
@@ -84,9 +84,8 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
             <span className="block text-helper font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
           {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-          <DialogButtons>
+          <DialogButtons noCancel>
             <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>
-            <PosSecondaryButton type="button" disabled={busy} onClick={onClose}>{t("credit.cancel")}</PosSecondaryButton>
           </DialogButtons>
         </form>
       </section>

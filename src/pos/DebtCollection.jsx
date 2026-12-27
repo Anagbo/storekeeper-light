@@ -1314,13 +1314,13 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       )}
       {canCorrect && correctionOpen && data?.debt && (() => {
         // wide_layout.page_types.dialog: on wide the same content in the shared WideDialog (no sheet
-        // handle); Escape and a scrim click are Cancel, not while the correction is saving.
+        // handle); Escape and a scrim click are the X, not while the correction is saving.
         const correctionBody = (
           <>
             <div className="mb-2 flex min-w-0 flex-col">
               {/* Sheet header (decided 20 Nov 2026): the title is the person's name; "Now owed" is a key-value
                   row under it, never the name and the amount joined on one line. */}
-              <SheetHeader title={displayName(data.name)} titleId="pos-correction-title" onClose={() => setCorrectionOpen(false)} closeLabel="Close balance correction" />
+              <SheetHeader title={displayName(data.name)} titleId="pos-correction-title" onClose={() => setCorrectionOpen(false)} closeLabel="Close balance correction" closeProps={{ disabled: correctionSaving }} />
               <KeyValueRows name="correction-header" className="mt-1">
                 <EventDetail amount label={t("kv.nowOwed")} name="now-owed">{formatGhs(correctionCurrentBalancePesewas)}</EventDetail>
               </KeyValueRows>
@@ -1366,9 +1366,8 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               {!correctionHasSingleDebtTarget && <p className="rounded-xl bg-status-amber-50 p-3 text-[17px] font-body text-status-amber-950">{correctionTargetGuidance}</p>}
               <p className="text-[17px] text-slate-800">No cash moves. Use Collect for money received.</p>
               {(correctionErrors.message || correctionError) && <p id={correctionErrors.message ? "correction-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{correctionErrors.message || correctionError}</p>}
-              <DialogButtons stacked>
+              <DialogButtons noCancel>
                 <PosPrimaryButton type="submit" disabled={!correctionCanSave || !correctionHasSingleDebtTarget}>{correctionSaving ? "Saving…" : "Save correction"}</PosPrimaryButton>
-                <PosSecondaryButton type="button" onClick={() => setCorrectionOpen(false)} disabled={correctionSaving}>Cancel</PosSecondaryButton>
               </DialogButtons>
             </form>
           </>

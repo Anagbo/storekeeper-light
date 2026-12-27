@@ -18,9 +18,12 @@ export function useWideDialogs() {
 
 // rules_global.sweep_30b points 33 and 44: the buttons of a dialog or a question, the main one FIRST (give the children in
 // that order). Wide: each as wide as the dialog, one under another. Phone: two beside each other, or stacked.
-export function DialogButtons({ stacked = false, buttonsRef, className = "", children }) {
+// noCancel (rules_global.sheet_no_back, CANCEL): a form sheet or dialog with an X has no Cancel, so the main button
+// is the only child. Phone: full width. Wide: at most 240px, at the right of the dialog.
+export function DialogButtons({ stacked = false, noCancel = false, buttonsRef, className = "", children }) {
   const wide = useWideDialogs();
-  return <div ref={buttonsRef} data-dialog-buttons="" className={`${wide || stacked ? "flex flex-col" : "grid grid-cols-2"} gap-2 ${className}`}>{children}</div>;
+  const layout = noCancel && wide ? "flex justify-end *:max-w-60" : noCancel || wide || stacked ? "flex flex-col" : "grid grid-cols-2";
+  return <div ref={buttonsRef} data-dialog-buttons="" className={`${layout} gap-2 ${className}`}>{children}</div>;
 }
 
 // The open dialogs, newest last: only the top one answers Escape and Tab.

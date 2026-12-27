@@ -8,15 +8,15 @@ import { PhoneInput, TextInput } from "./fields.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { PosPrimaryButton } from "./PosComponents.jsx";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 
 const FIELD = "h-[52px] w-full min-w-0 rounded-[14px] border border-slate-500 bg-white px-3.5 text-lg font-input text-[#0F172A]";
 
 // 46 Edit supplier: the New supplier fields of 45 (name and optional phone), pre-filled. Save updates
-// the same supplier; Cancel, Back, Escape and a scrim tap keep nothing.
+// the same supplier; the X, Back, Escape and a scrim tap keep nothing.
 export default function SupplierEditor({ supplier, onClose, onSave }) {
   const wideDialog = useWideDialogs();
   const [name, setName] = useState(supplier.name ?? "");
@@ -63,8 +63,9 @@ export default function SupplierEditor({ supplier, onClose, onSave }) {
         <PhoneFieldMessage id="edit-supplier-phone-message" check={phoneCheck} />
       </label>
       {(formErrors.message || error) && <p id={formErrors.message ? "edit-supplier-error" : undefined} role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-      <PosPrimaryButton type="submit" disabled={busy} className="w-full">{busy ? t("expense.saving") : t("expense.save")}</PosPrimaryButton>
-      <PosSecondaryButton type="button" disabled={busy} onClick={onClose} className="w-full">{t("expense.cancel")}</PosSecondaryButton>
+      <DialogButtons noCancel>
+        <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("expense.saving") : t("expense.save")}</PosPrimaryButton>
+      </DialogButtons>
     </form>
   );
 

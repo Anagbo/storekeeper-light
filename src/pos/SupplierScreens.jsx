@@ -17,9 +17,9 @@ import { PartyCard, callHrefFor } from "./PartyCard.jsx";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, PosActionBar, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
-import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
+import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 import { useLayoutContext } from "./layout.js";
-import { SECONDARY_DISABLED, SECONDARY_TINT, SHEET_EDGE, SOFT_TILE } from "./softTile.js";
+import { SECONDARY_DISABLED, SHEET_EDGE, SOFT_TILE } from "./softTile.js";
 import { findDuplicatePerson } from "./duplicatePerson.js";
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
 import SupplierEditor from "./SupplierEditor.jsx";
@@ -373,7 +373,7 @@ export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = nu
   const [saving, setSaving] = useState(false);
   useBackBlock(saving);
   const [error, setError] = useState("");
-  // A back press closes the Pay sheet as Cancel does (not while the payment is saving).
+  // A back press closes the Pay sheet as the X does (not while the payment is saving).
   useBackHandler(Boolean(selectedSupplier), () => setSelectedSupplier(null));
   const today = localDateString();
   const suppliers = useLiveQuery(async () => {
@@ -462,15 +462,16 @@ export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = nu
             {toPesewas(amount) > selectedSupplier.balancePesewas && <FieldHint id="supplier-pay-why">{t("supplier.amountTooHigh")}</FieldHint>}
             {!saving && !(toPesewas(amount) > selectedSupplier.balancePesewas) && (!Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) && <FieldHint id="supplier-pay-why">{t("expense.enterAmountHint")}</FieldHint>}
             {error &&<p role="alert" className="rounded-xl bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
-            {/* 46 Pay sheet: Record payment (green) and Cancel (outlined) below it, both full width and 52px. */}
-            <button type="button" onClick={() => void submitPayment(selectedSupplier)} aria-describedby={!saving && (toPesewas(amount) > selectedSupplier.balancePesewas || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) ? "supplier-pay-why" : undefined} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className={`flex h-[52px] w-full items-center justify-center rounded-2xl bg-primary px-4 text-lg font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`}>
-              {saving ? t("expense.saving") : t("supplier.recordPayment")}
-            </button>
-            <button type="button" onClick={() => setSelectedSupplier(null)} className={`flex h-[52px] w-full items-center justify-center rounded-2xl ${SECONDARY_TINT} px-4 text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>{t("expense.cancel")}</button>
+            {/* 46 Pay sheet: Record payment (green), 56px; the X closes (sheet_no_back, no Cancel). */}
+            <DialogButtons noCancel>
+              <button type="button" onClick={() => void submitPayment(selectedSupplier)} aria-describedby={!saving && (toPesewas(amount) > selectedSupplier.balancePesewas || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0) ? "supplier-pay-why" : undefined} disabled={saving || !Number.isSafeInteger(toPesewas(amount)) || toPesewas(amount) <= 0 || toPesewas(amount) > selectedSupplier.balancePesewas} className={`flex h-14 w-full items-center justify-center rounded-2xl bg-primary px-4 text-lg font-button text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`}>
+                {saving ? t("expense.saving") : t("supplier.recordPayment")}
+              </button>
+            </DialogButtons>
           </>
         );
         // wide_layout.page_types.dialog: on wide the shared WideDialog; Escape and a scrim click are
-        // Cancel, not while the payment is saving.
+        // the X, not while the payment is saving.
         if (wideDialog) {
           return (
             <WideDialog labelledBy="supplier-payment-title" onClose={() => { if (!saving) setSelectedSupplier(null); }}>
