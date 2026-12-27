@@ -18,7 +18,9 @@ import { useEffect, useRef } from "react";
 // back to, the press leaves the app (never trapped).
 
 // One registry per page, even if this module is bundled twice (tests load screens separately).
-const store = (globalThis.__posBrowserBack ??= { handlers: [], blockers: 0, onChange: null });
+// movingTo: the entry a go() of a controller is on its way to, or null. It belongs to the page, not to one
+// controller, because a shop switch replaces the controller while the move is still on its way.
+const store = (globalThis.__posBrowserBack ??= { handlers: [], blockers: 0, onChange: null, movingTo: null });
 const handlers = store.handlers;
 
 // An open sheet or dialog: a back press calls `close` instead of leaving the screen.
@@ -58,6 +60,7 @@ export function resetBrowserBack() {
   handlers.length = 0;
   store.blockers = 0;
   store.onChange = null;
+  store.movingTo = null;
 }
 
 // The roots of the in-app stack: Sell (20, or 15 when the shop has no item), and 21 "How do you want to
@@ -92,18 +95,19 @@ export function createBrowserBack({ history, getState, goBack, previousState, de
   let index = history.state?.posDepth ?? 0; // the entry showing; 0 is the page itself
   let top = index;                          // the furthest entry still ahead
   let tapped = true;                        // false after a back or forward, until the next tap
-  let travelling = false;                   // a go() of this module is on its way
   let queued = false;
   let disposed = false;
+  // A move that landed while no controller was listening is over.
+  if (store.movingTo === index) store.movingTo = null;
 
   function travel(steps) {
-    travelling = true;
+    store.movingTo = index + steps;
     history.go(steps);
   }
 
   // Makes the browser history as deep as the app.
   function match() {
-    if (disposed || travelling) return;
+    if (disposed || store.movingTo !== null) return;
     const want = backDepth(getState(), previousState) + handlers.length;
     if (want < index) {
       travel(want - index);
@@ -140,9 +144,10 @@ export function createBrowserBack({ history, getState, goBack, previousState, de
     index = event?.state?.posDepth ?? 0;
     top = Math.max(top, from);
     tapped = false;
-    const ours = travelling;
-    travelling = false;
-    // Our own move, the browser's Forward, or a save running: only the history is put right.
+    const ours = store.movingTo !== null;
+    store.movingTo = null;
+    // Our own move (or that of the controller this one replaced), the browser's Forward, or a save running: only
+    // the history is put right.
     if (ours || index > from || backIsHeld()) {
       sync();
       return;

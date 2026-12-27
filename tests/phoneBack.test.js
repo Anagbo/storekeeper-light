@@ -434,6 +434,65 @@ test("supplier Pay sheet (46): back closes it like Cancel; held while the paymen
   assert.match(part, /useBackBlock\(saving\)/);
 });
 
+// rules_global.device_back_key point 10: a shop switch replaces the controller (App's key on PosApp). A real go()
+// lands later, so here it waits for land().
+function switchableShop() {
+  const history = fakeHistory();
+  const moves = [];
+  const go = history.go.bind(history);
+  history.go = (steps) => moves.push(steps);
+  const land = () => { while (moves.length) go(moves.shift()); };
+  const shop = () => {
+    const sim = { state: startRouteState(), back: 0 };
+    sim.controller = createBrowserBack({
+      history,
+      getState: () => sim.state,
+      goBack: () => { sim.back += 1; sim.state = phoneBackState(sim.state); },
+      previousState: phoneBackState,
+      defer: (run) => run()
+    });
+    history.onPop = (event) => sim.controller.onPopState(event);
+    sim.controller.sync();
+    sim.leave = () => { history.onPop = null; sim.controller.dispose(); };
+    return sim;
+  };
+  // A sheet opened by a tap and closed again: its controller's go(-1) is on the way.
+  const moveOnItsWay = () => {
+    const old = shop();
+    history.tap();
+    old.controller.noteTap();
+    registerBackHandler(() => {})();
+    assert.deepEqual(moves, [-1], "the old controller's move is on its way");
+    return old;
+  };
+  return { history, moves, land, shop, moveOnItsWay };
+}
+
+test("a shop switch: the old controller's move reaching the new one is not a back press, and the app stays", () => {
+  const { history, moves, land, shop, moveOnItsWay } = switchableShop();
+  moveOnItsWay().leave();
+  const next = shop();
+  assert.deepEqual(moves, [-1], "the new controller sends no move of its own on top");
+  land();
+  assert.deepEqual([history.left, history.index, next.back, moves.length], [false, 0, 0, 0]);
+});
+
+test("a shop switch: a move that landed while no controller listened does not hold up the next one", () => {
+  const { history, land, shop, moveOnItsWay } = switchableShop();
+  moveOnItsWay().leave();
+  land();
+  const next = shop();
+  history.tap();
+  next.controller.noteTap();
+  next.state = navigateState(next.state, "SellWithItems", {});
+  next.state = navigateState(next.state, "NewItem", {});
+  next.controller.sync();
+  history.button();
+  land();
+  assert.equal(next.back, 1, "the phone's back still goes back one screen");
+  assert.equal(history.left, false);
+});
+
 test("PosApp listens to popstate and uses the shared route helpers", () => {
   const source = readFileSync(new URL("../src/pos/PosApp.jsx", import.meta.url), "utf8");
   assert.match(source, /addEventListener\("popstate"/);
