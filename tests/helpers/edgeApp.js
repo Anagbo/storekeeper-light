@@ -195,6 +195,9 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
       send,
       evaluate,
       async open(caseName, width, height) {
+        // The page before goes first: a sheet that the new width closes walks the browser's history back
+        // (rules_global.device_back_key), and that walk would cancel the new load, leaving the old page in place.
+        await emptyPage();
         await load([
           ["Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true }],
           ["Page.navigate", { url: `${base}${site ? SEED_PATH.slice(1) : ""}?case=${encodeURIComponent(caseName)}` }]
