@@ -89,6 +89,8 @@ export default function WideDialog({ label, labelledBy, describedBy, role = "dia
       const { element, selector } = openerRef.current;
       // After the commit that removed the dialog (and drew the page behind again, if it was).
       setTimeout(() => {
+        // Another dialog is open by now (25: the loading one gave way to the loaded one): focus stays with it.
+        if (openDialogs.length) return;
         const target = returnFocusTarget({ opener: element, selector, doc: document });
         const current = document.activeElement;
         // The heading is the fallback only: a page that already put focus somewhere keeps it.
