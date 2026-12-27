@@ -9,6 +9,7 @@ import { has, mainHas, RICE_SHOP, saleStillThere, startSale } from "./helpers/ed
 // with no network after the first visit one screen of every group opens and the sale in progress stays; and a file that
 // does not come says so, in the page area, and comes on Try again.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const NOT_REACHED = "Could not reach the server. Check your connection and try again.";
 
 // Group file → a screen of it, opened as a person does.
 const GROUPS = {
@@ -71,13 +72,14 @@ test("no network after the first visit: every group opens; a file that does not 
     await app.visit();
     await startSale(app);
     await app.tab("Owed");
-    await mainHas(app, "Could not load this. Try again.");
-    assert.equal(site.requests.filter(isPeople).length, 1, "asked once, not again and again");
+    await mainHas(app, NOT_REACHED);
+    const askedFor = site.requests.filter(isPeople).length;
+    assert.ok(askedFor >= 1 && askedFor <= 2, `asked for, and once more at most, not again and again: ${askedFor}`);
     assert.deepEqual(await app.evaluate(PAGE), { sideways: false, bar: true, empty: false }, "the bar stays");
     await app.tab("Items");
     await mainHas(app, "Rice", "the other tabs work");
     await app.tab("Owed");
-    await mainHas(app, "Could not load this. Try again.");
+    await mainHas(app, NOT_REACHED);
     site.missing = (path) => path === "/sw.js";
     await app.click("^Try again$");
     await app.shows("Add debt$");

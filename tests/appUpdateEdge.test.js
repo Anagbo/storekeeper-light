@@ -52,9 +52,9 @@ test("a new version comes while the app is open: its own files, or Try again; th
     await startSale(app);
     site.files = second;
     await app.tab("Money");
-    await mainHas(app, "Could not load this. Try again.");
+    await mainHas(app, "Could not reach the server. Check your connection and try again.");
     await app.click("^Try again$");
-    await mainHas(app, "Could not load this. Try again.", "the same words after another try");
+    await mainHas(app, "Could not reach the server. Check your connection and try again.", "the same words after another try");
     await app.click("^Go back$");
     await saleStillThere(app);
     await openBuild(app);

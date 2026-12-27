@@ -8,12 +8,16 @@ import { freshShop, goTo, has, openAs } from "./helpers/roleApp.js";
 // its file; one that does not arrive says so, with Try again, and the sale in progress stays; then it opens.
 // The files are kept once loaded, so the tests that count what is asked for come first.
 
-// Every file asked for, by group; `refuse` makes the files of one group fail.
+// The amber line a file that did not arrive ends in (the sign-in screens' own words).
+const NOT_REACHED = /Could not reach the server\. Check your connection and try again\./;
+
+// Every file asked for, by group; `refuse` makes the files of one group fail, `stall` makes them never answer.
 function watchFiles(m) {
-  const watch = { asked: [], refuse: null };
+  const watch = { asked: [], refuse: null, stall: null };
   for (const [group, load] of Object.entries(m.screenLoaders)) {
     m.screenLoaders[group] = () => {
       watch.asked.push(group);
+      if (watch.stall === group) return new Promise(() => {});
       return watch.refuse === group ? Promise.reject(new TypeError("Failed to fetch dynamically imported module")) : load();
     };
   }
@@ -66,27 +70,45 @@ test("a start on a screen the person may not open: the check comes before its fi
   } finally { close(); }
 });
 
-test("a file that does not arrive: the existing words and Try again, as often as needed; the sale is kept", async () => {
+test("a file that does not arrive is asked for twice, then the amber line and Try again, as often as needed; the sale is kept", async () => {
   const { app, watch, close } = await opened("owner");
   try {
     await app.sellByAmount();
     await app.keys("12");
     watch.refuse = "analysis";
     await goTo(app, "WhatSells");
-    assert.match(app.text(), /Could not load this\. Try again\./);
+    assert.match(app.text(), NOT_REACHED);
     assert.ok(has(app, "Go back") && has(app, "Try again"));
     await app.tap("Try again");
     await app.tap("Try again");
-    assert.match(app.text(), /Could not load this\. Try again\./, "still offered while it fails");
-    assert.deepEqual(watch.asked, ["analysis", "analysis", "analysis"], "each try asks again");
+    assert.match(app.text(), NOT_REACHED, "still offered while it fails");
+    assert.deepEqual(watch.asked, Array(6).fill("analysis"), "each try asks, and once more by itself");
     watch.refuse = null;
     await app.tap("Try again");
     assert.match(app.text(), /What sells/);
-    assert.doesNotMatch(app.text(), /Could not load this/);
+    assert.doesNotMatch(app.text(), NOT_REACHED);
     await app.phoneBack();
     assert.equal(app.route, "Sell");
     assert.match(app.text(), /12\.00/, "the amount typed before");
   } finally { close(); }
+});
+
+test("a file that never answers ends in the amber line after the time limit; Try again brings the screen", async () => {
+  const { app, watch, close } = await opened("owner");
+  const realTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (run, ms, ...rest) => realTimeout(run, ms === 15_000 ? 50 : ms, ...rest);
+  try {
+    watch.stall = "money";
+    await goTo(app, "MyMoney");
+    assert.match(app.text(), NOT_REACHED);
+    watch.stall = null;
+    await app.tap("Try again");
+    assert.doesNotMatch(app.text(), NOT_REACHED);
+    assert.match(app.text(), /My money/);
+  } finally {
+    globalThis.setTimeout = realTimeout;
+    close();
+  }
 });
 
 test("a file already here is not asked for again", async () => {

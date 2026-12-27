@@ -1,9 +1,11 @@
 // The screens that are not in the first load: each group is one file of its own (a chunk), asked for when one of its
 // screens is opened and never ahead of time (the file is already on the phone, in the offline cache). PosApp draws a
 // screen only after its lock and permission check, so a person who may not open it never asks for its file.
-// While the file arrives, the Suspense of PosApp shows "Loading this screen…" in the page area; if it does not arrive,
-// PosErrorBoundary shows "Could not load this. Try again." and Try again asks for the file once more.
+// While the file arrives, the Suspense of PosApp shows "Loading this screen…" in the page area; if it does not arrive
+// (asked for twice, or nothing within the time limit), PosErrorBoundary shows the amber "Could not reach the server."
+// line and Try again asks for the file once more.
 import { lazy, useEffect, useState } from "react";
+import { askTwice, withLimit } from "../lib/loadingLimit.js";
 
 // Group → its file. The one list of them.
 export const screenLoaders = {
@@ -20,9 +22,10 @@ export const screenLoaders = {
 
 const files = new Map();
 
-// The file of a group. A failure is marked for PosErrorBoundary (screenNotLoaded) and is not kept.
+// The file of a group, asked for twice and held to the time limit. A failure is marked for PosErrorBoundary
+// (screenNotLoaded) and is not kept.
 function loadFile(group) {
-  return screenLoaders[group]().then((file) => {
+  return withLimit(askTwice(() => screenLoaders[group]())).then((file) => {
     files.set(group, file);
     return file;
   }, (cause) => {
