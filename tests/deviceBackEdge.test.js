@@ -140,6 +140,19 @@ test("the browser's back walks every chain back to the start, one screen a press
       { name: "Forgot your PIN", go: click("^Forgot your PIN"), shows: /^Forgot your PIN \|/, control: "^Back$" }
     ]);
 
+    // A reload starts at the start, with no entry from before left to press through.
+    await app.open("base", 360, 740);
+    await menuRow("^Settings")();
+    await at(/^Settings \|/, "Reload: Settings");
+    await click("^MoMo payments")();
+    await at(/^MoMo payments \|/, "Reload: MoMo payments");
+    await check("Reload", "before", 2);
+    await app.evaluate("window.__seeded = false, true");
+    await app.send("Page.reload");
+    await waitFor(() => app.evaluate("window.__seeded === true && !!document.querySelector('main')").catch(() => false), "the reloaded app");
+    await at(/^Sell/, "Reload: after");
+    await check("Reload", "after", 0);
+
     // Edit item with a typed change: the leave question, Stay (the button, then back again), Leave.
     await app.open("base", 360, 740);
     const sell = await at(/^Sell/, "Items: the start");
