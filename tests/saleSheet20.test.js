@@ -87,7 +87,10 @@ test("tapping the row opens This sale with Close and the same lines; Close puts 
   assert.match(textOf(sheet), /^This sale/);
   assert.ok(byLabel(sheet, "Close"), "Close, by its accessible name");
   for (const label of ["Remove Other amount", "Less Bread", "Quantity Bread", "More Bread", "Remove Bread", "Remove Rice"]) assert.ok(byLabel(sheet, label), label);
-  assert.equal(find(view.tree, "data-sale-summary").props["aria-expanded"], true);
+  // WHILE THE SALE SHEET IS OPEN (27 Dec 2026): no summary button; its slot stays, and Next points at nothing.
+  assert.equal(find(view.tree, "data-sale-summary"), undefined, "no summary button under the open sheet");
+  assert.ok(find(view.tree, "data-sell-bar-line"), "the slot stays");
+  assert.equal([...walk(view.tree)].find((node) => node.type === "button" && /^Next/.test(textOf(node))).props["aria-describedby"], undefined);
   assert.ok(find(view.tree, "data-sale-sheet-dim"), "the tiles are dimmed");
   const behind = [...walk(view.tree)].find((node) => node.type === "div" && classes(node).includes("contents"));
   assert.equal(behind.props.inert, true, "the tiles and Find item are inert");
@@ -319,7 +322,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
       await until(`/₵10\\.00/.test(${NEXT}.textContent)`, `${at}: Next back to 10.00`);
       await app.click("^Remove Sugar$");
       await until(`!document.querySelector('[data-item-tile="Sugar"] [data-count-badge]')`, `${at}: Sugar's badge goes`);
-      assert.equal(await text(ROW), "2 items in this sale");
+      assert.equal(await app.evaluate(`!!${ROW}`), false, `${at}: no summary button while the sheet is open`);
 
       // Close, Escape, a tap on the dimmed tiles and Back each close it and stay on Sell; focus returns.
       const closers = {
@@ -337,6 +340,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
         await frames();
         assert.ok(await app.evaluate(`document.querySelectorAll("[data-item-tile]").length === 3`), `${at}: ${how} stays on Sell`);
         assert.equal(await app.evaluate(`document.activeElement === ${ROW}`), true, `${at}: ${how}: focus back on the row`);
+        assert.equal(await text(ROW), "2 items in this sale", `${at}: ${how}: the button is back`);
       }
 
       // Quantity in the sheet opens How many?; back from it the sheet is open again.
