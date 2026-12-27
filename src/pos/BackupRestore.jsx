@@ -4,7 +4,7 @@ import { FileActionButton, useFileAction } from "./FileActionButton.jsx";
 import { posText as t } from "./i18n.js";
 import { PosActionBar, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
-import { useBackBlock } from "./browserBack.js";
+import { useBackBlock, useBackHandler } from "./browserBack.js";
 import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
@@ -52,6 +52,8 @@ export default function BackupRestore({ onBack }) {
   const download = useFileAction();
   useBackBlock(busy);
   const [pending, setPending] = useState(null);
+  // The phone's Back answers the restore question as Cancel does.
+  useBackHandler(Boolean(pending), () => setPending(null));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 

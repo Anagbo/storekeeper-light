@@ -9,7 +9,7 @@ import { useOwnerShops } from "../sync/ownerShops.js";
 import { planRefusalOf } from "../sync/planRefusal.js";
 import { limit, useCan } from "../sync/role.js";
 import { AuthErrorLine, AuthNotice, AuthPhoneField,AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
-import { useBackBlock } from "./browserBack.js";
+import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
@@ -372,6 +372,10 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff,
   // What Try again repeats after a request got no answer.
   const retryRef = useRef(null);
   useBackBlock(busy);
+  // The phone's Back closes the question that is open (its Cancel), and the salesperson stays.
+  useBackHandler(Boolean(moving), () => setMoving(null));
+  useBackHandler(resetting, () => closeReset());
+  useBackHandler(asking, () => setAsking(false));
   if (!person) return <StaffPage title={t("staff.memberTitle")} onBack={onBack} columns><StaffLine>{t("staff.loadFailed")}</StaffLine></StaffPage>;
   const name = displayName(person.name);
   const device = latestDevice(person);

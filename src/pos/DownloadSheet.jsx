@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
@@ -8,6 +9,7 @@ import { SHEET_EDGE } from "./softTile.js";
 // with PosApp.
 export function DownloadSheet({ onClose, children }) {
   const sheetRef = useRef(null);
+  useBackHandler(true, onClose);
   useEffect(() => {
     if (typeof document === "undefined") return undefined;
     const opener = document.activeElement;

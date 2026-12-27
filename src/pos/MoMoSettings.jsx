@@ -14,6 +14,7 @@ import { DISABLED_LOOK } from "./softTile.js";
 import { SETTINGS_CARD, SettingsPane, useSettingsPane } from "./SettingsPane.jsx";
 import { useLayoutContext } from "./layout.js";
 import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
+import { useBackHandler } from "./browserBack.js";
 
 export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParams, onPaneSaved }) {
   const taskColumn = useTaskColumn();
@@ -33,6 +34,8 @@ export function PaymentSettings({ params = {}, onBack, onNavigate, onUpdateParam
   const [tapChoiceChanged, setTapChoiceChanged] = useState(false);
   const [numberInput, setNumberInput] = useState("");
   const [confirming, setConfirming] = useState(false);
+  // The phone's Back answers the number question as Change does.
+  useBackHandler(confirming, () => setConfirming(false));
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const savingRef = useRef(false);

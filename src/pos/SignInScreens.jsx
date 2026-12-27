@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useBackHandler } from "./browserBack.js";
 import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
@@ -339,6 +340,8 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
   const signOutButton = <PosSecondaryButton type="button" disabled={busy} onClick={() => void signOut()} className="shrink-0">{t("settings.signOut")}</PosSecondaryButton>;
   // Wide: the note is above the action bar at the bottom of the panel.
   const wide = Boolean(useTaskColumn());
+  // With no Back on the screen the phone's Back does nothing (rules_global.device_back_key point 4).
+  useBackHandler(!onBack, () => {});
   const note = ownerHere ? null : <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>;
   return (
     <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>

@@ -18,7 +18,7 @@ import { LIST_STEP, LimitedList, ListButtons, listButtonSize } from "./LimitedLi
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
-import { useBackBlock } from "./browserBack.js";
+import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
@@ -855,6 +855,8 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   // return focus does not land on the old row before the live query drops it (focus then goes to the heading).
   const [removedId, setRemovedId] = useState(null);
   const [starterOpen, setStarterOpen] = useState(false);
+  useBackHandler(Boolean(deleting), () => setDeleting(null));
+  useBackHandler(starterOpen, () => setStarterOpen(false));
   // The item whose Save just finished: its pane shows the quiet Saved line.
   const [justSaved, setJustSaved] = useState(null);
   // rules_global.leave_question: the pane's unsaved values, asked about by the one dialog in PosApp

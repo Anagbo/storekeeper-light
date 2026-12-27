@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronRight, X } from "lucide-react";
 import { formatDayMonthRange } from "../lib/formatDate.js";
+import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import DateField from "./DateField.jsx";
 import { buildMyMoneyPeriod, customRangeProblem, localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
@@ -110,6 +111,7 @@ export function PeriodChoice({ period, onOtherDates, shopRow = null, inRow = fal
 // onChoose(kind, custom): a quick row ("yesterday", "lastWeek", "lastMonth") or "custom" with {from, to}.
 export function OtherDatesSheet({ wide = false, now = new Date(), onChoose, onClose }) {
   const [picking, setPicking] = useState(false);
+  useBackHandler(true, onClose);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [tried, setTried] = useState(false);

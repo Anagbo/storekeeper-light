@@ -8,7 +8,7 @@ import { appendPlanPayment, createPlanCashCode, getPlanLastUsedMethod, getPlanPa
 import { PHONE_REQUEST_ENABLED } from "./momoConfig.js";
 import { ChoiceChip, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosStatusTag } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
-import { useBackBlock } from "./browserBack.js";
+import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { EventDetail, KeyValueRows } from "./EventRows.jsx";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
@@ -71,6 +71,7 @@ export function MyPlan({
   // soft tiles (read-only), Pay now is the only green button and opens 65 as a WideDialog over the pane.
   const pane = useSettingsPane();
   const [paying, setPaying] = useState(false);
+  useBackHandler(paying, () => setPaying(false));
   if (pane) return <SettingsPane id="plan" title="My plan">
     <section aria-labelledby="plan-card-title" data-plan-card="" className={`${SOFT_TILE} flex flex-col gap-2 p-5`}>
       <div className="flex items-center justify-between gap-3"><CardTitle id="plan-card-title">Shop plan</CardTitle><PosStatusTag tone={status.tone} large>{status.label}</PosStatusTag></div>
