@@ -18,8 +18,9 @@ import { ENV, SEEDS, checkControls } from "./helpers/lookChecks.js";
 const VISITS = [
   { name: "31 Saved as credit", seed: "base", steps: ["sell:amount", "^5$", "^Owe$", "^[AK]?Amoto", "^Next", "^Save · "], expect: ["See Amoto’s details"] },
   { name: "31 Saved as credit, long name", seed: "longName", steps: ["sell:amount", "^5$", "^Owe$", "Nana Akosua", "^Next", "^Save · "], expect: ["See Nana Akosua Frimpomaa Asamoah-Boateng’s details"] },
-  { name: "29 Edit contact", seed: "base", steps: ["^Owed$", "^Amoto", "^Edit contact"], expect: ["Cancel"] },
-  { name: "54 Correct balance", seed: "base", steps: ["^Owed$", "^Amoto", "^Correct balance"], expect: ["Cancel"] },
+  // sheet_no_back: these two have no Cancel; their other button is the X.
+  { name: "29 Edit contact", seed: "base", steps: ["^Owed$", "^Amoto", "^Edit contact"], expect: [] },
+  { name: "54 Correct balance", seed: "base", steps: ["^Owed$", "^Amoto", "^Correct balance"], expect: [] },
   // The app opens on Sell (layout_v2 point 2); Home's content is the Home slot.
   // rules_global.home_layout point 5: Today’s transactions is no button any more; Money spent is Home’s other button.
   { name: "22 Home", seed: "base", steps: ["tab:Home"], expect: ["Money spent"] },

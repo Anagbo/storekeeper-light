@@ -186,24 +186,16 @@ test("46 Pay sheet: a long supplier name wraps in the title and cannot run past 
   assert.match(cls(panel), /\bmin-w-0\b/);
 });
 
-test("46 Pay sheet: Record payment (green) and Cancel (outlined) are both full width and 52px, Cancel below", async () => {
+test("46 Pay sheet: Record payment (green) is full width and 56px, and there is no Cancel beside the X", async () => {
   const sheet = await openPaySheet("Kofi Wholesale");
   const buttons = all(sheet, (n) => n.type === "button");
   const record = buttons.find((n) => textOf(n) === "Record payment");
-  const cancel = buttons.find((n) => textOf(n) === "Cancel");
-  assert.ok(record && cancel);
-  assert.ok(buttons.indexOf(record) < buttons.indexOf(cancel), "Cancel is below Record payment");
-  for (const button of [record, cancel]) {
-    const c = cls(button).split(/\s+/);
-    assert.ok(c.includes("w-full"), `${textOf(button)} full width`);
-    assert.ok(c.includes("h-[52px]"), `${textOf(button)} 52px`);
-    assert.ok(!c.some((x) => /^min-h-/.test(x)), `${textOf(button)} has no taller minimum`);
-  }
+  assert.ok(record);
+  assert.equal(buttons.find((n) => textOf(n) === "Cancel"), undefined);
+  const c = cls(record).split(/\s+/);
+  assert.ok(c.includes("w-full"), "full width");
+  assert.ok(c.includes("h-14"), "56px");
   assert.match(cls(record), /(^|\s)bg-primary(\s|$)/);
-  // Soft look run 3 (rules_global.visual_system point 2): Cancel is a secondary button, the tint with no outline
-  // (was white with a 2px dark outline); still a real button, not plain text, and clearly not the green action.
-  assert.match(cls(cancel), /border-edge-deep! bg-white/); // 16b a: white with the hairline
-  assert.doesNotMatch(cls(cancel), /border-2|bg-emerald-900|bg-primary/);
 });
 
 test("46 Pay sheet: an amount above what is owed says why Record payment is off", async () => {

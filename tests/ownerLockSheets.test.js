@@ -27,6 +27,7 @@ function open(name, props) {
     nodes,
     text: () => textOf(view.tree),
     button: (label) => nodes().find((node) => node.type === "button" && textOf(node) === label),
+    x: () => nodes().find((node) => node.type === "button" && node.props["aria-label"] === "Close"),
     input: (id) => nodes().find((node) => node.type === "input" && node.props.id === id),
     label: (id) => textOf(nodes().find((node) => node.type === "label" && node.props.htmlFor === id)),
     title: () => textOf(nodes().find((node) => node.type === "h2")),
@@ -75,7 +76,7 @@ test("Unlock: the words; the 4th digit checks the PIN; wrong, then right", async
   await sheet.settle();
   assert.deepEqual([sheet.title(), sheet.label(PIN)], ["Enter your lock PIN", "Lock PIN (4 digits)"]);
   assert.ok(sheet.button("Forgot your PIN?"));
-  assert.ok(sheet.button("Cancel"));
+  assert.deepEqual([Boolean(sheet.x()), sheet.button("Cancel")], [true, undefined], "the X, and no Cancel");
   assert.match(sheet.text(), /Sign in again to unlock\. This needs internet\./);
   await sheet.type(PIN, "111");
   assert.deepEqual([typed, sheet.errors()], [[], []]);
@@ -122,7 +123,7 @@ test("Unlock: the fifth wrong PIN starts the wait; a wait already running shows 
   reopened.close();
 });
 
-test("Unlock offline: the offline line takes the place of the Forgot line; Forgot and Cancel answer", async () => {
+test("Unlock offline: the offline line takes the place of the Forgot line; Forgot and the X answer", async () => {
   setOnline(false);
   const calls = [];
   const sheet = open("UnlockPhone", unlockProps({ onForgot() { calls.push("forgot"); }, onCancel() { calls.push("cancel"); } }));
@@ -130,7 +131,7 @@ test("Unlock offline: the offline line takes the place of the Forgot line; Forgo
   assert.match(sheet.text(), /You are offline\. Signing in again needs internet\./);
   assert.doesNotMatch(sheet.text(), /Sign in again to unlock/);
   sheet.button("Forgot your PIN?").props.onClick();
-  sheet.button("Cancel").props.onClick();
+  sheet.x().props.onClick();
   assert.deepEqual(calls, ["forgot", "cancel"]);
 });
 
@@ -208,7 +209,7 @@ test("Set: more than 4 digits are cut, letters are not taken", async () => {
   assert.equal(sheet.input(PIN).props.value, "4821");
 });
 
-test("Set: Saving… while it saves, when Cancel waits; a failure says the phone is not locked and keeps the PINs", async () => {
+test("Set: Saving… while it saves, when the X waits; a failure says the phone is not locked and keeps the PINs", async () => {
   let fail;
   let cancelled = 0;
   const sheet = open("SetLockPin", { onCancel() { cancelled += 1; }, save: () => new Promise((resolve, reject) => { fail = reject; }) });
@@ -216,7 +217,7 @@ test("Set: Saving… while it saves, when Cancel waits; a failure says the phone
   await sheet.type(AGAIN, "4821");
   await sheet.submit();
   assert.equal(sheet.button("Saving…").props.disabled, true);
-  assert.equal(sheet.button("Cancel").props.disabled, true);
+  assert.equal(sheet.x().props.disabled, true);
   const warn = console.warn;
   console.warn = () => {};
   fail(new Error("no storage"));
@@ -224,6 +225,6 @@ test("Set: Saving… while it saves, when Cancel waits; a failure says the phone
   console.warn = warn;
   assert.deepEqual(sheet.errors(), ["The phone could not be locked. Try again."]);
   assert.deepEqual([sheet.input(PIN).props.value, sheet.button("Save and lock").props.disabled], ["4821", false]);
-  sheet.button("Cancel").props.onClick();
+  sheet.x().props.onClick();
   assert.equal(cancelled, 1);
 });

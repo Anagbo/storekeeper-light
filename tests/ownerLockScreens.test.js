@@ -178,10 +178,10 @@ for (const width of [undefined, WIDE]) {
   });
 }
 
-test("Cancel and the phone's Back close the sheets and change nothing", async () => {
+test("the X and the phone's Back close the sheets and change nothing", async () => {
   await openOwner();
   await tapLock();
-  await app.tap("Cancel");
+  await app.tap("Close");
   assert.equal(title(), "");
   assert.ok(app.drawer(), "back on the Menu");
   await tapRow("lock");
@@ -201,7 +201,7 @@ test("5 wrong PINs start the wait, and the sheet opened again shows it at once",
   await tapLock("unlock");
   for (let index = 0; index < 5; index += 1) await unlockWith("1111");
   assert.match(app.text(), /Too many tries\. Wait 1 minute\./);
-  await app.tap("Cancel");
+  await app.tap("Close");
   await tapRow("unlock");
   assert.match(app.text(), /Too many tries\. Wait 1 minute\.\s*You can type again in (60|[1-5]\d) seconds\./);
   assert.equal(app.input("owner-lock-pin").props.disabled, true);
@@ -233,7 +233,7 @@ test("the phone could not be locked: the Set sheet says so; with a PIN already s
 
 // --- Item 5: the moment of locking ---
 
-test("a sale in progress: the question first; Stay and Cancel keep the sale, Lock drops it with every screen", async () => {
+test("a sale in progress: the question first; Stay and the X keep the sale, Lock drops it with every screen", async () => {
   await openOwner();
   await goTo(app, "MyMoney");
   await app.sellByAmount();
@@ -246,7 +246,7 @@ test("a sale in progress: the question first; Stay and Cancel keep the sale, Loc
   await tapRow("lock");
   await app.tap("Lock");
   assert.equal(title(), "Set your lock PIN");
-  await app.tap("Cancel");
+  await app.tap("Close");
   assert.equal(app.saleDraft.Sell?.amountText, "8", "nothing dropped before the phone locks");
   await tapRow("lock");
   await app.tap("Lock");
@@ -541,7 +541,7 @@ test("wrong PINs on Change, Remove and Unlock count together: the fifth starts t
   await fillChange("1111");
   await fillChange("1111");
   await fillChange("1111");
-  await app.tap("Cancel");
+  await app.tap("Close");
   await openPinSheet("remove");
   await fillRemove("1111");
   assert.match(app.text(), /That PIN is not right\./);
@@ -553,7 +553,7 @@ test("wrong PINs on Change, Remove and Unlock count together: the fifth starts t
   await openPinSheet("change");
   assert.match(app.text(), WAIT, "shown as the sheet opens");
   assert.equal(app.input("owner-lock-your-pin").props.disabled, true);
-  await app.tap("Cancel");
+  await app.tap("Close");
   await tapLock();
   assert.equal(m.ownerLock.isLocked(), true);
   await tapLock("unlock");

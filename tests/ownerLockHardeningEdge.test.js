@@ -268,7 +268,9 @@ test("the marker Locked and the Change and Remove sheets fit at 340, 768 and 128
         await on.is(`document.activeElement?.id === "owner-lock-your-pin"`, "Your lock PIN has the focus");
         assert.deepEqual(await app.evaluate(FIT), GOOD, `${width}px: the ${kind} sheet`);
         await on.shot(kind);
-        await app.click("^Cancel$");
+        // Change is a form (the X only); Remove is a question and keeps its Cancel (sheet_no_back).
+        if (kind === "change") await on.click("[data-owner-lock-change] [data-sheet-header] button");
+        else await app.click("^Cancel$");
         await on.is(`!${SHEET} && document.activeElement?.getAttribute("data-lock-pin-open") === "${kind}"`, `${kind}: the focus goes back to its button`);
       }
       const buttons = await app.evaluate(`[...document.querySelectorAll("[data-lock-pin-open]")].map((b) => { const r = b.getBoundingClientRect(); return { height: r.height, fits: b.scrollWidth <= b.clientWidth + 1 && r.left >= 0 && r.right <= innerWidth }; })`);

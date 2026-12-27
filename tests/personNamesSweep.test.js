@@ -164,7 +164,7 @@ test("customer KOFI MENSAH: 17, 18, 19, 16 Owe row, 31 and its contact sheet sho
   assert.equal(app.route, "DebtorDetail");
   await app.tap("Edit contact");
   check(app, "54 contact sheet");
-  await app.tap("Cancel");
+  await app.tap("Close");
 
   // 16: the Owe row of a split sale.
   await app.goHome();

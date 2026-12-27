@@ -107,7 +107,7 @@ for (const width of [undefined, 800, 1280]) {
     await tapCorrect(0);
     assert.equal(nodes("data-wide-dialog").length, width ? 1 : 0, "a dialog on wide");
     assert.equal(nodes("data-correct-delivery-sheet").length, width ? 0 : 1, "a bottom sheet on the phone");
-    assert.match(textOf(sheet()), /^Correct this deliveryRiceArrived on05\/11\/2026Quantity−\+Paid for one₵SaveCancel$/);
+    assert.match(textOf(sheet()), /^Correct this deliveryRiceArrived on05\/11\/2026Quantity−\+Paid for one₵Save$/);
     assert.deepEqual(typed(), ["10", "3.50"], "filled with the line");
 
     await app.type("Quantity Rice", "6");
@@ -215,7 +215,7 @@ test("Save is off until the quantity or the cost differs, and off again when bot
   await app.tap("Less Rice");
   assert.deepEqual([typed()[0], off()], ["0", false], "0 removes the line");
   assert.equal(app.button("Less Rice").props.disabled, true);
-  await app.tap("Cancel");
+  await app.tap("Close");
   assert.equal(sheet(), null);
   assert.equal(await m.db.stockEvents.count(), 1, "nothing was written");
 });

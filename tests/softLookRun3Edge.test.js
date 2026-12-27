@@ -357,11 +357,10 @@ test("group 3, debts and suppliers: 32 Owed, 29 the debtor, 25 and 26 Collect, 1
       await app.steps(["You owe suppliers"]);
       await waitFor(() => app.evaluate(`!!document.querySelector("[data-supplier]")`), "46");
       await app.click("^Pay");
-      await waitFor(() => app.evaluate(visible("/^Cancel$/")), "the Pay sheet");
+      await waitFor(() => app.evaluate(visible("/^Record payment$/")), "the Pay sheet");
       await sleep(300);
       assertNoHeavyBorders(await heavy(app), at("46 Pay sheet"), allowed);
-      const cancel = (await app.evaluate(looksOf("button"))).find((look) => look.text === "Cancel");
-      assertSecondaryTint(cancel, at("46 Cancel"));
+      assertSecondaryTint(await app.evaluate(lookOf("[role=dialog] [data-sheet-header] button")), at("46 the X"));
     }
   });
 });

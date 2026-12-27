@@ -113,7 +113,7 @@ test("Home, 32 Owed, 17, 18, 31, the contact sheet and 43 show Juju and Junior; 
   await app.tap("Edit contact");
   assert.match(shown(app), /Contact details for Juju/);
   assertNoLowercaseNames(app, "43 Edit contact sheet");
-  await app.tap("Cancel");
+  await app.tap("Close");
 
   assert.deepEqual(await storedNames(), before, "stored names are not changed");
 });

@@ -202,15 +202,18 @@ for (const [width, height] of SIZES) {
       assert.ok(outlined.size >= 4, `the #94A3B8 outline is on most screens (${[...outlined]})`);
       if (wide) {
         // Point 33: 25 and 40.
-        for (const [name, words] of [["collect", [/^(Received|Next)/]], ["delivery", [/^Save/, /^Cancel$/]]]) {
+        // sheet_no_back: a form dialog (Correct this delivery) has no Cancel and its Save is 160 to 240px.
+        for (const [name, words] of [["collect", [/^(Received|Next)/]], ["delivery", [/^Save/]]]) {
           const m = await go(app, name, width, height);
           await shoot(app, `${name}-${width}`);
           assert.ok(m.dialog, `${name}: a dialog`);
           const found = words.map((re) => m.controls.find((c) => c.button && re.test(c.name)));
           for (const [index, button] of found.entries()) {
             assert.ok(button, `${name}: ${words[index]} in ${m.controls.map((c) => c.name)}`);
-            assert.ok(Math.abs(button.width - m.inner) <= 1, `${name}: "${button.name}" is as wide as the dialog (${button.width} of ${m.inner})`);
+            if (name === "delivery") assert.ok(button.width >= 160 && button.width <= 240.5, `${name}: "${button.name}" is 160 to 240px (${button.width})`);
+            else assert.ok(Math.abs(button.width - m.inner) <= 1, `${name}: "${button.name}" is as wide as the dialog (${button.width} of ${m.inner})`);
           }
+          if (name === "delivery") assert.ok(!m.controls.some((c) => c.button && c.name === "Cancel"), `${name}: no Cancel`);
         }
       }
     });
