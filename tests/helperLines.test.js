@@ -19,6 +19,9 @@ const GREYS = {
 };
 const FILLS = ["light-tile", "light-page", "light-press", "light-row", "light-hover", "light", "light-tab", "light-selection"];
 const MIN = 4.5;
+// The one 13px text that is not a grey helper line: the summary button of 20, dark green on the selected tile's fill
+// (wiring 20 SUMMARY BUTTON ABOVE NEXT).
+const SUMMARY_BUTTON = "${SELECTED_TILE_COLOURS} text-helper font-button leading-tight text-primary ";
 
 const SRC = new URL("../src/", import.meta.url);
 const files = readdirSync(SRC, { recursive: true }).map((file) => file.replaceAll("\\", "/")).filter((file) => /\.jsx?$/.test(file));
@@ -26,9 +29,10 @@ const code = (file) => readFileSync(new URL(file, SRC), "utf8").replace(/\/\*[\s
 
 test("a helper line has only a helper grey", () => {
   const wrong = [];
-  let lines = 0;
+  let lines = 0, buttons = 0;
   for (const file of files) {
     for (const [, , classes] of code(file).matchAll(/(["`])((?:(?!\1)[^\n])*(?<![\w-])text-helper(?![\w-])(?:(?!\1)[^\n])*)\1/g)) {
+      if (file === "pos/SellWithItems.jsx" && classes.includes(SUMMARY_BUTTON)) { buttons += 1; continue; }
       lines += 1;
       const colours = classes.match(/(?<![\w:-])text-(?:\[#[0-9A-Fa-f]{6}\]|(?:slate|gray|status|primary|on|accent)-[\w-]+)/g) ?? [];
       if (!colours.length || colours.some((colour) => !(colour in GREYS))) wrong.push(`${file}: ${classes}`);
@@ -36,6 +40,16 @@ test("a helper line has only a helper grey", () => {
   }
   assert.ok(lines >= 100, `the helper lines were found (${lines})`);
   assert.deepEqual(wrong, []);
+  assert.equal(buttons, 1, "the summary button of 20");
+});
+
+test("the summary button's dark green is 4.5:1 or more on the selected fill, in every palette", () => {
+  for (const palette of Object.keys(PALETTES)) {
+    const own = palette === "default" ? {} : paletteVariables(palette);
+    const [text, fill] = ["--color-primary", "--color-light-tab"].map((name) => own[name] ?? THEME_COLOURS[name]);
+    const ratio = contrast(text, fill);
+    assert.ok(ratio >= MIN, `${palette}: ${text} on ${fill} is ${ratio.toFixed(2)}:1`);
+  }
 });
 
 test("every helper grey is 4.5:1 or more on white and on every light fill, in every palette", (t) => {
