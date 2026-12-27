@@ -361,12 +361,24 @@ test("drafts on 15, 16, 19, 27, 53 and 55 come back exactly after phone back", (
   }
 });
 
-test("the collect sheet closes on back as its Close does (Home behind it)", () => {
+test("the collect sheet closes on back as its Close does: the screen it was opened on stays", () => {
   const sim = app();
   sim.go("CollectPayment", { debtId: "d1", customerName: "Ama" });
   sim.pressBack();
   assert.equal(sim.state.current, "Sell");
   assert.deepEqual(sim.state.history, []);
+
+  const owed = app();
+  owed.go("PeopleWhoOweYou");
+  owed.go("DebtorDetail", { customerName: "Ama" });
+  owed.go("CollectPayment", { debtId: "d1", customerName: "Ama" });
+  for (const expected of ["DebtorDetail", "PeopleWhoOweYou", "Sell"]) {
+    owed.pressBack();
+    assert.equal(owed.state.current, expected);
+    assert.equal(owed.history.left, false);
+  }
+  const source = readFileSync(new URL("../src/pos/PosApp.jsx", import.meta.url), "utf8");
+  assert.match(source, /<CollectPayment\s+params=\{routeState\.params\}\s+onClose=\{navigateBack\}/);
 });
 
 test("browser Forward does nothing", () => {

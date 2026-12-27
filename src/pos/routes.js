@@ -781,10 +781,10 @@ export function updateCombinedSaleParams(state, patch = {}) {
   return { ...next, history: [...state.history.slice(0, -1), synced] };
 }
 
-// Screens whose on-screen Back (or Close) goes to the start (Sell, layout_v2 point 12) rather than one step
-// back: Owed (32) and the Collect sheet (25). Today's transactions is not one: Back returns to the page it
-// was opened on.
-const BACK_TO_HOME = new Set([POS_ROUTES.CollectPayment, POS_ROUTES.PeopleWhoOweYou]);
+// Screens whose on-screen Back goes to the start (Sell, layout_v2 point 12) rather than one step back: Owed (32).
+// Today's transactions is not one: Back returns to the page it was opened on. Nor is the Collect sheet (25):
+// closing it leaves the screen under it (rules_global.device_back_key point 2).
+const BACK_TO_HOME = new Set([POS_ROUTES.PeopleWhoOweYou]);
 
 // wide_layout (21 Nov 2026): a sidebar tap pushes its destination over the page it was opened on (the
 // draft stays there), and marks it with this param. Back from such a screen returns to that page, also

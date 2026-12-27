@@ -1259,7 +1259,7 @@ export default function PosApp() {
       <Home onNavigate={navigate} notice={notice} shopName={shopName} layout={layout} topNote={<LocalRecordsNote wide={layout.wide} />} setupCard={<SetupChecklistSlot onNavigate={navigate} wide={layout.wide} />} />
       <CollectPayment
         params={routeState.params}
-        onClose={goToStart}
+        onClose={navigateBack}
         onNavigate={navigate}
         onUpdateParams={updateCurrentParams}
         onRecordCollection={saveDebtCollection}
