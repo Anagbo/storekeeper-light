@@ -642,7 +642,7 @@ export default function PosApp() {
     openRoot();
   }
 
-  // Back to the start, Sell (layout_v2 point 12): Done on 30, 31 and 28, the Collect close, the end of setup.
+  // Back to the start, Sell (layout_v2 point 12): Done on 30, 31 and 28, the end of setup.
   function goToStart() {
     commit(startRouteState());
     setNotice("");
