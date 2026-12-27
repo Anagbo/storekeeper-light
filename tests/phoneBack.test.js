@@ -7,30 +7,47 @@ import { createRouteState, navigateState, phoneBackState, backRoute, startRouteS
 import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
 
-// The phone's back button / swipe back, simulated: a fake window.history and popstate.
-// pressBack() is what the phone does: leave the page when on the first browser entry, otherwise
-// move one entry back and fire popstate.
+// The phone's back button / swipe back, simulated: a fake window.history and popstate, with Chrome's rule for
+// its back button. A push with no tap since the last back or forward marks every entry of the page, and the
+// button jumps over marked entries (history.go from the page does not); a tap clears the marks.
+// pressBack() is the phone's button: it leaves the page when there is no unmarked entry behind.
 
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
 
 function fakeHistory() {
   const history = {
-    entries: [{ state: null }],
+    entries: [{ state: null, skip: false }],
     index: 0,
     left: false,
+    activated: true,
     onPop: null,
     get state() { return this.entries[this.index].state; },
-    pushState(state) { this.entries.splice(this.index + 1); this.entries.push({ state }); this.index += 1; },
-    replaceState(state) { this.entries[this.index] = { state }; },
-    back() {
-      if (this.index === 0) { this.left = true; return; }
-      this.index -= 1;
+    pushState(state) {
+      this.entries.splice(this.index + 1);
+      this.entries.push({ state, skip: false });
+      this.index += 1;
+      if (!this.activated) for (const entry of this.entries) entry.skip = true;
+    },
+    replaceState(state) { this.entries[this.index] = { ...this.entries[this.index], state }; },
+    go(steps) {
+      const to = this.index + steps;
+      if (to < 0) { this.left = true; return; }
+      if (to >= this.entries.length) return;
+      this.index = to;
+      this.activated = false;
       this.onPop?.({ state: this.state });
     },
-    forward() {
-      if (this.index === this.entries.length - 1) return;
-      this.index += 1;
-      this.onPop?.({ state: this.state });
+    back() { this.go(-1); },
+    forward() { this.go(1); },
+    button() {
+      let to = this.index - 1;
+      while (to >= 0 && this.entries[to].skip) to -= 1;
+      if (to < 0) { this.left = true; return; }
+      this.go(to - this.index);
+    },
+    tap() {
+      this.activated = true;
+      for (const entry of this.entries) entry.skip = false;
     }
   };
   return history;
@@ -38,18 +55,25 @@ function fakeHistory() {
 
 // layout_v2 point 2: the app opens on Sell and Sell is the root the phone back leaves from; Home is the Money tab root,
 // whose Back goes to Sell (backRoute fallback).
-function app(start = startRouteState()) {
+function app(start = startRouteState(), { goBack } = {}) {
   const history = fakeHistory();
   const sim = { state: start, history };
   sim.commit = (update) => {
     sim.state = typeof update === "function" ? update(sim.state) : update;
     sim.controller.sync(sim.state);
   };
-  sim.controller = createBrowserBack({ history, getState: () => sim.state, goBack: () => sim.commit(phoneBackState) });
+  sim.controller = createBrowserBack({
+    history,
+    getState: () => sim.state,
+    goBack: goBack ?? (() => sim.commit(phoneBackState)),
+    previousState: phoneBackState,
+    defer: (run) => run()
+  });
   history.onPop = (event) => sim.controller.onPopState(event);
   sim.controller.sync(sim.state);
-  sim.go = (route, params = {}) => sim.commit((state) => navigateState(state, route, params));
-  sim.pressBack = () => history.back();
+  sim.tap = () => { history.tap(); sim.controller.noteTap?.(); };
+  sim.go = (route, params = {}) => { sim.tap(); sim.commit((state) => navigateState(state, route, params)); };
+  sim.pressBack = () => history.button();
   return sim;
 }
 
@@ -96,6 +120,7 @@ for (const [name, steps] of Object.entries(paths)) {
 // The Menu drawer (wiring 23) is an open sheet for the phone's back button, as PosApp registers it
 // (useBackHandler(menuOpen, ...)); opening it does not touch the route state.
 function openDrawer(sim) {
+  sim.tap();
   const drawer = { open: true };
   drawer.close = registerBackHandler(() => { drawer.open = false; drawer.close(); });
   return drawer;
@@ -123,7 +148,8 @@ test("the phone back with the drawer open closes it; the page, its draft and its
     assert.equal(drawer.open, false, "back closed the drawer");
     assert.equal(JSON.stringify(sim.state), before);
   }
-  assert.ok(sim.history.entries.length <= 2, `at most one browser guard entry (${sim.history.entries.length} entries)`);
+  assert.equal(sim.history.index, 1, "one entry for the screen; the drawer's own is used up each time");
+  assert.equal(sim.history.entries.length, 3, "and never more than one for the drawer");
   sim.pressBack();
   assert.equal(sim.state.current, "Sell", "the next back is the page's own back");
 });
@@ -140,13 +166,79 @@ test("drawer open on Home with nothing behind: back closes it instead of leaving
   assert.equal(sim.history.left, true, "one press leaves the app, no stale entry to press through");
 });
 
-test("the browser keeps at most one extra entry however deep the stack is", () => {
+// rules_global.device_back_key: the cause of "back once, then the app closes". The entry put back from inside a
+// back press had no tap behind it, so the phone's button jumped over every entry of the app.
+test("three screens deep, each press of the phone's button goes back one screen; only the start leaves", () => {
+  const sim = app();
+  sim.go("Sell", SELL_DRAFT);
+  sim.go("WhoOwesYou");
+  sim.go("WhenWillTheyPay");
+  for (const expected of ["WhoOwesYou", "Sell", "Sell"]) {
+    sim.pressBack();
+    assert.equal(sim.history.left, false);
+    assert.equal(sim.state.current, expected);
+  }
+  assert.deepEqual(sim.state.history, []);
+  sim.pressBack();
+  assert.equal(sim.history.left, true);
+});
+
+test("the browser history is exactly as deep as the app's stack", () => {
   const sim = app();
   sim.go("Sell", SELL_DRAFT);
   sim.go("WhoOwesYou");
   sim.go("WhenWillTheyPay");
   sim.go("ALittleAtATime");
-  assert.equal(sim.history.entries.length, 2);
+  assert.equal(sim.history.index, 4);
+  sim.tap();
+  sim.commit(backRoute);
+  assert.equal(sim.history.index, 3, "the on-screen Back uses up an entry too");
+  sim.tap();
+  sim.commit(createRouteState("PeopleWhoOweYou"));
+  assert.equal(sim.history.index, 1, "tabs do not stack");
+});
+
+test("a question the back press opens adds no entry: the screen's entry is put back, and back again is Stay", () => {
+  let close = null;
+  const sim = app(startRouteState(), {
+    goBack: () => { close = registerBackHandler(() => { close(); close = null; }); }
+  });
+  sim.go("MyItems");
+  sim.go("EditItem", { itemId: "a" });
+  for (let round = 0; round < 3; round += 1) {
+    sim.pressBack();
+    assert.ok(close, "the question is open");
+    assert.equal(sim.history.index, 2);
+    sim.pressBack();
+    assert.equal(close, null, "Stay");
+    assert.equal(sim.state.current, "EditItem");
+    assert.equal(sim.history.index, 2);
+    assert.equal(sim.history.left, false);
+  }
+});
+
+test("a screen with no Back (76) stays, however often back is pressed", () => {
+  const sim = app();
+  sim.go("SignIn");
+  sim.go("RecoveryCode");
+  sim.tap();
+  registerBackHandler(() => {});
+  for (let press = 0; press < 5; press += 1) {
+    sim.pressBack();
+    assert.equal(sim.state.current, "RecoveryCode");
+    assert.equal(sim.history.left, false);
+    assert.equal(sim.history.index, 3);
+  }
+});
+
+test("a reload starts at the start: the entries left from before are walked back over", () => {
+  const first = app();
+  first.go("SignIn");
+  first.go("ForgotPin");
+  const reloaded = createBrowserBack({ history: first.history, getState: () => startRouteState(), goBack() {}, previousState: phoneBackState, defer: (run) => run() });
+  first.history.onPop = (event) => reloaded.onPopState(event);
+  reloaded.sync();
+  assert.equal(first.history.index, 0);
 });
 
 test("back twice quickly goes back two screens", () => {
@@ -277,7 +369,7 @@ test("the collect sheet closes on back as its Close does (Home behind it)", () =
   assert.deepEqual(sim.state.history, []);
 });
 
-test("browser Forward into the guard entry does nothing", () => {
+test("browser Forward does nothing", () => {
   const sim = app();
   sim.go("Sell", SELL_DRAFT);
   sim.pressBack();

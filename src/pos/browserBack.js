@@ -1,17 +1,20 @@
 import { useEffect, useRef } from "react";
 
-// The phone's back button (and the browser or swipe back gesture) does what the on-screen Back does.
+// The phone's back button (and the browser or swipe back gesture) does what the on-screen Back does
+// (rules_global.device_back_key).
 //
-// The in-app stack (PosApp routeState.history) stays the one source of truth. The browser holds the
-// page entry plus at most ONE extra "guard" entry, pushed whenever there is somewhere to go back to
-// (a screen other than Home, a non-empty stack, or an open sheet). A back press pops the guard and
-// fires popstate on the page entry; the handler runs the in-app back and pushes the guard again if it
-// is still needed. One guard entry (not one per screen) keeps the two histories from drifting when
-// the app drops several screens at once (tab switch, header Home, return to 16/19, MoMo origin) and
-// means Menu never adds more than one entry.
+// The in-app stack (PosApp routeState.history) stays the one source of truth. The browser history is
+// kept exactly as deep: one entry for every Back it takes to reach the start, and one for every open
+// sheet or dialog. A back press uses up one entry and the app goes back one step; the start with
+// nothing open has no extra entry, so the press there leaves the app.
+//
+// Chrome on Android skips entries that a page adds without a tap: after a back or forward, a pushState
+// marks EVERY entry of the app as one to jump over, and the next back press closes the app. So an entry
+// is only pushed after a tap. What a back press must keep (76, a save running, a question it opened) is
+// put back by going forward again to the entry just left, which adds nothing.
 //
 // Order on a back press: a save running -> nothing happens; an open sheet or dialog -> it closes
-// (as its Cancel / Change amount would); otherwise the in-app back. At Home with nothing to go
+// (as its Cancel / Change amount would); otherwise the in-app back. At the start with nothing to go
 // back to, the press leaves the app (never trapped).
 
 // One registry per page, even if this module is bundled twice (tests load screens separately).
@@ -25,7 +28,9 @@ export function registerBackHandler(close) {
   store.onChange?.();
   return () => {
     const index = handlers.indexOf(entry);
-    if (index >= 0) handlers.splice(index, 1);
+    if (index < 0) return;
+    handlers.splice(index, 1);
+    store.onChange?.();
   };
 }
 
@@ -55,8 +60,6 @@ export function resetBrowserBack() {
   store.onChange = null;
 }
 
-const GUARD = { posGuard: true };
-
 // The roots of the in-app stack: Sell (20, or 15 when the shop has no item), and 21 "How do you want to
 // sell?" on a fresh start (the root of the setup flow). With nothing behind a root, the phone back leaves
 // the app (layout_v2 point 2). The other tab roots go Back to Sell.
@@ -66,39 +69,82 @@ export function isAtRoot(state) {
   return ROOT_ROUTES.has(state.current) && state.history.length === 0;
 }
 
-export function needsGuard(state) {
-  return !isAtRoot(state) || handlers.length > 0;
+const MAX_DEPTH = 50;
+
+// How many Backs lead from this screen to the start: previousState says where one Back goes.
+export function backDepth(state, previousState) {
+  let depth = 0;
+  let current = state;
+  while (!isAtRoot(current) && depth < MAX_DEPTH) {
+    const next = previousState(current);
+    depth += 1;
+    if (next === current) break;
+    current = next;
+  }
+  return depth;
 }
 
 // history: window.history (or a test double). getState: the current in-app state.
 // goBack: runs the in-app back (PosApp's phone back for the current screen).
-export function createBrowserBack({ history, getState, goBack }) {
-  let guarded = false;
-  try {
-    history.replaceState({ ...(history.state ?? {}), posBase: true, posGuard: false }, "");
-  } catch (error) {
-    console.warn("Could not mark the page history entry.", error);
+// previousState: where that back goes, without doing it.
+// defer: runs the history update once the screen has settled (sheets register and leave after a render).
+export function createBrowserBack({ history, getState, goBack, previousState, defer = (run) => setTimeout(run, 0) }) {
+  let index = history.state?.posDepth ?? 0; // the entry showing; 0 is the page itself
+  let top = index;                          // the furthest entry still ahead
+  let tapped = true;                        // false after a back or forward, until the next tap
+  let travelling = false;                   // a go() of this module is on its way
+  let queued = false;
+  let disposed = false;
+
+  function travel(steps) {
+    travelling = true;
+    history.go(steps);
   }
 
-  function pushGuard() {
-    history.pushState(GUARD, "");
-    guarded = true;
+  // Makes the browser history as deep as the app.
+  function match() {
+    if (disposed || travelling) return;
+    const want = backDepth(getState(), previousState) + handlers.length;
+    if (want < index) {
+      travel(want - index);
+    } else if (tapped) {
+      while (index < want) {
+        history.pushState({ posDepth: index + 1 }, "");
+        index += 1;
+        top = index;
+      }
+    } else if (want > index && top > index) {
+      // No tap since the last back: go forward to the entries just left, never push.
+      travel(Math.min(want, top) - index);
+    }
   }
 
-  // After every in-app change: make sure a back press stays in the app when there is somewhere to go.
-  function sync(state = getState()) {
-    if (!guarded && needsGuard(state)) pushGuard();
+  function sync() {
+    if (queued) return;
+    queued = true;
+    defer(() => {
+      queued = false;
+      match();
+    });
+  }
+
+  // A click or a key press: entries may be pushed again (Escape is not a tap to the browser).
+  function noteTap(event) {
+    if (event?.key === "Escape") return;
+    tapped = true;
+    sync();
   }
 
   function onPopState(event) {
-    // Forward into the guard entry (browser Forward): it is back in place, nothing else to do.
-    if (event?.state?.posGuard) {
-      guarded = true;
-      return;
-    }
-    guarded = false;
-    if (backIsHeld()) {
-      pushGuard();
+    const from = index;
+    index = event?.state?.posDepth ?? 0;
+    top = Math.max(top, from);
+    tapped = false;
+    const ours = travelling;
+    travelling = false;
+    // Our own move, the browser's Forward, or a save running: only the history is put right.
+    if (ours || index > from || backIsHeld()) {
+      sync();
       return;
     }
     const sheet = handlers.at(-1);
@@ -107,9 +153,8 @@ export function createBrowserBack({ history, getState, goBack }) {
       sync();
       return;
     }
-    const state = getState();
-    if (isAtRoot(state)) {
-      // A guard left over from an earlier screen: leave the app now, do not ask for a second press.
+    if (isAtRoot(getState())) {
+      // Entries left over with nothing to go back to: leave the app now, do not ask for a second press.
       history.back();
       return;
     }
@@ -117,11 +162,15 @@ export function createBrowserBack({ history, getState, goBack }) {
     sync();
   }
 
-  store.onChange = () => sync();
+  store.onChange = sync;
   return {
     sync,
+    noteTap,
     onPopState,
-    dispose() { store.onChange = null; }
+    dispose() {
+      disposed = true;
+      store.onChange = null;
+    }
   };
 }
 

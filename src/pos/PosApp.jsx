@@ -265,7 +265,7 @@ export default function PosApp() {
     if (next === routeRef.current) return;
     routeRef.current = next;
     setRouteState(next);
-    browserBackRef.current?.sync(next);
+    browserBackRef.current?.sync();
   }
 
   // A screen whose capability the person no longer has when it is already showing (a sign-in on it, the
@@ -304,14 +304,19 @@ export default function PosApp() {
     const controller = createBrowserBack({
       history: window.history,
       getState: () => routeRef.current,
-      goBack: () => backFromScreen((state) => phoneBackState(state, { wide: wideRef.current }))
+      goBack: () => backFromScreen((state) => phoneBackState(state, { wide: wideRef.current })),
+      previousState: (state) => phoneBackState(state, { wide: wideRef.current })
     });
     browserBackRef.current = controller;
     controller.sync();
     const onPopState = (event) => controller.onPopState(event);
     window.addEventListener("popstate", onPopState);
+    // A history entry is only added after a tap (browserBack.js); capture, so it is known before React acts.
+    const taps = ["click", "pointerup", "keydown"];
+    for (const type of taps) window.addEventListener(type, controller.noteTap, true);
     return () => {
       window.removeEventListener("popstate", onPopState);
+      for (const type of taps) window.removeEventListener(type, controller.noteTap, true);
       controller.dispose();
       browserBackRef.current = null;
     };
