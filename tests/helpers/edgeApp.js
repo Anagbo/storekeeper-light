@@ -190,7 +190,13 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
     await session.send("Page.enable");
     // This waitFor also names the browser's open pages when it gives up.
     const { send, evaluate, waitFor, load } = session;
-    const emptyPage = () => load([["Page.navigate", { url: "about:blank" }]], (peek) => peek("location.href === 'about:blank'").catch(() => false), "the empty page", 20_000);
+    // Leaves the page for the empty one and forgets the tab's history. The browser keeps 50 entries a tab; in a
+    // full list it drops entries of the page now showing, so the app's next walk back (history.go) went past its
+    // own start to about:blank. With nothing behind the empty page, a walk still on its way goes nowhere either.
+    const emptyPage = async () => {
+      await load([["Page.navigate", { url: "about:blank" }]], (peek) => peek("location.href === 'about:blank' && document.readyState === 'complete'").catch(() => false), "the empty page", 20_000);
+      await send("Page.resetNavigationHistory");
+    };
     const app = {
       send,
       evaluate,
