@@ -88,6 +88,9 @@ const allowed = {
   "invoice/ReceiptSheet.jsx": [
     ["data-receipt-share=", "max-w-60", "the button of the Receipt sheet, as the Invoice sheet's (rules_global.pdf_receipt)"]
   ],
+  "WideDialog.jsx": [
+    ["justify-end *:max-w-60", "max-w-60", "the main button of a form dialog with an X on wide (sheet_no_back)"]
+  ],
   // wide_v2 B, C: the one size of the main button of every form lives here (PosActionBar), not on the screens.
   "../styles.css": [
     ["min-width: 240px;", "width: 240px", "the main button of the shared wide action bar"],
