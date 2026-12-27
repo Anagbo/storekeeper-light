@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
+import Dexie from "dexie";
 import { db } from "../src/db/db.js";
 import { recordCreditSale } from "../src/db/debts.js";
 import { setPreference } from "../src/db/preferences.js";
@@ -124,6 +125,31 @@ test("25 on the phone is a sheet with Home behind it, and Close leaves the scree
   assert.ok(drawn(app, "Home"));
   await app.tap("Close");
   app.expectAtHome("Close on 25 leaves the screen under it (device_back_key point 2)");
+});
+
+// rules_global.sheet_no_back, CANCEL: the X took Cancel's place, and Cancel waited for the save.
+test("54: while the correction saves, the X waits", async () => {
+  const app = await open();
+  await open54(app);
+  const x = () => nodes(sheet(app, "pos-correction-title")).find((node) => node.type === "button" && node.props["aria-label"] === "Close balance correction");
+  await app.type("New balance", "100");
+  await app.tap("Debt forgiven");
+  assert.ok(!x().props.disabled, "before the save");
+  // The save waits behind this one until it is let go.
+  let release;
+  const held = db.transaction("rw", db.debts, () => Dexie.waitFor(new Promise((resolve) => { release = resolve; })));
+  try {
+    nodes(sheet(app, "pos-correction-title")).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+    // Not settle(): it would wait out the save's own time limit.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    app.view.rerender();
+    assert.equal(x().props.disabled, true, "while it saves");
+  } finally {
+    release();
+    await held;
+  }
+  await app.settle();
+  assert.equal(sheet(app, "pos-correction-title"), null, "saved: the sheet closes");
 });
 
 test("54 Correct balance on wide is a WideDialog with the phone content; Escape and the scrim are Cancel", async () => {
