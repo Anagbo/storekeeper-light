@@ -5,7 +5,7 @@ import { saleLineCount } from "../lib/saleItems.js";
 import { saleStripPlacement } from "../config/saleStrip.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage } from "./PosComponents.jsx";
-import SellBar, { SELL_BAR_TALL_PX } from "./SellBar.jsx";
+import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
 import { isOverStock } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
@@ -132,7 +132,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {/* The tap that added one more than there is: the notice of How many? (38), under the tiles so none moves, and
             kept in view above the bar. There it can lie over tiles, so it takes no tap and goes by itself. */}
         {!showSheet && overKey !== "" && overKey !== goneKey && (
-          <div data-tap-over-stock="" className="pointer-events-none sticky z-[5]" style={{ bottom: typing ? 0 : SELL_BAR_TALL_PX }}>
+          <div data-tap-over-stock="" className="pointer-events-none sticky z-[5]" style={{ bottom: typing ? 0 : SELL_BAR_PX }}>
             <OverStockNotice {...sale.tapped} />
           </div>
         )}
@@ -143,7 +143,6 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         barRef={barRef}
         nextRef={nextRef}
         hidden={typing}
-        tall
         full={count === 0}
         left={summary}
         nextLabel={t("sellItems.next", { amount: formatGhs(total) })}

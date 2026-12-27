@@ -196,7 +196,7 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
 
   return (
     // layout_v2 point 7 (V2-2): on the phone, Next is in the same bar as on 20 (SellBar), pinned in the page column
-    // directly above the tab bar: Next · {total} on the right, and on the left the existing reason line while Next
+    // directly above the tab bar: a full-width Next · {total}, and above it the existing reason line while Next
     // is off (“Type an amount first.”, the same words as on wide); no other words are added. No Back and no title
     // row: 15 is the Sell tab's root, the tab is the title (a screen reader still gets the heading “Sell”).
     // This replaces wiring 15 "Done on 15" (Next NOT pinned, at the end of the content).
@@ -216,10 +216,12 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
         {payStep && <p data-items-hint="" className="text-helper font-body text-[#475569]">{itemsHint}</p>}
         <AmountKeypad label={t("sell.enterAmount")} disabled={hasSaleItems} onKey={appendDigit} keyHeight={KEY_HEIGHT_15} />
       </div>
-      {/* A disabled button shows its reason (architect, 14 Dec 2026): in the bar, left of Next. */}
+      {/* A disabled button shows its reason (architect, 14 Dec 2026): in the bar, above the full-width Next, as on
+          20 (wiring 15 SAME NEXT BAR AS ITEMS). With Next on, the line keeps its height and is empty. */}
       <SellBar
         nextRef={nextRef}
-        left={nextDisabled ? <p id="sell-done-why" className="min-w-0 text-helper font-body leading-tight text-[#475569] line-clamp-2">{t("sell.doneWhy")}</p> : null}
+        full
+        left={<p id="sell-done-why" className="min-h-4 min-w-0 text-helper font-body leading-tight text-[#475569] line-clamp-2">{nextDisabled ? t("sell.doneWhy") : ""}</p>}
         nextLabel={finishLabel}
         nextDisabled={nextDisabled}
         nextDescribedBy={nextDisabled ? "sell-done-why" : undefined}
