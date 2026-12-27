@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { appCss, browser, exitedWithin } from "./browserLayout.js";
-import { connectPage, findAppPage, launchOptions, LAUNCH_WAIT_MS, newBrowserFolder, SEED_WAIT_MS, sleep, waitFor } from "./edgeSession.js";
+import { connectPage, findAppPage, launchOptions, LAUNCH_WAIT_MS, newBrowserFolder, REQUEST_WAIT_MS, SEED_WAIT_MS, sleep, waitFor } from "./edgeSession.js";
 
 export { browser, connectPage, findAppPage, launchOptions, newBrowserFolder, sleep, waitFor };
 
@@ -204,10 +204,23 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
         // The page before goes first: a sheet that the new width closes walks the browser's history back
         // (rules_global.device_back_key), and that walk would cancel the new load, leaving the old page in place.
         await emptyPage();
-        await load([
-          ["Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true }],
-          ["Page.navigate", { url: `${base}${site ? SEED_PATH.slice(1) : ""}?case=${encodeURIComponent(caseName)}` }]
-        ], (peek) => peek(`window.__seeded === true${site ? "" : " && !!document.querySelector('main')"}`), "the seeded app");
+        // A tab that is not on the test server after the wait never got the app: it is asked for again, in the same
+        // tab, at most twice more.
+        for (let attempt = 1; ; attempt += 1) {
+          try {
+            await load([
+              ["Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true }],
+              ["Page.navigate", { url: `${base}${site ? SEED_PATH.slice(1) : ""}?case=${encodeURIComponent(caseName)}` }]
+            ], (peek) => peek(`window.__seeded === true${site ? "" : " && !!document.querySelector('main')"}`), "the seeded app");
+            break;
+          } catch (error) {
+            const origin = await evaluate("location.origin", REQUEST_WAIT_MS).catch(() => "unknown");
+            const step = `app.open(${caseName}, ${width}px)`;
+            if (`${origin}/` === base) throw new Error(`${step}: the page loaded but the app did not get ready: ${error.message}`);
+            if (attempt >= 3) throw new Error(`${step}: loading the app failed ${attempt} times, the page's origin is ${origin}: ${error.message}`);
+            console.warn(`${step}: the page is not on the app (origin ${origin}), loading it again`);
+          }
+        }
         await evaluate("document.fonts.ready.then(() => true)", SEED_WAIT_MS);
       },
       // Only with `site`: the production build, opened (or opened again) on the phone's data as it is.
