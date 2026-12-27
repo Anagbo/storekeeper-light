@@ -334,6 +334,8 @@ test("78: a reply with a new recovery code opens 76 with it; Done goes to Home; 
   assert.equal(left, 0, "not Home yet");
   assert.equal(flow.current, "RecoveryCode");
   assert.doesNotMatch(JSON.stringify(flow), /K7MQ/, "the code is not in the route state");
+  // 76 takes 78's place, as in the app: 78 is gone, and with it its own hold on the phone back (it had no Back).
+  for (const instance of choose.instances.values()) for (const hook of instance.hooks) if (typeof hook?.cleanup === "function") hook.cleanup();
 
   const code = render({ type: app.RecoveryCode, props: { onDone: () => { flow = app.leaveAuthFlowState(flow); }, clipboard: { writeText: async () => {} } } });
   flushEffects(code, { tracked: true });

@@ -45,13 +45,14 @@ test("the sidebar row of the page showing does nothing, on 20 and 55 as on 15", 
   assert.equal(isSidebarPageShowing(stack("Sell", "HowManyItem"), "Sell"), false);
 });
 
-test("wide: the browser's Back on Owed and Collect returns to the page below; the phone's still goes to the start", () => {
+test("the browser's Back on Owed returns to the page below on wide, to the start on the phone; on Collect to the page below", () => {
   const owed = stack("Home", "PeopleWhoOweYou");
   assert.equal(phoneBackState(owed, { wide: true }).current, "Home");
   assert.equal(phoneBackState(owed).params.startRoot, true);
   const collect = stack("Home", ["PeopleWhoOweYou", BY_SIDEBAR], ["CollectPayment", { debtId: "d1" }]);
   assert.equal(phoneBackState(collect, { wide: true }).current, "PeopleWhoOweYou");
-  assert.equal(phoneBackState(collect).params.startRoot, true);
+  // rules_global.device_back_key point 2: closing the sheet leaves the screen under it, on the phone too.
+  assert.equal(phoneBackState(collect).current, "PeopleWhoOweYou");
 });
 
 test("every screen of the app has its marked row decided", () => {
