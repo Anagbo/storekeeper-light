@@ -93,21 +93,22 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   // The button is 30px high, so its tap area (the ::before) is 48px: down to Next and 8px up over the foot of the
   // page area; the spacer below keeps the last tile clear of it.
   // SALE SHEET: on the phone the lines live in the sheet only, opened from this button.
-  // While it is open the tiles and Find item are dimmed and inert; the bar stays usable.
+  // While it is open the tiles and Find item are dimmed and inert; the bar stays usable. The button is not drawn then
+  // (so it is not in the focus order): its slot stays, empty, so Next does not move, and Next has no description.
   const lineId = nextReason ? "items-next-why" : "items-sale-summary";
   const lineText = (
     <span id={lineId} data-sale-line-text="" className="min-w-0 truncate">
       {nextReason ? t("sellItems.addItemToContinue") : t(count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count })}
     </span>
   );
-  const barLine = count > 0 ? (
+  const summaryButton = (
     <button
       ref={summaryRef}
       type="button"
       data-sale-summary=""
       aria-label={t("sellItems.showSale")}
       aria-haspopup="dialog"
-      aria-expanded={showSheet}
+      aria-expanded={false}
       onClick={() => setSheetOpen(true)}
       // The ::before is measured from inside the 2px border: -6px is Next's top. It never reaches past the sides (the
       // border takes a tap itself), so it adds no sideways overflow.
@@ -116,7 +117,9 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       {lineText}
       <ChevronUp size={16} aria-hidden="true" className="shrink-0" />
     </button>
-  ) : <p className="flex min-h-4 min-w-0 text-helper font-body leading-tight text-[#475569]">{lineText}</p>;
+  );
+  const reasonLine = <p className="flex min-h-4 min-w-0 text-helper font-body leading-tight text-[#475569]">{lineText}</p>;
+  const barLine = count === 0 ? reasonLine : showSheet ? null : summaryButton;
 
   return (
     // The room at the top is that of 15 (Sell.jsx), so Items and Amount do not move from one mode to the other
@@ -154,7 +157,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         line={barLine}
         nextLabel={t("sellItems.next", { amount: formatGhs(total) })}
         nextDisabled={nextDisabled}
-        nextDescribedBy={lineId}
+        nextDescribedBy={showSheet ? undefined : lineId}
         onNext={openCharge}
         strip={topStrip ? null : strip}
       >
