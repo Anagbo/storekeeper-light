@@ -92,7 +92,8 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     // one_path_select_first (ITEM 27): 17 opens from 55, so 15 is one more Back below; Owe then goes
     // through 55 again (Next, Owe, Next).
     assert.equal(app.route, "ReviewAndPay");
-    await back(app);
+    // 55 is a sheet with an X and no Back (sheet_no_back): on screen it is left with its Close.
+    await (name === "on-screen Back" ? app.tap("Close") : back(app));
     assert.equal(app.route, "Sell");
     await app.tap("Owe");
     await app.tap(/^AAma/);

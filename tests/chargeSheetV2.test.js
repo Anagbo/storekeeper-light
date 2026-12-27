@@ -11,7 +11,7 @@ import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // layout_v2 point 8 step b (V2-3): on the phone Review and pay (55) is a sheet over Sell, opened by Next on the
 // Sell bar. Same body and save as 55; the Sell below is inert and hidden from screen readers; the tab bar is not
-// there. chargeOpen lives in the sale-draft store: Back, the phone's back and the dim area close the sheet and
+// there. chargeOpen lives in the sale-draft store: the X, the phone's back and the dim area close the sheet and
 // show Sell with the cart and the choice kept; Owe, Split and MoMo continue to their full screens and Back
 // returns to Sell with the sheet open again; a tab switch keeps chargeOpen and Sell opens the sheet again. Wide
 // (768 and up) keeps D9: no sheet. Measured in real Edge in chargeSheetV2Edge.test.js.
@@ -80,13 +80,14 @@ test("Next on the Sell bar opens 55 as a sheet over Sell: a dialog named Review 
   const title = [...walk(dialog)].find((node) => node.props?.id === dialog.props["aria-labelledby"]);
   assert.equal(textOf(title), "Review and charge", "named by today's word");
   assert.equal(title.props.tabIndex, -1, "focus can move to it");
-  // The same body: the sale-lines card with GH₵ amounts and the total, Cash, MoMo, Owe, Split payment, Back and Done.
+  // The same body: the sale-lines card with GH₵ amounts and the total, Cash, MoMo, Owe, Split payment and Done.
   const text = textOf(dialog);
   assert.match(text, /Bread × 1/);
   assert.match(text, /Total/);
   for (const label of ["Cash", "MoMo", "Owe"]) assert.ok([...walk(dialog)].some((node) => node.props?.["data-payment-tile"] !== undefined && textOf(node).includes(label)), label);
   assert.ok([...walk(dialog)].some((node) => node.props?.["data-split-55"] !== undefined), "Split payment");
-  assert.ok([...walk(dialog)].some((node) => node.props?.["data-pos-bottom-row"] !== undefined), "Back and the main button in one row");
+  assert.ok([...walk(dialog)].some((node) => node.props?.["data-pos-bottom-row"] !== undefined), "the main button in its pinned row");
+  assert.equal([...walk(dialog)].some((node) => node.props?.["aria-label"] === "Back"), false, "a sheet with an X has no Back (sheet_no_back)");
   assert.deepEqual(pressedChoice(app), ["Cash"]);
   // Sell is below, inert and hidden from screen readers; the tab bar is covered (not drawn).
   const below = behind(app);
@@ -102,7 +103,7 @@ test("Next on the Sell bar opens 55 as a sheet over Sell: a dialog named Review 
 });
 
 for (const [name, close] of [
-  ["Back", (app) => app.tap("Back")],
+  ["the X", (app) => app.tap("Close")],
   ["the phone's back", (app) => app.phoneBack()],
   ["the dim area", async (app) => { dim(app).props.onClick(); await app.settle(); }]
 ]) {
@@ -157,7 +158,7 @@ test("a tab switch with the sheet open keeps chargeOpen; back on Sell the sheet 
   assert.deepEqual(pressedChoice(app), ["Owe"]);
   assert.deepEqual(cartOf(app), [["Bread", 1]]);
   // Closing it then stays closed on the next return.
-  await app.tap("Back");
+  await app.tap("Close");
   assert.equal(app.route, "SellWithItems");
   await app.tab("Money");
   await app.tab("Sell");
@@ -176,7 +177,7 @@ test("after a cash save: Sell with the strip (V2-4, no end screen), an empty dra
   assert.ok(sale, "one cash sale of Bread, as before");
 });
 
-test("the keypad sale (15): Next opens the same sheet over 15; Back shows 15 with the amount", async () => {
+test("the keypad sale (15): Next opens the same sheet over 15; the X shows 15 with the amount", async () => {
   await db.products.clear();
   const app = await open();
   assert.equal(app.route, "Sell");
@@ -186,7 +187,7 @@ test("the keypad sale (15): Next opens the same sheet over 15; Back shows 15 wit
   assert.ok(sheet(app));
   assert.ok(behind(app), "15 below");
   assert.match(textOf(sheet(app)), /Other amount|7\.00/);
-  await app.tap("Back");
+  await app.tap("Close");
   assert.equal(app.route, "Sell");
   assert.equal(app.params.amountPesewas, 700);
 });

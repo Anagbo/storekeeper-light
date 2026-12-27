@@ -67,7 +67,7 @@ test("the payment choice survives a tab switch: MoMo is still chosen on 55, and 
   await app.tap("MoMo");
   assert.equal(charge(app).paymentChoice, "momo", "in the store");
   assert.equal("paymentChoice" in app.state.params, false, "not in 55's route params");
-  await app.tap("Back");
+  await app.tap("Close");
   assert.equal(app.route, "Sell");
   await tabSwitch(app);
   await app.tap(/^Next · /);
@@ -94,7 +94,7 @@ test("the split draft survives a tab switch: 16 opens again with the same Cash a
   await app.tap("Back");
   assert.equal(app.route, "ReviewAndPay");
   assert.ok(Array.isArray(charge(app).splitDraft?.splitParts), "the parts are in the store's charge draft");
-  await app.tap("Back");
+  await app.tap("Close");
   await tabSwitch(app);
   await app.tap(/^Next · /);
   assert.deepEqual(chosen(app), ["split"]);
@@ -117,7 +117,7 @@ test("the credit reason survives a tab switch: 18 shows it again for the same sa
   await app.tap("Back");
   assert.equal(app.route, "ReviewAndPay");
   assert.equal(charge(app).creditReason, "School fees", "the reason is in the store's charge draft");
-  await app.tap("Back");
+  await app.tap("Close");
   await tabSwitch(app);
   await app.tap(/^Next · /);
   assert.deepEqual(chosen(app), ["owe"]);
@@ -151,7 +151,7 @@ test("the store clears on a credit save too, and when the amount is emptied", as
   const app = await open();
   await to55(app);
   await app.tap("Owe");
-  await app.tap("Back");
+  await app.tap("Close");
   assert.equal(charge(app).paymentChoice, "owe");
   // Emptying the keypad amount with its own control ends the sale in progress: the choice goes with it.
   await app.tap("Delete last digit");

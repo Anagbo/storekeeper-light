@@ -77,12 +77,14 @@ for (const [name, back] of [["on-screen Back", (app) => app.tap("Back")], ["phon
     assert.deepEqual(cart(app), [["Bread", 2]]);
   });
 
-  test(`20 and 55: the cart survives Next > 55 > ${name}, and 55 > Owe > 17 > ${name}`, async () => {
+  // 55 is a sheet with an X and no Back (sheet_no_back): on screen it is left with its Close.
+  const leave55 = name === "on-screen Back" ? (app) => app.tap("Close") : back;
+  test(`20 and 55: the cart survives Next > 55 > ${name === "on-screen Back" ? "the X" : name}, and 55 > Owe > 17 > ${name}`, async () => {
     const app = await open();
     await to20WithBread(app);
     await app.tap(/^Next/);
     assert.equal(app.route, "ReviewAndPay");
-    await back(app);
+    await leave55(app);
     assert.equal(app.route, "SellWithItems");
     assert.deepEqual(cart(app), [["Bread", 2]]);
     await app.tap(/^Next/);

@@ -108,9 +108,9 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
 
   // layout_v2 point 8 step b (V2-3): on the phone 55 is a sheet over Sell (PosApp draws Sell below it, dimmed and
   // inert), like the sale sheet: rounded top, white, at most 85% of the screen; the body scrolls and the row with
-  // Back and the main button (56px) stays pinned at its foot. Back, the phone's back and the dim area close it
-  // (all three are 55's Back); nothing to drag. A dialog named by its title (today's word), with focus moved into
-  // it. It sits under the header (the sync status and the account button stay reachable) and covers the tab bar
+  // the main button (56px, full width) stays pinned at its foot. It has an X, so no Back (rules_global.sheet_no_back,
+  // 27 Dec 2026): the X, the phone's back and the dim area close it (all three run onBack, 55's way back); nothing to
+  // drag. A dialog named by its title (today's word), with focus moved into it. It sits under the header (the sync status and the account button stay reachable) and covers the tab bar
   // and the Sell bar. Same body and the same useItemsSaleSave as the page.
   if (sheet) {
     return (
@@ -130,7 +130,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
           </div>
           {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
           <div data-charge-row="" className="border-t border-edge bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2">
-            <PosBottomRow inBar onBack={onBack} backProps={{ disabled: busy }}>{mainButton}</PosBottomRow>
+            <PosBottomRow inBar noBack>{mainButton}</PosBottomRow>
           </div>
         </section>
         {largeAmount.dialog}

@@ -75,8 +75,9 @@ async function cartOfTwo(app) {
 }
 
 // V2-2 (layout_v2 point 7): 20 is the Sell tab's root and has no on-screen Back; from 20 the "on-screen Back" run
-// uses the phone's back (the one Back 20 has), and keeps the on-screen Back of 38, 41 and 55.
-const onScreenBack = (app) => (app.route === "SellWithItems" ? app.phoneBack() : app.tap("Back"));
+// uses the phone's back (the one Back 20 has), and keeps the on-screen Back of 38 and 41.
+// 55 is a sheet with an X and no Back (sheet_no_back): there the on-screen way back is Close.
+const onScreenBack = (app) => (app.route === "SellWithItems" ? app.phoneBack() : app.tap(app.route === "ReviewAndPay" ? "Close" : "Back"));
 const BACKS = [["on-screen Back", onScreenBack], ["phone back", (app) => app.phoneBack()]];
 
 for (const [name, back] of BACKS) {

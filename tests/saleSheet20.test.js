@@ -190,7 +190,7 @@ for (const [name, leave38] of [["Back", (app) => app.tap("Back")], ["the phone's
     await app.tap("Close");
     await app.tap(/^Next/);
     assert.equal(app.route, "ReviewAndPay");
-    await app.tap("Back");
+    await app.tap("Close"); // 55 is a sheet with an X and no Back (sheet_no_back)
     assert.equal(app.route, "SellWithItems");
     assert.equal(sheetOpen(app), false, "back from 55: closed");
     await app.tap("Show this sale");

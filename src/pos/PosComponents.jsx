@@ -726,17 +726,19 @@ export const RESULT_BAR_PAGE = "overflow-visible! pb-0!";
 export function PosResultBar({ children }) {
   return <div data-bottom-row="" className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col items-stretch border-t border-edge bg-white px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">{children}</div>;
 }
-export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason = null, className = "", inBar = false }) {
+// noBack (rules_global.sheet_no_back, 27 Dec 2026): a sheet with an X in its title row has no Back; the main
+// button alone takes the full width of the row.
+export function PosBottomRow({ onBack, backRef, backProps = {}, children, reason = null, className = "", inBar = false, noBack = false }) {
   const { wide } = useLayoutContext();
   const taskColumn = useTaskColumn();
   const pinned = !inBar && !wide && !taskColumn;
   return (
-    <div data-pos-bottom-row="" className={`${BOTTOM_ROW_GRID} ${inBar ? "" : "mt-auto"} ${pinned ? BOTTOM_ROW_PINNED : ""} ${className}`}>
-      <PosBackButton iconOnly ref={backRef} onClick={onBack} {...backProps} className="h-14! w-14!" />
+    <div data-pos-bottom-row="" className={`${noBack ? "grid grid-cols-[minmax(0,1fr)]" : BOTTOM_ROW_GRID} ${inBar ? "" : "mt-auto"} ${pinned ? BOTTOM_ROW_PINNED : ""} ${className}`}>
+      {!noBack && <PosBackButton iconOnly ref={backRef} onClick={onBack} {...backProps} className="h-14! w-14!" />}
       {children}
       {/* REASON LINE UNDER THE MAIN BUTTON (14 Dec 2026): in the main button’s column (the second), inside the pinned
           row, never under Back; it wraps inside the button’s width. A screen passes its disabled reason here. */}
-      {reason && <div data-bottom-reason="" className="col-start-2 min-w-0 text-center">{reason}</div>}
+      {reason && <div data-bottom-reason="" className={`${noBack ? "" : "col-start-2"} min-w-0 text-center`}>{reason}</div>}
     </div>
   );
 }

@@ -82,7 +82,7 @@ test("16: the amount on 15 changed: Split payment clears the parts and Left to p
   const app = await open();
   await cash4Momo2(app);
   await app.tap("Back");
-  await app.tap("Back");
+  await app.tap("Close"); // 55 is a sheet with an X: no Back
   assert.equal(app.route, "Sell");
   await app.tap("Delete last digit");
   await app.keys(["9"]);
@@ -137,7 +137,7 @@ test("16: a tab switch keeps the kept parts and the amount; the Owed tab too", a
   await app.tap("Back");
   assert.equal(app.route, "ReviewAndPay");
   assert.ok(app.params.splitDraft, "55 keeps the parts");
-  await app.tap("Back"); // 55 has no bottom bar; the tabs are on 15 below it
+  await app.tap("Close"); // 55 has no bottom bar; the tabs are on 15 below it
   assert.equal(app.route, "Sell");
   const before = JSON.stringify(app.saleDraft);
   assert.match(before, /splitDraft|saleItems|amountPesewas/, "the draft is in the store");
