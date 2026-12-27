@@ -105,6 +105,9 @@ async function sell(saleItems) {
   return { view, opened, updates };
 }
 
+// The tile's pill is also "Less {item}" (27 Dec 2026): a line's own control is read in the sheet.
+const inSheet = (view, label) => [...walk([...walk(view.tree)].find((node) => node.props?.["data-sale-sheet"] === ""))].find((node) => node.props?.["aria-label"] === label);
+
 test("20: 2.5 is never cut down: the badge, the tile's name, and opening the line again", async () => {
   const { view, opened } = await sell([sugarLine(2500)]);
   const badge = [...walk(view.tree)].find((node) => node.props?.["data-count-badge"] !== undefined);
@@ -126,15 +129,15 @@ test("20: half a kg still marks its tile", async () => {
 
 test("20: − and + step by one whole unit; − is off at 1 or less", async () => {
   const { view, updates } = await sell([sugarLine(1500)]);
-  labelled(view, "Less Sugar").props.onClick();
+  inSheet(view, "Less Sugar").props.onClick();
   labelled(view, "More Sugar").props.onClick();
   assert.deepEqual(updates.map((next) => next.saleItems[0].quantityMilli), [500, 2500]);
-  for (const quantityMilli of [1000, 500]) assert.equal(labelled((await sell([sugarLine(quantityMilli)])).view, "Less Sugar").props.disabled, true, quantityMilli);
+  for (const quantityMilli of [1000, 500]) assert.equal(inSheet((await sell([sugarLine(quantityMilli)])).view, "Less Sugar").props.disabled, true, quantityMilli);
 });
 
 test("20: − to a line worth nothing is blocked with the message", async () => {
   const { view, updates } = await sell([sugarLine(1400, { unitPricePesewas: 1 })]);
-  labelled(view, "Less Sugar").props.onClick();
+  inSheet(view, "Less Sugar").props.onClick();
   view.rerender();
   assert.equal(updates.length, 0);
   assert.match(textOf(view.tree), /This amount is too small to sell\./);

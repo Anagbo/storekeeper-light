@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ChevronDown, ChevronUp, Search, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Minus, Search, Trash2 } from "lucide-react";
 import { db } from "../db/db.js";
 import { isSellableProduct } from "../db/products.js";
 import { currentShopId } from "../db/shops.js";
@@ -247,13 +247,23 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
     });
   }
 
+  // Wiring 20 LESS ON THE TILE: the cart's Less, and at 1 or less its bin. A minus raises no stock notice.
+  function lessProduct(product) {
+    const line = cart.find((item) => item.productId === product.id);
+    if (!line) return;
+    setTappedId(null);
+    updateCart(line.quantityMilli <= QUANTITY_SCALE
+      ? cart.filter((item) => item !== line)
+      : cart.map((item) => item === line ? stepLine(item, -1) : item));
+  }
+
   // The item last tapped and what the sale has of it, for the notice that there is less than that (OverStockNotice).
   const tapped = {
     product: result?.products.find((product) => product.id === tappedId),
     sellingMilli: cart.find((line) => line.productId === tappedId)?.quantityMilli ?? 0
   };
 
-  return { result, query, setQuery, normalizedQuery, products, fewTiles, pressHandlers, cart, total, error, tapped, updateCart, chooseProduct, openQuantity };
+  return { result, query, setQuery, normalizedQuery, products, fewTiles, pressHandlers, cart, total, error, tapped, updateCart, chooseProduct, lessProduct, openQuantity };
 }
 
 // rules_global.sell_items_first 4: the quiet tile a salesperson sees above the tiles when the owner
@@ -287,8 +297,11 @@ export function ItemSearch({ query, onChange, onFocusChange }) {
 // stay on.
 // The colours of a tile in the sale (fill and border).
 const SELECTED_TILE_COLOURS = "border-primary bg-light-tab";
+// As wide as the Less pill (icon, count, padding), with no words of its own: the room its tap area covers and the
+// room a name leaves for it.
+const PILL_ROOM = "invisible block h-0 min-w-12 overflow-hidden whitespace-nowrap pl-6 pr-1.5 text-[17px] font-button tabular-nums before:content-[attr(data-room)]";
 
-const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, badgeSign, tight, className }) {
+const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, onLess, badgeSign, tight, className }) {
   const unitPrice = itemPricePesewas(product);
   const hasPrice = unitPrice !== null;
   const priceText = hasPrice ? formatGhs(unitPrice) : t(edits ? "items.setPrice" : "items.noPrice");
@@ -304,8 +317,13 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
   // gives a tile of about 62px. No avatar at any phone width (owner, 22 Dec 2026): it only repeats the first letter
   // of the name and takes the room a price and its chip need to share one line.
   // Wide Sell and Stock arrived keep their spacing and the avatar.
-  const priceClass = `block whitespace-nowrap text-[17px] font-amount ${tight ? "leading-tight " : ""}tabular-nums text-primary-ink`;
+  const priceClass = `col-span-2 block whitespace-nowrap text-[17px] font-amount ${tight ? "leading-tight " : ""}tabular-nums text-primary-ink`;
+  // Sell only: a tile in the sale has Less on its badge (Stock arrived passes no onLess).
+  const less = inSaleLine ? onLess : undefined;
+  const badgeText = `${withUnit && badgeSign === "×" ? "" : badgeSign}${inSale}`;
+  // The wrapper is always there, so the tile keeps its focus when Less comes and goes.
   return (
+    <div className="relative flex">
     <button
       type="button"
       data-item-tile={product.name}
@@ -315,19 +333,21 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       // Soft look (rules_global.visual_system point 7, 17 Dec 2026): a 1px #E2E8F0 hairline, about 62px high, a
       // 34px tinted avatar (not on the phone Sell grid). In the sale: the existing selected fill, a 2px dark-green border and the x-N badge.
       // The padding is one px larger unselected so the 1px/2px border never changes the tile's size.
-      className={`relative ${DISABLED_ROW} flex min-h-[62px] items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
+      className={`relative ${DISABLED_ROW} flex min-h-[62px] min-w-0 flex-1 items-center gap-2 rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${inSaleLine ? `border-2 px-2 py-2 ${SELECTED_TILE_COLOURS}` : "border border-edge bg-white px-[9px] py-[9px]"} text-left ${className}`}
     >
       {!tight && (
         <span aria-hidden="true" data-tile-avatar="" className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-[17px] font-button ${AVATAR_TINT}`}>
           {product.name.charAt(0).toUpperCase()}
         </span>
       )}
-      <span className={`flex min-w-0 flex-1 flex-col ${tight ? "" : "gap-0.5"}`}>
+      <span className={`${less ? `grid grid-cols-[minmax(0,1fr)_auto] ${tight ? "" : "gap-y-0.5"}` : `flex flex-col ${tight ? "" : "gap-0.5"}`} min-w-0 flex-1`}>
         {/* sweep_30b point 23: on Sell at most two lines, then …; the button's name says the whole name. Stock arrived
             keeps the whole name. */}
-        <strong data-tile-name="" className={`min-w-0 break-words ${badgeSign === "×" ? "line-clamp-2" : ""} text-[17px] font-name leading-tight text-slate-900 ${inSaleLine ? "mr-9" : ""}`}>{product.name}</strong>
+        <strong data-tile-name="" className={`min-w-0 break-words ${badgeSign === "×" ? "line-clamp-2" : ""} text-[17px] font-name leading-tight text-slate-900 ${inSaleLine && !less ? "mr-9" : ""}`}>{product.name}</strong>
+        {/* The name's line stops short of the pill. */}
+        {less && <span aria-hidden="true" data-room={badgeText} className={`col-start-2 row-start-1 -mr-3.5 ml-1 ${PILL_ROOM}`} />}
         {left ? (
-          <span className={`flex min-w-0 flex-wrap items-center gap-x-2 ${tight ? "" : "gap-y-0.5"}`}>
+          <span className={`col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 ${tight ? "" : "gap-y-0.5"}`}>
             <span data-tile-price="" className={priceClass}>{priceText}</span>
             <StockChip product={product} compact tight={tight} />
           </span>
@@ -335,15 +355,35 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       </span>
       {/* The badge hangs over the corner so it clears the name and price. The accessible name also says the count. */}
       {inSaleLine && (
-        <span data-count-badge="" className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-[17px] font-button leading-none tabular-nums text-on-primary ring-2 ring-white">{withUnit && badgeSign === "×" ? "" : badgeSign}{inSale}</span>
+        <span data-count-badge="" className={`absolute -right-1.5 -top-1.5 flex h-6 items-center justify-center gap-0.5 rounded-full bg-primary px-1.5 text-[17px] font-button leading-none tabular-nums text-on-primary ring-2 ring-white ${less ? "min-w-12" : "min-w-6"}`}>
+          {less && <Minus size={16} strokeWidth={3} aria-hidden="true" />}
+          {badgeText}
+        </span>
       )}
     </button>
+    {/* The pill's tap area, over the badge: 48px high, up into the gap, so it ends above the price. */}
+    {less && (
+      <button
+        type="button"
+        data-tile-less={product.name}
+        aria-label={t("sellItems.less", { name: product.name })}
+        onClick={(event) => {
+          // The pill goes with the line: the focus goes back to its tile.
+          if (inSaleLine.quantityMilli <= QUANTITY_SCALE) event?.currentTarget?.previousElementSibling?.focus?.({ preventScroll: true });
+          less(product);
+        }}
+        className="absolute -right-1 -top-[18px] z-[1] flex h-12 flex-col rounded-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring"
+      >
+        <span aria-hidden="true" data-room={badgeText} className={PILL_ROOM} />
+      </button>
+    )}
+    </div>
   );
 });
 
 const TILE_BATCH_SIZE = 24;
 
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", tight = false, children }) {
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onLess, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", tight = false, children }) {
   const edits = useCan("edit_items");
   const onNewItem = edits ? onNewItemAsked : undefined;
   const [tileLimit, setTileLimit] = useState(TILE_BATCH_SIZE);
@@ -370,6 +410,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           inSaleLine={cart.find((line) => line.productId === product.id)}
           edits={edits}
           onChoose={onChoose}
+          onLess={onLess}
           badgeSign={badgeSign}
           tight={tight}
           className={`${tileClassName}${offscreenClass}`}
@@ -415,7 +456,7 @@ export function SellTiles({ sale, ...tiles }) {
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <div className="flex flex-col gap-3" {...sale.pressHandlers}>
-      <ItemTiles cart={sale.cart} products={closable && !open ? fewTiles : products} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} deferOffscreen {...tiles} />
+      <ItemTiles cart={sale.cart} products={closable && !open ? fewTiles : products} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} onLess={sale.lessProduct} deferOffscreen {...tiles} />
       {closable && (
         <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={() => setOpen(!open)} className="w-full md:max-w-[240px] md:self-center">
           {t(open ? "sellItems.showLess" : "whatSells.showMore")}

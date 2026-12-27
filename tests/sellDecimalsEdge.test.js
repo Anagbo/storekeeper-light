@@ -74,7 +74,8 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       assert.deepEqual(badges, ["1.5 kg", "2.5 kg", "×2"], at);
       const badgesOut = await app.evaluate(`[...document.querySelectorAll("[data-count-badge]")].filter((b) => { const r = b.getBoundingClientRect(); return r.right > innerWidth || r.height > 24.5; }).length`);
       assert.equal(badgesOut, 0, `${at}: every badge is on one line and inside the page`);
-      const steps = await app.evaluate(`[...document.querySelectorAll("button")].filter((b) => b.offsetParent && /^(Less|More|Quantity|Remove) /.test(b.getAttribute("aria-label") ?? "") && b.getAttribute("aria-label") !== "More details").map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })`);
+      // The tiles' pills are also "Less {item}" (27 Dec 2026): only the lines' buttons are counted and tapped here.
+      const steps = await app.evaluate(`[...document.querySelectorAll("button:not([data-tile-less])")].filter((b) => b.offsetParent && /^(Less|More|Quantity|Remove) /.test(b.getAttribute("aria-label") ?? "") && b.getAttribute("aria-label") !== "More details").map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })`);
       assert.equal(steps.length, 12, `${at}: four buttons on three lines`);
       for (const [w, h] of steps) assert.ok(w >= 47.5 && h >= 47.5, `${at}: every line button is 48px (${w} x ${h})`);
       await fits("20");
@@ -90,7 +91,7 @@ test("sell 2.5 kg, 1.5 kg and 2 pieces at 340, 411, 768 and 1280", { skip: !brow
       await app.evaluate(`${quantity}.firstChild.data = "2.5 kg"`);
 
       // − and + keep the decimals; the line opens again on 2.5 kg.
-      await app.click("^Less Sugar$");
+      await app.evaluate(`(document.querySelector('[aria-label="Less Sugar"]:not([data-tile-less])').click(), true)`);
       await has(/1\.5 kg/, `${at}: one kg less`);
       await app.click("^More Sugar$");
       await app.click("^Quantity Sugar$");

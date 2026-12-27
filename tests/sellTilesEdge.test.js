@@ -45,7 +45,8 @@ const STATE = `(() => {
   const tiles = [...document.querySelectorAll("[data-item-tile]")];
   const toggle = document.querySelector("[data-sell-tiles-toggle]");
   const newItem = [...document.querySelectorAll("main button")].find((b) => /New item$/.test(b.textContent));
-  const grid = (tiles[0] ?? newItem)?.parentElement;
+  // A tile stands in a wrapper with its Less pill (27 Dec 2026); + New item is a grid child itself.
+  const grid = tiles[0] ? tiles[0].parentElement.parentElement : newItem?.parentElement;
   return {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
     tiles: tiles.map((el) => el.dataset.itemTile), count: tiles.length,
