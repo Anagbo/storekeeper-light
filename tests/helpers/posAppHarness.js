@@ -21,11 +21,13 @@ function fakeHistory() {
     get state() { return this.entries[this.index].state; },
     pushState(state) { this.entries.splice(this.index + 1); this.entries.push({ state }); this.index += 1; },
     replaceState(state) { this.entries[this.index] = { state }; },
-    back() {
-      if (this.index === 0) return;
-      this.index -= 1;
+    go(steps) {
+      const to = this.index + steps;
+      if (to < 0 || to >= this.entries.length) return;
+      this.index = to;
       for (const listener of window.__listeners.popstate ?? []) listener({ state: this.state });
-    }
+    },
+    back() { this.go(-1); }
   };
 }
 
@@ -129,7 +131,9 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     // stable while a short timer is pending or other work is queued for the next turn, or while the
     // screen says a PIN is being checked: the key calculation (WebCrypto) runs off the event loop, so
     // nothing is queued for it and the screen stands still until it is done.
-    async settle(rounds = 20) {
+    async settle(rounds = 20, { tap = true } = {}) {
+      // What is waited for here followed something the person did: browserBack.js adds entries only after a tap.
+      if (tap) for (const listener of window.__listeners.click ?? []) listener({ type: "click" });
       let stable = 0;
       let last = "";
       const deadline = Date.now() + 20_000;
@@ -347,7 +351,7 @@ export async function openPosApp({ env = { VITE_ENABLE_MOMO_PHONE_REQUEST: "true
     // The phone's back button.
     async phoneBack() {
       window.history.back();
-      return app.settle();
+      return app.settle(20, { tap: false });
     }
   };
   openApps.add(app);
