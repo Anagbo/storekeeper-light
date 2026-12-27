@@ -178,7 +178,8 @@ for (const placement of PLACEMENTS) test(`the ${placement} strip after a cash sa
       await waitFor(() => app.evaluate(`!document.querySelector("[data-sale-strip]")`), at("the next item ends the strip"));
       const gone = await app.evaluate(MEASURE_STRIP);
       assert.equal(gone.nextBar, true, at("the Sell bar is there"));
-      assert.equal(await app.evaluate(`document.querySelector("[data-sell-bar]").getBoundingClientRect().height`), 72, at("the Sell bar as before"));
+      // NEXT BAR FULL WIDTH WHEN EMPTY (27 Dec 2026): 20's bar is 88px (was 72px).
+      assert.equal(await app.evaluate(`document.querySelector("[data-sell-bar]").getBoundingClientRect().height`), 88, at("the Sell bar as before"));
     }
     // Wide keeps 30 after a sale, with either setting: there is no strip.
     for (const [width, height] of [[800, 900], [1280, 800]]) {

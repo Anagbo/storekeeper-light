@@ -5,7 +5,7 @@ import { saleLineCount } from "../lib/saleItems.js";
 import { saleStripPlacement } from "../config/saleStrip.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import { PosPage } from "./PosComponents.jsx";
-import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
+import SellBar, { SELL_BAR_TALL_PX } from "./SellBar.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
 import { isOverStock } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
@@ -88,7 +88,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   // the last tile is never under it. No Back: 20 is the Sell tab's root. It hides while Find item has focus.
   // Left in the bar: the summary that opens the sale sheet (the cart peek): the item count words, up to two lines;
   // the total is Next · {total} right beside it (at 340px the bar has about 100px for the words, so the count and
-  // the total do not both fit; measured 18 Dec 2026). With nothing in the sale only Next's reason line. With lines
+  // the total do not both fit; measured 18 Dec 2026). With nothing in the sale only Next's reason line, above a
+  // full-width Next (27 Dec 2026). With lines
   // but Next off (a salesperson's sale with only an Other amount line) the summary shows the reason line instead of
   // the count, and still opens the sheet. Never a second row. It opens something, so it has the secondary look (white,
   // the thin line), never the selected one (rules_global.sweep_30b point 10).
@@ -131,7 +132,7 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {/* The tap that added one more than there is: the notice of How many? (38), under the tiles so none moves, and
             kept in view above the bar. There it can lie over tiles, so it takes no tap and goes by itself. */}
         {!showSheet && overKey !== "" && overKey !== goneKey && (
-          <div data-tap-over-stock="" className="pointer-events-none sticky z-[5]" style={{ bottom: typing ? 0 : SELL_BAR_PX }}>
+          <div data-tap-over-stock="" className="pointer-events-none sticky z-[5]" style={{ bottom: typing ? 0 : SELL_BAR_TALL_PX }}>
             <OverStockNotice {...sale.tapped} />
           </div>
         )}
@@ -142,6 +143,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         barRef={barRef}
         nextRef={nextRef}
         hidden={typing}
+        tall
+        full={count === 0}
         left={summary}
         nextLabel={t("sellItems.next", { amount: formatGhs(total) })}
         nextDisabled={nextDisabled}
