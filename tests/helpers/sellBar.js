@@ -58,11 +58,12 @@ export const SELL_STATE = `(() => {
 
 export const readSell = async (app) => { await sleep(150); return app.evaluate(SELL_STATE); };
 
-// The bar's hard checks (layout_v2 points 7 and 14): one row of 72px or less, directly above the tab bar's Sell
-// circle clearance (V2-3b: 8px, the circle floats there), Next 56px and whole, nothing sideways, no Back on a tab root.
+// The bar's hard checks (layout_v2 points 7 and 14): 88px or less (20: 88px in both states, wiring 20 NEXT BAR FULL
+// WIDTH WHEN EMPTY; 15: 72px), directly above the tab bar's Sell circle clearance (V2-3b: 8px, the circle floats
+// there), Next 56px and whole, nothing sideways, no Back on a tab root.
 export function checkBar(s, at) {
   assert.ok(s.bar, `${at}: the bar shows`);
-  assert.ok(s.bar.height <= 72.5, `${at}: the bar is 72px or less (${s.bar.height})`);
+  assert.ok(s.bar.height <= 88.5, `${at}: the bar is 88px or less (${s.bar.height})`);
   assert.ok(s.tabs && Math.abs(s.bar.bottom + 8 - s.tabs.top) < 1, `${at}: the bar sits directly above the tab bar's 8px float clearance (${s.bar.bottom} vs ${s.tabs?.top})`);
   assert.ok(s.next && Math.abs(s.next.height - 56) < 0.5 && !s.next.cut && s.next.right <= s.width + 0.5, `${at}: Next is 56px and whole (${JSON.stringify(s.next)})`);
   assert.equal(s.back, 0, `${at}: no Back on the Sell tab root`);

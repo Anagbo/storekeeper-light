@@ -252,11 +252,13 @@ test("group 6, Home, Today's transactions and Sell with items: cards and rows ar
       await app.click("^Show this sale$");
       await waitFor(() => app.evaluate(`!!document.querySelector("button[aria-label='Quantity Bread']")`), "the sale sheet");
       await sleep(300);
+      // The tile's pill is also "Less Bread" (27 Dec 2026); the line's buttons are read here.
+      const line = (label) => `button[aria-label='${label}']:not([data-tile-less])`;
       for (const label of ["Less Bread", "Quantity Bread", "More Bread"]) {
-        const look = await app.evaluate(lookOf(`button[aria-label='${label}']`));
+        const look = await app.evaluate(lookOf(line(label)));
         // sweep_30b point 6 (23 Dec 2026): Less is off at a quantity of 1 and has the one disabled look, the filled grey.
         if (label === "Less Bread") {
-          assert.equal(await app.evaluate(`document.querySelector("button[aria-label='Less Bread']").disabled`), true, at("Less is off at 1"));
+          assert.equal(await app.evaluate(`document.querySelector("${line(label)}").disabled`), true, at("Less is off at 1"));
           assertDisabledGrey(look, at(label));
         } else assertSecondaryTint(look, at(label));
         assert.ok(look.height >= 48, at(`${label} keeps 48px`));
