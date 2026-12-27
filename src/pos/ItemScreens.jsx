@@ -862,7 +862,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   // rules_global.leave_question: the pane's unsaved values, asked about by the one dialog in PosApp
   // (a device Back with it open is Stay there).
   const [dirty, setDirty] = useState(false);
-  const { askFirst, asking } = useLeaveGuard(dirty, t("items.leaveQuestion"));
+  const { askFirst, release, asking } = useLeaveGuard(dirty, t("items.leaveQuestion"));
   const blocked = Boolean(deleting || asking || starterOpen);
   const result = useActiveProducts();
   const products = useMemo(() => (result?.products ?? []).filter((item) => item.id !== removedId), [result, removedId]);
@@ -892,7 +892,11 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const cancelNew = () => askFirst(() => select(noItems ? undefined : params.itemsBefore));
   const onDirtyChange = setDirty;
   // After Save the saved item stays selected (a new item becomes its own Edit item) with the Saved line.
+  // The pane is clean from the moment its Saved line shows: set here, with the save, not by the pane's effect a step
+  // later, so a row tapped right after Saved does not meet the leave question.
   const onSaved = (saved) => {
+    release();
+    setDirty(false);
     if (!saved) return;
     onUpdateParams?.({ itemsSelected: saved.id });
     setJustSaved(saved.id);
