@@ -105,6 +105,7 @@ import { MoMoChoice,MoMoCode, MoMoDirect, MoMoNotCompleted, MoMoPayment, MoMoWai
 import { nameWithQuantity } from "../lib/quantity.js";
 import { lazyScreen } from "./lazyScreens.jsx";
 import SetupChecklistSlot from "./SetupChecklistSlot.jsx";
+import { TimedLoading } from "./TimedLoading.jsx";
 import { firstScreenShown } from "../firstScreen.js";
 import { useKeepExportFile } from "../export/keepExportFile.js";
 
@@ -1416,7 +1417,7 @@ export default function PosApp() {
   const page = (
     <PosErrorBoundary key={`${route}:${pickRemount}`} onBack={navigateBack}>
       <Suspense fallback={<PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}>
-        {setupReady && !blocked ? content : <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}
+        {setupReady && !blocked ? content : <PosPage><TimedLoading text={t("app.loadingScreen")} onTryAgain={() => window.location.reload()} /></PosPage>}
       </Suspense>
     </PosErrorBoundary>
   );

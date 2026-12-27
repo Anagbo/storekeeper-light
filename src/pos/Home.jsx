@@ -34,6 +34,7 @@ import { useCan } from "../sync/role.js";
 import { createPosTransactionRows, withoutMoneySpent } from "./transactionFeed.js";
 import { compactLine, describeWideRow, TransactionTable, WhatText } from "./TransactionTable.jsx";
 import { TransactionRow } from "./TransactionRow.jsx";
+import { TimedLoading } from "./TimedLoading.jsx";
 
 // The quiet "not counted" line counts only the skipped records that fall in the period Home shows
 // (today); a reversal from another day that the totals query also reads is not counted here.
@@ -369,6 +370,8 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const latest = !wide && transactionsPlacement === "latest";
   const range = useTodayRange();
   const [lowerRef, lowerWidth] = useMeasuredWidth();
+  // Try again on a loading line that ran out of time: the figures are asked for afresh.
+  const [attempt, setAttempt] = useState(0);
   const data = useLiveQuery(async () => {
     // rules_global.hide_amounts: the setting loads with the figures, so they never show before it is known.
     const [records, debts, reminderEvents, hideAmounts, customers] = await Promise.all([
@@ -407,7 +410,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       stock: await loadStockAttention(),
       table: wide || latest ? await loadHomeTable(transactions.filter(({ id }) => !skippedIds.has(id)), wide ? HOME_TABLE_LOADED_ROWS : HOME_LATEST_ROWS) : undefined
     };
-  }, [range.start, range.end, wide, seesSpent, latest], null);
+  }, [range.start, range.end, wide, seesSpent, latest, attempt], null);
   // rules_global.reminders: every WhatsApp button goes through the shared check and records the reminder;
   // rules_global.whatsapp_links: it opens WhatsApp through the shared opener. rules_global.person_row:
   // WhatsApp and Call with any saved number; the text names the real shop, as on 32, 29/43 and Debt saved.
@@ -430,7 +433,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const hidden = data?.hideAmounts !== false;
   const toggleHidden = () => saveHideAmounts(!hidden).catch(() => {});
   const noticeLine = notice && <p role="status" className="rounded-xl border-2 border-status-green-900 bg-status-green-100 p-3 text-[17px] font-body text-status-green-950">{notice}</p>;
-  const loading = <PosCard><p className="text-[17px] font-body">{t("home.loading")}</p></PosCard>;
+  const loading = <PosCard><TimedLoading text={t("home.loading")} onTryAgain={() => setAttempt((count) => count + 1)} /></PosCard>;
   const showConnect = useConnectNotice(Boolean(data?.hasSale));
 
   if (!wide) {
