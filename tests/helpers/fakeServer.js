@@ -8,7 +8,7 @@ export const DAY_MS = 86_400_000;
 export const YEAR_2020_MS = 1_577_836_800_000;
 
 const EVENT_TYPES = new Set(["transaction", "payment", "reminder", "signature", "stockEvent", "attentionAck"]);
-const THING_KINDS = new Set(["product", "customer", "supplier", "debt", "shop"]);
+const THING_KINDS = new Set(["product", "customer", "supplier", "debt", "shop", "priceLevel", "itemPrice"]);
 const CACHE_FIELDS = {
   customer: ["totalDebtPesewas"],
   debt: ["amountPesewas", "status", "installmentsRemaining", "totalInstallments", "installmentPaymentCarryPesewas", "nextDueDate", "isInstallmentPlan", "total_owed"],
