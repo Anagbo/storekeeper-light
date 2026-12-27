@@ -5,10 +5,10 @@ import { ENV } from "./helpers/lookChecks.js";
 import { addItem, checkBar, readSell, sellSeed } from "./helpers/sellBar.js";
 
 // layout_v2 point 7 THE BAR (V2-2), real Edge at 340x667 and 360x740. On the Sell tab roots (20 and the phone 15) the
-// bar replaces the Next bar: 88px directly above the tab bar, white with the top hairline; left the summary (the item
-// count and the total) that opens the existing sale sheet, right Next · {total} (today's label, handler and disabled
-// state, it opens 55). No Back on a tab root. With nothing in the sale the summary is not there: only the disabled,
-// full-width Next and its reason line above it. 15 always has that full-width form (wiring 15 SAME NEXT BAR AS ITEMS).
+// bar replaces the Next bar: 88px directly above the tab bar, white with the top hairline; a 13px line above the
+// full-width Next · {total} (today's label, handler and disabled state, it opens 55). The line is the summary (the
+// item count) that opens the existing sale sheet, or with nothing in the sale Next's reason. No Back on a tab root.
+// 20 and 15 have the same shape (wiring 20 SUMMARY ABOVE NEXT, wiring 15 SAME NEXT BAR AS ITEMS).
 const SEEDS = { shop: sellSeed(12) };
 const skip = !browser && "no browser";
 const SIZES = [[340, 667], [360, 740]];
@@ -39,10 +39,11 @@ test("20: the bar, empty and with 3 items; the summary opens the sale sheet; Nex
       const three = await readSell(app);
       checkBar(three, `${at} 3 items`);
       assert.equal(three.summary?.name, "Show this sale", `${at}: the summary is the existing button`);
-      // The count words in the summary, the total right beside it in Next · {total} (the two do not both fit at 340).
+      // SUMMARY ABOVE NEXT: the count words on the 13px line, the total in Next · {total} under it.
       assert.equal(three.summary.text, "3 items in this sale", `${at}: the item count`);
       assert.ok(!three.summary.cut, `${at}: the summary's words are whole (${JSON.stringify(three.summary)})`);
-      assert.ok(three.summary.height >= 47.5 && three.summary.left >= 0 && three.summary.right <= three.next.left, `${at}: the summary is 48px or more, left of Next`);
+      assert.ok(three.summary.left >= 0 && three.summary.right <= width && three.summary.bottom <= three.next.top + 0.5, `${at}: the summary is above Next`);
+      assert.equal(three.reason?.text, "3 items in this sale", `${at}: and Next's description`);
       assert.ok(!three.next.disabled && /^Next · (?<!GH)₵15\.00$/.test(three.next.text), `${at}: Next · 15.00`);
 
       await app.click("^Show this sale$");

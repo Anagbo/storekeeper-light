@@ -6,8 +6,7 @@ import { addItem, sellSeed } from "./helpers/sellBar.js";
 
 // Wiring 15 SAME NEXT BAR AS ITEMS (27 Dec 2026), real Edge at 340, 360 and 393px: on the phone the bar of 15 is the
 // bar of 20: 88px in every state, a 13px reason line above a full-width 56px Next. Next does not move when an amount
-// is typed or when the owner switches Items | Amount. With a sale, 20 draws Next beside the sale's summary (wiring 20),
-// so there it is narrower: its top, height and right edge stay, its width is 20's.
+// is typed or when the owner switches Items | Amount, with a sale too (wiring 20 SUMMARY ABOVE NEXT).
 const SEEDS = { shop: sellSeed(4) };
 const skip = !browser && "no browser";
 const SIZES = [[340, 667], [360, 740], [393, 852]];
@@ -113,6 +112,7 @@ test("15: the bar of 20, a full-width Next that does not move (340, 360, 393)", 
       const itemsTyped = await measure(app, `${at} Items, an amount typed`);
       note(at, "Items, an amount typed", itemsTyped);
       same(typed, itemsTyped, `${at} Amount to Items, typed`);
+      fullWidth(itemsTyped, `${at} Items, an amount typed`);
 
       await app.open("shop", width, height);
       await app.toSell();
@@ -124,6 +124,7 @@ test("15: the bar of 20, a full-width Next that does not move (340, 360, 393)", 
       note(at, "Amount, 1 selected", amountSelected);
       fullWidth(amountSelected, `${at} Amount, 1 selected`);
       same(itemsSelected, amountSelected, `${at} Items to Amount, selected`);
+      fullWidth(itemsSelected, `${at} Items, 1 selected`);
       assert.ok(!amountSelected.disabled && amountSelected.line.text === "", `${at}: Next on, the line empty`);
     }
     console.log(report.join("\n"));

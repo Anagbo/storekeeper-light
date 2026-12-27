@@ -61,7 +61,9 @@ const CASES = [
     on: () => sellWithItems({ params: { saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: 500 })] } }),
     control: mainButton,
     reasonId: "items-next-why",
-    words: "Add an item to continue."
+    words: "Add an item to continue.",
+    // SUMMARY ABOVE NEXT: with a sale the line above Next is the summary, and it is Next's description.
+    enabledDescribedBy: "items-sale-summary"
   },
   {
     // A salesperson with “Salespersons must add items” on: no switch, Next only once an item is in the sale.
@@ -70,7 +72,8 @@ const CASES = [
     on: () => sellWithItems({ itemsRequired: true, params: { saleItems: [saleLine({ productId: productIdFor(1), name: "Bread", unitPricePesewas: 500 })] } }),
     control: mainButton,
     reasonId: "items-next-why",
-    words: "Add an item to continue."
+    words: "Add an item to continue.",
+    enabledDescribedBy: "items-sale-summary"
   },
   {
     name: "Manual debt amount: Next with no amount",
@@ -130,7 +133,7 @@ for (const row of CASES) {
     const enabled = row.control(on.tree);
     assert.notEqual(enabled.props.disabled, true, "enabled");
     assert.equal(byId(on.tree, row.reasonId), undefined, "the reason is gone");
-    assert.equal(enabled.props["aria-describedby"], undefined, "no pointer to a missing reason");
+    assert.equal(enabled.props["aria-describedby"], row.enabledDescribedBy, "no pointer to a missing reason");
   });
 }
 

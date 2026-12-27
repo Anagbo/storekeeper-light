@@ -220,8 +220,7 @@ export default function Sell({ params = {}, onBack, onNavigate, onUpdateParams, 
           20 (wiring 15 SAME NEXT BAR AS ITEMS). With Next on, the line keeps its height and is empty. */}
       <SellBar
         nextRef={nextRef}
-        full
-        left={<p id="sell-done-why" className="min-h-4 min-w-0 text-helper font-body leading-tight text-[#475569] line-clamp-2">{nextDisabled ? t("sell.doneWhy") : ""}</p>}
+        line={<p id="sell-done-why" className="min-h-4 min-w-0 text-helper font-body leading-tight text-[#475569] line-clamp-2">{nextDisabled ? t("sell.doneWhy") : ""}</p>}
         nextLabel={finishLabel}
         nextDisabled={nextDisabled}
         nextDescribedBy={nextDisabled ? "sell-done-why" : undefined}

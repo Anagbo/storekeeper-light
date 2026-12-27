@@ -98,7 +98,8 @@ test("the empty bar and the tile's pill at 340, 360 and 393", { skip, timeout: 6
       const sale = await app.evaluate(BAR);
       assert.ok(Math.abs(sale.bar.height - empty.bar.height) <= 1, at(`the bar keeps its height (${empty.bar.height}, ${sale.bar.height})`));
       assert.ok(Math.abs(sale.next.top - empty.next.top) <= 1, at("Next does not move up or down"));
-      assert.ok(sale.summary && sale.summary.right <= sale.next.left && !sale.why, at("the summary row and Next side by side"));
+      assert.ok(sale.summary && sale.summary.bottom <= sale.next.top + 0.5 && Math.abs(sale.next.width - empty.next.width) <= 1, at("the summary is above a full-width Next"));
+      assert.equal(sale.whyText, "1 item in this sale", at("the summary is Next's description"));
       assert.equal(two.label, "Less Bread");
       assert.equal(two.icon, 1, at("the minus is an SVG"));
       assert.ok(two.pill.height >= 48 && two.pill.width >= 48, at(`the tap area is 48px (${two.pill.width} x ${two.pill.height})`));

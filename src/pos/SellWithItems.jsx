@@ -10,7 +10,6 @@ import OverStockNotice from "./OverStockNotice.jsx";
 import { isOverStock } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
 import { ItemSearch, OwnerNeedsItems, SellTiles, useSellCart } from "./SellItemsParts.jsx";
-import { SECONDARY_TINT } from "./softTile.js";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { useTypingOnSell } from "./typingOnSell.js";
@@ -86,17 +85,21 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
   // of the page area directly above the tab bar, so the page drops its overflow (clip keeps sideways overflow cut
   // without making the page its own scroll box) and its bottom padding; the bar keeps its own place at the end, so
   // the last tile is never under it. No Back: 20 is the Sell tab's root. It hides while Find item has focus.
-  // Left in the bar: the summary that opens the sale sheet (the cart peek): the item count words, up to two lines;
-  // the total is Next · {total} right beside it (at 340px the bar has about 100px for the words, so the count and
-  // the total do not both fit; measured 18 Dec 2026). With nothing in the sale only Next's reason line, above a
-  // full-width Next (27 Dec 2026). With lines
-  // but Next off (a salesperson's sale with only an Other amount line) the summary shows the reason line instead of
-  // the count, and still opens the sheet. Never a second row. It opens something, so it has the secondary look (white,
-  // the thin line), never the selected one (rules_global.sweep_30b point 10).
-  // SALE SHEET: on the phone the lines live in the sheet only, opened from the summary in the bar.
+  // SUMMARY ABOVE NEXT (27 Dec 2026): above the full-width Next, one 13px line, cut with an ellipsis. With no lines
+  // it is Next's reason. With lines it is the sale summary (the item count words; the total is in Next's own label),
+  // and it opens the sale sheet; with lines but Next off (a salesperson's sale with only an Other amount line) it
+  // shows the reason instead of the count and still opens the sheet. Either way the text is Next's description.
+  // The line is low, so its tap area (the ::before) is 48px: down to Next and up over the foot of the page area;
+  // the spacer below keeps the last tile clear of it.
+  // SALE SHEET: on the phone the lines live in the sheet only, opened from this line.
   // While it is open the tiles and Find item are dimmed and inert; the bar stays usable.
-  const reasonLine = <span id="items-next-why" className="line-clamp-2 min-w-0 text-helper font-body leading-tight text-[#475569]">{t("sellItems.addItemToContinue")}</span>;
-  const summary = count > 0 ? (
+  const lineId = nextReason ? "items-next-why" : "items-sale-summary";
+  const lineText = (
+    <span id={lineId} data-sale-line-text="" className="min-w-0 truncate">
+      {nextReason ? t("sellItems.addItemToContinue") : t(count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count })}
+    </span>
+  );
+  const barLine = count > 0 ? (
     <button
       ref={summaryRef}
       type="button"
@@ -105,12 +108,12 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
       aria-haspopup="dialog"
       aria-expanded={showSheet}
       onClick={() => setSheetOpen(true)}
-      className={`flex h-14 w-full min-w-0 items-center justify-between gap-1 rounded-[14px] ${SECONDARY_TINT} pl-3 pr-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
+      className="relative flex min-h-4 w-full min-w-0 items-center justify-center gap-1 text-helper font-body leading-tight text-[#475569] before:absolute before:inset-x-0 before:-bottom-1 before:h-12 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring"
     >
-      {nextReason ? reasonLine : <span data-sale-summary-count="" className="line-clamp-2 min-w-0 text-[17px] font-button leading-tight">{t(count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count })}</span>}
-      <ChevronUp size={24} aria-hidden="true" className="shrink-0" />
+      {lineText}
+      <ChevronUp size={16} aria-hidden="true" className="shrink-0" />
     </button>
-  ) : nextReason ? reasonLine : null;
+  ) : <p className="flex min-h-4 min-w-0 text-helper font-body leading-tight text-[#475569]">{lineText}</p>;
 
   return (
     // The room at the top is that of 15 (Sell.jsx), so Items and Amount do not move from one mode to the other
@@ -139,15 +142,16 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {error && !showSheet && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       </div>
       {showSheet && <div data-sale-sheet-dim="" aria-hidden="true" className="fixed inset-0 z-[9] bg-slate-950/60" onClick={closeSheet} />}
+      {/* The room the line's tap area takes above the bar (with the page's gaps, 24px at the end of the list). */}
+      {count > 0 && <div data-sale-line-room="" aria-hidden="true" />}
       <SellBar
         barRef={barRef}
         nextRef={nextRef}
         hidden={typing}
-        full={count === 0}
-        left={summary}
+        line={barLine}
         nextLabel={t("sellItems.next", { amount: formatGhs(total) })}
         nextDisabled={nextDisabled}
-        nextDescribedBy={nextReason ? "items-next-why" : undefined}
+        nextDescribedBy={lineId}
         onNext={openCharge}
         strip={topStrip ? null : strip}
       >
