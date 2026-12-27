@@ -346,7 +346,7 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
       <span className={`flex min-w-0 flex-1 flex-col ${tight ? "" : "gap-0.5"}`}>
         {/* sweep_30b point 23: on Sell at most two lines, then …; the button's name says the whole name. Stock arrived
             keeps the whole name. */}
-        <strong data-tile-name="" className={`min-w-0 ${less && !/\S{12}/.test(product.name) ? "" : "break-words"}${badgeSign === "×" ? "line-clamp-2" : ""} text-[17px] font-name leading-tight text-slate-900 ${inSaleLine && !less ? "mr-9" : ""}`}>
+        <strong data-tile-name="" className={`min-w-0 ${less && !/\S{12}/.test(product.name) ? "" : "break-words"} ${badgeSign === "×" ? "line-clamp-2" : ""} text-[17px] font-name leading-tight text-slate-900 ${inSaleLine && !less ? "mr-9" : ""}`}>
           {/* The pill reaches down only the first line: that line stops short of it, the next has the whole width.
               In a block of its own, so the float works inside the two-line clamp. A word too wide to stand beside the
               pill goes under it whole; only a name with a very long word may break inside it. */}
