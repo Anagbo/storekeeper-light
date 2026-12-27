@@ -13,6 +13,7 @@
 import { appDb } from "../db/appDb.js";
 import { countLocalRecords } from "../db/localRecords.js";
 import { getShopState } from "../db/shopState.js";
+import { LOADING_LIMIT_MS, LoadingLimitError, withLimit } from "../lib/loadingLimit.js";
 import { shopAccount } from "../db/shopAccounts.js";
 import { deleteShop, lastUsedShop, markPendingChoice, openShop, parkShop } from "../db/shops.js";
 import { heldShop } from "./accessLost.js";
@@ -99,7 +100,8 @@ export async function afterSignIn(reply, {
   isOwner = isOwnerSession,
   ask = askLocalRecordsQuestion,
   markPending = markPendingChoice,
-  isHeld = heldShop
+  isHeld = heldShop,
+  limitMs = LOADING_LIMIT_MS
 } = {}) {
   const shopIds = Array.isArray(reply?.shopIds) ? reply.shopIds : [];
   const current = getShopState().shopId;
@@ -129,10 +131,11 @@ export async function afterSignIn(reply, {
   }
   setStartRoute(next);
   try {
-    await open(target);
+    await withLimit(open(target), limitMs);
   } catch (error) {
-    // Not opened, so nothing remounts: a later opening must not start on this route (76 without its code).
-    setStartRoute(null);
+    // Not opened, so nothing remounts: a later opening must not start on this route (76 without its code). A shop
+    // that is only late keeps it: it still remounts when it opens, and 76 must be there then.
+    if (!(error instanceof LoadingLimitError)) setStartRoute(null);
     throw error;
   }
   let replaced = null;
