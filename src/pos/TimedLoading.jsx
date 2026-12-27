@@ -22,7 +22,7 @@ export function TimedLoading({ text, onTryAgain }) {
   return (
     <div role="alert" className="flex flex-col gap-3">
       <p className="text-[17px] font-body">{t("money.screenError")}</p>
-      <div className="w-full sm:w-60">
+      <div className="w-full md:max-w-60">
         <PosPrimaryButton type="button" onClick={() => { setLate(false); onTryAgain(); }}>{t("money.retry")}</PosPrimaryButton>
       </div>
     </div>

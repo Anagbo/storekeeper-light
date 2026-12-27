@@ -91,6 +91,16 @@ const allowed = {
   "WideDialog.jsx": [
     ["justify-end *:max-w-60", "max-w-60", "the main button of a form dialog with an X on wide (sheet_no_back)"]
   ],
+  // Loading that ends (27 Dec 2026): a standalone action in wide page content (button_width_scope C).
+  "../App.jsx": [
+    ['className="w-full md:max-w-60"', "max-w-60", "wide Try again of an app file that did not arrive"]
+  ],
+  "PosErrorBoundary.jsx": [
+    ['className="flex w-full flex-col gap-3 md:max-w-60"', "max-w-60", "wide Try again and Go back of a screen file that did not arrive"]
+  ],
+  "TimedLoading.jsx": [
+    ['className="w-full md:max-w-60"', "max-w-60", "wide Try again of a loading line that ran out of time"]
+  ],
   // wide_v2 B, C: the one size of the main button of every form lives here (PosActionBar), not on the screens.
   "../styles.css": [
     ["min-width: 240px;", "width: 240px", "the main button of the shared wide action bar"],

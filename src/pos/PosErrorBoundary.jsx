@@ -28,7 +28,7 @@ export default class PosErrorBoundary extends Component {
       return (
         <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6" role="alert">
           <NotReachedLine />
-          <div className="flex w-full flex-col gap-3 sm:w-60">
+          <div className="flex w-full flex-col gap-3 md:max-w-60">
             <PosPrimaryButton type="button" onClick={() => this.setState({ error: null })}>{t("money.retry")}</PosPrimaryButton>
             {this.props.onBack && <PosSecondaryButton type="button" onClick={() => this.props.onBack()}>{t("money.goBack")}</PosSecondaryButton>}
           </div>

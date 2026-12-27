@@ -57,7 +57,7 @@ export function NotReached() {
   return (
     <main role="alert" data-not-reached="" className="pos-app flex min-h-screen flex-col gap-4 p-6 text-[#0F172A]">
       <NotReachedLine />
-      <div className="w-full sm:w-60">
+      <div className="w-full md:max-w-60">
         <PosPrimaryButton type="button" onClick={startAgain}>{t("start.tryAgain")}</PosPrimaryButton>
       </div>
     </main>
