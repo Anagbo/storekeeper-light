@@ -5,8 +5,9 @@ import { ENV } from "./helpers/lookChecks.js";
 import { addItem, sellSeed } from "./helpers/sellBar.js";
 
 // Wiring 15 SAME NEXT BAR AS ITEMS (27 Dec 2026), real Edge at 340, 360 and 393px: on the phone the bar of 15 is the
-// bar of 20: 88px in every state, a 13px reason line above a full-width 56px Next. Next does not move when an amount
-// is typed or when the owner switches Items | Amount, with a sale too (wiring 20 SUMMARY ABOVE NEXT).
+// bar of 20: 100px in every state, a 30px slot (here the 13px reason line) above a full-width 56px Next. Next does not
+// move when an amount is typed or when the owner switches Items | Amount, with a sale too (wiring 20 SUMMARY BUTTON
+// ABOVE NEXT).
 const SEEDS = { shop: sellSeed(4) };
 const skip = !browser && "no browser";
 const SIZES = [[340, 667], [360, 740], [393, 852]];
@@ -41,7 +42,7 @@ const near = (a, b) => Math.abs(a - b) <= 1;
 async function measure(app, at) {
   await sleep(200);
   const m = await app.evaluate(MEASURE);
-  assert.ok(near(m.bar.height, 88), `${at}: the bar is 88px (${m.bar.height})`);
+  assert.ok(near(m.bar.height, 100), `${at}: the bar is 100px (${m.bar.height})`);
   assert.ok(near(m.next.height, 56) && !m.cut, `${at}: Next is 56px and whole (${JSON.stringify(m.next)})`);
   assert.ok(m.scrollWidth <= m.width, `${at}: nothing scrolls sideways (${m.scrollWidth})`);
   return m;

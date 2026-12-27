@@ -38,9 +38,9 @@ async function show(params, extra = {}) {
   }
 }
 
-// SUMMARY ABOVE NEXT (27 Dec 2026): the summary is the 13px line above a full-width Next; the row beside Next is
-// gone. The line opens the sale sheet and its words are Next's description.
-test("the summary: count of lines, singular for one, named Show this sale, the line above Next and its description", async () => {
+// SUMMARY BUTTON ABOVE NEXT (27 Dec 2026): the summary is a button in the slot above a full-width Next; the row
+// beside Next is gone. It opens the sale sheet and its words are Next's description.
+test("the summary: count of lines, singular for one, named Show this sale, above Next and its description", async () => {
   for (const [saleItems, text] of [[[BREAD], "1 item in this sale"], [[BREAD, RICE], "2 items in this sale"], [[OTHER, BREAD, RICE], "3 items in this sale"]]) {
     const { view } = await show({ saleItems });
     const bar = find(view.tree, "data-next-bar");
@@ -61,10 +61,10 @@ test("the summary: count of lines, singular for one, named Show this sale, the l
   }
 });
 
-test("the line: the 13px helper style with a chevron, with a 48px tap area that ends above Next", async () => {
+test("the summary button: 30px in the selected tile's look, with a chevron and a 48px tap area that ends above Next", async () => {
   const { view } = await show({ saleItems: [BREAD, RICE] });
   const row = find(view.tree, "data-sale-summary");
-  for (const name of ["text-helper", "text-[#475569]", "font-body", "relative", "before:absolute", "before:h-12", "before:-bottom-1"]) assert.ok(classes(row).includes(name), name);
+  for (const name of ["h-[30px]", "border-2", "border-primary", "bg-light-tab", "text-primary", "text-helper", "font-button", "relative", "before:absolute", "before:h-12", "before:-bottom-1.5"]) assert.ok(classes(row).includes(name), name);
   assert.ok(find(view.tree, "data-sale-line-room"), "room under the list for the tap area");
   assert.equal(find((await show({ saleItems: [] })).view.tree, "data-sale-line-room"), undefined, "none with no sale");
 });
@@ -267,32 +267,29 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
       assert.equal(await app.evaluate(`!!${SHEET}`), false, `${at}: adding never opens the sheet`);
       assert.deepEqual(await app.evaluate(rect(`document.querySelector('[data-item-tile="Rice"]')`)), breadTile, `${at}: the tiles do not move`);
       assert.equal(await text(ROW), "3 items in this sale");
-      // SUMMARY ABOVE NEXT (27 Dec 2026): the summary is the 13px line above a full-width Next (was a row beside it).
+      // SUMMARY BUTTON ABOVE NEXT (27 Dec 2026): the summary is a 30px button above a full-width Next (was a 13px line).
       const row = await app.evaluate(rect(ROW));
       const next = await app.evaluate(rect(NEXT));
       assert.ok(row.bottom <= next.top + 0.5, `${at}: the summary is above Next (${row.bottom}, ${next.top})`);
       assert.match(await text(NEXT), /Next · (GH)?₵10\.00/);
       await noOverflow(`${at} line`);
 
-      // The line's real styles, and its tap area: 48px, from over the bar down to Next, never over Next.
+      // The button's real text, and its tap area: 48px, from over the bar down to Next, never over Next. Its colours and
+      // contrast are compared with a selected tile in sellSummaryAboveNextEdge.
       const look = await app.evaluate(`(() => {
         const row = ${ROW}, next = ${NEXT}, bar = document.querySelector("[data-next-bar]");
         const back = [...bar.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Back").length;
         const words = row.querySelector("[data-sale-line-text]"), s = getComputedStyle(words), chevron = getComputedStyle(row.querySelector("svg"));
         const r = row.getBoundingClientRect(), x = r.left + r.width / 2, end = next.getBoundingClientRect().top;
         const hit = (y) => row.contains(document.elementFromPoint(x, y));
-        return { background: getComputedStyle(bar).backgroundColor, color: s.color, chevron: chevron.color, size: s.fontSize,
+        return { color: s.color, chevron: chevron.color, size: s.fontSize,
           tapTop: hit(end - 47), tapBottom: hit(end - 1), overNext: hit(end + 1), back, overflow: row.scrollWidth > row.clientWidth };
       })()`);
       assert.equal(look.size, "13px", `${at}: the helper size`);
-      assert.equal(look.color, "rgb(71, 85, 105)", `${at}: the helper grey`);
-      assert.equal(look.chevron, look.color, `${at}: the chevron in the same grey`);
-      const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).slice(0, 3).map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      const [light, dark] = [lum(look.background), lum(look.color)].sort((a, b) => b - a);
-      assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, `${at}: text contrast ${((light + 0.05) / (dark + 0.05)).toFixed(2)}`);
+      assert.equal(look.chevron, look.color, `${at}: the chevron in the text's colour`);
       assert.ok(look.tapTop && look.tapBottom && !look.overNext, `${at}: a 48px tap area above Next (${JSON.stringify(look)})`);
       assert.equal(look.back, 0, `${at}: no Back in the bar`);
-      assert.equal(look.overflow, false, `${at}: the line's text fits`);
+      assert.equal(look.overflow, false, `${at}: the button's words fit`);
 
       // Open: the same lines and amounts; at most 70% high; Next visible and usable under it.
       await app.click("^Show this sale$");

@@ -50,7 +50,7 @@ test("20 Sell with items, empty sale: the reason sits in the bar, above the disa
       const at = `20 at ${width}`;
       assert.ok(m.mainDisabled && m.inBar, `${at}: Next disabled, its reason in the bar`);
       assert.ok(m.reason.bottom <= m.main.top + 0.5, `${at}: above Next`);
-      assert.ok(m.reason.top >= m.bar.top - 0.5 && m.bar.height <= 88.5, `${at}: inside the 88px bar (${JSON.stringify(m)})`);
+      assert.ok(m.reason.top >= m.bar.top - 0.5 && m.bar.height <= 100.5, `${at}: inside the 100px bar (${JSON.stringify(m)})`);
       assert.ok(m.bar.bottom <= m.height + 0.5 && m.main.height >= 48, `${at}: in view, 48px target`);
       assert.ok(m.noSideScroll, `${at}: no sideways scroll`);
     }

@@ -143,8 +143,8 @@ test("with 200 items Next stays in view, the last tile is reachable and Next goe
       assert.match(row[0][2], /^Next · /, `${at}: Next`);
       const bar = await app.evaluate(rect(BAR));
       const tabTop = await app.evaluate(`document.querySelector("[data-tab-bar]").getBoundingClientRect().top`);
-      // NEXT BAR FULL WIDTH WHEN EMPTY (27 Dec 2026): 88px with or without a sale (was 72px).
-      assert.ok(Math.abs(bar.bottom + 8 - tabTop) <= 1 && Math.abs(bar.height - 88) <= 0.5, `${at}: the 88px bar, directly above the tab bar's 8px float clearance`);
+      // SUMMARY BUTTON ABOVE NEXT (27 Dec 2026): 100px with or without a sale (was 88px).
+      assert.ok(Math.abs(bar.bottom + 8 - tabTop) <= 1 && Math.abs(bar.height - 100) <= 0.5, `${at}: the 100px bar, directly above the tab bar's 8px float clearance`);
       const over = await app.evaluate(`document.documentElement.scrollWidth - innerWidth`);
       assert.ok(over <= 0, `${at}: ${over}px too wide`);
     }
