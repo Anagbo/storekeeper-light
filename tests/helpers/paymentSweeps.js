@@ -52,9 +52,10 @@ async function typeIfOpen(app, name, value) {
   await app.type(name, value);
 }
 
-// Leave whatever screen the walk is on until `route` is reached (Back, as the owner would).
+// Leave whatever screen the walk is on until `route` is reached (Back, as the owner would; Review and charge, 55, has
+// no Back and is closed with its X, sheet_no_back).
 async function backTo(app, route) {
-  for (let index = 0; index < 6 && app.route !== route; index += 1) await app.tap("Back");
+  for (let index = 0; index < 6 && app.route !== route; index += 1) await app.tap(app.route === "ReviewAndPay" ? "Close" : "Back");
   assert.equal(app.route, route, `back on ${route}`);
 }
 

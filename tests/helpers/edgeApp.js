@@ -315,9 +315,10 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
         // Wide screens have no tab bar (layout_v2 point 13): the sidebar or rail row for the same place (Money is
         // the My money row).
         // From a phone screen without the bar (Settings, a form, the sale flow) the on-screen Back is pressed until it
-        // shows, as a person would (the harness's goHome does the same); a question that Back asks is the test's.
+        // shows, as a person would (the harness's goHome does the same); a question that Back asks is the test's. A sheet
+        // with an X has no Back (sheet_no_back: Review and charge, 55): its X, "Close", is pressed there.
         for (let presses = 0; presses < 6 && !(await evaluate(`!!document.querySelector("[data-tab-bar], [data-side-nav]")`)); presses += 1) {
-          await app.click("^Back$");
+          await app.click("^Back$|^Close$");
           await sleep(150);
         }
         if (!(await evaluate(`!!document.querySelector("[data-tab-bar]")`))) {
