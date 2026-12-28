@@ -15,7 +15,8 @@ const newer = (left, right) => (left.updatedAt ?? 0) - (right.updatedAt ?? 0) ||
 // The price of an item at a price level: { pricePesewas, source }. Pure.
 // - the base level (or no level): the item's own price, source "level";
 // - a level with a price for the item: that price, source "level";
-// - a level without one (never given, or removed): the item's own price, source "fallback".
+// - a level without one (never given, removed, or 0 or missing on its record): the item's own price,
+//   source "fallback", so a level never sells an item for nothing by accident.
 // pricePesewas is null when the price that applies is not priced yet (0, as for the item's own).
 // `levels` (every level record held, archived ones too) is optional: with it, a level that is not among
 // them (a record that came before its level) counts as the base level. An archived level keeps its prices.
@@ -27,7 +28,18 @@ export function priceFor(item, levelId, itemPrices, baseLevelId, levels) {
       .filter((price) => price.productId === item?.id && price.priceLevelId === levelId &&
         (price.deletedAt === undefined || price.deletedAt === null))
       .sort((left, right) => newer(right, left));
-    if (record) return { pricePesewas: pricedPesewas(record.pricePesewas), source: "level" };
+    const own = pricedPesewas(record?.pricePesewas);
+    if (own !== null) return { pricePesewas: own, source: "level" };
   }
   return { pricePesewas: itemPricePesewas(item), source: isBase ? "level" : "fallback" };
+}
+
+// The level a stored levelId means now: the base level when it is missing, unknown (not pulled yet),
+// archived or removed. A customer keeps their stored level; it is resolved here when read, never rewritten.
+// null while this phone holds no base level. `levels`: every level record held. Pure.
+export function effectiveLevelId(levelId, levels) {
+  const usable = levels.some((level) => level.id === levelId &&
+    (level.archivedAt === undefined || level.archivedAt === null) &&
+    (level.deletedAt === undefined || level.deletedAt === null));
+  return usable ? levelId : levels.find((level) => level.isBase === true)?.id ?? null;
 }

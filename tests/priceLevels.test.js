@@ -8,7 +8,7 @@ import { recordCreditSale } from "../src/db/debts.js";
 import { addThing, updateThing } from "../src/db/envelope.js";
 import { baseLevelId, hasPriceLevels, levelsActive } from "../src/db/priceLevels.js";
 import { recordCashSale } from "../src/db/sales.js";
-import { priceFor } from "../src/lib/itemPrice.js";
+import { effectiveLevelId, priceFor } from "../src/lib/itemPrice.js";
 import { pullOnce } from "../src/sync/pull.js";
 import { pushOnce, readSyncState, resetServerAwake, saveSyncState } from "../src/sync/push.js";
 import { eventFromWire, pulledThingFromWire } from "../src/sync/wire.js";
@@ -88,7 +88,7 @@ for (const [name, levelId, expected] of [
   ["a level without a price", "none", { pricePesewas: 1200, source: "fallback" }],
   ["an unknown level with a price record: the base level", "early", { pricePesewas: 1200, source: "level" }],
   ["an archived level keeps its price", "gone", { pricePesewas: 900, source: "level" }],
-  ["a price of 0 is not priced yet", "free", { pricePesewas: null, source: "level" }],
+  ["a level price of 0 counts as no price: the base price", "free", { pricePesewas: 1200, source: "fallback" }],
   ["a very large price", "big", { pricePesewas: 1_000_000_000_000, source: "level" }]
 ]) {
   test(`priceFor: ${name}`, () => {
@@ -101,10 +101,21 @@ test("priceFor: an item not priced yet, a removed price, two records, no fractio
     assert.deepEqual(priceFor({ id: "item-1", defaultPricePesewas }, "none", [], "base"), { pricePesewas: null, source: "fallback" });
   }
   assert.deepEqual(priceFor(item, "whole", [record("whole", 1000, { deletedAt: 9 })], "base"), { pricePesewas: 1200, source: "fallback" });
-  assert.deepEqual(priceFor(item, "whole", [record("whole", 10.5)], "base"), { pricePesewas: null, source: "level" });
+  // A level record with no usable price is no record: the base price, never nothing.
+  for (const pricePesewas of [0, null, undefined, 10.5]) {
+    assert.deepEqual(priceFor(item, "whole", [record("whole", pricePesewas)], "base"), { pricePesewas: 1200, source: "fallback" });
+  }
   const two = [record("whole", 1100, { updatedAt: 20 }), record("whole", 1000, { updatedAt: 10 })];
   assert.equal(priceFor(item, "whole", two, "base").pricePesewas, 1100);
   assert.equal(priceFor(item, "whole", [...two].reverse(), "base").pricePesewas, 1100);
+});
+
+test("effectiveLevelId: a missing, unknown, archived or removed level is the base level", () => {
+  const levels = [{ id: "base", isBase: true }, { id: "whole", archivedAt: null }, { id: "old", archivedAt: 5 }, { id: "dead", deletedAt: 5 }];
+  for (const levelId of [undefined, null, "", "not-pulled", "old", "dead"]) assert.equal(effectiveLevelId(levelId, levels), "base", String(levelId));
+  assert.equal(effectiveLevelId("whole", levels), "whole");
+  assert.equal(effectiveLevelId("base", levels), "base");
+  assert.equal(effectiveLevelId("whole", []), null, "nothing pulled yet: there is no base level to name");
 });
 
 // --- Pull ---
