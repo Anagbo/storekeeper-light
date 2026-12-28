@@ -81,14 +81,14 @@ test("(a) the sidebar in its worst state: every row and the status are inside th
       const at = `${width}x${height}`;
       const frame = await app.evaluate(FRAME);
       const names = frame.controls.map(({ name }) => name).join(" | ");
-      for (const row of [/Home/, /Sell/, /Owed/, /Today’s transactions/, /My money/, /More details/, /Items/, /Settings/, /Lock/, /Not sent/, /Sign out/]) assert.match(names, row, `${at}: the row is there`);
+      for (const row of [/Home/, /Sell/, /Owed/, /Today’s transactions/, /My money/, /More details/, /Items/, /Customers/, /Settings/, /Lock/, /Not sent/, /Sign out/]) assert.match(names, row, `${at}: the row is there`);
       assert.ok(frame.status.length > 0, `${at}: the status is there`);
       for (const part of [...frame.controls, ...frame.status]) {
         assert.ok(part.top >= -0.5 && part.bottom <= frame.window + 0.5, `${at}: ${part.name} is inside the window (${part.top} to ${part.bottom} of ${frame.window})`);
         assert.ok(part.left >= -0.5 && part.right <= frame.navRight + 0.5, `${at}: ${part.name} is inside the sidebar`);
       }
       for (const row of frame.controls) assert.ok(row.height >= 47.5, `${at}: ${row.name} is 48px or taller (${row.height})`);
-      assert.equal(frame.rows.length, 9, `${at}: eight pages and Lock`);
+      assert.equal(frame.rows.length, 10, `${at}: nine pages and Lock`);
       for (const row of frame.rows) assert.ok(row.height <= 48.5, `${at}: ${row.name} is one line, 48px (${row.height})`);
       assert.equal(frame.scrolls, 0, `${at}: nothing is hidden below`);
       assert.equal(frame.sideways, 0, `${at}: nothing goes sideways`);
