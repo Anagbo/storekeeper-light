@@ -5,7 +5,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // 32 plain card (22 Nov 2026), real Edge at 340, 360 and 393px: a ~40 character name with a Late tag and
-// GH₵12,345.00 and a short name. No sideways scroll; the name stops at two lines with an ellipsis; the tag
+// GH₵12,345.00 and a short name. No sideways scroll; the name is one line cut with an ellipsis (28 Dec 2026); the tag
 // is one line; the amount is whole; Collect, WhatsApp and Call are visible and at least 48px tall; no pink.
 const LONG = "Nana Akosua Frimpomaa Asamoah-Boateng Jnr";
 const sale = (name, amount, days) => `await recordCreditSale({ name: ${JSON.stringify(name)}, phone: "0244123456", amountPesewas: ${amount}, dueDate: new Date(Date.now() + ${days} * 86400000).toISOString().slice(0, 10), now: Date.now() - 86400000 * 40 });`;
@@ -54,7 +54,7 @@ test("32 plain card: long name, tag, amount and controls fit at 340/360/393", { 
       for (const row of m.rows) {
         const what = `${at} "${row.name.slice(0, 12)}"`;
         assert.ok(row.card.l >= 0 && row.card.r <= m.innerWidth, `${what}: card inside the screen`);
-        assert.ok(row.nameH <= row.lineH * 2 + 1, `${what}: name at most two lines (${row.nameH} vs ${row.lineH})`);
+        assert.ok(row.nameH <= row.lineH + 1, `${what}: the name is one line (${row.nameH} vs ${row.lineH})`);
         assert.equal(row.amountLines, 1, `${what}: amount ${row.amount} on one line`);
         assert.ok(!row.amountClipped && row.amountR <= row.card.r, `${what}: amount not clipped`);
         assert.ok(row.tagLines <= 1, `${what}: tag on one line`);
@@ -63,8 +63,7 @@ test("32 plain card: long name, tag, amount and controls fit at 340/360/393", { 
         for (const control of row.controls) assert.ok(control.h >= 48 && control.w >= 48 - 0.5 && control.r <= m.innerWidth, `${what}: "${control.label}" is 48px or taller and on screen (${control.w}x${control.h})`);
       }
       const long = m.rows.find((row) => row.name.startsWith("Nana"));
-      assert.ok(long.nameH > long.lineH + 1 || width >= 393, `${at}: long name wraps`);
-      assert.ok(long.clamp === "2" && long.overflow === "hidden", `${at}: the long name is cut at two lines (clamp ${long.clamp}, ${long.overflow})`);
+      assert.ok(long.textOverflow === "ellipsis" && long.overflow === "hidden", `${at}: the long name is cut with an ellipsis (${long.textOverflow}, ${long.overflow})`);
     }
   });
 });

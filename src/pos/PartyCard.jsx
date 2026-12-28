@@ -99,7 +99,8 @@ export function PartyCard({
   reserveCall = false,
   onEdit,
   editLabel,
-  levelName = "",
+  tagsBelow = false,
+  levelTag = null,
   ...rest
 }) {
   const shown = displayName(name);
@@ -111,7 +112,9 @@ export function PartyCard({
   // A dropped tag stays on one line: in a narrow name column it runs on under the amount (below it, gap-y-3).
   // `wide` (22 Home wide) and `cardWide` (46 wide) keep the name with its tag below, both in the name's column, so
   // the tag and the date never run into the amount (wide_v2 K): the date drops under the tag without room.
-  const inline = !wide && !cardWide;
+  // `tagsBelow` (32, owner 28 Dec 2026): the name on one line with the amount; on the line under them the due tag,
+  // then the price level tag, both at the left. The due tag is never cut; the level's name is.
+  const inline = !wide && !cardWide && !tagsBelow;
   const nameText = `line-clamp-2 min-w-0 break-words ${cardWide ? "text-[21px]" : "text-[19px]"} leading-tight font-name`;
   // screen_hierarchy (i): a person or supplier name in a card is not a heading.
   const nameSpan = <span data-party-name="" className={inline ? `max-w-full ${nameText}` : `col-start-1 row-start-1 ${nameText}`}>{shown}</span>;
@@ -121,7 +124,13 @@ export function PartyCard({
       {!inline && dateText && <span data-party-date="" className="text-helper font-body text-slate-600">{dateText}</span>}
     </div>
   );
-  const nameColumn = inline ? (
+  const tagsLine = tagsBelow && (dueDate || levelTag) && (
+    <div data-party-line="" className="col-span-2 row-start-2 mt-1.5 flex min-w-0 items-stretch gap-2">
+      {dueDate && <span data-party-tag="" className="flex shrink-0 whitespace-nowrap"><DueTag dueDate={dueDate} today={today} wording={wording} /></span>}
+      {levelTag && <PriceLevelTag name={levelTag.name} more={levelTag.more} className="h-auto! min-h-8 max-w-full!" />}
+    </div>
+  );
+  const nameColumn = tagsBelow ? <span data-party-name="" className="col-start-1 row-start-1 min-w-0 truncate text-[19px] font-name leading-tight">{shown}</span> : inline ? (
     <div data-party-heading="" className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-3">
       {nameSpan}{tagLine}
       {dueDate && dateText && <span data-party-date="" className="-mt-2 basis-full text-helper font-body text-slate-600">{dateText}</span>}
@@ -129,17 +138,15 @@ export function PartyCard({
   ) : <>{nameSpan}{tagLine}</>;
   // Phone with a tag: the amount's box is as tall as the tag (min-h-9), so the three are centred on one row,
   // and it stays on the name's line when the tag has dropped under.
-  const amountPlace = inline
+  const amountPlace = tagsBelow ? "" : inline
     ? (dueDate ? "flex min-h-9 items-center" : "")
     : `${dueDate ? "row-span-2" : ""} self-center`;
   const amount = <span data-party-amount="" className={`col-start-2 row-start-1 whitespace-nowrap ${amountPlace} ${amountSize >= 28 ? "font-amount-big" : "font-amount"} leading-tight ${AMOUNT_SIZES[amountSize] ?? AMOUNT_SIZES[24]}`}>{maskedAmount ?? formatGhs(amountPesewas)}</span>;
   const top = onNameClick ? (
     // rules_global.person_row: the whole top row (name, tag, amount and the space between) opens the
     // detail; a light grey tint while pressed, nothing at rest.
-    <button type="button" data-person-open="" onClick={onNameClick} aria-label={levelName ? `${nameLabel}, ${levelName}` : nameLabel} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg text-left active:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
-      {nameColumn}{amount}
-      {/* A price level other than the base: on a line of its own, at the right edge of the row. */}
-      {levelName && <PriceLevelTag name={levelName} selected className="col-span-2 row-start-2 mt-1.5 justify-self-end" />}
+    <button type="button" data-person-open="" onClick={onNameClick} aria-label={levelTag ? `${nameLabel}, ${levelTag.names.join(", ")}` : nameLabel} className={`grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg text-left active:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${tagsBelow ? "min-h-12 content-center" : ""}`}>
+      {nameColumn}{amount}{tagsLine}
     </button>
   ) : (
     // `onEdit` (46): a button laid over the whole top row (48px or taller), so the name stays a heading.
@@ -180,7 +187,7 @@ export function PartyCard({
 // detail (43 when late, 29 otherwise: one DebtorDetail route); the buttons never do.
 // collectOutlined (wide Home, sweep_30b point 41): Sell is the page's one green button.
 // `onWhatsApp` gets the click event (the shared reminder check, rules_global.reminders).
-export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, collectOutlined = false, maskedAmount = null, levelName = "", ...rest }) {
+export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, collectOutlined = false, maskedAmount = null, tagsBelow = false, levelTag = null, ...rest }) {
   const shown = displayName(name);
   const saved = hasSavedPhone(phone);
   return (
@@ -192,7 +199,8 @@ export function PersonRow({ name, amountPesewas, dueDate, today, wording = "pers
       name={name}
       onNameClick={onOpen}
       nameLabel={t("person.openDetails", { name: shown })}
-      levelName={levelName}
+      tagsBelow={tagsBelow}
+      levelTag={levelTag}
       amountPesewas={amountPesewas}
       amountSize={wide ? 28 : 22}
       dueDate={dueDate}

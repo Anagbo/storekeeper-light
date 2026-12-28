@@ -9,6 +9,7 @@ import { ENV } from "./helpers/lookChecks.js";
 // lines at 340 and 360). The name gives way (two lines at most); the amount stays whole on one line at
 // the right; the tag sits left under the name and never covers the amount. On 22 and 32 the tag is
 // inside the open button and the button is exactly as tall as its content. No sideways scroll.
+// Since 28 Dec 2026 on 32 the name is one line and the tag is always on the line under it, at the left.
 // The font is the machine's (Segoe UI on Windows), not a phone font.
 
 const due = (days) => `new Date(Date.now() + ${days} * 86400000).toISOString().slice(0, 10)`;
@@ -47,7 +48,7 @@ const MEASURE = `(() => {
   };
 })()`;
 
-function check(m, label, { open, expectedRows }) {
+function check(m, label, { open, expectedRows, below = false }) {
   assert.ok(m.scrollWidth <= m.innerWidth, `${label}: no sideways scroll (${m.scrollWidth} > ${m.innerWidth})`);
   assert.equal(m.rows.length, expectedRows, `${label}: ${expectedRows} rows`);
   for (const row of m.rows) {
@@ -60,8 +61,9 @@ function check(m, label, { open, expectedRows }) {
     assert.ok(row.nameHeight <= row.lineHeight * 2 + 1, `${what}: the name is at most two lines`);
     assert.ok(row.amountBox.right <= row.top.right + 0.5 && row.tag.right <= row.top.right + 0.5, `${what}: amount and tag inside the row`);
     // owed_redesign (21 Dec 2026): on the name's row, or under the name from the left when the two do not fit.
-    const beside = row.tag.left >= row.nameBox.right + 11;
-    assert.ok(beside || (Math.abs(row.tag.left - row.top.left) < 1 && row.tag.top >= row.nameBox.bottom), `${what}: the tag is after the name or under it`);
+    const beside = !below && row.tag.left >= row.nameBox.right + 11;
+    assert.ok(beside || (Math.abs(row.tag.left - row.top.left) < 1 && row.tag.top >= row.nameBox.bottom), `${what}: the tag is ${below ? "" : "after the name or "}under it`);
+    if (below) assert.ok(row.nameHeight <= row.lineHeight + 1, `${what}: the name is one line`);
     assert.ok(row.tag.top >= row.amountBox.bottom - 0.5 || row.tag.right <= row.amountBox.left, `${what}: the tag never covers the amount`);
     assert.ok(Math.abs(row.amountBox.top - row.top.top) < 1, `${what}: the amount is on the name's line`);
     // The top row ends with its content: as tall as before 4k (name, gap and tag, or the amount).
@@ -89,7 +91,7 @@ test("22, 32 and 46: the due tag is one line beside a long name and a large amou
       await app.steps(["^Owed$"]);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-person-open]").length === ${PEOPLE.length}`), "32 with its rows");
       await sleep(300);
-      check(await app.evaluate(MEASURE), `32 ${width}px`, { open: true, expectedRows: PEOPLE.length });
+      check(await app.evaluate(MEASURE), `32 ${width}px`, { open: true, expectedRows: PEOPLE.length, below: true });
       await app.open("suppliers", width, 740);
       await app.menuRow("My money");
       await app.steps(["You owe suppliers"]);

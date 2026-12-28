@@ -111,26 +111,27 @@ async function checkSection(app, width) {
   }
 }
 
-// The tag of the customers list: only on the person not at the base level, 30px, at the right of the row, no wider
-// than 45% of it, its long name cut with an ellipsis.
+// The tag of the Owed list: only on the person with a level besides the base, pale, on the second line at the left
+// (no due tag here: these debts have no date), inside the row, a long name cut with an ellipsis when it does not fit.
 async function checkTags(app, width) {
   await there(app, "[data-price-level-tag]", `${width}: the tag`);
   const drawn = await app.evaluate(`(() => [...document.querySelectorAll("[data-owed-person]")].map((row) => {
     const tag = row.querySelector("[data-price-level-tag]"), opener = row.querySelector("[data-person-open], [data-owed-row]");
     if (!tag) return { label: opener.getAttribute("aria-label"), tag: null };
     const name = tag.querySelector("span"), r = tag.getBoundingClientRect(), inside = opener.getBoundingClientRect(), style = getComputedStyle(opener);
-    return { label: opener.getAttribute("aria-label"), tag: { height: r.height, share: r.width / inside.width, gap: inside.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) - r.right,
-      size: parseFloat(getComputedStyle(name).fontSize), cut: getComputedStyle(name).textOverflow === "ellipsis" && name.scrollWidth > name.clientWidth, icon: !!tag.querySelector("svg") } };
+    return { label: opener.getAttribute("aria-label"), tag: { height: r.height, gap: r.left - inside.left - parseFloat(style.paddingLeft) - parseFloat(style.borderLeftWidth),
+      past: r.right - (inside.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)), pale: tag.getAttribute("data-selected") === "false",
+      size: parseFloat(getComputedStyle(name).fontSize), cut: getComputedStyle(name).textOverflow === "ellipsis", icon: !!tag.querySelector("svg") } };
   }))()`);
   const tagged = drawn.filter((row) => row.tag);
   assert.equal(tagged.length, 1, `${width}: one tag`);
   assert.match(tagged[0].label, /Ama Serwaa Mensah.*, Distributors of the northern region$/, `${width}: the row's name`);
   assert.doesNotMatch(drawn.find((row) => !row.tag).label, /,/);
-  const { height, share, gap, size, cut, icon } = tagged[0].tag;
-  assert.ok(Math.abs(height - 30) < 0.5, `${width}: ${height}px high`);
-  assert.ok(share <= 0.451, `${width}: ${share} of the row`);
-  assert.ok(Math.abs(gap) < 1, `${width}: at the right edge (${gap}px)`);
-  assert.deepEqual([size, cut, icon], [15, true, true], `${width}: 15px, cut, with its icon`);
+  const { height, gap, past, pale, size, cut, icon } = tagged[0].tag;
+  assert.ok(Math.abs(height - 32) < 0.5, `${width}: ${height}px high, as a due tag`);
+  assert.ok(past <= 0.5, `${width}: inside the row (${past}px past it)`);
+  assert.ok(Math.abs(gap) < 1, `${width}: at the left edge (${gap}px)`);
+  assert.deepEqual([pale, size, cut, icon], [true, 15, true, true], `${width}: pale, 15px, cuts with an ellipsis, with its icon`);
   await checkSizes(app, "[data-owed-person]", width, `${width}: a row of the list`);
 }
 

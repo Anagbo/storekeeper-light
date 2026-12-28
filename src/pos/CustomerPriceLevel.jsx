@@ -62,17 +62,21 @@ export function useCustomerPriceLevel(customerId, typed) {
   };
 }
 
-// For the customers list: a person's starting level name, or "" at the base level (an archived or unknown level
-// counts as the base). customers: the saved records.
-export function useCustomerLevelName(customers) {
+// For the Owed list (32): the price level tag of a person's card (an archived or unknown level counts as not
+// theirs). customers: the saved records.
+export function useCustomerLevelTag(customers) {
   const found = useLiveQuery(() => db.priceLevels.toArray(), []);
   // Only a list is read: until the levels are loaded there is no tag.
   const levels = Array.isArray(found) ? found : [];
   const stored = new Map(customers.map((customer) => [customer.id, customer]));
+  // null: only the base level. name: where sales to them start (the base: their first other level). more: how many
+  // other levels besides it. names: every one of them, for the accessible name.
   return (customerId) => {
-    const id = customerLevels(stored.get(customerId), levels).start;
-    const level = levels.find((entry) => entry.id === id);
-    return level && level.isBase !== true ? priceLevelName(level) : "";
+    const { allowed, start } = customerLevels(stored.get(customerId), levels);
+    const others = allowed.slice(1);
+    if (!others.length) return null;
+    const nameOf = (id) => priceLevelName(levels.find((entry) => entry.id === id));
+    return { name: nameOf(others.includes(start) ? start : others[0]), more: others.length - 1, names: others.map(nameOf) };
   };
 }
 

@@ -463,6 +463,8 @@ test("the customers list tags only a level other than the base, and the row's na
     const opener = (name) => [...walk(row(name))].find((node) => node.type === "button" && /^Open /.test(node.props["aria-label"] ?? ""));
     assert.deepEqual(["Ama", "Kofi", "Yaw", "Esi"].map((name) => tags(name).length), [1, 0, 0, 0], `width ${width ?? "phone"}`);
     assert.equal(textOf(tags("Ama")[0]).trim(), "Wholesale");
+    // The pale look (owner 28 Dec 2026): the due tag stands out first.
+    assert.equal(tags("Ama")[0].props["data-selected"], "false");
     assert.match(opener("Ama").props["aria-label"], /, Wholesale$/);
     assert.doesNotMatch(opener("Kofi").props["aria-label"], /,/);
   }

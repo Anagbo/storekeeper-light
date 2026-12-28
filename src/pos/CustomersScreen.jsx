@@ -185,11 +185,11 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
                   >
                     <span data-customer-name="" className="col-start-1 row-start-1 min-w-0 truncate text-lg font-name leading-snug text-[#0F172A]">{displayName(customer.name)}</span>
                     {tags.length > 0 && (
-                      <span data-customer-tags="" className="col-start-1 row-start-2 mt-1 flex min-w-0 flex-wrap gap-1.5">
-                        {tags.map((tag) => <PriceLevelTag key={tag.id} name={tag.name} selected className="max-w-full!" />)}
+                      <span data-customer-tags="" className="col-span-2 row-start-2 mt-1 flex min-w-0 flex-wrap gap-1.5">
+                        {tags.map((tag) => <PriceLevelTag key={tag.id} name={tag.name} className="max-w-full!" />)}
                       </span>
                     )}
-                    {amount > 0 && <span data-customer-owes="" className={`col-start-2 row-start-1 ${tags.length ? "row-span-2" : ""} whitespace-nowrap text-right text-[17px] font-amount text-[#0F172A]`}>{formatGhs(amount)}</span>}
+                    {amount > 0 && <span data-customer-owes="" className="col-start-2 row-start-1 whitespace-nowrap text-right text-[17px] font-amount text-[#0F172A]">{formatGhs(amount)}</span>}
                   </button>
                 </li>
               );

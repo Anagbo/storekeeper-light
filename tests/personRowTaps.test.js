@@ -11,6 +11,7 @@ import { ENV } from "./helpers/lookChecks.js";
 // buttons, Collect, WhatsApp, Call and "+ Add contact" never open the detail. The top row has a visible
 // pressed state. Layout with 1 and 5 people, a long name and a large amount: no sideways scroll, the
 // amount stays whole on the name's line, 32 scrolls. The font is the machine's (Segoe UI), not a phone font.
+// Since 28 Dec 2026 the name on 32 is one line cut with an ellipsis (22 keeps two lines).
 
 const due = (days) => `new Date(Date.now() + ${days} * 86400000).toISOString().slice(0, 10)`;
 const sale = (name, amount, days, phone = "") => `await recordCreditSale({ name: ${JSON.stringify(name)}, phone: ${JSON.stringify(phone)}, amountPesewas: ${amount}, dueDate: ${due(days)}, now: Date.now() - 86400000 * 40 });`;
@@ -187,7 +188,7 @@ test("22 and 32: pressed state, any saved number shows WhatsApp and Call, layout
                 name: name.textContent, amountLines: amount.getClientRects().length, amountWhole: amount.scrollWidth <= amount.clientWidth + 0.5,
                 amountInside: a.right <= c.right + 0.5 && a.left >= c.left - 0.5, nameBeforeAmount: nameRight <= a.left + 0.5,
                 amountOnFirstLine: Math.abs(a.top - n.top) < lineHeight / 2, amountAtRight: Math.abs(a.right - open.getBoundingClientRect().right) < 1,
-                nameLines: Math.round(n.height / lineHeight), cut: name.scrollHeight > name.clientHeight + 1,
+                nameLines: Math.round(n.height / lineHeight), cut: name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1,
                 clamp: style.webkitLineClamp, overflow: style.overflow, textOverflow: style.textOverflow, split
               };
             });
@@ -208,7 +209,8 @@ test("22 and 32: pressed state, any saved number shows WhatsApp and Call, layout
             // Long names (decided 21 Nov 2026): two lines at most, cut with an ellipsis, the amount whole on
             // the first line at the right, no word split that fits on a line.
             assert.ok(row.nameLines <= 2, `${what} ${row.name}: at most two lines (${row.nameLines})`);
-            assert.equal(row.clamp, "2", `${what} ${row.name}: the two-line clamp applies`);
+            if (which === "22") assert.equal(row.clamp, "2", `${what} ${row.name}: the two-line clamp applies`);
+            else assert.deepEqual([row.nameLines, row.textOverflow, row.overflow], [1, "ellipsis", "hidden"], `${what} ${row.name}: one line, cut with an ellipsis`);
             assert.ok(row.amountOnFirstLine && row.amountAtRight, `${what} ${row.name}: the amount on the first line at the right`);
             assert.deepEqual(row.split, [], `${what} ${row.name}: no word that fits is broken`);
             if (row.cut) notes.push(`${what}: "${row.name}" cut at ${row.nameLines} lines with an ellipsis`);

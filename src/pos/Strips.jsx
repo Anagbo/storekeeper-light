@@ -32,12 +32,14 @@ function keepTitleShort(row) {
 
 // A price level as a pill (price levels design, sections 10 and 11), here for the strips' 15px text: 30px high, a
 // price tag and the level's name, cut with an ellipsis, never wider than 45% of its row. selected: the dark fill, for
-// a level that is not the base one. Words only, never a button: what holds it is pressed, and names the level.
-export function PriceLevelTag({ name, selected = false, className = "" }) {
+// the Sell tile's level that is not the base one (every list has the pale one). more: "+1" after the name, never cut.
+// Words only, never a button: what holds it is pressed, and names the level.
+export function PriceLevelTag({ name, more = 0, selected = false, className = "" }) {
   return (
     <span data-price-level-tag="" data-selected={selected ? "true" : "false"} className={`inline-flex h-[30px] min-w-0 max-w-[45%] items-center gap-1.5 rounded-full px-2.5 text-strip font-name ${selected ? "bg-[#0F172A] text-white" : "bg-[#E2E8F0] text-[#0F172A]"} ${className}`}>
       <TagIcon size={15} aria-hidden="true" className="shrink-0" />
       <span className="truncate">{name}</span>
+      {more > 0 && <span data-price-level-more="" className="shrink-0">+{more}</span>}
     </span>
   );
 }
