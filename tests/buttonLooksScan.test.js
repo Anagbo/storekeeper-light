@@ -94,7 +94,8 @@ const ACTIONS = [
   // 20's tiles are shared with wide D9 since 23 Nov 2026 (SellItemsParts.jsx).
   ["20 + New item", "SellItemsParts.jsx", "AddButton", /size="tile"/, /t\("sellItems\.newItem"\)/],
   ["32 + Add debt", "OwedScreens.jsx", "AddButton", /openAddDebt/, /^Add debt$/],
-  ["17 + New person", "CreditScreens.jsx", "AddButton", /"NewPerson"/, /t\("credit\.newPerson"\)/],
+  // 17's picker is shared with the Sell customer sheet (CustomerPicker.jsx).
+  ["17 + New person", "CustomerPicker.jsx", "AddButton", /onNew/, /t\("credit\.newPerson"\)/],
   ["29/43 + Add to debt", "DebtCollection.jsx", "AddButton", /"ManualDebtAmount"/, /^Add to debt$/],
   ["29/43 Get signature (no +)", "DebtCollection.jsx", "AddButton", /plus=\{false\}/, /t\("creditRow\.getSignature"\)/],
   ["45 + New supplier (radio)", "SupplierScreens.jsx", "AddButton", /role="radio"/, /t\("expense\.newSupplierRow"\)/],

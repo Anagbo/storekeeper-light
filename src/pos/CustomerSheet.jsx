@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { upsertCustomer } from "../db/customers.js";
+import { displayName } from "../lib/displayName.js";
+import { effectiveLevelId } from "../lib/itemPrice.js";
+import { useCan } from "../sync/role.js";
+import { useBackBlock } from "./browserBack.js";
+import CustomerPicker, { useCreditCustomers } from "./CustomerPicker.jsx";
+import { NewPerson } from "./CreditScreens.jsx";
+import { posText as t } from "./i18n.js";
+import { LockSheet } from "./OwnerLock.jsx";
+import { PosSecondaryButton } from "./PosComponents.jsx";
+import { chooseSaleCustomer, chooseSaleLevel, removeSaleCustomer } from "./saleDraft.js";
+import { SheetHeader } from "./ScreenHeader.jsx";
+import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
+import { useWideDialogs } from "./WideDialog.jsx";
+
+// The sheet of the Sell customer tile (price levels design, sections 10 and 11; wide: the same in a dialog). At the
+// top, only with change_sale_price_level, the levels; below them the customer picker of 17, with a way to remove the
+// customer. A customer brings their level and closes it; a level changes only the level and it stays open.
+
+// sale: useSaleCustomer(). onChosen: a customer was chosen, with the words to announce. onClose: the X, the dim area,
+// Escape (the phone's Back is the tile's).
+export default function CustomerSheet({ sale, onChosen, onClose }) {
+  const wide = useWideDialogs();
+  const switches = useCan("change_sale_price_level");
+  const picker = useCreditCustomers();
+  const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [said, setSaid] = useState("");
+  const closeRef = useRef(null);
+  useBackBlock(saving);
+  // The phone sheet takes focus on its X; the wide dialog places it itself (autoFocus on the first level).
+  useEffect(() => { if (!wide) closeRef.current?.focus?.(); }, []);
+
+  function choose(customer) {
+    chooseSaleCustomer(customer, sale.records);
+    const id = effectiveLevelId(customer.priceLevelId, sale.records);
+    const level = sale.choices.find((choice) => choice.id === id) ?? sale.choices[0];
+    onChosen(t("sale.sellingFor", { level: level.name, name: displayName(customer.name) }));
+  }
+
+  // New person's Save: a person already known is chosen as they are; a new one is saved first.
+  async function saveNew(person, isNew) {
+    if (!isNew) {
+      choose(person);
+      return;
+    }
+    if (saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      choose(await upsertCustomer(person));
+    } catch (error) {
+      console.error("Could not save the new customer.", error);
+      setFailed(true);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <LockSheet titleId="customer-sheet-title" mark="data-customer-sheet" onClose={() => { if (!saving) onClose(); }}>
+      <div data-customer-sheet-body="" className="flex min-w-0 flex-col gap-3">
+        <SheetHeader title={t(adding ? "credit.newPerson" : "sale.customer")} titleId="customer-sheet-title" onClose={onClose} closeLabel={t("collect.close")} closeRef={closeRef} closeProps={{ disabled: saving }} />
+        {adding ? (
+          <>
+            <NewPerson params={{}} onPick={saveNew} busy={saving} />
+            {failed && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{t("contact.saveFailed")}</p>}
+          </>
+        ) : (
+          <>
+            {switches && (
+              <div role="group" aria-label={t("sale.sellingAt", { level: sale.level.name })} data-sale-levels="" className="flex flex-col gap-2">
+                {sale.choices.map((choice, index) => {
+                  const on = choice.id === sale.level.id;
+                  return (
+                    <button
+                      key={choice.id ?? "base"}
+                      type="button"
+                      data-sale-level={choice.id ?? "base"}
+                      aria-pressed={on}
+                      autoFocus={wide && index === 0}
+                      onClick={() => { chooseSaleLevel(choice.id); setSaid(t("sale.sellingAt", { level: choice.name })); }}
+                      className={`flex min-h-14 w-full min-w-0 items-center justify-between gap-3 rounded-2xl border-2 px-3 py-2 text-left text-[18px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${on ? SELECTED_TILE_COLOURS : "border-edge bg-white"}`}
+                    >
+                      <span className="min-w-0 break-words">{choice.name}</span>
+                      {on && <Check size={22} aria-hidden="true" className="shrink-0 text-primary" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {sale.customerId && (
+              <PosSecondaryButton type="button" data-remove-customer="" onClick={removeSaleCustomer} className="min-h-12 w-full break-words px-3 text-[17px]">
+                {t("sellItems.remove", { name: sale.name })}
+              </PosSecondaryButton>
+            )}
+            <CustomerPicker picker={picker} query={query} onQuery={setQuery} selectedId={sale.customerId} pinnedId={sale.customerId} onSelect={choose} onNew={() => setAdding(true)} compact={wide} />
+          </>
+        )}
+        <p className="sr-only" role="status" aria-live="polite" data-level-said="">{said}</p>
+      </div>
+    </LockSheet>
+  );
+}

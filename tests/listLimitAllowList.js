@@ -30,7 +30,7 @@ export const ALLOW = {
   "SupplierScreens.jsx visible": "setup and starter pickers: the supplier picker on Stock on credit (its own Show all)",
   // OWNER TO DECIDE: treated as working lists until then.
   "NotSent.jsx shown": "OWNER TO DECIDE: records still to send, each one needs an action",
-  "CreditScreens.jsx filteredCustomers": "OWNER TO DECIDE: choosing who owes, in a credit entry",
+  "CustomerPicker.jsx filteredCustomers": "OWNER TO DECIDE: choosing who owes, in a credit entry, and the sale's customer",
   // Home previews with See all: cut to their own number in Home.jsx.
   "Home.jsx urgent": "Collect first: one or two people",
   "Home.jsx rows.slice(0, shown)": "the compact card: what fits, five at most",
@@ -64,6 +64,7 @@ export const ALLOW = {
   "MoreDetails.jsx GROUPS": "menu rows",
   "MyMoney.jsx rows.filter(Boolean)": "Cash, MoMo and Method not recorded",
   "PriceLevelScreens.jsx levels": "the price levels, five active at most",
+  "CustomerSheet.jsx sale.choices": "choices: the price levels, five active at most",
   "PriceLevelScreens.jsx suggestions": "choices: the two words offered for a new level's name",
   "MyMoneyDates.jsx MY_MONEY_PERIODS": "choices",
   "MyMoneyDates.jsx QUICK_RANGES": "choices",

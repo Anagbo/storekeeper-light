@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Banknote, Smartphone } from "lucide-react";
-import SearchField from "./SearchField.jsx";
-import { hasSearchText, matchesSearch } from "../lib/searchMatch.js";
-import { debtPersonName } from "../lib/debtName.js";
+import CustomerPicker, { useCreditCustomers } from "./CustomerPicker.jsx";
 import { db } from "../db/db.js";
 import { isValidGhanaCardNumber, normalizeGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatDate } from "../lib/formatDate.js";
@@ -14,8 +12,8 @@ import { PLAN_ERROR } from "../lib/planErrors.js";
 import { addDueCycles, dayAfter, getCreditBalanceAfterSale, getNextCycleDate, isValidDateString, localDateString, PAYMENT_FREQUENCIES, prepareInstallmentPlan } from "../utils/installments.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { getCreditAmountOwedPesewas } from "./creditAmount.js";
-import { AddButton, ChoiceChip, TickBadge, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosResultBar, RESULT_BAR_PAGE, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
-import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { AddButton, ChoiceChip, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosResultBar, RESULT_BAR_PAGE, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE, SplitIcons, useTaskColumn } from "./PosComponents.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, DISABLED_LOOK, SECONDARY_TINT, SOFT_TILE, SOFT_TILE_FILL } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
 import { shortSaveName } from "./saveLabel.js";
@@ -44,6 +42,7 @@ import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 import { loadRecentCreditReasons } from "../db/recentReasons.js";
 import { getCreditReasonCase } from "./creditDraft.js";
+import { DialogButtons } from "./WideDialog.jsx";
 import { isModuleLoadError, requestSaveModules } from "./saveModules.js";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
@@ -76,98 +75,14 @@ function OwesFromSale({ amountPesewas }) {
   );
 }
 
-function CustomerChoice({ customer, selected, onSelect }) {
-  // Wide task column (design principles): the amount is 17px, bold 700, neutral #0F172A, on one line;
-  // the 640px panel has room, so it is not squeezed into a 96px fit box. The phone keeps its look.
-  const wide = Boolean(useTaskColumn());
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onSelect}
-      // rules_global.visual_system point 4 (run 3): a person row is a card, the 1px #E2E8F0 hairline; chosen it keeps
-      // its selected fill with the 2px dark-green border.
-      className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${selected ? "border-2 border-primary bg-light-strong" : "border border-edge bg-white"}`}
-    >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-lg font-button text-on-primary">
-        {displayName(customer.name).charAt(0)}
-      </span>
-      {/* Never cut beside an amount (sweep_30b point 42): two lines, and a third for "Kwabena Asamoah-Boateng" at 340px. */}
-      <span data-person-name="" className="line-clamp-3 min-w-0 flex-1 break-words py-1.5 text-lg font-name leading-snug">{displayName(customer.name)}</span>
-      {customer.totalDebtPesewas > 0 && (wide ? (
-        <span data-person-amount="" className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-[#0F172A]">{formatGhs(customer.totalDebtPesewas)}</span>
-      ) : (
-        <span className="amount-fit-container w-24 shrink-0 text-right font-amount text-[#0F172A]">
-          <span className="amount-fit">{formatGhs(customer.totalDebtPesewas)}</span>
-        </span>
-      ))}
-      {selected && <TickBadge />}
-    </button>
-  );
-}
-
 function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
-  const [customers, setCustomers] = useState([]);
+  const picker = useCreditCustomers();
+  const { loading } = picker;
   // draft_survives_trip_away: the search text and the chosen person are also kept in the route
   // params, so New person (34) or Next (18) and Back show them again.
   const [query, setQuery] = useState(params.customerSearch ?? "");
   const [selectedCustomer, setSelectedCustomer] = useState(params.selectedCustomer ?? params.customer ?? null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const amountOwedPesewas = getCreditAmountOwedPesewas(params);
-
-  useEffect(() => {
-    let active = true;
-    async function loadCustomers() {
-      try {
-        const [customerRows, unpaidDebts] = await Promise.all([
-          db.customers.toArray(),
-          db.debts.where("status").equals("unpaid").toArray()
-        ]);
-        // One entry per person id (data model 1C): two people with the same name are two entries.
-        const byId = new Map(customerRows.map((customer) => [
-          customer.id,
-          { ...customer, totalDebtPesewas: 0 }
-        ]));
-        for (const debt of unpaidDebts) {
-          // The person's current name; an older debt's copy only when the person is missing.
-          const name = debtPersonName(debt, byId.get(debt.customerId));
-          if (!debt.customerId || !name) continue;
-          const customer = byId.get(debt.customerId) ?? {
-            id: debt.customerId,
-            name,
-            nameLower: name.toLowerCase(),
-            phone: debt.phone ?? debt.customer_phone ?? "",
-            ghanaCardNumber: debt.ghanaCardNumber ?? "",
-            totalDebtPesewas: 0
-          };
-          customer.totalDebtPesewas += debt.amountPesewas ?? 0;
-          if (!customer.debt || (debt.amountPesewas ?? 0) > (customer.debt.amountPesewas ?? 0)) {
-            customer.debt = debt;
-          }
-          byId.set(debt.customerId, customer);
-        }
-        if (active) setCustomers([...byId.values()].sort((left, right) =>
-          right.totalDebtPesewas - left.totalDebtPesewas || left.name.localeCompare(right.name)
-        ));
-      } catch (loadError) {
-        console.error("Could not load customers for credit sale.", loadError);
-        if (active) setError(t("credit.loadFailed"));
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void loadCustomers();
-    return () => { active = false; };
-  }, []);
-
-  const filteredCustomers = useMemo(() => {
-    // The same rule as 32: case and spaces ignored, name or phone.
-    const matches = hasSearchText(query)
-      ? customers.filter((customer) => matchesSearch(query, customer.name, customer.phone))
-      : customers.filter((customer) => customer.totalDebtPesewas > 0).slice(0, 5);
-    return matches;
-  }, [customers, query]);
 
   const wideLayout = useLayoutContext().wide;
 
@@ -188,30 +103,22 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
           top, as in the other task columns (rules_global.wide_v2 H). */}
       <ScreenHeader title={t("credit.whoOwes")} onBack={wideLayout ? onBack : undefined} wide={wideLayout} />
       {!params.manualDebt && <CreditAmount amountPesewas={amountOwedPesewas} />}
-      <SearchField value={query} onChange={(next) => { setQuery(next); onUpdateParams?.({ customerSearch: next }); }} />
-      <SectionHeading>{hasSearchText(query) ? t("credit.searchResults") : t("credit.topDebtors")}</SectionHeading>
-      {loading ? <p role="status">{t("credit.loading")}</p> : (
-        <div className="flex flex-col gap-2">
-          {filteredCustomers.map((customer) => (
-            <CustomerChoice
-              key={customer.id}
-              customer={customer}
-              selected={selectedCustomer?.id === customer.id}
-              onSelect={() => { setSelectedCustomer(customer); onUpdateParams?.({ selectedCustomer: customer }); }}
-            />
-          ))}
-          {!filteredCustomers.length && <p className="rounded-xl bg-light-press p-3">{hasSearchText(query) ? t("credit.noMatches") : t("credit.noDebtors")}</p>}
-        </div>
-      )}
-      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
-      {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
-      <AddButton onClick={() => onNavigate("NewPerson", { ...params })}>{t("credit.newPerson")}</AddButton>
+      <CustomerPicker
+        picker={picker}
+        query={query}
+        onQuery={(next) => { setQuery(next); onUpdateParams?.({ customerSearch: next }); }}
+        selectedId={selectedCustomer?.id}
+        onSelect={(customer) => { setSelectedCustomer(customer); onUpdateParams?.({ selectedCustomer: customer }); }}
+        onNew={() => onNavigate("NewPerson", { ...params })}
+      />
       {wideLayout ? <PosActionBar>{nextButton}</PosActionBar> : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
     </PosPage>
   );
 }
 
-function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
+// onPick: the form alone, in the Sell customer sheet (no amount, no page): Save hands the person typed, or the one
+// already known, to onPick(customer, isNewCustomer) instead of going on to 18 or 53. busy: that save is running.
+export function NewPerson({ params, onBack, onNavigate, onUpdateParams, onPick, busy = false }) {
   // Wiring 34 "No amount field on 34" (15 Nov 2026): no typed amount. In a sale the amount comes
   // from the sale and is shown read-only; in add debt (manualDebt) it is entered next on 53.
   const amountOwedPesewas = getCreditAmountOwedPesewas(params);
@@ -262,6 +169,10 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
   }, [name, phone]);
 
   function goOn(customer, extra = {}) {
+    if (onPick) {
+      onPick(customer, Boolean(extra.isNewCustomer));
+      return;
+    }
     onNavigate(params.manualDebt ? "ManualDebtAmount" : "WhenWillTheyPay", { ...params, customer, ...extra });
   }
 
@@ -273,7 +184,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
     if (!formErrors.check() || !phoneOk) return;
     // A sale always reaches 34 with its amount (Owe on 15 needs one); without it there is nothing to
     // owe and nothing the owner can fix here, so Next does nothing.
-    if (!params.manualDebt && amountOwedPesewas <= 0) return;
+    if (!onPick && !params.manualDebt && amountOwedPesewas <= 0) return;
     if (unresolved) {
       (renaming ? nameInput : useThisPerson).current?.focus();
       return;
@@ -296,13 +207,9 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
     <DuplicatePersonQuestion match={duplicate} renaming={renaming} buttonRef={useThisPerson} onUse={() => goOn(duplicate.person)} onNew={saveAsNew} />
   ) : null;
 
-  // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
-  // (PosBottomRow); wide layouts keep Back in the header.
-  return (
-    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
-      <ScreenHeader title={t("credit.newPerson")} onBack={wide ? onBack : undefined} />
+  const form = (
       <form onSubmit={continueWithNewCustomer} className="flex flex-1 flex-col gap-3">
-        {!params.manualDebt && <OwesFromSale amountPesewas={amountOwedPesewas} />}
+        {!onPick && !params.manualDebt && <OwesFromSale amountPesewas={amountOwedPesewas} />}
         <label className="block">
           <span className="mb-1 block font-name">{t("credit.name")}</span>
           <TextInput fieldType="personName" ref={nameInput} data-person-name="" autoCapitalize="words" value={name} onChange={(event) => { setName(event.target.value); onUpdateParams?.({ newPersonName: event.target.value }); }} {...fieldErrorProps(formErrors.field === "name", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
@@ -322,12 +229,22 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
         </label>
         <CustomerPriceLevel field={priceLevel} onChoose={(levelId) => onUpdateParams?.({ newPersonPriceLevel: levelId })} />
         {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message}</p>}
-        {wide ? <PosActionBar><PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton></PosActionBar> : (
-          <PosBottomRow onBack={onBack}>
-            <PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton>
-          </PosBottomRow>
-        )}
+        {onPick ? <DialogButtons noCancel><PosPrimaryButton type="submit" disabled={busy}>{t("items.save")}</PosPrimaryButton></DialogButtons>
+          : wide ? <PosActionBar><PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton></PosActionBar> : (
+            <PosBottomRow onBack={onBack}>
+              <PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton>
+            </PosBottomRow>
+          )}
       </form>
+  );
+  if (onPick) return form;
+
+  // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside Next
+  // (PosBottomRow); wide layouts keep Back in the header.
+  return (
+    <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
+      <ScreenHeader title={t("credit.newPerson")} onBack={wide ? onBack : undefined} />
+      {form}
     </PosPage>
   );
 }

@@ -1,0 +1,200 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import { freshShop, goTo, openAs, reloadQueries } from "./helpers/roleApp.js";
+import { textOf, walk } from "./helpers/renderJsx.js";
+
+// Price levels on Sell, part 1: the customer tile on 20, its sheet, and Review and pay's Owe step with the customer
+// already chosen. No price changes anywhere in this part.
+const BASE = { id: "level-base", name: null, isBase: true, sort: 0 };
+const level = (id, name, sort, more = {}) => ({ id, name, isBase: false, sort, ...more });
+
+let m;
+let shopId;
+beforeEach(async () => {
+  ({ m, shopId } = await freshShop());
+  globalThis.__posSaleDraft?.reset();
+});
+
+async function seedLevels(...levels) {
+  await m.db.priceLevels.bulkAdd(levels.map((entry) => ({ archivedAt: null, createdAt: 1, updatedAt: 1, shopId, ...entry })));
+}
+const seedShop = () => seedLevels(BASE, level("w", "Wholesale", 1), level("d", "distributor", 2));
+async function seedCustomer(id, name, priceLevelId, more = {}) {
+  await m.db.customers.add({ id, name, nameLower: name.toLowerCase(), phone: "", ghanaCardNumber: "", totalDebtPesewas: 0, createdAt: 1, updatedAt: 1, shopId, ...(priceLevelId && { priceLevelId }), ...more });
+}
+
+const nodes = (app) => [...walk(app.view.tree)].filter((node) => typeof node.type === "string");
+const marked = (app, mark) => nodes(app).filter((node) => node.props?.[mark] !== undefined);
+const inside = (node, mark) => [...walk(node)].find((child) => typeof child.type === "string" && child.props?.[mark] !== undefined);
+const tile = (app) => marked(app, "data-customer-tile")[0];
+const tileName = (app) => tile(app).props["aria-label"];
+const sheet = (app) => marked(app, "data-customer-sheet")[0];
+const levelRows = (app) => marked(app, "data-sale-level");
+const said = (app) => textOf(marked(app, "data-sale-said")[0]);
+const draft = () => globalThis.__posSaleDraft.get().saleCustomer ?? {};
+
+async function settled(app) {
+  await app.settle();
+  reloadQueries();
+  return app.settle();
+}
+async function start({ role = "owner", width } = {}) {
+  await m.products.createProduct({ name: "Milo", price: "12", cost: "9" });
+  await m.db.outbox.clear();
+  const app = await openAs(m, shopId, role, { width });
+  app.restoreConsole();
+  await settled(app);
+  return settled(app);
+}
+// The sheet's file and its customers arrive; no query is asked again while it is open.
+async function openSheet(app) {
+  tile(app).props.onClick();
+  await app.settle();
+  return app.settle();
+}
+// A person's row in the picker: found by search, as a person who owes nothing is.
+async function pick(app, name) {
+  const search = nodes(app).find((node) => node.type === "input" && node.props["aria-label"] === m.posText("credit.searchLabel"));
+  search.props.onChange({ target: { value: name } });
+  await app.settle();
+  const row = nodes(app).find((node) => node.type === "button" && node.props["aria-pressed"] !== undefined && textOf(node).includes(name) && node.props["data-sale-level"] === undefined);
+  assert.ok(row, `${name} in the picker: ${app.text()}`);
+  row.props.onClick();
+  await app.settle();
+}
+async function addMilo(app) {
+  marked(app, "data-item-tile")[0].props.onClick();
+  await settled(app);
+}
+
+test("the tile: only with two or more levels, on Items and never on the Amount tab", async () => {
+  await seedLevels(BASE, level("old", "Old", 1, { archivedAt: 5 }));
+  let app = await start();
+  assert.equal(app.route, "SellWithItems");
+  assert.equal(tile(app), undefined, "one level: no tile");
+
+  await seedLevels(level("w", "Wholesale", 2));
+  await settled(app);
+  assert.equal(tileName(app), "Customer, Selling at Retail");
+  await app.tap("Sell by amount");
+  await settled(app);
+  assert.equal(app.route, "Sell");
+  assert.equal(tile(app), undefined, "no tile on the Amount tab");
+});
+
+test("the tile's words and looks: plain at the base, selected with the dark tag at another level", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  await seedCustomer("c-kofi", "Kofi");
+  const app = await start();
+  const tag = () => inside(tile(app), "data-price-level-tag") ?? [...walk(tile(app))].find((node) => node.type?.name === "PriceLevelTag");
+  assert.equal(tile(app).props["data-level-look"], "base");
+  assert.equal(textOf(inside(tile(app), "data-tile-customer")), "Customer");
+  assert.equal(tag().props.selected ?? tag().props["data-selected"] === "true", false);
+
+  await openSheet(app);
+  await pick(app, "Ama");
+  assert.equal(sheet(app), undefined, "choosing a customer closes the sheet");
+  assert.equal(tileName(app), "Customer Ama, Selling at Wholesale");
+  assert.equal(tile(app).props["data-level-look"], "other");
+  assert.match(tile(app).props.className, /border-primary bg-light-tab/);
+  assert.equal(said(app), "Selling at Wholesale prices for Ama.");
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
+
+  await openSheet(app);
+  await pick(app, "Kofi");
+  assert.equal(tileName(app), "Customer Kofi, Selling at Retail");
+  assert.equal(tile(app).props["data-level-look"], "base");
+  assert.equal(said(app), "Selling at Retail prices for Kofi.");
+});
+
+test("the sheet: levels first; a level changes only the level and keeps it open; Remove keeps the level", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start();
+  await openSheet(app);
+  assert.equal(tile(app).props["aria-expanded"], true);
+  assert.deepEqual(levelRows(app).map((row) => textOf(row).trim()), ["Retail", "Wholesale", "Distributor"]);
+  assert.equal(marked(app, "data-sale-levels")[0].props["aria-label"], "Selling at Retail");
+  assert.deepEqual(levelRows(app).map((row) => row.props["aria-pressed"]), [true, false, false]);
+
+  levelRows(app)[2].props.onClick();
+  await app.settle();
+  assert.ok(sheet(app), "the sheet stays open");
+  assert.equal(textOf(marked(app, "data-level-said")[0]), "Selling at Distributor");
+  assert.deepEqual(levelRows(app).map((row) => row.props["aria-pressed"]), [false, false, true]);
+  assert.deepEqual(draft(), { priceLevelId: "d" });
+  assert.equal(tileName(app), "Customer, Selling at Distributor");
+
+  await pick(app, "Ama");
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
+  await openSheet(app);
+  const remove = marked(app, "data-remove-customer")[0] ?? [...walk(app.view.tree)].find((node) => node.props?.["data-remove-customer"] !== undefined);
+  assert.equal(textOf(remove).trim(), "Remove Ama");
+  remove.props.onClick();
+  await app.settle();
+  assert.deepEqual(draft(), { priceLevelId: "w" }, "the level stays");
+  assert.equal(tileName(app), "Customer, Selling at Wholesale");
+});
+
+test("the phone's Back closes the sheet and leaves Sell", async () => {
+  await seedShop();
+  const app = await start();
+  await openSheet(app);
+  assert.ok(sheet(app));
+  await app.phoneBack();
+  await settled(app);
+  assert.equal(sheet(app), undefined);
+  assert.equal(app.route, "SellWithItems");
+});
+
+test("a salesperson sees no level rows, only the picker; the tag is still drawn", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start({ role: "salesperson" });
+  await openSheet(app);
+  assert.equal(levelRows(app).length, 0);
+  await pick(app, "Ama");
+  assert.equal(tileName(app), "Customer Ama, Selling at Wholesale");
+});
+
+test("New person in the sheet saves the person and chooses them", async () => {
+  await seedShop();
+  const app = await start();
+  await openSheet(app);
+  await app.tap(/New person$/);
+  const nameInput = nodes(app).find((node) => node.type === "input" && node.props["data-person-name"] !== undefined) ??
+    [...walk(app.view.tree)].find((node) => node.props?.["data-person-name"] !== undefined);
+  nameInput.props.onChange({ target: { value: "esi" } });
+  await app.settle();
+  marked(app, "data-customer-price-level");
+  [...walk(app.view.tree)].find((node) => node.props?.["data-price-level-choice"] === "w").props.onClick();
+  await app.settle();
+  nodes(app).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await settled(app);
+  const [saved] = await m.db.customers.toArray();
+  assert.deepEqual([saved.name, saved.priceLevelId], ["Esi", "w"]);
+  assert.equal(sheet(app), undefined);
+  assert.deepEqual(draft(), { customerId: saved.id, priceLevelId: "w" });
+  assert.equal(said(app), "Selling at Wholesale prices for Esi.");
+  assert.equal((await m.db.outbox.toArray()).filter((row) => row.table === "customers").length, 1);
+});
+
+test("the draft keeps the customer through a trip away and back; a saved sale and Leave end it", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start();
+  await openSheet(app);
+  await pick(app, "Ama");
+  await addMilo(app);
+  await app.tab("Money");
+  await app.tab("Sell");
+  await settled(app);
+  assert.equal(tileName(app), "Customer Ama, Selling at Wholesale");
+
+  await app.payThroughReview("Cash");
+  await settled(app);
+  assert.deepEqual(draft(), {}, "the saved sale ends it");
+  assert.equal(tileName(app), "Customer, Selling at Retail");
+});

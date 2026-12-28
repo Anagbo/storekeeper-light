@@ -1,0 +1,138 @@
+import { useEffect, useMemo, useState } from "react";
+import { db } from "../db/db.js";
+import { debtPersonName } from "../lib/debtName.js";
+import { displayName } from "../lib/displayName.js";
+import { formatGhs } from "../lib/money.js";
+import { hasSearchText, matchesSearch } from "../lib/searchMatch.js";
+import { posText as t } from "./i18n.js";
+import { AddButton, TickBadge, useTaskColumn } from "./PosComponents.jsx";
+import { SectionHeading } from "./ScreenHeader.jsx";
+import SearchField from "./SearchField.jsx";
+
+// The one customer picker: search, the customers, New person. 17 (Who owes you?) draws it on its page and the Sell
+// customer sheet (CustomerSheet.jsx) draws the same parts.
+
+// Everyone to choose from, the largest balance first. failed: the line to show when they could not be read.
+export function useCreditCustomers() {
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadCustomers() {
+      try {
+        const [customerRows, unpaidDebts] = await Promise.all([
+          db.customers.toArray(),
+          db.debts.where("status").equals("unpaid").toArray()
+        ]);
+        // One entry per person id (data model 1C): two people with the same name are two entries.
+        const byId = new Map(customerRows.map((customer) => [
+          customer.id,
+          { ...customer, totalDebtPesewas: 0 }
+        ]));
+        for (const debt of unpaidDebts) {
+          // The person's current name; an older debt's copy only when the person is missing.
+          const name = debtPersonName(debt, byId.get(debt.customerId));
+          if (!debt.customerId || !name) continue;
+          const customer = byId.get(debt.customerId) ?? {
+            id: debt.customerId,
+            name,
+            nameLower: name.toLowerCase(),
+            phone: debt.phone ?? debt.customer_phone ?? "",
+            ghanaCardNumber: debt.ghanaCardNumber ?? "",
+            totalDebtPesewas: 0
+          };
+          customer.totalDebtPesewas += debt.amountPesewas ?? 0;
+          if (!customer.debt || (debt.amountPesewas ?? 0) > (customer.debt.amountPesewas ?? 0)) {
+            customer.debt = debt;
+          }
+          byId.set(debt.customerId, customer);
+        }
+        if (active) setCustomers([...byId.values()].sort((left, right) =>
+          right.totalDebtPesewas - left.totalDebtPesewas || left.name.localeCompare(right.name)
+        ));
+      } catch (loadError) {
+        console.error("Could not load customers for credit sale.", loadError);
+        if (active) setError(t("credit.loadFailed"));
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void loadCustomers();
+    return () => { active = false; };
+  }, []);
+
+  return { customers, loading, error };
+}
+
+function CustomerChoice({ customer, selected, onSelect, compact = false }) {
+  // Wide task column (design principles): the amount is 17px, bold 700, neutral #0F172A, on one line;
+  // the 640px panel has room, so it is not squeezed into a 96px fit box. The phone keeps its look.
+  // compact: the same in the wide customer dialog, which has no task column.
+  const wide = Boolean(useTaskColumn()) || compact;
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      // rules_global.visual_system point 4 (run 3): a person row is a card, the 1px #E2E8F0 hairline; chosen it keeps
+      // its selected fill with the 2px dark-green border.
+      className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${selected ? "border-2 border-primary bg-light-strong" : "border border-edge bg-white"}`}
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-lg font-button text-on-primary">
+        {displayName(customer.name).charAt(0)}
+      </span>
+      {/* Never cut beside an amount (sweep_30b point 42): two lines, and a third for "Kwabena Asamoah-Boateng" at 340px. */}
+      <span data-person-name="" className="line-clamp-3 min-w-0 flex-1 break-words py-1.5 text-lg font-name leading-snug">{displayName(customer.name)}</span>
+      {customer.totalDebtPesewas > 0 && (wide ? (
+        <span data-person-amount="" className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-[#0F172A]">{formatGhs(customer.totalDebtPesewas)}</span>
+      ) : (
+        <span className="amount-fit-container w-24 shrink-0 text-right font-amount text-[#0F172A]">
+          <span className="amount-fit">{formatGhs(customer.totalDebtPesewas)}</span>
+        </span>
+      ))}
+      {selected && <TickBadge />}
+    </button>
+  );
+}
+
+// picker: useCreditCustomers(). query and onQuery: the search text, the caller's. selectedId: the person ticked.
+// pinnedId: a person shown first also when the list without a search would not hold them (the sale's customer, who
+// may owe nothing).
+export default function CustomerPicker({ picker, query, onQuery, selectedId = null, pinnedId = null, onSelect, onNew, compact = false }) {
+  const { customers, loading, error } = picker;
+  const filteredCustomers = useMemo(() => {
+    // The same rule as 32: case and spaces ignored, name or phone.
+    const matches = hasSearchText(query)
+      ? customers.filter((customer) => matchesSearch(query, customer.name, customer.phone))
+      : customers.filter((customer) => customer.totalDebtPesewas > 0).slice(0, 5);
+    const pinned = !hasSearchText(query) && !matches.some((customer) => customer.id === pinnedId) &&
+      customers.find((customer) => customer.id === pinnedId);
+    return pinned ? [pinned, ...matches] : matches;
+  }, [customers, query, pinnedId]);
+
+  return (
+    <>
+      <SearchField value={query} onChange={onQuery} />
+      <SectionHeading>{hasSearchText(query) ? t("credit.searchResults") : t("credit.topDebtors")}</SectionHeading>
+      {loading ? <p role="status">{t("credit.loading")}</p> : (
+        <div className="flex flex-col gap-2">
+          {filteredCustomers.map((customer) => (
+            <CustomerChoice
+              key={customer.id}
+              customer={customer}
+              compact={compact}
+              selected={selectedId === customer.id}
+              onSelect={() => onSelect(customer)}
+            />
+          ))}
+          {!filteredCustomers.length && <p className="rounded-xl bg-light-press p-3">{hasSearchText(query) ? t("credit.noMatches") : t("credit.noDebtors")}</p>}
+        </div>
+      )}
+      {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
+      {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
+      <AddButton onClick={onNew}>{t("credit.newPerson")}</AddButton>
+    </>
+  );
+}
