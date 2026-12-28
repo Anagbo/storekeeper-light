@@ -25,7 +25,7 @@ import { AVATAR_TINT, DISABLED_ROW, SECONDARY_DISABLED, SECONDARY_FILL, SECONDAR
 import { patchSaleDraft, setLineLevels } from "./saleDraft.js";
 import { overStockLine } from "./useStockOf.js";
 import { useLinePricing } from "./priceBook.js";
-import { useLineLevelTag } from "./lineLevelTag.jsx";
+import { useLineLevels } from "./lineLevelTag.jsx";
 import { posText as t } from "./i18n.js";
 import { useCan } from "../sync/role.js";
 
@@ -487,15 +487,16 @@ export function SellTiles({ sale, ...tiles }) {
 // line has two rows; from 640px (and so on every wide layout) one row: name, Less, quantity, More, the
 // amount, the bin. The Other amount line has no stepper.
 export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y-2 rounded-[18px] border border-edge bg-white p-[13px]" }) {
-  // A line at another level than the sale's carries its level under the name; the others are as they were.
-  const levelTag = useLineLevelTag();
+  // With price levels a line carries its level under the name; a tap on it unfolds the levels inside the line.
+  const levels = useLineLevels(cart);
   const titled = (line) => {
-    const tag = levelTag(line, onQuantity);
+    const tag = levels.tag(line);
     const name = <strong className={`${tag ? "block" : "min-w-0 flex-1 sm:order-1"} break-words text-[17px] font-name leading-tight text-slate-900 sm:text-[19px]`}>{line.name}</strong>;
     return tag ? <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:order-1">{name}{tag}</div> : name;
   };
   return (
     <section className={className}>
+      {levels.above}
       {cart.map((line) => line.productId === null ? (
         <div key="other-amount" className="flex min-h-12 items-center gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0">
           <span className="min-w-0 flex-1">
@@ -515,13 +516,14 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
           </button>
         </div>
       ) : (
-        <div key={line.productId} className="flex flex-col gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-center">
+        <div key={line.productId} className="flex flex-col gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="flex items-start justify-between gap-2 sm:contents">
             {titled(line)}
             <b className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-slate-900 sm:order-5 sm:ml-auto sm:min-w-20 sm:text-[19px]">
               {formatGhs(line.total_amount)}
             </b>
           </div>
+          {levels.choices(line)}
           <div className="flex items-center justify-between gap-2 sm:contents">
             <div className="flex items-center gap-1 sm:contents">
               <button
@@ -575,14 +577,15 @@ const LINE_CLASS = "flex flex-col gap-2 border-b border-edge-soft pb-2 last:bord
 // products: the items on offer; D9 is also Review and pay, so a line shows the "Only 3 were in stock" line.
 export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = [], className = "space-y-2" }) {
   const overStock = (line) => overStockLine(products.find((product) => product.id === line.productId), line.quantityMilli);
-  const levelTag = useLineLevelTag();
+  const levels = useLineLevels(cart);
   const titled = (line) => {
-    const tag = levelTag(line, onQuantity);
+    const tag = levels.tag(line);
     const name = <strong data-line-name="" className={tag ? LINE_NAME.replace("min-w-[40%] flex-1", "block") : LINE_NAME}>{line.name}</strong>;
     return tag ? <div className="flex min-w-[40%] flex-1 flex-col items-start gap-1">{name}{tag}</div> : name;
   };
   return (
     <section className={className}>
+      {levels.above}
       {cart.map((line) => line.productId === null ? (
         <div key="other-amount" data-sale-line="" className={LINE_CLASS}>
           <div className="flex items-start justify-between gap-2">
@@ -648,6 +651,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
           </div>
           {/* Under the controls (as on Review and pay), so Less and More never move when it appears. */}
           {overStock(line) && <p data-over-stock="" className="text-[17px] font-body text-status-brown">{overStock(line)}</p>}
+          {levels.choices(line)}
         </div>
       ))}
     </section>

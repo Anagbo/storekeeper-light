@@ -72,10 +72,9 @@ async function mixedCart() {
   await tap(app, "Sugar 1kg");
   acting(app, "data-sale-summary").props.onClick();
   await settled(app);
-  const label = m.posText("sellItems.quantity", { name: "Sugar 1kg" });
-  nodes(app).find((node) => node.type === "button" && node.props["aria-label"] === label).props.onClick();
-  await settled(app);
-  await settled(app);
+  marked(app, "data-line-tag").find((node) => node.props["aria-label"].startsWith("Sugar 1kg, ")).props.onClick();
+  await app.settle();
+  await app.settle();
   marked(app, "data-line-level").find((node) => textOf(node).startsWith("Distributor")).props.onClick();
   await app.settle();
   await app.settle();

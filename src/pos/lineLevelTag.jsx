@@ -1,11 +1,16 @@
+import { useContext, useEffect, useRef, useState } from "react";
+import { ChevronDown, Tag as TagIcon } from "lucide-react";
 import { customerLevels } from "../lib/customerLevels.js";
 import { useCan } from "../sync/role.js";
 import { useSaleCustomer } from "./CustomerTile.jsx";
 import { posText as t } from "./i18n.js";
+import { useLazyPart } from "./lazyScreens.jsx";
+import { SaleMoneyContext, saleLineLevelsOf, useSaleDraft } from "./saleDraft.js";
 import { PriceLevelTag } from "./Strips.jsx";
 
-// Price levels on the lines of the cart (design section 13, point 8): a line at another level than the sale's shows
-// the pale level tag under its name; every other line looks as it always did.
+// Price levels on the lines of the cart (design section 13, point 8). With a choice to make, every item line carries its
+// level as a tag under its name: outlined while it follows the sale, filled when it keeps its own. A tap unfolds the
+// levels inside the line. With no choice, only a line at another level than the sale's shows its level, as words.
 
 // The levels this person may sell a cart line at: all of them with change_sale_price_level (switches), else the base
 // and the customer's own. Fewer than two is no choice. sale: useSaleCustomer().
@@ -15,24 +20,97 @@ export function lineLevelChoices(sale, switches) {
   return sale.choices.filter((choice) => allowed.includes(choice.id));
 }
 
-// (line, onOpen) -> the tag of that line, or null. With a choice to make and onOpen given (the sale sheet, This sale),
-// the tag is a button that opens How many? as the quantity does; else it is words only (Review and pay).
+// The level a line is at, or null for a line with none to show (the Other amount line, a one-level shop).
+function levelOf(line, sale) {
+  if (!sale || !line.productId) return null;
+  const id = line.priceLevelId ?? sale.choices[0].id;
+  const name = sale.choices.find((choice) => choice.id === id)?.name;
+  return name ? { name, differs: id !== sale.level.id } : null;
+}
+
+const differingTag = (line, level) => (level?.differs
+  ? <span data-line-tag={line.productId} className="flex min-w-0 max-w-full"><PriceLevelTag name={level.name} className="max-w-full!" /></span>
+  : null);
+
+// Review and pay: (line) -> the pale tag of a line that differs, words only, or null.
 export function useLineLevelTag() {
   const sale = useSaleCustomer();
+  return (line) => differingTag(line, levelOf(line, sale));
+}
+
+// The sale sheet and This sale. cart: the lines. -> above: what stands once before the lines (the money line, the
+// announcement); tag(line): its tag or null; choices(line): the levels unfolded inside it, or null.
+export function useLineLevels(cart) {
+  const sale = useSaleCustomer();
   const switches = useCan("change_sale_price_level");
-  const opens = Boolean(sale) && lineLevelChoices(sale, switches).length > 1;
-  return (line, onOpen) => {
-    if (!sale || !line.productId) return null;
-    const level = line.priceLevelId ?? sale.choices[0].id;
-    const name = level === sale.level.id ? "" : sale.choices.find((choice) => choice.id === level)?.name;
-    if (!name) return null;
-    const tag = <PriceLevelTag name={name} className="max-w-full!" />;
-    if (!onOpen || !opens) return <span data-line-tag="" className="flex min-w-0 max-w-full">{tag}</span>;
-    return (
-      <button type="button" data-line-tag="" aria-label={`${line.name}, ${t("sale.sellingAt", { level: name })}`} onClick={() => onOpen(line)}
-        className="flex min-h-12 min-w-12 max-w-full items-center self-start rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
-        {tag}
-      </button>
-    );
+  const held = useContext(SaleMoneyContext);
+  useSaleDraft();
+  const own = saleLineLevelsOf();
+  const allowed = sale ? lineLevelChoices(sale, switches) : [];
+  const tappable = allowed.length > 1;
+  const [unfolded, setUnfolded] = useState(null);
+  const [said, setSaid] = useState("");
+  const open = tappable && !held && cart.some((line) => line.productId === unfolded) ? unfolded : null;
+  const Choice = useLazyPart("credit", "LineLevelChoice", tappable && !held);
+  const tags = useRef(new Map());
+  const panel = useRef(null);
+
+  function fold(productId) {
+    setUnfolded(null);
+    tags.current.get(productId)?.focus?.({ preventScroll: true });
+  }
+
+  useEffect(() => {
+    if (open === null) return undefined;
+    panel.current?.parentElement?.scrollIntoView?.({ block: "nearest" });
+    if (typeof window === "undefined" || !window.addEventListener) return undefined;
+    // Escape folds the line, and goes no further: the sale sheet behind it stays.
+    function onKey(event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      fold(open);
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, Choice]);
+
+  const money = Boolean(held) && (tappable || cart.some((line) => levelOf(line, sale)?.differs));
+  return {
+    above: sale ? (
+      <>
+        <p className="sr-only" role="status" aria-live="polite" data-line-level-said="">{said}</p>
+        {money && <p id="line-level-money" data-money-received="" className="font-body text-helper text-[#475569]">{t("sale.moneyReceived")}</p>}
+      </>
+    ) : null,
+    tag(line) {
+      const level = levelOf(line, sale);
+      if (!level) return null;
+      if (!tappable) return differingTag(line, level);
+      const id = line.productId;
+      const look = held ? "bg-[#F1F5F9] text-[#475569]" : own[id] !== undefined ? "bg-[#E2E8F0] text-[#0F172A]" : "border border-[#94A3B8] bg-white text-[#0F172A]";
+      return (
+        // 30px to look at, 48px to tap: the button reaches 6px into what is above and below, which takes no tap there.
+        <button type="button" data-line-tag={id} data-own={own[id] !== undefined ? "true" : "false"} ref={(node) => { if (node) tags.current.set(id, node); else tags.current.delete(id); }}
+          aria-label={`${line.name}, ${t("customers.priceLevel")}, ${level.name}`} aria-expanded={open === id} disabled={Boolean(held)} aria-describedby={held ? "line-level-money" : undefined}
+          onClick={() => { setSaid(""); setUnfolded(open === id ? null : id); }}
+          className="-my-1.5 flex min-h-12 min-w-12 max-w-full items-center self-start rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
+          <span data-price-level-tag="" className={`inline-flex h-[30px] min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 text-strip font-name ${look}`}>
+            <TagIcon size={15} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">{level.name}</span>
+            {!held && <ChevronDown size={15} aria-hidden="true" data-line-tag-chevron="" className="shrink-0" />}
+          </span>
+        </button>
+      );
+    },
+    choices(line) {
+      if (open !== line.productId || !Choice) return null;
+      return (
+        <div ref={panel} className="min-w-0 sm:order-last sm:w-full">
+          <Choice line={line} lines={cart} sale={sale} choices={allowed}
+            onChosen={(name) => { setSaid(t("sale.sellingAt", { level: name })); fold(line.productId); }} />
+        </div>
+      );
+    }
   };
 }
