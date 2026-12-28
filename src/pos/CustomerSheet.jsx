@@ -70,7 +70,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     const name = displayName(customer.name);
     const rule = sheetChoiceRule({ allowed, level: sale.level.id, setBy: saleLevelSetBy(), hadCustomer: Boolean(saleCustomerOf().customerId), switches, held });
     // Lines at a level of their own this person may not buy at (section 13, point 8): without the capability they
-    // follow the sale again at once; with it they are asked about. Money received: nothing moves.
+    // follow the sale again at once; with it they are asked about. While money is held, nothing moves.
     const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), allowed, sale.records);
     if (!switches) setLineLevels(outside, undefined);
     const lines = switches ? outside : [];

@@ -1,12 +1,11 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { ChevronDown, Tag as TagIcon } from "lucide-react";
 import { customerLevels } from "../lib/customerLevels.js";
 import { useCan } from "../sync/role.js";
 import { useSaleCustomer } from "./CustomerTile.jsx";
 import { posText as t } from "./i18n.js";
 import { useLazyPart } from "./lazyScreens.jsx";
 import { SaleMoneyContext, saleLineLevelsOf, useSaleDraft } from "./saleDraft.js";
-import { PriceLevelTag } from "./Strips.jsx";
+import { LineLevelPill, PriceLevelTag } from "./Strips.jsx";
 
 // Price levels on the lines of the cart (design section 13, point 8). With a choice to make, every item line carries its
 // level as a tag under its name: outlined while it follows the sale, filled when it keeps its own. A tap unfolds the
@@ -88,18 +87,14 @@ export function useLineLevels(cart) {
       if (!level) return null;
       if (!tappable) return differingTag(line, level);
       const id = line.productId;
-      const look = held ? "bg-[#F1F5F9] text-[#475569]" : own[id] !== undefined ? "bg-[#E2E8F0] text-[#0F172A]" : "border border-[#94A3B8] bg-white text-[#0F172A]";
+      const look = held ? "held" : own[id] !== undefined ? "own" : "follows";
       return (
         // 30px to look at, 48px to tap: the button reaches 6px into what is above and below, which takes no tap there.
         <button type="button" data-line-tag={id} data-own={own[id] !== undefined ? "true" : "false"} ref={(node) => { if (node) tags.current.set(id, node); else tags.current.delete(id); }}
           aria-label={`${line.name}, ${t("customers.priceLevel")}, ${level.name}`} aria-expanded={open === id} disabled={Boolean(held)} aria-describedby={held ? "line-level-money" : undefined}
           onClick={() => { setSaid(""); setUnfolded(open === id ? null : id); }}
           className="-my-1.5 flex min-h-12 min-w-12 max-w-full items-center self-start rounded-full">
-          <span data-price-level-tag="" className={`inline-flex h-[30px] min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 text-strip font-name ${look}`}>
-            <TagIcon size={15} aria-hidden="true" className="shrink-0" />
-            <span className="truncate">{level.name}</span>
-            {!held && <ChevronDown size={15} aria-hidden="true" data-line-tag-chevron="" className="shrink-0" />}
-          </span>
+          <LineLevelPill name={level.name} look={look} />
         </button>
       );
     },

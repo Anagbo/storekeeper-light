@@ -1,4 +1,4 @@
-import { ChevronRight, Tag as TagIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, Tag as TagIcon } from "lucide-react";
 import { useLayoutContext } from "./layout.js";
 import { CardTitle } from "./ScreenHeader.jsx";
 
@@ -40,6 +40,21 @@ export function PriceLevelTag({ name, more = 0, selected = false, className = ""
       <TagIcon size={15} aria-hidden="true" className="shrink-0" />
       <span className="truncate">{name}</span>
       {more > 0 && <span data-price-level-more="" className="shrink-0">+{more}</span>}
+    </span>
+  );
+}
+
+// The level on a cart line, inside its tag button (lineLevelTag.jsx): 30px high, the price tag, the level's name cut with
+// an ellipsis and a chevron. look: "follows" the sale, outlined; its "own" level, the pale fill; "held" (money
+// received), greyed and without the chevron.
+const LINE_LEVEL_LOOKS = { follows: "border border-slate-500 bg-white text-[#0F172A]", own: "bg-[#E2E8F0] text-[#0F172A]", held: "bg-[#E2E8F0] text-[#64748B]" };
+
+export function LineLevelPill({ name, look }) {
+  return (
+    <span data-price-level-tag="" className={`inline-flex h-[30px] min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 text-strip font-name ${LINE_LEVEL_LOOKS[look]}`}>
+      <TagIcon size={15} aria-hidden="true" className="shrink-0" />
+      <span className="truncate">{name}</span>
+      {look !== "held" && <ChevronDown size={15} aria-hidden="true" data-line-tag-chevron="" className="shrink-0" />}
     </span>
   );
 }

@@ -58,6 +58,7 @@ export const ALLOW = {
   "CustomerPriceLevel.jsx field.levels": "choices: the price levels, five active at most",
   "CustomerPriceLevel.jsx field.levels.filter((level) => field.ticked.includes(level.id))": "choices: where sales start, the ticked price levels, five active at most",
   "CustomerSheet.jsx rows": "choices: the sale's price levels, five active at most",
+  "LineLevelChoice.jsx choices": "choices: the price levels of one cart line, five active at most",
   "CustomersScreen.jsx tags": "one customer's price levels, five active at most",
   "MoMoScreens.jsx steps": "fixed steps",
   "MoMoScreens.jsx NETWORKS": "choices",
