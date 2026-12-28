@@ -367,9 +367,10 @@ export default function MyMoney({
             ) : (
               // Wiring 33 BACK FROM OWED AND SUPPLIERS: on the phone, Back from 32 or 46 returns here (routes.js
               // VIA_SIDEBAR). The rail also draws these tiles and is wide, so it is unchanged.
-              <button key={route} type="button" onClick={() => (layout.wide ? onNavigate(route) : onNavigate(route, { [VIA_SIDEBAR]: true }))} className={`amount-fit-container flex min-w-0 flex-col rounded-[16px] border-2 border-transparent ${SECONDARY_TINT} text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring px-2.5 py-2 sm:px-3`}>
-                {/* The amount sits at the bottom, so the two amounts line up when one title takes two lines. */}
-                <span className="flex min-w-0 flex-1 flex-col">
+              <button key={route} type="button" onClick={() => (layout.wide ? onNavigate(route) : onNavigate(route, { [VIA_SIDEBAR]: true }))} className={`amount-fit-container flex min-w-0 rounded-[16px] border-2 border-transparent ${SECONDARY_TINT} text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring px-2.5 py-2 sm:px-3`}>
+                {/* The amount sits at the bottom, so the two amounts line up when one title takes two lines. The lines
+                    are in a box of their own, never laid out by the button (older browsers, TransactionRow.jsx). */}
+                <span className="flex min-w-0 flex-1 flex-col self-stretch">
                   <CardTitle as="span" className="block">{t(label)}</CardTitle>
                   <span className="amount-fit mt-auto block font-amount leading-tight text-[#0F172A]"><Amount hidden={hidden} pesewas={pesewas} /></span>
                   <span className="block text-[17px] font-button text-primary sm:text-[17px]">{t(link)}</span>

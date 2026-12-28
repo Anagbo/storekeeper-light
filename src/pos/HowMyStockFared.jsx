@@ -43,25 +43,28 @@ function rowLines({ batch, unit }, seesCost, hidden) {
 function DeliveryRow({ row, seesCost, hidden, wide, onOpen }) {
   const { batch, name, unit, unitChanged } = row;
   return (
-    <button type="button" data-stock-row={batch.id} onClick={onOpen} className={`flex w-full min-w-0 flex-col gap-1 rounded-2xl ${SECONDARY_FILL} p-4 text-left text-[17px] font-body leading-snug text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
-      <span className="flex w-full min-w-0 items-center justify-between gap-2">
-        <span data-stock-row-name="" className="min-w-0 flex-1 text-[18px] font-name [overflow-wrap:anywhere]">{name}</span>
-        <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
-      </span>
-      <span className="flex w-full min-w-0 flex-wrap items-baseline justify-between gap-x-3">
-        <span data-stock-row-date="">{t("deliveries.arrived")} {formatDate(batch.arrivedAt)}</span>
-        {!unitChanged && <span data-stock-row-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{formatQuantity(batch.quantityMilli, unit)}</span>}
-      </span>
-      {unitChanged ? <span data-stock-row-reason="" className="text-[#475569]">{t("deliveries.unitChanged")}</span> : (
-        <span className={`mt-1 grid w-full min-w-0 gap-x-8 gap-y-1 ${wide ? "grid-cols-2" : "grid-cols-1"}`}>
-          {rowLines(row, seesCost, hidden).map(([label, value]) => (
-            <span key={label} data-stock-row-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
-              <span>{label}</span>{" "}
-              <span className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</span>
-            </span>
-          ))}
+    <button type="button" data-stock-row={batch.id} onClick={onOpen} className={`flex w-full min-w-0 rounded-2xl ${SECONDARY_FILL} p-4 text-left text-[17px] font-body leading-snug text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
+      {/* The lines are in a box of their own, never laid out by the button (older browsers, TransactionRow.jsx). */}
+      <span className="flex w-full min-w-0 flex-col gap-1">
+        <span className="flex w-full min-w-0 items-center justify-between gap-2">
+          <span data-stock-row-name="" className="min-w-0 flex-1 text-[18px] font-name [overflow-wrap:anywhere]">{name}</span>
+          <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
         </span>
-      )}
+        <span className="flex w-full min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+          <span data-stock-row-date="">{t("deliveries.arrived")} {formatDate(batch.arrivedAt)}</span>
+          {!unitChanged && <span data-stock-row-quantity="" className="ml-auto whitespace-nowrap font-amount tabular-nums">{formatQuantity(batch.quantityMilli, unit)}</span>}
+        </span>
+        {unitChanged ? <span data-stock-row-reason="" className="text-[#475569]">{t("deliveries.unitChanged")}</span> : (
+          <span className={`mt-1 grid w-full min-w-0 gap-x-8 gap-y-1 ${wide ? "grid-cols-2" : "grid-cols-1"}`}>
+            {rowLines(row, seesCost, hidden).map(([label, value]) => (
+              <span key={label} data-stock-row-line={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+                <span>{label}</span>{" "}
+                <span className="ml-auto whitespace-nowrap font-amount tabular-nums">{value}</span>
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
     </button>
   );
 }

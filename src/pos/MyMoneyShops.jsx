@@ -51,8 +51,9 @@ export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoo
       {shownRows.map((row) => {
         const tappable = row.reason !== NOT_IN_TOTAL.notOnPhone;
         const name = shopLabel(row.name, row.reason === NOT_IN_TOTAL.parked);
+        // The lines are in a box of their own, never laid out by the button (older browsers, TransactionRow.jsx).
         const body = (
-          <>
+          <span className="flex w-full min-w-0 flex-col gap-0.5">
             <span className="flex min-w-0 items-baseline justify-between gap-3">
               <span className="min-w-0 truncate text-[17px] font-name text-[#0F172A]">{name}</span>
               {row.moneyLeft !== null && (
@@ -62,11 +63,11 @@ export function ShopRows({ rows, refresh = {}, hidden, wide = false, now, onChoo
               )}
             </span>
             <span data-row-line="" className="block text-helper leading-snug text-[#475569]">{rowLine(row, refresh[row.id], now)}</span>
-          </>
+          </span>
         );
         // Soft look run 3 (rules_global.visual_system point 4): a shop row is the 1px #E2E8F0 hairline; 1px more
         // padding keeps the inside where it was.
-        const frame = "flex min-h-12 w-full min-w-0 flex-col justify-center gap-0.5 rounded-[16px] border border-edge bg-white px-[15px] py-[9px] text-left";
+        const frame = "flex min-h-12 w-full min-w-0 items-center rounded-[16px] border border-edge bg-white px-[15px] py-[9px] text-left";
         return (
           <li key={row.id} data-shop-row={row.id} data-reason={row.reason ?? ""} className="min-w-0">
             {tappable ? (

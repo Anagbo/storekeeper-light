@@ -19,10 +19,13 @@ function PersonRow({ seller, onChoose }) {
       disabled={!ready}
       aria-describedby={ready ? undefined : reasonId}
       onClick={() => onChoose(seller)}
-      className={`flex min-h-[64px] w-full flex-col justify-center rounded-2xl border-2 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_FILL} ${SECONDARY_DISABLED}`}
+      className={`flex min-h-[64px] w-full items-center rounded-2xl border-2 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_FILL} ${SECONDARY_DISABLED}`}
     >
-      <span className={`block break-words text-[19px] font-button ${ready ? "text-slate-900" : ""}`}>{seller.name}</span>
-      {!ready && <span id={reasonId} className="block text-helper font-body text-[#475569]">{t("whoSelling.noPin")}</span>}
+      {/* The lines are in a box of their own, never laid out by the button (older browsers, TransactionRow.jsx). */}
+      <span className="block w-full min-w-0">
+        <span className={`block break-words text-[19px] font-button ${ready ? "text-slate-900" : ""}`}>{seller.name}</span>
+        {!ready && <span id={reasonId} className="block text-helper font-body text-[#475569]">{t("whoSelling.noPin")}</span>}
+      </span>
     </button>
   );
 }
