@@ -46,10 +46,10 @@ test("money: the account sheet has no money rows; My money is the owner's Money 
 
 test("money: the sidebar", async () => {
   const app = await openAs(m, shopId, "salesperson", { width: 1280 });
-  assert.deepEqual(sideRows(app), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "SettingsProfitTools"]);
+  assert.deepEqual(sideRows(app), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "Customers", "SettingsProfitTools"]);
   app.restoreConsole();
   const owner = await openAs(m, shopId, "owner", { width: 1280 });
-  assert.deepEqual(sideRows(owner), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools"]);
+  assert.deepEqual(sideRows(owner), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "Customers", "SettingsProfitTools"]);
   owner.restoreConsole();
 });
 

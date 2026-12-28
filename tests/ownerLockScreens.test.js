@@ -90,13 +90,13 @@ const unlockWith = (pin) => app.type("owner-lock-pin", pin);
 test("phone: Lock is under Settings and above Sign out, with its helper; locked, Unlock and no Sign out", async () => {
   await openOwner();
   await app.openMenu();
-  assert.deepEqual(accountRows(), ["shop", "MoreDetails", "SettingsProfitTools", "lock", "sign-out"]);
+  assert.deepEqual(accountRows(), ["shop", "Customers", "MoreDetails", "SettingsProfitTools", "lock", "sign-out"]);
   assert.equal(textOf(find("data-account-row", "lock")), "Lock Hides money and costs until you unlock.");
   await tapRow("lock");
   await setPin();
   assert.equal(app.drawer(), null, "the Menu went with the remount");
   await app.openMenu();
-  assert.deepEqual(accountRows(), ["shop", "SettingsProfitTools", "unlock"]);
+  assert.deepEqual(accountRows(), ["shop", "Customers", "SettingsProfitTools", "unlock"]);
   assert.equal(textOf(find("data-account-row", "unlock")), "Unlock");
   // Locked, Settings has only the account rows, so not the owner's line (rules_global.items_page point 8).
   assert.equal(textOf(find("data-account-row", "SettingsProfitTools")), "Settings");

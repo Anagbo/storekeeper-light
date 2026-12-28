@@ -384,6 +384,7 @@ export const SIDEBAR_ROWS = Object.freeze([
   // ownerAlone: also hidden while somebody else is chosen on a shared phone (rules_global.analysis_screens).
   { route: "MoreDetails", label: "details.title", icon: TrendingUp, ownerAlone: true },
   { route: "MyItems", label: "menu.items", icon: Package },
+  { route: "Customers", label: "customers.title", icon: UserRound },
   { route: "SettingsProfitTools", label: "menu.settings", icon: Settings, bottom: true }
 ]);
 

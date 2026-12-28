@@ -123,7 +123,7 @@ test("rail and sidebar on a short window: Sign out in sight, every row reached b
         const { out, hit } = side[when];
         assert.ok(hit && out.top >= side.place.bottom && out.bottom <= side.innerHeight && out.height >= 48, `${at}, ${when}: Sign out ${JSON.stringify(out)}`);
       }
-      assert.deepEqual(side.rows.map((row) => row.name), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools", "Lock"], at);
+      assert.deepEqual(side.rows.map((row) => row.name), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "Customers", "SettingsProfitTools", "Lock"], at);
       for (const row of side.rows) {
         assert.ok(row.hit && row.top >= side.place.top - 0.5 && row.bottom <= side.place.bottom + 0.5, `${at}: ${row.name} reached ${JSON.stringify(row)}`);
         assert.ok(row.height >= rowHeight, `${at}: ${row.name} is ${row.height}px`);

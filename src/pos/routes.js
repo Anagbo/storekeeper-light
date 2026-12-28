@@ -79,6 +79,7 @@ export const POS_ROUTES = Object.freeze({
   ,AddShop: "AddShop"
   ,PriceLevels: "PriceLevels"
   ,PriceLevel: "PriceLevel"
+  ,Customers: "Customers"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -333,6 +334,8 @@ export const POS_LINKS = Object.freeze([
   { from: "PriceLevels", action: "back", to: "SettingsProfitTools", via: "history" },
   { from: "PriceLevels", action: "level", to: "PriceLevel" },
   { from: "PriceLevel", action: "back", to: "PriceLevels", via: "history" },
+  { from: "Customers", action: "details", to: "DebtorDetail" },
+  { from: "DebtorDetail", action: "back", to: "Customers", via: "history" },
   { from: "AddShop", action: "back", to: "SettingsProfitTools", via: "history" },
   { from: "AddShop", action: "added", to: "Home" },
   // 79 Not sent opens from the header chip Not sent (N) on any screen with the header; Home is the usual one.
@@ -859,6 +862,7 @@ const SIDE_SECTIONS = Object.freeze({
   StaffAndDevices: "SettingsProfitTools", AddSalesperson: "SettingsProfitTools", StaffMember: "SettingsProfitTools", StaffPhone: "SettingsProfitTools",
   AddShop: "SettingsProfitTools", ConnectShop: "SettingsProfitTools", RecoveryCode: "SettingsProfitTools",
   PriceLevels: "SettingsProfitTools", PriceLevel: "SettingsProfitTools",
+  Customers: "Customers",
   WhoOwesYou: FROM_BELOW, NewPerson: FROM_BELOW, WhenWillTheyPay: FROM_BELOW, ALittleAtATime: FROM_BELOW,
   MoMoChoice: FROM_BELOW, MoMoDirect: FROM_BELOW, MoMoPayment: FROM_BELOW, MoMoWaiting: FROM_BELOW, MoMoCode: FROM_BELOW,
   PaymentSettings: FROM_BELOW, MoMoSetup: FROM_BELOW, StockArrived: FROM_BELOW, ItemDeliveries: FROM_BELOW, NotSent: FROM_BELOW,
@@ -881,6 +885,8 @@ export function sideSection(state) {
     const step = below && (MOMO_FLOW_ROUTES.has(below.current) || below.current === POS_ROUTES.PaymentSettings);
     return step ? sideSection(below) : POS_ROUTES.SettingsProfitTools;
   }
+  // 29 and 43 opened by See details on Customers stay in that section.
+  if (current === POS_ROUTES.DebtorDetail && below?.current === POS_ROUTES.Customers) return POS_ROUTES.Customers;
   const section = SIDE_SECTIONS[current];
   if (section !== FROM_BELOW) return section ?? null;
   return below ? sideSection(below) : null;

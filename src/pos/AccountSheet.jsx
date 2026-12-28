@@ -23,6 +23,8 @@ import { LOCK_ROWS } from "./useLockRow.js";
 // ownerAlone: also hidden while somebody else is chosen on a shared phone. ownerDetail: the same for its line alone: the
 // line of Settings names what only the owner finds there (rules_global.items_page point 8).
 export const ACCOUNT_ROWS = Object.freeze([
+  // Customers (design section 13) stands right after Items; Items is a tab here, so it is the first row.
+  { route: "Customers", label: "customers.title", icon: UserRound },
   { route: "MoreDetails", label: "details.title", detail: "details.menuDetail", icon: TrendingUp, ownerAlone: true },
   { route: "SettingsProfitTools", label: "menu.settings", detail: "menu.settingsDetail", ownerDetail: true, icon: Settings }
 ]);

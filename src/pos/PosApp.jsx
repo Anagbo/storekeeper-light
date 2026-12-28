@@ -144,6 +144,7 @@ const HowDoYouWantToSell = lazyScreen("items", "HowDoYouWantToSell");
 const WhatDoYouSell = lazyScreen("items", "WhatDoYouSell");
 const MoreCategories = lazyScreen("items", "MoreCategories");
 const PeopleWhoOweYou = lazyScreen("people", "PeopleWhoOweYou");
+const Customers = lazyScreen("people", "Customers");
 const DebtorDetail = lazyScreen("people", "DebtorDetail");
 const CollectPayment = lazyScreen("people", "CollectPayment");
 const CollectPayPart = lazyScreen("people", "CollectPayPart");
@@ -1350,6 +1351,8 @@ export default function PosApp() {
         />
       )}
     />
+  ) : route === POS_ROUTES.Customers ? (
+    <Customers params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} onSaveCustomerContact={saveCustomerContact} layout={layout} />
   ) : route === POS_ROUTES.ManualDebtAmount ? (
     <ManualDebtAmount
       params={routeState.params}

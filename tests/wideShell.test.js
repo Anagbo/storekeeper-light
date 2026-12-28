@@ -152,7 +152,7 @@ const DESTINATIONS = [
 
 test("the sidebar holds every destination, in the shell order (the wide rail is not in V2-1)", async () => {
   const { SIDEBAR_ROWS } = await loadJsx("src/pos/PosComponents.jsx");
-  assert.deepEqual(SIDEBAR_ROWS.map((row) => row.route), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools"]);
+  assert.deepEqual(SIDEBAR_ROWS.map((row) => row.route), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "Customers", "SettingsProfitTools"]);
   assert.equal(SIDEBAR_ROWS.at(-1).route, "SettingsProfitTools", "Settings at the bottom");
   assert.equal(SIDEBAR_ROWS.at(-1).bottom, true);
 });
@@ -298,7 +298,7 @@ test("sidebar (1280+): 300px, shop name with the weekday date, labels 17px bold 
   assert.equal(textOf([...walk(view.tree)].find((node) => node.props?.["data-side-date"] !== undefined)), formatWeekdayDate(NOW));
   assert.equal(formatWeekdayDate(NOW), "Thursday 12/11/2026");
   const labels = rows(view).map((row) => textOf(row).trim());
-  assert.deepEqual(labels, ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Settings"]);
+  assert.deepEqual(labels, ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Customers", "Settings"]);
   for (const row of rows(view)) {
     for (const cls of ["min-h-12", "text-[17px]", "whitespace-nowrap"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${textOf(row)}: ${cls}`);
     assert.equal(weightRole(row), "button", `${textOf(row)}: the button weight role (600)`);
@@ -324,7 +324,7 @@ test("rail (768 to 1279): 84px, icons only, targets 60px by 48px, accessible nam
     assert.equal(textOf(row).trim(), "", `${row.props["aria-label"]}: icon only`);
     for (const cls of ["h-12", "w-[60px]"]) assert.ok(row.props.className.split(/\s+/).includes(cls), `${row.props["aria-label"]}: ${cls}`);
   }
-  assert.deepEqual(rows(view).map((row) => row.props["aria-label"]), ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Settings"]);
+  assert.deepEqual(rows(view).map((row) => row.props["aria-label"]), ["Home", "Sell", "Owed", "Today’s transactions", "My money", "Items", "Customers", "Settings"]);
 });
 
 for (const mode of ["sidebar", "rail"]) {

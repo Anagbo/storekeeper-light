@@ -67,11 +67,11 @@ test("phone: locking on My money closes it at once; the owner screens stay close
 
 test("wide: the owner rows and Your shops go with the lock and come back after Unlock", async () => {
   app = await openAs(m, shopId, "owner", { width: 1280 });
-  const open = ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools"];
+  const open = ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "Customers", "SettingsProfitTools"];
   assert.deepEqual([sideRows(), shopsButton()], [open, true]);
   await m.ownerLock.setLockPin(PIN);
   await app.settle();
-  assert.deepEqual([sideRows(), shopsButton()], [["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "SettingsProfitTools"], false]);
+  assert.deepEqual([sideRows(), shopsButton()], [["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "Customers", "SettingsProfitTools"], false]);
   await m.ownerLock.unlock(PIN);
   await app.settle();
   assert.deepEqual([sideRows(), shopsButton()], [open, true]);

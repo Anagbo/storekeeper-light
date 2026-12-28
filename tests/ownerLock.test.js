@@ -158,8 +158,8 @@ test("routes and rows: every owner route closed while locked, every other one op
   const rows = (list) => rowsFor(list, can).map(({ route }) => route);
   const allOpen = () => {
     for (const route of Object.values(POS_ROUTES)) assert.equal(screenAllowed({ current: route }, can), true, `unlocked: ${route}`);
-    assert.deepEqual(rows(SIDEBAR_ROWS), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools"]);
-    assert.deepEqual(rows(ACCOUNT_ROWS), ["MoreDetails", "SettingsProfitTools"]);
+    assert.deepEqual(rows(SIDEBAR_ROWS), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "Customers", "SettingsProfitTools"]);
+    assert.deepEqual(rows(ACCOUNT_ROWS), ["Customers", "MoreDetails", "SettingsProfitTools"]);
   };
   allOpen();
   await setLockPin(PIN);
@@ -167,8 +167,8 @@ test("routes and rows: every owner route closed while locked, every other one op
   for (const route of Object.values(POS_ROUTES)) assert.equal(screenAllowed({ current: route }, can), !ownerOnly.has(route), `locked: ${route}`);
   for (const route of ["MyMoney", "WhatSells", "CustomersAndSellers", "BackupRestore","StaffAndDevices", "EditItem", "CountStock", "AddShop"]) assert.equal(screenAllowed({ current: route }, can), false, route);
   assert.equal(screenAllowed({ current: "WhoOwesYou", params: { manualDebt: true } }, can), false, "a manual debt step");
-  assert.deepEqual(rows(SIDEBAR_ROWS), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "SettingsProfitTools"]);
-  assert.deepEqual(rows(ACCOUNT_ROWS), ["SettingsProfitTools"]);
+  assert.deepEqual(rows(SIDEBAR_ROWS), ["Home", "Sell", "PeopleWhoOweYou", "TodaysTransactions", "MyItems", "Customers", "SettingsProfitTools"]);
+  assert.deepEqual(rows(ACCOUNT_ROWS), ["Customers", "SettingsProfitTools"]);
   await unlock(PIN);
   allOpen();
 });

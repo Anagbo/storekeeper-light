@@ -15,7 +15,7 @@ const stack = (...pages) => pages
 test("Back: not on the first page, not on a page opened from the sidebar, only on one reached from another page", () => {
   assert.equal(wideBackShown(stack("SellWithItems")), false, "the start");
   assert.equal(wideBackShown(startRouteState()), false);
-  for (const route of ["PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "SettingsProfitTools", "Sell", "SellWithItems", "NotSent"]) {
+  for (const route of ["PeopleWhoOweYou", "TodaysTransactions", "MyMoney", "MoreDetails", "MyItems", "Customers", "SettingsProfitTools", "Sell", "SellWithItems", "NotSent"]) {
     assert.equal(wideBackShown(stack("Home", [route, BY_SIDEBAR])), false, `${route} from the sidebar`);
     assert.equal(wideBackShown(stack("Home", route)), true, `${route} from Home`);
   }

@@ -67,6 +67,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   [POS_ROUTES.DebtorDetail]: "view_owed",
   [POS_ROUTES.TodaysTransactions]: "view_today",
   [POS_ROUTES.MyItems]: "view_items",
+  [POS_ROUTES.Customers]: "manage_customers",
   [POS_ROUTES.StockArrived]: "receive_stock"
 });
 

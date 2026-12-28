@@ -82,7 +82,7 @@ test("account sheet: under the person and shop, above Settings, with its line; o
   await open();
   await app.toHome();
   await app.openMenu();
-  assert.deepEqual(sheetRoutes().slice(0, 3), ["shop", "MoreDetails", "SettingsProfitTools"]);
+  assert.deepEqual(sheetRoutes().slice(0, 4), ["shop", "Customers", "MoreDetails", "SettingsProfitTools"]);
   const row = marked("data-account-row").find((node) => node.props["data-account-row"] === "MoreDetails");
   assert.equal(textOf(row).replace(/\s+/g, " ").trim(), "More details What sells, stock, customers");
   await press(row);

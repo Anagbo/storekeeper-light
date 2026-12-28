@@ -268,7 +268,7 @@ test("the phone at 340 is as it was: Home and the Menu", { skip, timeout: 300_00
     await app.openMenu();
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-account-row]")`), "the Menu");
     const rows = await app.evaluate(`[...document.querySelectorAll("[data-account-row]")].map((el) => ({ row: el.getAttribute("data-account-row"), height: el.getBoundingClientRect().height }))`);
-    assert.deepEqual(rows.map((one) => one.row), ["shop", "MoreDetails", "SettingsProfitTools", "lock", "sign-out"]);
+    assert.deepEqual(rows.map((one) => one.row), ["shop", "Customers", "MoreDetails", "SettingsProfitTools", "lock", "sign-out"]);
     for (const { row: name, height } of rows) assert.ok(height >= 53.5, `${name}: ${height}px`);
     assert.equal(await app.evaluate(fits), true, "the Menu fits");
   });
