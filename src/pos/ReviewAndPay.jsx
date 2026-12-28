@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { useLineLevelTag } from "./lineLevelTag.jsx";
 import { getCart } from "./SellItemsParts.jsx";
 import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { ScreenHeader, SectionHeading, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
@@ -42,6 +43,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
   const { paymentMethod, choosePayment, continueSale, saveSale, busy, error, largeAmount, saveAttempt } = useItemsSaleSave({ params, saleItems, totalPesewas, onNavigate, onUpdateParams, onUpdateCharge: patchChargeDraft, onSaveSale });
   const products = useStockOf(saleItems.map((item) => item.productId));
   const overStock = (item) => overStockLine(products.find((product) => product.id === item.productId), item.quantityMilli);
+  const levelTag = useLineLevelTag();
 
   // rules_global.back_button.bottom_rule (14 Dec 2026): on the phone Back is in the bottom row beside the
   // main button (PosBottomRow); wide layouts keep Back in the header.
@@ -59,6 +61,7 @@ export default function ReviewAndPay({ params: routeParams = {}, sheet = false, 
           <div key={item.productId === null ? "other-amount" : item.productId} className="flex justify-between gap-3 text-lg">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-name">{item.name} × {formatQuantity(item.quantityMilli, item.unit)}</span>
+              {levelTag(item)}
               {item.subtitle && <span className="block text-helper font-body text-[#475569]">{item.subtitle}</span>}
               {overStock(item) && <span data-over-stock="" className="block text-[17px] font-body text-status-brown">{overStock(item)}</span>}
             </span>

@@ -355,6 +355,74 @@ test("money received: the choices are off with the reason, and another customer 
   assert.deepEqual([own(), lines()], [["d"], { Milo: [800, "d"], Sugar: [900, BASE] }]);
 });
 
+// The level tags of the lines, by their item: the tag's words, and whether it is a button.
+const tags = (app) => nodes(app).filter((node) => node.props?.["data-line-tag"] !== undefined)
+  .map((node) => [textOf(node).trim(), node.type, node.props["aria-label"] ?? ""]);
+async function openSale(app) {
+  action(app, "data-sale-summary").props.onClick();
+  await settled(app);
+}
+
+test("phone: only a line at another level carries its tag; the tag opens 38 as the quantity does; 55 lists it", async () => {
+  const app = await start();
+  await tapTile(app, "Milo");
+  await tapTile(app, "Sugar");
+  await openSale(app);
+  assert.deepEqual(tags(app), [], "an ordinary sale has no tag");
+  await toSell(app);
+  await ownLine(app, "Milo", "Distributor");
+  await openSale(app);
+  assert.deepEqual(tags(app), [["Distributor", "button", "Milo, Selling at Distributor"]]);
+  assert.match(textOf(marked(app, "data-customer-tile")[0]), /Retail/, "the tile keeps the sale's level");
+  nodes(app).find((node) => node.props?.["data-line-tag"] !== undefined).props.onClick();
+  await settled(app);
+  await settled(app);
+  assert.equal(app.route, "HowManyItem");
+  await toSell(app);
+
+  // The sale moved to the line's level: no tag on it, and the line that followed has none either.
+  await saleLevel(app, "Distributor");
+  await openSale(app);
+  assert.deepEqual(tags(app), []);
+  await toSell(app);
+  await saleLevel(app, "Retail");
+  await app.tap(/^Next · /);
+  await settled(app);
+  assert.equal(app.route, "ReviewAndPay");
+  assert.deepEqual(tags(app), [["Distributor", "span", ""]]);
+});
+
+test("without a choice the tag is words only", async () => {
+  const app = await start({ role: "salesperson" });
+  await tapTile(app, "Milo");
+  await pickInSheet(app, "Ama");
+  await ownLine(app, "Milo", "Distributor");
+  await openSale(app);
+  assert.deepEqual(tags(app), [["Distributor", "button", "Milo, Selling at Distributor"]]);
+  await toSell(app);
+  // Removing the customer sends every line back to the base: no tag.
+  await openSheet(app);
+  action(app, "data-remove-customer").props.onClick();
+  await settled(app);
+  await back(app);
+  await openSale(app);
+  assert.deepEqual(tags(app), []);
+});
+
+test("wide: This sale shows the tag under the name and it opens the dialog", async () => {
+  const app = await start({ width: 1280 });
+  await tapTile(app, "Milo");
+  await tapTile(app, "Sugar");
+  await openLine(app, "Sugar");
+  await choose(app, "Wholesale");
+  await back(app);
+  assert.deepEqual(tags(app), [["Wholesale", "button", "Sugar, Selling at Wholesale"]]);
+  nodes(app).find((node) => node.props?.["data-line-tag"] !== undefined).props.onClick();
+  await settled(app);
+  assert.equal(app.route, "HowManyItem");
+  assert.equal(marked(app, "data-wide-dialog").length, 1);
+});
+
 test("wide: the quantity in This sale opens the dialog with the choice, and the pane follows", async () => {
   const app = await start({ width: 1280 });
   await tapTile(app, "Milo");

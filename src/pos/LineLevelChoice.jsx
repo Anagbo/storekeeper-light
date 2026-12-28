@@ -1,12 +1,12 @@
 import { useContext, useState } from "react";
 import { Check } from "lucide-react";
-import { customerLevels } from "../lib/customerLevels.js";
 import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { linePricing, priceLineAt } from "../lib/salePricing.js";
 import { useCan } from "../sync/role.js";
 import { useSaleCustomer } from "./CustomerTile.jsx";
 import { posText as t } from "./i18n.js";
+import { lineLevelChoices } from "./lineLevelTag.jsx";
 import { PriceBookContext } from "./priceBook.js";
 import { SaleMoneyContext, setLineLevels } from "./saleDraft.js";
 import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
@@ -26,8 +26,7 @@ export default function LineLevelChoice({ productId, lines, onError }) {
   const line = lines.find((entry) => entry.productId === productId);
   const product = book?.products.get(productId);
   if (!sale || !line || !product) return null;
-  const allowed = !switches && sale.customer ? customerLevels(sale.customer, sale.records).allowed : [];
-  const choices = switches ? sale.choices : sale.choices.filter((choice) => allowed.includes(choice.id));
+  const choices = lineLevelChoices(sale, switches);
   if (choices.length < 2) return null;
   const current = line.priceLevelId ?? sale.choices[0].id;
 
