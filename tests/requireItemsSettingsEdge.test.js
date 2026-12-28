@@ -63,7 +63,7 @@ async function shot(app, name) {
   writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(data, "base64"));
 }
 
-// The last row of Preferences, Signature amount (26 Dec 2026), and its sheet.
+// The Signature amount row of Preferences (26 Dec 2026), just before Prices, and its sheet.
 const SIGNATURE_ROW = `(() => {
   const row = document.querySelector("[data-signature-amount-row] > button");
   if (!row) return null;
@@ -77,7 +77,9 @@ const SIGNATURE_ROW = `(() => {
     // The arrow of a row that opens: after the amount, on its line, inside the row.
     arrow: (() => { const a = row.querySelector("[data-row-arrow]"); if (!a) return null; const b = a.getBoundingClientRect(), v = value.getBoundingClientRect(); return { width: b.width, left: b.left, right: b.right, off: Math.abs((b.top + b.bottom) / 2 - (v.top + v.bottom) / 2) }; })(),
     sizes: [...row.querySelectorAll("span")].map((span) => parseFloat(getComputedStyle(span).fontSize)),
-    last: card.lastElementChild === row.parentElement
+    // Signature amount is the row just before Prices, and Prices is the last row (contract 28 Dec 2026).
+    beforePrices: Boolean(row.parentElement.nextElementSibling?.matches("[data-prices-row]")),
+    pricesLast: Boolean(card.lastElementChild?.matches("[data-prices-row]"))
   };
 })()`;
 const SIGNATURE_SHEET = `(() => {
@@ -117,7 +119,8 @@ test("47 Signature amount in Edge at 340x667 and 1280: the row with its arrow an
       const row = await waitFor(() => app.evaluate(SIGNATURE_ROW), `${at}: the Signature amount row`);
       // The second width opens the same shop again: the seed makes it fresh, so the default is back.
       assert.equal(row.value, "₵50.00", `${at}: the default`);
-      assert.ok(row.last, `${at}: the last row of the card`);
+      assert.ok(row.beforePrices, `${at}: the row just before Prices`);
+      assert.ok(row.pricesLast, `${at}: Prices is the last row of the card`);
       checkRow(row, at);
       await shot(app, `sigfix-row-${visit.width}`);
 
