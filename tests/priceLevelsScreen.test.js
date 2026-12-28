@@ -194,6 +194,32 @@ test("a failed save says the price level could not be saved, and keeps what was 
   assert.deepEqual(alerts(app), [], "typing takes the line away");
 });
 
+test("a failed Archive says the price level could not be archived, on the phone and in the wide dialog", async () => {
+  await seed(BASE, level("w", "Wholesale", 1));
+  const full = () => { throw new Error("no room"); };
+  for (const width of [undefined, 1024]) {
+    const app = await open({ width, screen: width ? "SettingsProfitTools" : "PriceLevels" });
+    if (width) await click(app, rowButton(app));
+    await tapRow(app, "Wholesale");
+    m.db.priceLevels.hook("updating", full);
+    const log = console.error;
+    console.error = () => {};
+    try {
+      // As with a refused Save: the queries are not read again, which would draw a new form.
+      archiveButton(app).props.onClick();
+      await app.settle();
+    } finally {
+      console.error = log;
+      m.db.priceLevels.hook("updating").unsubscribe(full);
+    }
+    assert.deepEqual(alerts(app), ["The price level could not be archived. Try again."], `width ${width ?? "phone"}`);
+    assert.equal((await m.db.priceLevels.get("w")).archivedAt, null);
+    assert.deepEqual(await outbox(), []);
+    // The open dialog holds the phone's Back: closed, so the next test starts clean.
+    if (width) await click(app, elements(app).find((node) => node.type === "button" && node.props["aria-label"] === "Close"));
+  }
+});
+
 const suggestionRow = (app) => marked(app, "data-price-level-suggestions")[0];
 const suggestions = (app) => marked(app, "data-price-level-suggestion");
 const offered = (app) => suggestions(app).map((node) => textOf(node).trim());

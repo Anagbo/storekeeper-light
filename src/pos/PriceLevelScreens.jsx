@@ -79,15 +79,16 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
     setFailed(false);
   }
 
-  async function run(work, done) {
+  // failure: the i18n key of the line this action shows when it fails.
+  async function run(work, done, failure) {
     if (busy) return;
     setBusy(true);
     setFailed(false);
     try {
       done(await work());
     } catch (error) {
-      console.error("Could not save the price level.", error);
-      setFailed(true);
+      console.error("Could not change the price level.", error);
+      setFailed(failure);
     } finally {
       setBusy(false);
     }
@@ -100,7 +101,12 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
       if (!level) return createPriceLevel(name, { baseName });
       await renamePriceLevel(level.id, name, { baseName });
       return level.id;
-    }, onSaved);
+    }, onSaved, "priceLevels.saveFailed");
+  }
+
+  function archive() {
+    formErrors.clear();
+    void run(() => archivePriceLevel(level.id), onArchived, "priceLevels.archiveFailed");
   }
 
   return (
@@ -112,8 +118,8 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
           className={`h-14 w-full min-w-0 rounded-2xl border border-slate-500 px-3 text-lg ${base ? "bg-light-page" : ""}`} />
       </label>
       {formErrors.message && <p id={errorId} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{formErrors.message}</p>}
-      {/* A failed save, drawn as the Signature amount sheet draws its own. */}
-      {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t("priceLevels.saveFailed")}</p>}
+      {/* A failed save or Archive, drawn as the Signature amount sheet draws its own; each has its own words. */}
+      {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t(failed)}</p>}
       {suggestions.length > 0 && (
         <div data-price-level-suggestions="" className="flex min-w-0 flex-wrap gap-2">
           {suggestions.map((word) => (
@@ -130,7 +136,7 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
       )}
       {level && !base && (
         <PosSecondaryButton type="button" data-price-level-archive="" disabled={busy} className={`mt-6 ${wide ? "min-w-40 max-w-60 self-start" : "w-full"}`}
-          onClick={() => void run(() => archivePriceLevel(level.id), onArchived)}>{t("priceLevels.archive")}</PosSecondaryButton>
+          onClick={archive}>{t("priceLevels.archive")}</PosSecondaryButton>
       )}
     </form>
   );
