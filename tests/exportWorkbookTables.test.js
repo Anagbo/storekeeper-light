@@ -18,7 +18,7 @@ const SHEETS = {
   allShops: ["Daily summary", "By shop", "Money spent", "Stock now", "Read me"]
 };
 const TABLES = {
-  Sales: { frozen: [4, "E5"], totals: ["Sales", "Cash", "MoMo", "Given on credit"], headings: ["Date", "Day", "Time", "Shop", "Customer", "Sold by", "Items", "Sales", "Cash", "MoMo", "Given on credit", "Currency"] },
+  Sales: { frozen: [4, "E5"], totals: ["Sales", "Cash", "MoMo", "Given on credit"], headings: ["Date", "Day", "Time", "Shop", "Customer", "Sold by", "Items", "Sales", "Cash", "MoMo", "Given on credit", "Currency", "Price level"] },
   "Sale lines": { frozen: [4, "E5"], totals: ["Sales", "Profit"], headings: ["Date", "Day", "Time", "Shop", "Item", "Category", "Quantity", "Unit", "Price", "Sales", "Cost for one", "Profit", "Sold by", "Currency"] },
   "Money spent": { frozen: [4, "E5"], totals: ["Cash", "MoMo", "Money spent"], headings: ["Date", "Day", "Time", "Shop", "Category", "Supplier", "Note", "Cash", "MoMo", "Money spent", "Entered by", "Currency"] },
   "How my stock fared": { frozen: [2, "C5"], totals: ["Sales", "Profit"], headings: ["Shop", "Item", "Arrived", "Quantity", "Unit", "Sold", "Lost", "Left", "Sales", "Profit", "Currency"] },
