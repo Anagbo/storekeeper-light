@@ -30,7 +30,7 @@ import SavedCreditSummary from "./SavedCreditSummary.jsx";
 import StillOwedRow from "./StillOwedRow.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { getCarriedPaymentParts, getMomoPickParams, getPaidPaymentPesewas } from "./paymentAmount.js";
-import { useBackBlock, useBackHandler } from "./browserBack.js";
+import { useBackBlock } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import { confirmDirectMomoParts, describeSplitPart, isLockedMomoRow, isUnconfirmedDirectMomo } from "./splitTender.js";
@@ -43,11 +43,8 @@ import { tidyPersonName } from "../lib/personName.js";
 import { loadRecentCreditReasons } from "../db/recentReasons.js";
 import { getCreditReasonCase } from "./creditDraft.js";
 import { DialogButtons } from "./WideDialog.jsx";
-import { chooseSaleCustomer, keepSaleLevel, saleCustomerOf, useSaleDraft } from "./saleDraft.js";
-import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
-import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
-import { effectiveLevelId } from "../lib/itemPrice.js";
-import { priceLevelChoices } from "./priceLevelName.js";
+import { saleCustomerOf, useSaleDraft } from "./saleDraft.js";
+import { useSaleLevelQuestion } from "./saleLevelQuestion.jsx";
 import { isModuleLoadError, requestSaveModules } from "./saveModules.js";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
@@ -94,38 +91,13 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
   const { customerId } = saleCustomerOf(useSaleDraft());
   const saleCustomerId = params.manualDebt ? null : customerId;
   const selected = picker.customers.find((customer) => customer.id === saleCustomerId) ?? selectedCustomer;
-  // The person picked whose level is not the sale's, while the question about it is open.
-  const [levelAsk, setLevelAsk] = useState(null);
-  useBackHandler(levelAsk !== null, () => keepLevel());
+  // The question about a person who buys at another level than the sale's (also asked on 34).
+  const level = useSaleLevelQuestion(params);
 
-  async function select(customer) {
+  function select(customer) {
     setSelectedCustomer(customer);
     onUpdateParams?.({ selectedCustomer: customer });
-    if (params.manualDebt) return;
-    const [active, records] = await Promise.all([levelsActive(), db.priceLevels.toArray()]);
-    const sale = saleCustomerOf();
-    if (sellsAtLevels(active) && customer.id !== sale.customerId) {
-      const theirs = effectiveLevelId(customer.priceLevelId, records);
-      const mine = effectiveLevelId(sale.priceLevelId, records);
-      if (theirs !== mine) {
-        const names = priceLevelChoices(active);
-        const nameOf = (id) => (names.find((choice) => choice.id === id) ?? names[0]).name;
-        setLevelAsk({ customer, records, theirs: nameOf(theirs), mine: nameOf(mine) });
-        return;
-      }
-    }
-    if (sale.customerId) chooseSaleCustomer(customer, records);
-  }
-
-  // The two answers. Use: the person's level, and the cart is priced again. Keep: the person, at the level as it is.
-  function useLevel() {
-    chooseSaleCustomer(levelAsk.customer, levelAsk.records);
-    setLevelAsk(null);
-  }
-  function keepLevel() {
-    if (!levelAsk) return;
-    keepSaleLevel(levelAsk.customer);
-    setLevelAsk(null);
+    if (!params.manualDebt) void level.take(customer);
   }
 
   const wideLayout = useLayoutContext().wide;
@@ -157,17 +129,7 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
         onNew={() => onNavigate("NewPerson", { ...params })}
       />
       {wideLayout ? <PosActionBar>{nextButton}</PosActionBar> : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
-      {/* rules_global.sheet_no_back: two answers, no Back and no Cancel; Escape and the phone's back are Keep. */}
-      {levelAsk && (
-        <LeaveDraftDialog
-          question={t("sale.useLevelQuestion", { name: displayName(levelAsk.customer.name), level: levelAsk.theirs })}
-          stayLabel={t("sale.useLevel", { level: levelAsk.theirs })}
-          leaveLabel={t("sale.keepLevel", { level: levelAsk.mine })}
-          onStay={useLevel}
-          onLeave={keepLevel}
-          onDismiss={keepLevel}
-        />
-      )}
+      {level.question}
     </PosPage>
   );
 }

@@ -144,6 +144,17 @@ export function getCarriedPaymentParts(params = {}) {
   return [];
 }
 
+// Money already received that the sale's draft holds, as 17 and 34 are handed it: the Cash and MoMo parts 16 passes
+// on with Owe (initialPaymentParts), else those of a split left with Back, which 55 keeps (splitDraft). That one
+// counts only while it can still come back (the total unchanged) and was not filled in by the screen itself.
+export function getHeldPaymentPesewas(params = {}) {
+  const paid = (parts) => (Array.isArray(parts) ? parts : []).reduce((total, part) =>
+    total + (part?.paymentMethod !== "owe" && part?.amountPesewas > 0 ? part.amountPesewas : 0), 0);
+  const left = params.splitDraft;
+  const reusable = Boolean(left) && left.splitSeeded !== true && left.amountPesewas === params.amountPesewas;
+  return Math.max(paid(getCarriedPaymentParts(params)), reusable ? paid(left.splitParts) : 0);
+}
+
 function getPaymentTotalPesewas(params) {
   return Number.isSafeInteger(params.splitTotalPesewas)
     ? params.splitTotalPesewas
