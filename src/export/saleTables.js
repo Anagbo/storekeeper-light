@@ -51,31 +51,41 @@ export const SALE_LINES_TABLE = Object.freeze({
     { key: "costOfOne", heading: "Cost for one", type: "money", profit: true, note: "The cost saved with the sale, else the item’s cost now. – when no cost is known." },
     { key: "lineProfit", heading: "Profit", type: "money", total: true, profit: true, note: "Sales less the cost of the goods, for the lines that have a cost. The total is Profit from items (counted) on My money, before Corrected." },
     SOLD_BY,
-    CURRENCY_COLUMN
+    CURRENCY_COLUMN,
+    // The last column: the level the line was sold at, which in one sale may differ from line to line.
+    { key: "priceLevel", heading: t("customers.priceLevel"), type: "text" }
   ])
 });
 
-// sale.priceLevelId -> the level's name in the sheet. A sale with none was made at the base level; a level this phone
-// holds no record of leaves the cell empty.
+// Level ids -> their names in a sheet cell, each once, the base level first, then by order, ", " between them. No id is
+// the base level (a sale or line made before levels); a level this phone holds no record of is left out, and a cell with
+// no name is empty.
 function levelNames(levels) {
   const byId = new Map(levels.map((level) => [level.id, level]));
-  const base = levels.find((level) => level.isBase);
-  const baseName = base ? priceLevelName(base) : t("priceLevels.retail");
-  return (id) => {
-    if (!id) return textCell(baseName);
-    const level = byId.get(id);
-    if (!level) return null;
+  const base = levels.find((level) => level.isBase) ?? { isBase: true };
+  const inOrder = (left, right) => Number(Boolean(right.isBase)) - Number(Boolean(left.isBase)) || (left.sort ?? 0) - (right.sort ?? 0);
+  const nameOf = (level) => {
     const name = priceLevelName(level);
-    return textCell(level.archivedAt ? t("priceLevels.archivedName", { name }) : name);
+    return level.archivedAt ? t("priceLevels.archivedName", { name }) : name;
+  };
+  return (ids) => {
+    const used = new Set(ids.map((id) => (id ? byId.get(id) : base)).filter(Boolean));
+    return used.size ? textCell([...used].sort(inOrder).map(nameOf).join(", ")) : null;
   };
 }
+
+// The levels of a sale's lines; a sale with no line has its own.
+const levelsOfSale = (sale) => {
+  const lines = saleLines(sale);
+  return lines.length ? lines.map((line) => line?.priceLevelId ?? sale.priceLevelId) : [sale.priceLevelId];
+};
 
 // What a person with no right to see cost and profit gets has neither in its rows.
 const withProfit = (row, cost, profit, allowed) => (allowed ? { ...row, costOfOne: cost, lineProfit: profit } : row);
 
 // One row per line with an item, then one for what no such line explains: a keypad sale, an Other amount, goods that are
 // only described (as Best sellers has them), so the rows of a sale always add up to the sale.
-function lineRows(sale, total, start, { items, costs }, profit) {
+function lineRows(sale, total, start, { items, costs, levelName }, profit) {
   let unexplained = BigInt(total);
   const rows = [];
   for (const line of saleLines(sale)) {
@@ -91,11 +101,12 @@ function lineRows(sale, total, start, { items, costs }, profit) {
       quantity: isQuantityMilli(line.quantityMilli) ? line.quantityMilli : null,
       unit: unitWord(line.unit),
       price: Number.isSafeInteger(line.unitPricePesewas) && line.unitPricePesewas >= 0 ? line.unitPricePesewas : null,
-      sales: Number(sales)
+      sales: Number(sales),
+      priceLevel: levelName([line.priceLevelId ?? sale.priceLevelId])
     }, earned === null ? null : lineCostPesewas(line, costs), earned, profit));
   }
   if (unexplained !== 0n) {
-    rows.push(withProfit({ ...start, item: t("whatSells.noItem"), category: null, quantity: null, unit: null, price: null, sales: Number(unexplained) }, null, null, profit));
+    rows.push(withProfit({ ...start, item: t("whatSells.noItem"), category: null, quantity: null, unit: null, price: null, sales: Number(unexplained), priceLevel: levelName([sale.priceLevelId]) }, null, null, profit));
   }
   return rows;
 }
@@ -122,7 +133,7 @@ export function saleReports({ shops, period, profit = false }) {
         soldBy,
         items: saleLines(sale).length,
         sales: mix.total, cash: mix.cash, momo: mix.momo, credit: mix.owe,
-        priceLevel: known.get(shop).levelName(sale.priceLevelId)
+        priceLevel: known.get(shop).levelName(levelsOfSale(sale))
       };
       return [{ summary, lines: lineRows(sale, mix.total, { ...start, soldBy }, known.get(shop), profit) }];
     }

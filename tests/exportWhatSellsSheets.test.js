@@ -65,5 +65,5 @@ test("without the right to see profit: the words cost and profit are nowhere in 
   await app.open("WhatSells", { without: ["view_profit"] });
   const book = await app.book();
   assert.doesNotMatch(allTexts(book).join("\n"), /cost|profit/i);
-  assert.deepEqual(headingsOf(book.getWorksheet("Sale lines"), 4), ["Date", "Day", "Time", "Shop", "Item", "Category", "Quantity", "Unit", "Price", "Sales", "Sold by", "Currency"]);
+  assert.deepEqual(headingsOf(book.getWorksheet("Sale lines"), 4), ["Date", "Day", "Time", "Shop", "Item", "Category", "Quantity", "Unit", "Price", "Sales", "Sold by", "Currency", "Price level"]);
 });

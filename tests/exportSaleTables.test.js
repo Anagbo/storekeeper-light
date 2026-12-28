@@ -52,7 +52,7 @@ test("one row per line: name, category, quantity, price, cost and profit of each
     saleLine({ productId: null, name: "Other amount", unitPricePesewas: 300 }, { saved: true })
   ];
   const { lines } = reportsOf([sale({ amountPesewas: 4_600, items, soldBy: "owner", createdAt: at(8) }), sale({ amountPesewas: 700, soldBy: "owner", createdAt: at(8, 10) })], { products: PRODUCTS });
-  const start = { date: "2026-12-08", day: "Tue", time: "09:00", shop: "My shop", soldBy: "You", currency: "GHS" };
+  const start = { date: "2026-12-08", day: "Tue", time: "09:00", shop: "My shop", soldBy: "You", currency: "GHS", priceLevel: "Retail" };
   const noItem = { item: "Sales with no item", category: null, quantity: null, unit: null, price: null, costOfOne: null, lineProfit: null };
   assert.deepEqual(lines.rows, [
     { ...start, item: "Rice", category: "Food", quantity: 2_500, unit: "Kg", price: 1_000, sales: 2_500, costOfOne: 700, lineProfit: 750 },
@@ -68,7 +68,7 @@ test("without the right to see profit: no cost and no profit in the rows, the co
   assert.deepEqual(Object.keys(lines.rows[0]).filter((key) => /cost|profit/i.test(key)), []);
   for (const report of [sales, lines]) assert.doesNotMatch(JSON.stringify([report.table.about, columnsOf(report.table, report)]), /cost|profit/i);
   assert.deepEqual(columnsOf(SALES_TABLE, sales).map(({ heading }) => heading), ["Date", "Day", "Time", "Shop", "Customer", "Sold by", "Items", "Sales", "Cash", "MoMo", "Given on credit", "Currency", "Price level"]);
-  assert.deepEqual(columnsOf(SALE_LINES_TABLE, { profit: true }).map(({ heading }) => heading), ["Date", "Day", "Time", "Shop", "Item", "Category", "Quantity", "Unit", "Price", "Sales", "Cost for one", "Profit", "Sold by", "Currency"]);
+  assert.deepEqual(columnsOf(SALE_LINES_TABLE, { profit: true }).map(({ heading }) => heading), ["Date", "Day", "Time", "Shop", "Item", "Category", "Quantity", "Unit", "Price", "Sales", "Cost for one", "Profit", "Sold by", "Currency", "Price level"]);
 });
 
 test("the last column of Sales is the price level: its name, (archived) after an archived one, Retail for a sale with none", () => {
