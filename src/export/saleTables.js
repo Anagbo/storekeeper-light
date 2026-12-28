@@ -3,6 +3,7 @@ import { isRecordId } from "../lib/ids.js";
 import { isSaleRecord } from "../lib/money.js";
 import { isQuantityMilli } from "../lib/quantity.js";
 import { posText as t } from "../pos/i18n.js";
+import { priceLevelName } from "../pos/priceLevelName.js";
 import { paymentMixOf } from "../pos/salesMoney.js";
 import { lineSales } from "../utils/whatSells.js";
 import { CURRENCY_COLUMN, fileNames, itemName, itemsById, nameCell, personOf, RECORD_COLUMNS, recordRows, textCell, unitWord } from "./records.js";
@@ -28,7 +29,9 @@ export const SALES_TABLE = Object.freeze({
     { key: "cash", heading: "Cash", type: "money", total: true },
     { key: "momo", heading: "MoMo", type: "money", total: true },
     { key: "credit", heading: "Given on credit", type: "money", total: true },
-    CURRENCY_COLUMN
+    CURRENCY_COLUMN,
+    // The last column (28 Dec 2026). The level is in this file only: a receipt or invoice never names it.
+    { key: "priceLevel", heading: t("customers.priceLevel"), type: "text" }
   ])
 });
 
@@ -51,6 +54,21 @@ export const SALE_LINES_TABLE = Object.freeze({
     CURRENCY_COLUMN
   ])
 });
+
+// sale.priceLevelId -> the level's name in the sheet. A sale with none was made at the base level; a level this phone
+// holds no record of leaves the cell empty.
+function levelNames(levels) {
+  const byId = new Map(levels.map((level) => [level.id, level]));
+  const base = levels.find((level) => level.isBase);
+  const baseName = base ? priceLevelName(base) : t("priceLevels.retail");
+  return (id) => {
+    if (!id) return textCell(baseName);
+    const level = byId.get(id);
+    if (!level) return null;
+    const name = priceLevelName(level);
+    return textCell(level.archivedAt ? t("priceLevels.archivedName", { name }) : name);
+  };
+}
 
 // What a person with no right to see cost and profit gets has neither in its rows.
 const withProfit = (row, cost, profit, allowed) => (allowed ? { ...row, costOfOne: cost, lineProfit: profit } : row);
@@ -88,7 +106,7 @@ function lineRows(sale, total, start, { items, costs }, profit) {
  */
 export function saleReports({ shops, period, profit = false }) {
   const saleRows = [];
-  const known = new Map(shops.map((shop) => [shop, { items: itemsById(shop.products), costs: currentCosts(shop.products) }]));
+  const known = new Map(shops.map((shop) => [shop, { items: itemsById(shop.products), costs: currentCosts(shop.products), levelName: levelNames(shop.levels ?? []) }]));
   const { rows, skipped } = recordRows({
     shops,
     period,
@@ -103,7 +121,8 @@ export function saleReports({ shops, period, profit = false }) {
         customer: nameCell(shop.customers?.get(sale.customerId) || (sale.customer_name ?? sale.customerName)),
         soldBy,
         items: saleLines(sale).length,
-        sales: mix.total, cash: mix.cash, momo: mix.momo, credit: mix.owe
+        sales: mix.total, cash: mix.cash, momo: mix.momo, credit: mix.owe,
+        priceLevel: known.get(shop).levelName(sale.priceLevelId)
       };
       return [{ summary, lines: lineRows(sale, mix.total, { ...start, soldBy }, known.get(shop), profit) }];
     }

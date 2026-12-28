@@ -515,6 +515,8 @@ const ENGLISH = Object.freeze({
   "priceLevels.title": "Price levels",
   "priceLevels.add": "Add price level",
   "priceLevels.retail": "Retail",
+  // In the sales export only (words approved 28 Dec 2026).
+  "priceLevels.archivedName": "{name} (archived)",
   "priceLevels.name": "Name",
   "priceLevels.archive": "Archive",
   "priceLevels.limit": "You can have up to {max} price levels.",

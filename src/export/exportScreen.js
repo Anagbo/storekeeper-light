@@ -42,13 +42,14 @@ const openShopOnly = () => {
 // The names a table has, read with the shop's money. Of a customer and a supplier only the id and the name: a phone
 // number goes no further than this. The names of sellers are the ones this phone keeps (nothing is asked or written).
 const NAMES = Object.freeze({
-  tables: ["customers", "suppliers", "meta"],
+  tables: ["customers", "suppliers", "meta", "priceLevels"],
   async read(database) {
     const namesOf = async (table) => new Map((await table.toArray()).map(({ id, name }) => [id, name]));
-    const [customers, suppliers, staff, kept, meta] = await Promise.all([
-      namesOf(database.customers), namesOf(database.suppliers), rememberedStaffNames(database), keptSellerNames(database), database.meta.get(META_KEY)
+    const [customers, suppliers, staff, kept, meta, levels] = await Promise.all([
+      namesOf(database.customers), namesOf(database.suppliers), rememberedStaffNames(database), keptSellerNames(database), database.meta.get(META_KEY),
+      database.priceLevels.toArray()
     ]);
-    return { customers, suppliers, sellers: { ownerId: meta ? actorIdNow(meta) : null, names: new Map([...kept, ...staff]) } };
+    return { customers, suppliers, levels, sellers: { ownerId: meta ? actorIdNow(meta) : null, names: new Map([...kept, ...staff]) } };
   }
 });
 // The names and the stock of now, as the Stock screen has it.

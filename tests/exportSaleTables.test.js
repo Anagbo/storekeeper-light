@@ -31,8 +31,8 @@ test("one row per sale, oldest first: how it was paid, the customer, who sold it
   const { sales } = reportsOf([split, undone, saleReversal(undone, { createdAt: at(21) }), credit], { customers: new Map([["ama", "ama mensah"]]) });
   const start = { shop: "My shop", currency: "GHS" };
   assert.deepEqual(sales.rows, [
-    { ...start, date: "2026-12-08", day: "Tue", time: "09:00", customer: sales.rows[0].customer, soldBy: "Kofi Boateng", items: 0, sales: 5_000, cash: 1_000, momo: 0, credit: 4_000 },
-    { ...start, date: "2026-12-09", day: "Wed", time: "14:05", customer: null, soldBy: "You", items: 2, sales: 3_500, cash: 1_500, momo: 2_000, credit: 0 }
+    { ...start, date: "2026-12-08", day: "Tue", time: "09:00", customer: sales.rows[0].customer, soldBy: "Kofi Boateng", items: 0, sales: 5_000, cash: 1_000, momo: 0, credit: 4_000, priceLevel: "Retail" },
+    { ...start, date: "2026-12-09", day: "Wed", time: "14:05", customer: null, soldBy: "You", items: 2, sales: 3_500, cash: 1_500, momo: 2_000, credit: 0, priceLevel: "Retail" }
   ]);
   assert.match(sales.rows[0].customer, /^ama mensah$/i, "the name of now, not the copy on the sale");
 });
@@ -67,8 +67,19 @@ test("without the right to see profit: no cost and no profit in the rows, the co
   const { sales, lines } = reportsOf([sale({ items: [line(RICE, { unitPricePesewas: 1_000 })], createdAt: at(8) })], { products: PRODUCTS }, false);
   assert.deepEqual(Object.keys(lines.rows[0]).filter((key) => /cost|profit/i.test(key)), []);
   for (const report of [sales, lines]) assert.doesNotMatch(JSON.stringify([report.table.about, columnsOf(report.table, report)]), /cost|profit/i);
-  assert.deepEqual(columnsOf(SALES_TABLE, sales).map(({ heading }) => heading), ["Date", "Day", "Time", "Shop", "Customer", "Sold by", "Items", "Sales", "Cash", "MoMo", "Given on credit", "Currency"]);
+  assert.deepEqual(columnsOf(SALES_TABLE, sales).map(({ heading }) => heading), ["Date", "Day", "Time", "Shop", "Customer", "Sold by", "Items", "Sales", "Cash", "MoMo", "Given on credit", "Currency", "Price level"]);
   assert.deepEqual(columnsOf(SALE_LINES_TABLE, { profit: true }).map(({ heading }) => heading), ["Date", "Day", "Time", "Shop", "Item", "Category", "Quantity", "Unit", "Price", "Sales", "Cost for one", "Profit", "Sold by", "Currency"]);
+});
+
+test("the last column of Sales is the price level: its name, (archived) after an archived one, Retail for a sale with none", () => {
+  const made = (minute, priceLevelId) => sale({ createdAt: at(8, 9, minute), ...(priceLevelId && { priceLevelId }) });
+  const sales = [made(1), made(2, "base"), made(3, "w"), made(4, "old"), made(5, "not-here")];
+  const levels = [{ id: "base", name: null, isBase: true, archivedAt: null }, { id: "w", name: "wholesale", isBase: false, archivedAt: null }, { id: "old", name: "Friends", isBase: false, archivedAt: 5 }];
+  const report = reportsOf(sales, { levels }).sales;
+  assert.equal(columnsOf(SALES_TABLE, report).at(-1).heading, "Price level");
+  assert.deepEqual(report.rows.map((row) => row.priceLevel), ["Retail", "Retail", "Wholesale", "Friends (archived)", null]);
+  // The owner's own name for the base level.
+  assert.equal(reportsOf([made(1)], { levels: [{ id: "base", name: "Shop price", isBase: true, archivedAt: null }] }).sales.rows[0].priceLevel, "Shop price");
 });
 
 test("the money columns have a total; quantities, prices and the number of lines have none", () => {
