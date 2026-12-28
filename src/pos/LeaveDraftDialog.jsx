@@ -13,7 +13,9 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // Undo this sale?, rules_global.undo_cash_sale).
 // `onDismiss`: what Escape and a scrim click answer, when that is not the main button (17's price level question,
 // where the second answer is the one that changes nothing). Without it, Stay.
-export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, stayLabel, onStay, onLeave, onDismiss = onStay }) {
+// `narrowOnWide`: on wide the two buttons are 240px at the right of the dialog, not as wide as it (17's price level
+// question; the other questions keep sweep_30b point 33).
+export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, stayLabel, onStay, onLeave, onDismiss = onStay, narrowOnWide = false }) {
   const stayRef = useRef(null);
   const leaveRef = useRef(null);
   const wideDialog = useWideDialogs();
@@ -41,11 +43,8 @@ export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, 
     }
   }
 
-  const body = (
+  const buttons = (
     <>
-        <CardTitle as="h2" id="leave-draft-question" className="[overflow-wrap:anywhere]">
-          {question ?? t("leaveDraft.receivedMomo", { amount: formatGhs(amountPesewas) })}
-        </CardTitle>
         {/* open_text_sweep (17 Nov 2026): the shared main and leave buttons (Leave goes without doing it), kept 60px. */}
         <PosPrimaryButton ref={stayRef} type="button" autoFocus onClick={onStay} className="min-h-[60px]!">
           {stayLabel ?? t("leaveDraft.stay")}
@@ -53,6 +52,14 @@ export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, 
         <LeaveButton ref={leaveRef} onClick={onLeave} className="min-h-[60px]!">
           {leaveLabel ?? t("leaveDraft.leave")}
         </LeaveButton>
+    </>
+  );
+  const body = (
+    <>
+        <CardTitle as="h2" id="leave-draft-question" className="[overflow-wrap:anywhere]">
+          {question ?? t("leaveDraft.receivedMomo", { amount: formatGhs(amountPesewas) })}
+        </CardTitle>
+        {wideDialog && narrowOnWide ? <div className="flex w-60 max-w-full flex-col gap-3 self-end">{buttons}</div> : buttons}
     </>
   );
   // wide_layout.page_types.dialog: on wide the shared WideDialog; Escape and a scrim click are Stay.

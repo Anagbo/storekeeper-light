@@ -78,6 +78,7 @@ export function useSaleLevelQuestion(params) {
       onStay={() => answer(true)}
       onLeave={() => answer(false)}
       onDismiss={() => answer(false)}
+      narrowOnWide
     />
   );
   return { take, question };

@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// SLOW tier. Price levels on Sell in real Edge (phones 340 and 393, wide 768 and 1280): a wholesale customer changes
+// SLOW tier. Price levels on Sell in real Edge (phones 340 and 393, wide 768, 1024 and 1280): a wholesale customer changes
 // the tile prices and the total and back, a price typed by hand stays, both answers of 17's question, a long name in
 // the picker, nothing wider than the page and the bottom bar where it was.
 const LONG = "Kwabena Asamoah-Boateng Of Adum Market Road";
@@ -67,6 +67,23 @@ const bar = (app) => app.evaluate(`(() => {
   return { next: box(next), summary: box(${q("[data-sale-summary]")}), tabs: box(${q("[data-tab-bar]")}) };
 })()`);
 
+// Wide: the two answers are 160 to 240px at the right of the dialog, one under the other, the dialog in the middle.
+async function narrowAnswers(app, width) {
+  const found = await app.evaluate(`(() => { const box = ${q(QUESTION)}, at = box.getBoundingClientRect(), style = getComputedStyle(box);
+    return { centre: Math.round(at.left + at.width / 2 - document.documentElement.clientWidth / 2), inside: box.scrollWidth <= box.clientWidth,
+      edge: at.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+      buttons: [...box.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect(); return { width: r.width, right: r.right, top: r.top, whole: b.scrollWidth <= b.clientWidth }; }),
+      focused: document.activeElement?.textContent.trim() }; })()`);
+  const told = `${width}: ${JSON.stringify(found)}`;
+  assert.ok(Math.abs(found.centre) <= 1 && found.inside, told);
+  for (const button of found.buttons) {
+    assert.ok(button.width >= 159.5 && button.width <= 240.5 && button.whole, told);
+    assert.ok(Math.abs(button.right - found.edge) <= 1, told);
+  }
+  assert.ok(found.buttons[0].top < found.buttons[1].top, told);
+  assert.equal(found.focused, "Use Wholesale prices", `${width}: focus starts on the first answer`);
+}
+
 // Both answers of the question on 17. The sale's customer is removed before it; `full` and `cut` are the owed amounts
 // at Retail and at Wholesale.
 async function bothAnswers(app, width, { full, cut }) {
@@ -79,6 +96,7 @@ async function bothAnswers(app, width, { full, cut }) {
   assert.deepEqual(asked.buttons.map(([words]) => words), ["Use Wholesale prices", "Keep Retail prices"], `${width}: two answers, no Back and no Cancel`);
   assert.ok(asked.buttons.every(([, height]) => height >= 47.5), `${width}: the answers are ${asked.buttons}`);
   await noSideways(app, width, `${width}: the question`);
+  if (width >= 768) await narrowAnswers(app, width);
   await shot(app, `${width}-question`);
   await click(app, "^Keep Retail prices$");
   await gone(app, QUESTION, `${width}: Keep closes it`);
@@ -183,9 +201,9 @@ test("340, no saved customers: the sheet and 17 each say their own line, whole",
   });
 });
 
-test("wide 768 and 1280: the level changes the pane and the tiles, and 17's question is a dialog", { skip, timeout: 420_000 }, async () => {
+test("wide 768, 1024 and 1280: the level changes the pane and the tiles, and 17's question is a dialog", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
-    for (const width of [768, 1280]) {
+    for (const width of [768, 1024, 1280]) {
       await app.open("levels", width, 800);
       await there(app, "[data-customer-tile]", `${width}: the tile`);
       await tap(app, "[data-item-tile]");
