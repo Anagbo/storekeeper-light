@@ -204,6 +204,25 @@ test("phones 340 and 393: the level on the tiles and the total, a typed amount, 
   });
 });
 
+test("340, a long name on the sale: Edit contact and Remove are one line each, the name cut", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    await app.open("levels", 340, 700);
+    await there(app, "[data-item-tile]", "the items");
+    await tap(app, "[data-item-tile]");
+    await tap(app, "[data-customer-tile]");
+    await choose(app, LONG);
+    await tap(app, "[data-customer-tile]");
+    await there(app, "[data-remove-customer]", "the actions");
+    const found = await app.evaluate(`["[data-edit-sale-customer]", "[data-remove-customer]"].map((selector) => {
+      const button = document.querySelector(selector), words = button.querySelector("span");
+      return { height: button.getBoundingClientRect().height, name: button.textContent, cut: getComputedStyle(words).textOverflow === "ellipsis" && words.scrollWidth > words.clientWidth }; })`);
+    for (const button of found) assert.ok(button.height >= 47.5 && button.height <= 56.5, JSON.stringify(found));
+    assert.deepEqual(found.map((button) => [button.name, button.cut]), [["Edit contact", false], [`Remove ${LONG}`, true]]);
+    await noSideways(app, 340, "the sheet with a long name");
+    await shot(app, "340-long-name-sheet");
+  });
+});
+
 test("340, no saved customers: the sheet and 17 each say their own line, whole", { skip, timeout: 420_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     // The paragraph with these words: there, and not wider than its box.

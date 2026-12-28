@@ -150,13 +150,14 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     <div data-sale-customer-actions="" className={wide ? "flex shrink-0 justify-end gap-3" : edits ? "grid grid-cols-2 gap-2" : "flex"}>
       {edits && sale.customer && (
         <PosSecondaryButton type="button" data-edit-sale-customer="" onClick={(event) => { editOpener.current = event.currentTarget; setEditing(true); }}
-          className={wide ? "min-w-40 max-w-60 break-words border-2! px-3 text-[17px] text-[#0F172A]!" : "min-h-12 w-full break-words px-3 text-[17px]"}>
-          {t("collect.editContact")}
+          className={wide ? "min-w-40 max-w-60 break-words border-2! px-3 text-[17px] text-[#0F172A]!" : "min-h-12 w-full min-w-0 px-3 text-[17px]"}>
+          {wide ? t("collect.editContact") : <span className="block w-full truncate">{t("collect.editContact")}</span>}
         </PosSecondaryButton>
       )}
+      {/* Phone: one line, a long name cut with an ellipsis; the accessible name is the whole text. */}
       <PosSecondaryButton type="button" data-remove-customer="" onClick={() => removeSaleCustomer({ toBase: !switches && !held })}
-        className={wide ? "min-w-40 max-w-60 break-words border-2! px-3 text-[17px] text-[#0F172A]!" : "min-h-12 w-full break-words px-3 text-[17px]"}>
-        {t("sellItems.remove", { name: sale.name })}
+        className={wide ? "min-w-40 max-w-60 break-words border-2! px-3 text-[17px] text-[#0F172A]!" : "min-h-12 w-full min-w-0 px-3 text-[17px]"}>
+        {wide ? t("sellItems.remove", { name: sale.name }) : <span className="block w-full truncate">{t("sellItems.remove", { name: sale.name })}</span>}
       </PosSecondaryButton>
     </div>
   );
