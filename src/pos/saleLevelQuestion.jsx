@@ -50,7 +50,7 @@ export function useSaleLevelQuestion(params) {
         const names = priceLevelChoices(active);
         const nameOf = (id) => (names.find((choice) => choice.id === id) ?? names[0]).name;
         openRef.current = { customer, records, then };
-        setAsk({ name: customer.name, theirs: nameOf(theirs), mine: nameOf(mine) });
+        setAsk({ person: customer, theirs: nameOf(theirs), mine: nameOf(mine) });
         return;
       }
     }
@@ -72,7 +72,7 @@ export function useSaleLevelQuestion(params) {
   // rules_global.sheet_no_back: two answers, no Back and no Cancel; Escape and the phone's back are Keep.
   const question = ask && (
     <LeaveDraftDialog
-      question={t("sale.useLevelQuestion", { name: displayName(ask.name), level: ask.theirs })}
+      question={t("sale.useLevelQuestion", { name: displayName(ask.person.name), level: ask.theirs })}
       stayLabel={t("sale.useLevel", { level: ask.theirs })}
       leaveLabel={t("sale.keepLevel", { level: ask.mine })}
       onStay={() => answer(true)}

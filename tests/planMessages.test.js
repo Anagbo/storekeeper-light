@@ -189,6 +189,8 @@ test("34 to 19: the older debt is carried, so the plan is sized on the whole bal
     [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
     assert.equal(navigated.length, 0);
     findButton(view.tree, "Use this person").props.onClick();
+    // 34 reads the price levels before it goes on (PL-5c).
+    await settle();
     assert.equal(navigated.length, 1);
     const [route, params] = navigated[0];
     assert.equal(route, "WhenWillTheyPay");
@@ -207,6 +209,7 @@ test("34: a name that owes nothing carries no debt total", async () => {
   const view = await newPersonView({ amountPesewas: 5000 }, navigated);
   await typeName(view, "Esi");
   [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await settle();
   assert.equal("totalDebtPesewas" in navigated[0][1].customer, false);
 });
 
