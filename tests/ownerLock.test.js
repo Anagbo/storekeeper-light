@@ -95,7 +95,7 @@ test("every capability: the owner's answer unlocked, the salesperson's locked, t
   await signInAs("owner");
   const answers = () => CAPABILITIES.filter((name) => can(name));
   assert.deepEqual([...CAPABILITIES], CONTRACT_CAPABILITIES);
-  assert.equal(CONTRACT_CAPABILITIES.length, 25);
+  assert.equal(CONTRACT_CAPABILITIES.length, 27);
   for (const name of CAPABILITIES) assert.equal(can(name), true, `unlocked: ${name}`);
   await setLockPin(PIN);
   for (const name of CAPABILITIES) assert.equal(can(name), SALESPERSON.includes(name), `locked: ${name}`);
