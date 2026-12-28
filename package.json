@@ -1,7 +1,7 @@
 {
   "name": "storekeeper-light",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.1.2",
   "type": "module",
   "description": "Offline-first inventory, sales, expenses, and debt tracking for market traders.",
   "scripts": {
