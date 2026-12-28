@@ -291,6 +291,7 @@ export async function recordCreditSale({
   creditReason = "",
   priceLevelId,
   customerPriceLevelId,
+  customerAllowedPriceLevelIds,
   attemptId,
   now = Date.now()
 }) {
@@ -354,7 +355,8 @@ export async function recordCreditSale({
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
     quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason,
     ...(priceLevelId && { priceLevelId }),
-    ...(customerPriceLevelId && { customerPriceLevelId })
+    ...(customerPriceLevelId && { customerPriceLevelId }),
+    ...(customerAllowedPriceLevelIds && { customerAllowedPriceLevelIds })
   };
   return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents, db.shop, db.meta], attemptId, content: attemptContent, now }, async () => {
     // The shop's signature threshold now (1H-2: a shop setting), read inside the save so the save
@@ -368,6 +370,7 @@ export async function recordCreditSale({
       phone: cleanPhone,
       ghanaCardNumber: cleanGhanaCardNumber,
       priceLevelId: customerPriceLevelId,
+      allowedPriceLevelIds: customerAllowedPriceLevelIds,
       now
     });
     const previousDebtPesewas = await getUnpaidCustomerBalance(customer.id);

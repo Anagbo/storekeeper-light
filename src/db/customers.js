@@ -12,8 +12,8 @@ export function normalizeCustomerName(name) {
 // saved). Without one: a new person, always, even when someone with the same name exists; the app
 // asks first (rules_global.duplicate_person) and the answer decides which id is passed here.
 // An existing person keeps their name (renaming is updateCustomerProfile); a phone or Ghana Card
-// number given here is saved on them when it is new. priceLevelId (the person's price level, from 34) is
-// only for a new person: an existing one's level changes in updateCustomerProfile.
+// number given here is saved on them when it is new. priceLevelId and allowedPriceLevelIds (the person's
+// price levels, from 34) are only for a new person: an existing one's change in updateCustomerProfile.
 export async function upsertCustomer({
   customerId,
   name = "",
@@ -21,6 +21,7 @@ export async function upsertCustomer({
   ghanaCardNumber = "",
   replaceGhanaCardNumber = false,
   priceLevelId,
+  allowedPriceLevelIds,
   now = Date.now()
 }, database = db) {
   const cleanPhone = phone.trim();
@@ -49,6 +50,7 @@ export async function upsertCustomer({
     ghanaCardNumber: cleanGhanaCardNumber,
     totalDebtPesewas: 0,
     ...(isRecordId(priceLevelId) && { priceLevelId }),
+    ...(Array.isArray(allowedPriceLevelIds) && { allowedPriceLevelIds: allowedPriceLevelIds.filter(isRecordId) }),
     createdAt: now,
     updatedAt: now
   };

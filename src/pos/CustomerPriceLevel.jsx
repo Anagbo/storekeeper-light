@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/db.js";
 import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
-import { effectiveLevelId } from "../lib/itemPrice.js";
+import { customerLevels } from "../lib/customerLevels.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { useOtherSellerChosen } from "./otherSeller.js";
@@ -18,8 +18,8 @@ import { priceLevelChoices, priceLevelName } from "./priceLevelName.js";
 async function loadChoices(customerId) {
   const active = await levelsActive();
   if (!sellsAtLevels(active)) return null;
-  const stored = customerId ? (await db.customers.get(customerId))?.priceLevelId : undefined;
-  return { levels: priceLevelChoices(active), current: effectiveLevelId(stored, await db.priceLevels.toArray()) };
+  const stored = customerId ? await db.customers.get(customerId) : undefined;
+  return { levels: priceLevelChoices(active), current: customerLevels(stored, await db.priceLevels.toArray()).start };
 }
 
 // customerId: the saved person, or nothing for a new one. typed: a choice kept from before (34's draft).
@@ -41,9 +41,9 @@ export function useCustomerLevelName(customers) {
   const found = useLiveQuery(() => db.priceLevels.toArray(), []);
   // Only a list is read: until the levels are loaded there is no tag.
   const levels = Array.isArray(found) ? found : [];
-  const stored = new Map(customers.map((customer) => [customer.id, customer.priceLevelId]));
+  const stored = new Map(customers.map((customer) => [customer.id, customer]));
   return (customerId) => {
-    const id = effectiveLevelId(stored.get(customerId), levels);
+    const id = customerLevels(stored.get(customerId), levels).start;
     const level = levels.find((entry) => entry.id === id);
     return level && level.isBase !== true ? priceLevelName(level) : "";
   };

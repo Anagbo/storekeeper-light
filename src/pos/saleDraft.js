@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { currentShopId } from "../db/shops.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { saleLineCount } from "../lib/saleItems.js";
-import { effectiveLevelId } from "../lib/itemPrice.js";
+import { customerLevels } from "../lib/customerLevels.js";
 import { repriceSaleParams } from "../lib/salePricing.js";
 
 // rules_global.layout_v2 point 6: the SALE-DRAFT STORE. The sale in progress lives here, not in the route
@@ -227,7 +227,7 @@ export function saleCustomerOf(source = getSaleDraft()) {
 
 // What each choice makes of the pair. Pure. levels: every level record held.
 // A customer brings their own level; removing them keeps the level; a level chosen by hand leaves the customer.
-export const withSaleCustomer = (customer, levels) => ({ customerId: customer.id, priceLevelId: effectiveLevelId(customer.priceLevelId, levels) });
+export const withSaleCustomer = (customer, levels) => ({ customerId: customer.id, priceLevelId: customerLevels(customer, levels).start });
 export const withoutSaleCustomer = (choice) => ({ ...choice, customerId: null });
 export const withSaleLevel = (choice, levelId) => ({ ...choice, priceLevelId: levelId ?? null });
 

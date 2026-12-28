@@ -6,6 +6,7 @@ export async function saveCustomerContact({
   phone = "",
   ghanaCardNumber = "",
   priceLevelId,
+  allowedPriceLevelIds,
   now = Date.now()
 }) {
   const customer = await updateCustomerProfile({
@@ -14,6 +15,7 @@ export async function saveCustomerContact({
     phone,
     ghanaCardNumber,
     priceLevelId,
+    allowedPriceLevelIds,
     now
   });
   return {

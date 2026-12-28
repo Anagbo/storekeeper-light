@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { db } from "../db/db.js";
 import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
+import { customerLevels } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
 import { useBackHandler } from "./browserBack.js";
@@ -39,7 +40,7 @@ export function useSaleLevelQuestion(params) {
       return;
     }
     if (sellsAtLevels(active)) {
-      const theirs = effectiveLevelId(customer.priceLevelId, records);
+      const theirs = customerLevels(customer, records).start;
       const mine = effectiveLevelId(sale.priceLevelId, records);
       if (theirs !== mine) {
         // Money already received: no question and no new prices, so the total never falls under it.

@@ -51,6 +51,21 @@ test("backup: levels and item prices are saved, restored as they were and queued
   assert.ok(rows.every((row) => !row.fields?.includes("deletedAt") || row.table !== "priceLevels"), "a level's deletedAt never leaves the phone");
 });
 
+test("backup: a customer's allowed levels are restored, and a customer without the list stays without it", async () => {
+  await db.customers.clear();
+  const ama = { id: "customer-1", name: "Ama", nameLower: "ama", priceLevelId: "level-whole", allowedPriceLevelIds: ["level-whole"], createdAt: 1 };
+  const kofi = { id: "customer-2", name: "Kofi", nameLower: "kofi", createdAt: 1 };
+  await addThing(db.customers, { ...ama });
+  await addThing(db.customers, { ...kofi });
+  const backup = await buildBackup();
+  await db.customers.clear();
+
+  await importDatabaseFromJson(file(backup));
+
+  assert.deepEqual((await db.customers.get(ama.id)).allowedPriceLevelIds, ["level-whole"]);
+  assert.equal("allowedPriceLevelIds" in (await db.customers.get(kofi.id)), false);
+});
+
 test("backup: after a restore, requeueAll still covers the two tables", async () => {
   await shopWithLevels();
   const backup = await buildBackup();

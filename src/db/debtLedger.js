@@ -101,6 +101,7 @@ export async function resolveCustomer({
   phone = "",
   ghanaCardNumber = "",
   priceLevelId,
+  allowedPriceLevelIds,
   now = Date.now()
 }, database = db) {
   if (customerId) {
@@ -115,6 +116,7 @@ export async function resolveCustomer({
     phone,
     ghanaCardNumber,
     priceLevelId,
+    allowedPriceLevelIds,
     now
   }, database);
 }
@@ -145,6 +147,7 @@ export async function recordManualDebt({
   installmentPlan = null,
   takenOn = "",
   customerPriceLevelId,
+  customerAllowedPriceLevelIds,
   attemptId,
   now = Date.now()
 }) {
@@ -191,7 +194,8 @@ export async function recordManualDebt({
   const attemptContent = {
     momoConfirmedPesewas, customerId, name: cleanName, phone, ghanaCardNumber: cleanGhanaCardNumber, debtId, amountPesewas, initialPaymentPesewas,
     initialPaymentParts: normalizedPaymentParts, paymentMethod, note: cleanNote, dueDate, installmentPlan, takenOn,
-    ...(customerPriceLevelId && { customerPriceLevelId })
+    ...(customerPriceLevelId && { customerPriceLevelId }),
+    ...(customerAllowedPriceLevelIds && { customerAllowedPriceLevelIds })
   };
   return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.shop], attemptId, content: attemptContent, now }, async () => {
     // The shop's signature threshold now (1H-2: a shop setting), read inside the save so the save
@@ -204,6 +208,7 @@ export async function recordManualDebt({
       phone,
       ghanaCardNumber: cleanGhanaCardNumber,
       priceLevelId: customerPriceLevelId,
+      allowedPriceLevelIds: customerAllowedPriceLevelIds,
       now
     });
     const matchingDebts = (await db.debts.where("customerId").equals(customer.id).toArray())
@@ -479,6 +484,7 @@ export async function updateCustomerProfile({
   phone,
   ghanaCardNumber,
   priceLevelId,
+  allowedPriceLevelIds,
   expectedUpdatedAt,
   now = Date.now()
 }) {
@@ -511,8 +517,9 @@ export async function updateCustomerProfile({
       nameLower: cleanName.toLowerCase(),
       ...(cleanPhone !== undefined && { phone: normalizedPhone }),
       ...(cleanGhanaCardNumber !== undefined && { ghanaCardNumber: cleanGhanaCardNumber }),
-      // The person's price level: written only when it was chosen (undefined keeps the saved one).
+      // The person's price levels: written only when they were changed (undefined keeps the saved ones).
       ...(priceLevelId !== undefined && { priceLevelId }),
+      ...(allowedPriceLevelIds !== undefined && { allowedPriceLevelIds }),
       updatedAt: now
     };
     await updateThing(db.customers, customer.id, customerUpdates);

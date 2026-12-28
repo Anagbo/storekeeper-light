@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { upsertCustomer } from "../db/customers.js";
+import { customerLevels } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
-import { effectiveLevelId } from "../lib/itemPrice.js";
 import { useCan } from "../sync/role.js";
 import { useBackBlock } from "./browserBack.js";
 import CustomerPicker, { useCreditCustomers } from "./CustomerPicker.jsx";
@@ -43,7 +43,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
       onClose();
       return;
     }
-    const id = effectiveLevelId(customer.priceLevelId, sale.records);
+    const id = customerLevels(customer, sale.records).start;
     const level = sale.choices.find((choice) => choice.id === id) ?? sale.choices[0];
     const name = displayName(customer.name);
     // A level set by hand is not changed without asking: the tile closes the sheet and puts the question. The person

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../db/db.js";
+import { customerLevels } from "../lib/customerLevels.js";
 import { debtPersonName } from "../lib/debtName.js";
 import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
@@ -100,7 +101,7 @@ function CustomerChoice({ customer, selected, onSelect, compact = false }) {
 // The Sell sheet's list without a search: those who do not buy at the base level first, then the rest, by name.
 function sheetPeople(customers, levels) {
   const base = effectiveLevelId(null, levels);
-  const rank = (customer) => (effectiveLevelId(customer.priceLevelId, levels) === base ? 1 : 0);
+  const rank = (customer) => (customerLevels(customer, levels).start === base ? 1 : 0);
   return [...customers].sort((left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name));
 }
 

@@ -826,6 +826,7 @@ export default function PosApp() {
         installmentPlan: details.installmentPlan ?? null,
         takenOn: details.takenOn ?? "",
         customerPriceLevelId: details.customer?.priceLevelId,
+        customerAllowedPriceLevelIds: details.customer?.allowedPriceLevelIds,
         attemptId: details.attemptId,
         now: Date.now()
       }));
@@ -850,6 +851,7 @@ export default function PosApp() {
       saleItems: details.saleItems,
       creditReason: getSaleCreditReason(details),
       customerPriceLevelId: details.customer?.priceLevelId,
+      customerAllowedPriceLevelIds: details.customer?.allowedPriceLevelIds,
       priceLevelId,
       attemptId: details.attemptId
     }));
@@ -878,6 +880,7 @@ export default function PosApp() {
         // Wiring 18 split: the reason held in the draft is saved with the credit on Done on 16.
         creditReason: getSaleCreditReason(details),
         customerPriceLevelId: details.customer?.priceLevelId,
+        customerAllowedPriceLevelIds: details.customer?.allowedPriceLevelIds,
         priceLevelId,
         attemptId: details.attemptId
       }));
