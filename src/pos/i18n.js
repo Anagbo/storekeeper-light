@@ -532,6 +532,10 @@ const ENGLISH = Object.freeze({
   "items.levelPrice": "{level} price",
   "items.levelPriceHint": "Empty means the {base} price.",
   "customers.priceLevel": "Price level",
+  // Customers and more than one level (words approved 28 Dec 2026).
+  "customers.title": "Customers",
+  "customers.everyoneAt": "Everyone can buy at {base}.",
+  "customers.salesStartAt": "Sales start at",
   // Price levels on Sell: the customer tile and its sheet (design sections 10 and 11).
   "sale.customer": "Customer",
   "sale.sellingAt": "Selling at {level}",

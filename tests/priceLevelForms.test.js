@@ -240,12 +240,20 @@ test("a save that fails shows the form's failed line and writes nothing", async 
   assert.deepEqual([await stored(), await m.db.outbox.toArray()], [[], []]);
 });
 
-// --- The customer forms: Price level on 34 New person and on Edit contact.
+// --- The customer forms: Price levels on 34 New person and on Edit contact (design section 13).
 
 const choices = (app) => marked(app, "data-price-level-choice");
-const chosen = (app) => choices(app).filter((node) => node.props["aria-pressed"] === true).map((node) => textOf(node).trim());
+const starts = (app) => marked(app, "data-price-level-start");
+const names = (nodes) => nodes.map((node) => textOf(node).trim());
+const pressed = (nodes) => names(nodes.filter((node) => node.props["aria-pressed"] === true));
+const chosen = (app) => pressed(choices(app));
+// A tap on a level's tick.
 async function choose(app, name) {
   choices(app).find((node) => textOf(node).trim() === name).props.onClick();
+  await app.settle();
+}
+async function startAt(app, name) {
+  starts(app).find((node) => textOf(node).trim() === name).props.onClick();
   await app.settle();
 }
 const nameInput = (app) => elements(app).find((node) => node.type === "input" && node.props["data-person-name"] !== undefined);
@@ -293,58 +301,100 @@ const saveContact = async (app) => {
 // The level fields sent with the customer's changes: none when the level was not written.
 const levelWrites = async () => (await waiting("customers")).filter((row) => row.fields.includes("priceLevelId")).length;
 
-test("New person: the levels with the base first and chosen; the chosen one is saved on the person", async () => {
+test("New person: a tick for each level besides the base, none ticked; the ticked one is saved on the person", async () => {
   await seedShop();
   const app = await toNewPerson();
-  assert.equal(textOf(marked(app, "data-customer-price-level")[0]).startsWith("Price level"), true);
-  assert.deepEqual(choices(app).map((node) => textOf(node).trim()), ["Retail", "Wholesale", "Distributor"]);
-  assert.deepEqual(chosen(app), ["Retail"]);
+  assert.equal(textOf(marked(app, "data-customer-price-level")[0]).startsWith("Price levelsEveryone can buy at Retail."), true);
+  assert.deepEqual(names(choices(app)), ["Wholesale", "Distributor"]);
+  assert.deepEqual(chosen(app), []);
+  assert.ok(choices(app).every((node) => node.props["aria-pressed"] === false));
   await choose(app, "Wholesale");
   assert.deepEqual(chosen(app), ["Wholesale"]);
+  assert.equal(starts(app).length, 0, "one ticked: no second question");
   await saveDebt(app);
-  assert.equal((await theCustomer()).priceLevelId, "w");
+  const saved = await theCustomer();
+  assert.deepEqual([saved.priceLevelId, saved.allowedPriceLevelIds], ["w", ["w"]]);
   assert.equal(await levelWrites(), 1);
 });
 
-test("New person: the base level left chosen is saved by its id; the choice survives Back from 53", async () => {
+test("New person: nothing ticked saves the base level and an empty list; the ticks survive Back from 53", async () => {
   await seedShop();
   let app = await toNewPerson();
   await saveDebt(app);
-  assert.equal((await theCustomer()).priceLevelId, "level-base");
+  let saved = await theCustomer();
+  assert.deepEqual([saved.priceLevelId, saved.allowedPriceLevelIds], ["level-base", []]);
 
   await m.db.customers.clear();
   await m.db.debts.clear();
   app = await toNewPerson();
   await choose(app, "Distributor");
+  await choose(app, "Wholesale");
+  await startAt(app, "Distributor");
   form(app).props.onSubmit({ preventDefault() {} });
   await app.settle();
   await app.phoneBack();
   await settled(app);
-  assert.deepEqual(chosen(app), ["Distributor"]);
+  assert.deepEqual(chosen(app), ["Wholesale", "Distributor"]);
+  assert.deepEqual(pressed(starts(app)), ["Distributor"]);
 });
 
-test("Edit contact: an archived level shows the base and is not rewritten; a different choice is saved", async () => {
+test("two or more ticked: Sales start at; the start stays, and unticking it moves it to the first one left", async () => {
+  await seedShop();
+  await seedLevels(level("t", "Trade", 4));
+  const person = await seedPerson();
+  let app = await editContact(person);
+  assert.equal(starts(app).length, 0);
+  await choose(app, "Distributor");
+  await choose(app, "Wholesale");
+  assert.match(textOf(marked(app, "data-customer-price-level")[0]), /Sales start at/);
+  assert.deepEqual(names(starts(app)), ["Wholesale", "Distributor"], "the ticked ones, in order");
+  assert.deepEqual(pressed(starts(app)), ["Distributor"], "the level that was the start stays it");
+  await choose(app, "Trade");
+  assert.deepEqual(pressed(starts(app)), ["Distributor"]);
+  await choose(app, "Distributor");
+  assert.deepEqual(pressed(starts(app)), ["Wholesale"]);
+  await startAt(app, "Trade");
+  await saveContact(app);
+  const saved = await theCustomer();
+  assert.deepEqual([saved.priceLevelId, saved.allowedPriceLevelIds], ["t", ["w", "t"]]);
+
+  app = await editContact(person);
+  assert.deepEqual(chosen(app), ["Wholesale", "Trade"]);
+  assert.deepEqual(pressed(starts(app)), ["Trade"]);
+  await choose(app, "Wholesale");
+  await choose(app, "Trade");
+  await saveContact(app);
+  const none = await theCustomer();
+  assert.deepEqual([none.priceLevelId, none.allowedPriceLevelIds], ["level-base", []]);
+});
+
+test("Edit contact: an archived level ticks nothing and is not rewritten; a tick is saved; an archived id stays listed", async () => {
   await seedShop();
   await seedLevels(level("old", "Old", 3, { archivedAt: 5 }));
   const person = await seedPerson("old");
   let app = await editContact(person);
-  assert.deepEqual(chosen(app), ["Retail"]);
-  await choose(app, "Retail");
+  assert.deepEqual(names(choices(app)), ["Wholesale", "Distributor"]);
+  assert.deepEqual(chosen(app), []);
   await saveContact(app);
-  assert.equal((await theCustomer()).priceLevelId, "old");
+  let saved = await theCustomer();
+  assert.equal(saved.priceLevelId, "old");
+  assert.equal("allowedPriceLevelIds" in saved, false);
   assert.equal(await levelWrites(), 0);
 
+  await m.db.customers.update(person.customerId, { allowedPriceLevelIds: ["old"] });
   app = await editContact(person);
   await choose(app, "Wholesale");
   await saveContact(app);
-  assert.equal((await theCustomer()).priceLevelId, "w");
+  saved = await theCustomer();
+  assert.deepEqual([saved.priceLevelId, saved.allowedPriceLevelIds], ["w", ["w", "old"]]);
   assert.equal(await levelWrites(), 1);
 
   app = await editContact(person);
   assert.deepEqual(chosen(app), ["Wholesale"]);
-  await choose(app, "Retail");
+  await choose(app, "Wholesale");
   await saveContact(app);
-  assert.equal((await theCustomer()).priceLevelId, "level-base");
+  saved = await theCustomer();
+  assert.deepEqual([saved.priceLevelId, saved.allowedPriceLevelIds], ["level-base", ["old"]]);
 });
 
 test("a salesperson sees no Price level, and saving a person keeps the stored one", async () => {
@@ -379,8 +429,8 @@ test("one level besides the base and no base record yet: Other prices and Price 
   assert.deepEqual(fields(item).map((node) => textOf(inside(node, "span")).trim()), ["Wholesale price"]);
 
   const app = await toNewPerson();
-  assert.deepEqual(choices(app).map((node) => textOf(node).trim()), ["Retail", "Wholesale"]);
-  assert.deepEqual(chosen(app), ["Retail"]);
+  assert.deepEqual(names(choices(app)), ["Wholesale"]);
+  assert.deepEqual(chosen(app), []);
   await saveDebt(app);
   assert.equal((await theCustomer()).priceLevelId, undefined);
 });
