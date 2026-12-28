@@ -34,6 +34,7 @@ import { useLayoutContext } from "./layout.js";
 import { useKeyboardInset } from "./useShowAboveKeyboard.js";
 import { useCan } from "../sync/role.js";
 import { useOtherSellerChosen } from "./otherSeller.js";
+import OtherPrices, { useItemLevelPrices } from "./ItemLevelPrices.jsx";
 
 // What normalizeProductInput (the save's own check) says is wrong, or "".
 function productInputProblem(input) {
@@ -300,9 +301,11 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   useBackBlock(saving);
+  // Other prices (price levels): nothing in a shop with one level, or for who may not manage them.
+  const levelPrices = useItemLevelPrices(item?.id);
   // The saved values (what the owner would lose); typing a value back to them is not a change.
   const [baseline, setBaseline] = useState(() => itemValues(item));
-  const dirty = name !== baseline.name || price !== baseline.price || cost !== baseline.cost || !sameStockValues(stock, baseline.stock);
+  const dirty = name !== baseline.name || price !== baseline.price || cost !== baseline.cost || !sameStockValues(stock, baseline.stock) || levelPrices.dirty;
   const [showSaved, setShowSaved] = useState(savedNotice);
   // rules_global.leave_question: the phone 40 and 41 ask before an exit drops the typed values (on wide
   // the Items page asks for its pane).
@@ -332,12 +335,14 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
       // An empty cost is sent as "" and saved as null (Cost not set), never as zero. A hidden cost is
       // not sent at all (the saved one stays).
       const stockInput = itemStockInput(stock, baseline.stock);
-      const saved = await onSave({ name, price, ...(seesCost && { cost }), ...(stockInput && { stock: stockInput }) });
+      const changedLevels = levelPrices.changes();
+      const saved = await onSave({ name, price, ...(seesCost && { cost }), ...(stockInput && { stock: stockInput }), ...(changedLevels.length > 0 && { levelPrices: changedLevels }) });
       if (pane) {
         // The pane stays on the saved item showing what was saved; the values are the new baseline.
         const next = saved ? itemValues(saved) : { name, price, cost, stock };
         showValues(next);
         setBaseline(next);
+        levelPrices.saved();
         setShowSaved(true);
         onSaved?.(saved);
       } else {
@@ -364,6 +369,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   // The wide pane's Cancel: every field back to its saved value, and no message about the typed one.
   function cancelChanges() {
     showValues(baseline);
+    levelPrices.reset();
     setError("");
     formErrors.clear();
     setShowSaved(false);
@@ -380,6 +386,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <span className="mb-1 block text-lg font-name">{t("items.price")}</span>
         <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
+      <OtherPrices prices={levelPrices} headingAs={pane ? "h3" : "h2"} onType={() => setError("")} />
       {/* Wiring 40/41 COST PRICE: optional, under the price and as wide as it (rules_global.items_page point 11). */}
       {seesCost && (() => {
         const costWarns = costNotBelowPrice(amountTextPesewas(cost), amountTextPesewas(price));

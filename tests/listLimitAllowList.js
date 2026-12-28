@@ -54,6 +54,7 @@ export const ALLOW = {
   "HowMyStockFared.jsx rowLines(row, seesCost, hidden)": "the facts of one delivery",
   "ItemDeliveries.jsx lines": "the facts of one delivery",
   "ItemStockFields.jsx units": "choices",
+  "ItemLevelPrices.jsx prices.levels": "the price levels, five active at most",
   "MoMoScreens.jsx steps": "fixed steps",
   "MoMoScreens.jsx NETWORKS": "choices",
   "MoMoSettings.jsx RECEIVING_NETWORKS": "choices",
