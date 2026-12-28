@@ -22,7 +22,7 @@ function stepLine(line, steps) {
 import { SearchInput } from "./fields.jsx";
 import StockChip, { stockText } from "./StockChip.jsx";
 import { AVATAR_TINT, DISABLED_ROW, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
-import { patchSaleDraft } from "./saleDraft.js";
+import { patchSaleDraft, setLineLevels } from "./saleDraft.js";
 import { overStockLine } from "./useStockOf.js";
 import { useLinePricing } from "./priceBook.js";
 import { posText as t } from "./i18n.js";
@@ -166,7 +166,8 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
   const [tappedId, setTappedId] = useState(null);
   const total = totalSaleItemsPesewas(cart);
   // Price levels: the one price of an item here, on its tile and on its line.
-  const priceOf = useLinePricing();
+  const linePrice = useLinePricing();
+  const priceOf = (product) => linePrice(product, cart.some((line) => line.productId === product.id));
   const normalizedQuery = query.trim().toLowerCase();
   const ordered = useMemo(() => {
     const list = result?.products ?? [];
@@ -192,6 +193,8 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
       }
       const nextTotal = totalSaleItemsPesewas(normalized);
       onUpdateParams({ amountPesewas: nextTotal, saleItems: normalized });
+      // A line taken out takes its own price level with it: added again, it follows the sale.
+      setLineLevels(cart.filter((line) => line.productId && !normalized.some((kept) => kept.productId === line.productId)).map((line) => line.productId), undefined);
       // The Other amount line is the amount typed on the keypad (15): taken out here, it is gone there too, or it would
       // be in the sale again after Amount.
       if (cart.some(isOtherAmount) && !normalized.some(isOtherAmount)) patchSaleDraft("Sell", { amountText: "", amountPesewas: 0 });

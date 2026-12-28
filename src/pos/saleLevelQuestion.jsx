@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { db } from "../db/db.js";
 import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
-import { customerLevels } from "../lib/customerLevels.js";
+import { customerLevels, ownLinesOutside } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
 import { useCan } from "../sync/role.js";
@@ -10,12 +10,25 @@ import { posText as t } from "./i18n.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { getHeldPaymentPesewas } from "./paymentAmount.js";
 import { priceLevelChoices } from "./priceLevelName.js";
-import { chooseSaleCustomer, keepSaleLevel, saleCustomerOf, saleLevelSetBy } from "./saleDraft.js";
+import { chooseSaleCustomer, keepSaleLevel, saleCustomerOf, saleLevelSetBy, saleLineLevelsOf, setLineLevels } from "./saleDraft.js";
+
+// The words and the work of one question. start: the person's starting level; mine: the sale's. moveSale: the sale's
+// level is asked about. lines: the items whose own level is. With only lines asked about and the sale already at their
+// start, Keep names a line's level, so the two answers never read the same.
+// names: the shop's level choices (priceLevelChoices).
+export function levelQuestion(names, records, { start, mine, moveSale, lines }) {
+  const nameOf = (id) => (names.find((choice) => choice.id === id) ?? names[0]).name;
+  const kept = !moveSale && mine === start ? effectiveLevelId(saleLineLevelsOf()[lines[0]], records) : mine;
+  return { theirs: nameOf(start), mine: nameOf(kept), moveSale, lines };
+}
 
 // Price levels: a person taken for a credit sale, on 17 (picked) or 34 (New person, Use this person). A level they
 // may buy at stays when it was set by hand; one nobody set by hand is asked about when they start at another, for
 // every person. A level they may not buy at is asked about with change_sale_price_level, and without it gives way
 // to their starting level (design section 13, points 6 and 7). The Sell tile's sheet asks by its own rule (askAbout).
+// Lines at a level of their own (section 13, point 8) that the person may not buy at are asked about too, also when
+// only they are outside; without change_sale_price_level they follow the sale again without a word. Money already
+// received: no line changes.
 // params: the screen's, for the money already received.
 // take(person, then): asks when it has to, and calls then(kept) once the draft is as it will be; kept: the question
 // was answered Keep, or money already received kept a level the person may not buy at. question: the dialog while
@@ -50,6 +63,8 @@ export function useSaleLevelQuestion(params) {
       const fits = allowed.includes(mine);
       // Money already received: no question and no new prices, so the total never falls under it.
       const held = getHeldPaymentPesewas(params) > 0;
+      const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), allowed, records);
+      if (!switches) setLineLevels(outside, undefined);
       if (!fits && held) {
         keepSaleLevel(customer);
         then?.(true);
@@ -60,10 +75,10 @@ export function useSaleLevelQuestion(params) {
         then?.(false);
         return;
       }
-      if (!fits || (start !== mine && saleLevelSetBy() !== "hand" && !held)) {
-        const names = priceLevelChoices(active);
-        const nameOf = (id) => (names.find((choice) => choice.id === id) ?? names[0]).name;
-        askAbout(customer, records, { theirs: nameOf(start), mine: nameOf(mine) }, then);
+      const moveSale = !fits || (start !== mine && saleLevelSetBy() !== "hand" && !held);
+      const lines = switches ? outside : [];
+      if (moveSale || lines.length) {
+        askAbout(customer, records, levelQuestion(priceLevelChoices(active), records, { start, mine, moveSale, lines }), then);
         return;
       }
     }
@@ -72,19 +87,26 @@ export function useSaleLevelQuestion(params) {
     then?.(false);
   }
 
-  // Puts the question: theirs is the person's level name, mine the sale's. The answer calls then(kept).
-  function askAbout(customer, records, { theirs, mine }, then) {
-    openRef.current = { customer, records, then };
+  // Puts the question (levelQuestion). The answer calls then(kept).
+  function askAbout(customer, records, { theirs, mine, moveSale, lines }, then) {
+    openRef.current = { customer, records, moveSale, lines, then };
     setAsk({ person: customer, theirs, mine });
   }
 
-  // The two answers. Use: the person's level, and the cart is priced again. Keep: the person, at the level as it is.
+  // The two answers. Use: what the person may not buy at moves to their starting level, and the cart is priced again.
+  // Keep: the person, with every level as it is.
   function answer(use) {
     const open = openRef.current;
     if (!open) return;
     openRef.current = null;
-    if (use) chooseSaleCustomer(open.customer, open.records);
+    if (use && open.moveSale) chooseSaleCustomer(open.customer, open.records);
     else keepSaleLevel(open.customer);
+    if (use) {
+      // A line goes back to following the sale; where the sale stays at another level than theirs, it takes theirs.
+      const { start } = customerLevels(open.customer, open.records);
+      const follows = effectiveLevelId(saleCustomerOf().priceLevelId, open.records) === start;
+      setLineLevels(open.lines, follows ? undefined : start);
+    }
     setAsk(null);
     open.then?.(!use);
   }

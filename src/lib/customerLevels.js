@@ -23,6 +23,15 @@ export function customerLevels(customer, levels) {
   return { allowed: [base, ...tickable(levels).filter((id) => named.has(id))], start };
 }
 
+// The lines at a level of their own (own: productId -> level id, null the base) that may not stay with a person who may
+// buy at `allowed`. A level no longer in use is none of them: that line follows the sale already.
+export function ownLinesOutside(own, allowed, levels) {
+  return Object.keys(own).filter((productId) => {
+    const level = effectiveLevelId(own[productId], levels);
+    return (own[productId] === null || level === own[productId]) && !allowed.includes(level);
+  });
+}
+
 // Where sales start once `ticked` levels (in order) are ticked: none, the base; one, that one; two or more,
 // the chosen start when it is among them, else the first.
 export function startAmong(ticked, start, base) {

@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { db } from "../db/db.js";
 import { upsertCustomer } from "../db/customers.js";
-import { customerLevels } from "../lib/customerLevels.js";
+import { customerLevels, ownLinesOutside } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { useCan } from "../sync/role.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
@@ -12,7 +12,8 @@ import { NewPerson } from "./CreditScreens.jsx";
 import { posText as t } from "./i18n.js";
 import { LockSheet } from "./OwnerLock.jsx";
 import { PosSecondaryButton } from "./PosComponents.jsx";
-import { chooseSaleCustomer, chooseSaleLevel, keepSaleLevel, removeSaleCustomer, saleCustomerOf, saleLevelSetBy, SaleMoneyContext, sheetChoiceRule } from "./saleDraft.js";
+import { chooseSaleCustomer, chooseSaleLevel, keepSaleLevel, removeSaleCustomer, saleCustomerOf, saleLevelSetBy, saleLineLevelsOf, SaleMoneyContext, setLineLevels, sheetChoiceRule } from "./saleDraft.js";
+import { levelQuestion } from "./saleLevelQuestion.jsx";
 import { withSaveModule } from "./saveModules.js";
 import { SheetHeader } from "./ScreenHeader.jsx";
 import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
@@ -24,9 +25,9 @@ import { useWideDialogs } from "./WideDialog.jsx";
 // there is nothing to choose. Below them the customer picker of 17, with a way to edit or remove the customer. A
 // customer brings their level and closes it; a level changes only the level and it stays open.
 
-// sale: useSaleCustomer(). onChosen: a customer was chosen, with the words to announce. onAsk(customer, { theirs,
-// mine }): one chosen who may not buy at the level set by hand; the tile asks. onClose: the X, the dim area, Escape
-// (the phone's Back is the tile's).
+// sale: useSaleCustomer(). onChosen: a customer was chosen, with the words to announce. onAsk(customer, question,
+// words): one chosen who may not buy at the level set by hand, or at a line's own level; the tile asks
+// (levelQuestion) and announces the words. onClose: the X, the dim area, Escape (the phone's Back is the tile's).
 export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
   const wide = useWideDialogs();
   const switches = useCan("change_sale_price_level");
@@ -68,17 +69,21 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     const level = choiceOf(start);
     const name = displayName(customer.name);
     const rule = sheetChoiceRule({ allowed, level: sale.level.id, setBy: saleLevelSetBy(), hadCustomer: Boolean(saleCustomerOf().customerId), switches, held });
-    if (rule === "start") {
-      chooseSaleCustomer(customer, sale.records);
-      onChosen(t("sale.sellingFor", { level: level.name, name }));
-      return;
-    }
-    // The person is the sale's at once, at the level as it is, so leaving the question any way is Keep.
-    keepSaleLevel(customer);
-    // A level set by hand that this person may not buy at is not changed without asking: the tile closes the sheet
+    // Lines at a level of their own this person may not buy at (section 13, point 8): without the capability they
+    // follow the sale again at once; with it they are asked about. Money received: nothing moves.
+    const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), allowed, sale.records);
+    if (!switches) setLineLevels(outside, undefined);
+    const lines = switches ? outside : [];
+    const moveSale = rule === "ask";
+    const question = moveSale || lines.length ? levelQuestion(sale.choices, sale.records, { start, mine: rule === "start" ? start : sale.level.id, moveSale, lines }) : null;
+    // The person is the sale's at once: at their start, or else at the level as it is, so leaving the question any way
+    // is Keep. A level set by hand that they may not buy at is not changed without asking: the tile closes the sheet
     // and puts the question.
-    if (rule === "ask") onAsk(customer, { theirs: level.name, mine: sale.level.name });
-    else onChosen(t("sale.sellingFor", { level: sale.level.name, name }));
+    if (rule === "start") chooseSaleCustomer(customer, sale.records);
+    else keepSaleLevel(customer);
+    const words = moveSale ? "" : t("sale.sellingFor", { level: rule === "start" ? level.name : sale.level.name, name });
+    if (question) onAsk(customer, question, words);
+    else onChosen(words);
   }
 
   function choiceOf(levelId) {
@@ -94,6 +99,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     picker.reload();
     if (!saved || held) return;
     const { allowed, start } = customerLevels(saved, sale.records);
+    if (!switches) setLineLevels(ownLinesOutside(saleLineLevelsOf(), allowed, sale.records), undefined);
     const outside = !switches && !allowed.includes(sale.level.id);
     if (!outside && (saleLevelSetBy() !== "customer" || start === before)) return;
     chooseSaleCustomer(saved, sale.records);

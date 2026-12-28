@@ -49,7 +49,7 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
-import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, repriceSaleDraft, saleCustomerOf, saleDraftProgress, SaleMoneyContext, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
+import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, repriceSaleDraft, saleCustomerOf, saleDraftProgress, saleLineLevelsOf, SaleMoneyContext, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
 import { saleHoldsMoney } from "./paymentAmount.js";
 import { useLiveQuery } from "dexie-react-hooks";
 import { loadPriceBook, PriceBookContext, saleLevelForSave } from "./priceBook.js";
@@ -289,7 +289,8 @@ export default function PosApp() {
   useEffect(() => {
     if (!priceBook || !pricesSaleOn(routeRef.current)) return;
     const { priceLevelId } = saleCustomerOf();
-    const reprice = (lines) => repriceLines(lines, priceLevelId, priceBook);
+    const ownLevels = saleLineLevelsOf();
+    const reprice = (lines) => repriceLines(lines, priceLevelId, priceBook, ownLevels);
     repriceSaleDraft(reprice);
     const next = repriceRouteState(routeRef.current, reprice);
     if (next !== routeRef.current) commit(next);

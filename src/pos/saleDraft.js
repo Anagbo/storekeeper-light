@@ -246,9 +246,23 @@ export function chooseSaleCustomer(customer, levels) {
 }
 // The question answered Keep: the person is the sale's customer; the level and who set it stay.
 export const keepSaleLevel = (customer) => patchSaleCustomer({ customerId: customer.id, priceLevelId: saleCustomerOf().priceLevelId });
-// toBase: without change_sale_price_level a sale with no customer is at the base level (design section 13, point 7).
+// LINES AT THEIR OWN LEVEL (design section 13, point 8): productId -> the level id (null: the base). A line with no
+// entry follows the sale's level, so every new line does. A section of its own, so it ends with the draft; a line taken
+// out of the cart takes its entry with it (SellItemsParts).
+const SALE_LINE_LEVELS = "saleLineLevels";
+export const saleLineLevelsOf = (source = getSaleDraft()) => source[SALE_LINE_LEVELS] ?? EMPTY;
+// levelId undefined: those lines follow the sale again.
+export function setLineLevels(productIds, levelId) {
+  patchSaleDraft(SALE_LINE_LEVELS, Object.fromEntries(productIds.map((productId) => [productId, levelId])));
+}
+
+// toBase: without change_sale_price_level a sale with no customer is at the base level (design section 13, point 7),
+// and every line follows it.
 export function removeSaleCustomer({ toBase = false } = {}) {
-  if (toBase) patchSaleDraft(SALE_LEVEL_ORIGIN, { by: undefined });
+  if (toBase) {
+    patchSaleDraft(SALE_LEVEL_ORIGIN, { by: undefined });
+    setLineLevels(Object.keys(saleLineLevelsOf()), undefined);
+  }
   patchSaleCustomer(toBase ? { customerId: null, priceLevelId: null } : withoutSaleCustomer(saleCustomerOf()));
 }
 

@@ -74,10 +74,12 @@ export default function CustomerTile({ onOpenChange }) {
     onOpenChange?.(covered);
   }, [covered]);
 
-  function ask(customer, names) {
+  // words: what the choice says already ("" when the question decides it).
+  function ask(customer, question, words) {
+    setSaid(words);
     setOpen(false);
-    level.askAbout(customer, sale.records, names, (kept) => {
-      if (!kept) setSaid(t("sale.sellingFor", { level: names.theirs, name: displayName(customer.name) }));
+    level.askAbout(customer, sale.records, question, (kept) => {
+      if (!kept && question.moveSale) setSaid(t("sale.sellingFor", { level: question.theirs, name: displayName(customer.name) }));
     });
   }
   if (!sale) return null;
