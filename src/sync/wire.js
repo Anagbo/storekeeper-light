@@ -41,6 +41,8 @@ function pulledSaleItems(json) {
 }
 
 function pulledField(table, field, value) {
+  // The base level's name is null (the app shows its own word), so it is not made "".
+  if (table === "priceLevels" && field === "name") return typeof value === "string" ? value : null;
   if (!PULLED_TEXT_FIELDS[table]?.includes(field)) return value;
   if (typeof value !== "string") return "";
   return field === "items_json" ? pulledSaleItems(value) : value;

@@ -43,10 +43,6 @@ for (const name of files("events")) {
 for (const name of files("things")) {
   test(`wire: thing fixture ${name} round-trips and toWire equals the fixture`, () => {
     const fixture = read(`things/${name}`);
-    if (fixture.kind === "priceLevel" || fixture.kind === "itemPrice") {
-      assert.throws(() => fromWire(fixture), /Unknown thing kind/, "no table on the phone yet (a pull skips it, tests/unknownKinds.test.js)");
-      return;
-    }
     const { table, record } = fromWire(fixture);
     assert.deepEqual(toWire(table, record), [fixture]);
     for (const [field, entry] of Object.entries(record.fieldClock)) {

@@ -18,7 +18,9 @@ export const THING_TABLES = Object.freeze({
   customers: "customer",
   suppliers: "supplier",
   debts: "debt",
-  shop: "shop"
+  shop: "shop",
+  priceLevels: "priceLevel",
+  itemPrices: "itemPrice"
 });
 
 export const SYNCED_TABLE_NAMES = Object.freeze([...Object.keys(EVENT_TABLES), ...Object.keys(THING_TABLES)]);
@@ -64,13 +66,16 @@ export const CACHE_FIELDS = Object.freeze({
 // - ghanaCardNumber: device-local on every record (target-data-model.md decision 3), also inside an
 //   event's debt snapshots (src/sync/wire.js);
 // - a signature's strokes (rules_global.customer_proof.sync: the drawing stays on this phone and in
-//   backup files).
+//   backup files);
+// - a price level's deletedAt: a level is archived, never deleted (README "Price levels"), so the null
+//   every new thing is stamped with stays here.
 export const LOCAL_EVERYWHERE = Object.freeze(["fieldClock", "syncStatus", "synced", "ghanaCardNumber"]);
 export const LOCAL_ONLY_FIELDS = Object.freeze({
   customers: Object.freeze(["nameLower"]),
   suppliers: Object.freeze(["nameLower"]),
   reminders: Object.freeze(["nameLower"]),
-  signatures: Object.freeze(["strokes"])
+  signatures: Object.freeze(["strokes"]),
+  priceLevels: Object.freeze(["deletedAt"])
 });
 
 // Envelope fields that travel at the top of a wire record, not inside it. soldBy: the shared phone's

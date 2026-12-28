@@ -99,6 +99,9 @@ async function fillEveryTable() {
   const product = { name: "Milo 400g", defaultPricePesewas: 1200, createdAt: AT };
   await addThing(db.products, product);
   await addThing(db.suppliers, { name: "Kofi Supplies", createdAt: AT });
+  const level = { name: "Wholesale", isBase: false, sort: 1, archivedAt: null, createdAt: AT };
+  await addThing(db.priceLevels, level);
+  await addThing(db.itemPrices, { productId: product.id, priceLevelId: level.id, pricePesewas: 1000, createdAt: AT });
   const debt = { customerId: customer.id, customerName: "Ama", originalAmountPesewas: 5000, createdAt: AT };
   await addThing(db.debts, debt);
   if (!(await db.shop.count())) await addThing(db.shop, { name: "Ama’s Shop", createdAt: AT });

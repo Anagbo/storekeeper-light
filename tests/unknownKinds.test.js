@@ -11,9 +11,9 @@ import { pullOnce } from "../src/sync/pull.js";
 import { pushOnce, readSyncState, resetServerAwake, saveSyncState } from "../src/sync/push.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 
-// The price levels backend sends record kinds and fields this app does not know (priceLevel, itemPrice,
-// priceLevelId, priceSource; tests/fixtures/contract/README.md "Price levels"). An unknown kind is
-// skipped and the pull cursor moves past it; unknown fields are carried through unchanged.
+// A later server may send record kinds this app does not know: an unknown kind is skipped and the pull
+// cursor moves past it. The price level fields of a customer and a sale (priceLevelId, priceSource;
+// tests/fixtures/contract/README.md "Price levels") are carried through unchanged.
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/contract/${name}`, import.meta.url), "utf8"));
 const wholesale = fixture("things/priceLevel.json");
@@ -49,14 +49,20 @@ function serverWith(things, events = []) {
   return server;
 }
 
+// The server's price records under kind names no app knows.
+const asLaterKinds = (page) => ({
+  ...page,
+  things: page.things.map((thing) => (UNKNOWN_IDS.has(thing.id) ? { ...thing, kind: `later-${thing.kind}` } : thing))
+});
+
 // One record a page, so some pages hold nothing this app knows.
-async function pullAll(server) {
+async function pullAll(server, rename = (page) => page) {
   const requests = [];
   const result = await pullOnce(SHOP, {
     database,
     fetchPage: async (query) => {
       requests.push(query.since);
-      return server.fetchPage({ ...query, limit: 1 });
+      return rename(await server.fetchPage({ ...query, limit: 1 }));
     }
   });
   assert.equal(result.error, undefined);
@@ -89,11 +95,11 @@ async function assertSaleStored() {
   assert.equal(stored.amountPesewas, sale.payload.amountPesewas);
 }
 
-test("unknown kinds: the pull goes past priceLevel and itemPrice and stores the known records", async () => {
+test("unknown kinds: the pull goes past a kind it does not know and stores the known records", async () => {
   // The unknown ones first, between and last.
   const server = serverWith([base, wholesale], [sale]);
   server.push({ shopId: SHOP, things: structuredClone([customer, price]) });
-  const result = await pullAll(server);
+  const result = await pullAll(server, asLaterKinds);
 
   assert.equal(result.requests.length, 5);
   await assertCursorAtEnd(server, result);
@@ -139,13 +145,15 @@ test("unknown fields: sending everything again to a wiped server keeps the price
   assert.equal(wiped.event(sale.id).payload.items_json, sale.payload.items_json);
 });
 
-test("a shop with only its base level: nothing is stored and the phone still counts as empty", async () => {
+test("a shop with only its base level: the level is stored, nothing is queued and the phone still counts as empty", async () => {
   const server = serverWith([base]);
   const result = await pullAll(server);
 
   assert.deepEqual(result.requests, [0]);
   await assertCursorAtEnd(server, result);
-  await assertNotKept();
+  assert.deepEqual((await database.priceLevels.toArray()).map((level) => [level.id, level.name, level.isBase]), [[base.id, null, true]]);
+  assert.equal(await database.outbox.count(), 0);
+  assert.equal(await database.syncRejected.count(), 0);
   assert.equal((await countLocalRecords(SHOP)).hasRecords, false);
   // latestSeq is above 0 now, and the next pull does not start over.
   assert.deepEqual((await pullAll(server)).requests, [1]);

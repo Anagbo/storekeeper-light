@@ -60,7 +60,11 @@ export function mergePulledThing(tableName, local, pulled) {
   return next;
 }
 
+// Noted once: a pull that brings the same record again (from cursor 0) adds no second card.
 async function rejectAsConflict(database, table, recordId, at, detail) {
+  const noted = await database.syncRejected.where("recordId").equals(recordId)
+    .filter((entry) => entry.table === table && entry.reason === "conflict").count();
+  if (noted) return;
   console.warn(`Sync: the server's ${table} ${recordId} differs from the one on this phone (${detail}); the phone’s copy is kept.`);
   await database.syncRejected.add({ recordId, table, reason: "conflict", at });
 }
