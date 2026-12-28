@@ -106,13 +106,67 @@ test("a level the person may not buy at: the question, and Use prices the sale a
   assert.deepEqual([debt.customerId, debt.amountPesewas, sale.priceLevelId], ["c-kofi", 1200, BASE]);
 });
 
-test("a level the person may buy at stays without a question: a retail sale stays retail for a wholesale buyer", async () => {
+// PL-10 item 0: a level nobody set by hand is asked about when the person starts at another one, for every person.
+const AMA = "Use Ama’s Wholesale prices?";
+for (const role of ["owner", "salesperson"]) {
+  test(`${role}: a retail sale nobody set by hand, a wholesale buyer picked: asked; Keep stays, and picking them again asks nothing`, async () => {
+    const app = await start({ role });
+    await toOwe(app);
+    await pick(app, "Ama");
+    assert.ok(app.text().includes(AMA), app.text());
+    assert.deepEqual(buttons(app).slice(-2), ["Use Wholesale prices", "Keep Retail prices"]);
+    await answer(app, "Keep Retail prices");
+    assert.deepEqual(draft(), { customerId: "c-ama" });
+    assert.equal(owed(app), "Owed₵12.00");
+    await pick(app, "Ama");
+    noDialog(app);
+    assert.equal(owed(app), "Owed₵12.00");
+  });
+
+  test(`${role}: the same question answered Use takes the person's starting level`, async () => {
+    const app = await start({ role });
+    await toOwe(app);
+    await pick(app, "Ama");
+    await answer(app, "Use Wholesale prices");
+    assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
+    assert.equal(owed(app), "Owed₵10.00");
+  });
+}
+
+test("a level set by hand and allowed for the person stays without a question", async () => {
   const app = await start();
-  await toOwe(app);
+  await addMilo(app);
+  await byHand(app, 0);
+  await app.phoneBack();
+  await settled(app);
+  await app.tap(/^Next · /);
+  await app.tap("Owe");
+  await app.tap("Next");
+  await settled(app);
   await pick(app, "Ama");
   noDialog(app);
-  assert.deepEqual(draft(), {}, "the base level is always allowed");
   assert.equal(owed(app), "Owed₵12.00");
+});
+
+test("New person starting at Wholesale on a retail sale: asked on 34, Keep saves at Retail", async () => {
+  const app = await start();
+  await toOwe(app);
+  await newPerson(app, "yaw", "w");
+  await submit(app);
+  assert.match(app.text(), /Use Yaw’s Wholesale prices\?/);
+  await answer(app, "Keep Retail prices");
+  assert.equal(app.route, "WhenWillTheyPay");
+  assert.equal(app.params.amountPesewas, 1200);
+});
+
+test("money received: a level nobody set by hand is not asked about", async () => {
+  const app = await start();
+  await toSplit(app);
+  await typeCash(app, "9.00");
+  await oweTheRest(app);
+  await pick(app, "Ama");
+  noDialog(app);
+  assert.deepEqual(lines(), [[1200, 1200]]);
 });
 
 test("without change_sale_price_level: the person's starting level, and no question", async () => {
