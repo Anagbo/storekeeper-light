@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import CustomerTile from "./CustomerTile.jsx";
 import SellModeSwitch, { sellColumns } from "./SellModeSwitch.jsx";
 import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
@@ -57,17 +58,20 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
   const hasCart = cart.length > 0 && (result !== undefined || !hasItemLine(cart)) && !needsItem;
   const doneDisabled = !hasCart || busy;
 
+  // The customer dialog of the tile is open: Enter there never records the sale.
+  const [choosingCustomer, setChoosingCustomer] = useState(false);
+
   useEffect(() => {
     if (background) return undefined;
     function handleKeyboard(event) {
-      if (largeAmount.open || !isDoneEnter(event) || doneDisabled) return;
+      if (largeAmount.open || choosingCustomer || !isDoneEnter(event) || doneDisabled) return;
       event.preventDefault();
       // one_path_select_first 4: Enter follows the bottom button (the save runs only with Cash chosen).
       pay.continueSale();
     }
     window.addEventListener("keydown", handleKeyboard);
     return () => window.removeEventListener("keydown", handleKeyboard);
-  }, [background, doneDisabled, paymentMethod, total, largeAmount.open]);
+  }, [background, doneDisabled, paymentMethod, total, largeAmount.open, choosingCustomer]);
 
   const error = sale.error || pay.error;
   return (
@@ -99,6 +103,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
         </div>
 
         <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-edge bg-white p-[17px]">
+          {/* Price levels: the customer and the level of the sale, first in the pane (design section 11). */}
+          <CustomerTile onOpenChange={setChoosingCustomer} />
           <CardTitle as="h2" id="this-sale">{t("sellItems.thisSale")}</CardTitle>
           {cart.length > 0
             ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} />

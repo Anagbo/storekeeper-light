@@ -258,6 +258,26 @@ test("a sale to a customer at another level has the same lines and total as befo
   assert.deepEqual(JSON.parse(saleRecord.items_json).map((line) => [line.unitPricePesewas, line.total_amount, line.priceLevelId, line.priceSource]), [[1200, 1200, undefined, undefined]]);
 });
 
+test("wide: the tile is first in This sale; Enter records nothing while its dialog is open", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start({ width: 1024 });
+  await addMilo(app);
+  const pane = nodes(app).find((node) => node.type === "section" && node.props["aria-labelledby"] === "this-sale");
+  const first = [...walk(pane)].find((node) => node !== pane && typeof node.type === "string");
+  assert.notEqual(first.props["data-customer-tile"], undefined, "the tile is the pane's first element");
+
+  await openSheet(app);
+  assert.equal(marked(app, "data-wide-dialog").length, 1);
+  assert.equal(levelRows(app)[0].props.autoFocus, true, "focus starts on the levels");
+  for (const listener of globalThis.window.__listeners.keydown ?? []) listener({ key: "Enter", target: null, preventDefault() {} });
+  await app.settle();
+  assert.equal(await m.db.transactions.count(), 0);
+  await pick(app, "Ama");
+  assert.equal(marked(app, "data-wide-dialog").length, 0);
+  assert.equal(tileName(app), "Customer Ama, Selling at Wholesale");
+});
+
 test("the draft keeps the customer through a trip away and back; a saved sale and Leave end it", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");
