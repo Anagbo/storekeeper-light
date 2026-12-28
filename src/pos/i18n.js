@@ -536,6 +536,8 @@ const ENGLISH = Object.freeze({
   "sale.customer": "Customer",
   "sale.sellingAt": "Selling at {level}",
   "sale.sellingFor": "Selling at {level} prices for {name}.",
+  // The sheet in a shop with no saved customers at all (words approved 28 Dec 2026); 17 keeps credit.noDebtors.
+  "sale.noCustomers": "No customers yet. Add a new person to continue.",
   // The question of Who owes you? when the person's level is not the sale's (words approved 28 Dec 2026).
   "sale.useLevelQuestion": "Use {name}’s {level} prices?",
   "sale.useLevel": "Use {level} prices",

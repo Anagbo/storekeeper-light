@@ -300,6 +300,21 @@ test("the sheet without a search: five at most, those at another level first, th
   assert.match(textOf(sheet(app)), new RegExp(m.posText("credit.searchResults")));
 });
 
+test("a shop with no saved customers: the sheet says so, and 17 keeps its own line", async () => {
+  await seedShop();
+  const app = await start();
+  await openSheet(app);
+  assert.match(textOf(sheet(app)), /No customers yet\. Add a new person to continue\./);
+  assert.doesNotMatch(textOf(sheet(app)), /No existing debtors yet/);
+  await app.phoneBack();
+  await settled(app);
+
+  await addMilo(app);
+  await toOwe(app);
+  assert.match(app.text(), /No existing debtors yet\. Add a new person to continue\./);
+  assert.doesNotMatch(app.text(), /No customers yet/);
+});
+
 test("wide: the tile is first in This sale; Enter records nothing while its dialog is open", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");

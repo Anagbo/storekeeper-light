@@ -139,7 +139,7 @@ export default function CustomerPicker({ picker, query, onQuery, selectedId = nu
               onSelect={() => onSelect(customer)}
             />
           ))}
-          {!filteredCustomers.length && <p className="rounded-xl bg-light-press p-3">{hasSearchText(query) ? t("credit.noMatches") : t("credit.noDebtors")}</p>}
+          {!filteredCustomers.length && <p className="rounded-xl bg-light-press p-3">{hasSearchText(query) ? t("credit.noMatches") : levels ? t("sale.noCustomers") : t("credit.noDebtors")}</p>}
         </div>
       )}
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
