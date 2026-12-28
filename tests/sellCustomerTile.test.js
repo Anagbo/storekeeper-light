@@ -278,6 +278,24 @@ test("wide: the tile is first in This sale; Enter records nothing while its dial
   assert.equal(tileName(app), "Customer Ama, Selling at Wholesale");
 });
 
+test("a level archived under a draft shows as Retail and stays stored; the choice is kept in memory only, so a reload drops it", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start();
+  await openSheet(app);
+  await pick(app, "Ama");
+  assert.equal(tileName(app), "Customer Ama, Selling at Wholesale");
+
+  await m.db.priceLevels.update("w", { archivedAt: 9 });
+  await settled(app);
+  assert.equal(tileName(app), "Customer Ama, Selling at Retail");
+  assert.equal(tile(app).props["data-level-look"], "base");
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" }, "the stored value is not rewritten");
+
+  const stored = JSON.stringify([await m.db.meta.toArray(), await m.db.outbox.toArray(), globalThis.localStorage ?? null, globalThis.sessionStorage ?? null]);
+  assert.doesNotMatch(stored, /c-ama|priceLevelId/);
+});
+
 test("the draft keeps the customer through a trip away and back; a saved sale and Leave end it", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");
