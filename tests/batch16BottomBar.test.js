@@ -90,7 +90,8 @@ const hasContractExit = (screen) => screen.controls.some((control) => control.to
 const EXIT_IN_CODE_ONLY = {
   "16": { file: "src/pos/SplitPayment.jsx", fn: "SplitPayment", needle: "onClick={onBack}" },
   "17": { file: "src/pos/CreditScreens.jsx", fn: "WhoOwesYou", needle: "onClick={onBack}" },
-  ManualDebtSaved: { file: "src/pos/ManualDebtScreens.jsx", fn: "ManualDebtSaved", needle: "onClick={onDone}" }
+  "94": { file: "src/pos/CustomersScreen.jsx", fn: "Customers", needle: "onBack={onBack}" },
+  ManualDebtSaved:{ file: "src/pos/ManualDebtScreens.jsx", fn: "ManualDebtSaved", needle: "onClick={onDone}" }
 };
 
 function functionBody(source, name) {
