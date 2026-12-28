@@ -340,7 +340,7 @@ test("wide: the tile is first in This sale; Enter records nothing while its dial
 });
 
 // PL-7 F3: the wide dialog's columns. The people column holds the search, Remove under it, the people and New person.
-test("wide: levels and people in two columns of the large dialog; without the capability one column", async () => {
+test("wide: levels and people in two columns of the large dialog; without the capability one column until a customer with a level of their own", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");
   for (const [role, two] of [["owner", true], ["salesperson", false]]) {
@@ -356,11 +356,15 @@ test("wide: levels and people in two columns of the large dialog; without the ca
     assert.equal(marked(app, "data-customer-people-column").length, 1, role);
     await pick(app, "Ama");
     await openSheet(app);
+    // Ama may buy at Wholesale, so both now have level rows.
+    assert.equal(/w-\[720px\]/.test(dialog().props.className), true, `${role}, with Ama`);
+    assert.deepEqual(levelRows(app).map((node) => textOf(node).trim()), role === "owner" ? ["Retail", "Wholesale", "Distributor"] : ["Retail", "Wholesale"], role);
     const column = marked(app, "data-customer-people-column")[0];
+    // PosSecondaryButton is a component here: its own node carries the mark.
     const marks = [...walk(column)].filter((node) => typeof node.type === "string" &&
       (node.type === "input" || node.type === "button" || node.props["data-people-scroll"] !== undefined))
-      .map((node) => (node.type === "input" ? "search" : node.props["data-remove-customer"] !== undefined ? "remove" : node.props["data-people-scroll"] !== undefined ? "people" : textOf(node).trim()));
-    assert.deepEqual(marks.slice(0, 3), ["search", "remove", "people"], role);
+      .map((node) => (node.type === "input" ? "search" : node.props["data-edit-sale-customer"] !== undefined ? "edit" : node.props["data-remove-customer"] !== undefined ? "remove" : node.props["data-people-scroll"] !== undefined ? "people" : textOf(node).trim()));
+    assert.deepEqual(marks.slice(0, 4), ["search", "edit", "remove", "people"], role);
     assert.match(marks.at(-1), /New person$/, role);
     await app.phoneBack();
     await settled(app);

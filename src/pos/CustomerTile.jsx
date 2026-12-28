@@ -46,7 +46,7 @@ export function useSaleCustomer() {
   const level = choices.find((choice) => choice.id === id) ?? choices[0];
   // An answer still of the person before is not shown as this one.
   const person = customerId && found?.id === customerId ? found : null;
-  return { customerId: person ? customerId : null, name: person ? displayName(person.name) : "", level, isBase: level === choices[0], choices, records };
+  return { customerId: person ? customerId : null, customer: person, name: person ? displayName(person.name) : "", level, isBase: level === choices[0], choices, records };
 }
 
 // The tile's accessible name, all of it: the customer word, the name when one is chosen, and the level.

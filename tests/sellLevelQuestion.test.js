@@ -4,9 +4,10 @@ import { beforeEach, test } from "node:test";
 import { freshShop, openAs, reloadQueries } from "./helpers/roleApp.js";
 import { textOf, walk } from "./helpers/renderJsx.js";
 
-// Price levels on Sell, part 2: the question of Who owes you? when the person picked sells at another level.
+// Price levels on Sell, part 2: the question of Who owes you? when the person picked may not buy at the sale's level
+// (design section 13, points 6 and 7). The base level is always allowed, so the question needs a sale at another one.
 const BASE = "level-base";
-const QUESTION = "Use Ama’s Wholesale prices?";
+const QUESTION = "Use Kofi’s Retail prices?";
 
 let m;
 let shopId;
@@ -34,23 +35,33 @@ async function settled(app) {
 async function person(id, name, priceLevelId) {
   await m.db.customers.add({ id, name, nameLower: name.toLowerCase(), phone: "", ghanaCardNumber: "", totalDebtPesewas: 0, createdAt: 1, updatedAt: 1, shopId, ...(priceLevelId && { priceLevelId }) });
 }
-// Milo 12, at Wholesale 10; Ama buys at Wholesale, Kofi and Esi at Retail.
-async function start({ levels = [level(BASE, null, 0, true), level("w", "Wholesale", 1)], width } = {}) {
+// Milo 12, at Wholesale 10; Ama may buy at Wholesale, Kofi and Esi only at Retail.
+async function start({ levels = [level(BASE, null, 0, true), level("w", "Wholesale", 1)], width, role = "owner" } = {}) {
   await m.db.priceLevels.bulkAdd(levels);
   const milo = await m.products.createProduct({ name: "Milo", price: "12", cost: "9" });
   await m.db.itemPrices.add({ id: "p-w", productId: milo.id, priceLevelId: "w", pricePesewas: 1000, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
   await person("c-ama", "Ama", "w");
   await person("c-kofi", "Kofi");
   await person("c-esi", "Esi");
-  const app = await openAs(m, shopId, "owner", { width });
+  const app = await openAs(m, shopId, role, { width });
   app.restoreConsole();
   await settled(app);
   await settled(app);
   return app;
 }
-async function toOwe(app) {
+async function addMilo(app) {
   nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
   await settled(app);
+}
+// The sale at Wholesale, chosen by hand on the Sell sheet, which is then closed.
+async function toWholesale(app) {
+  await byHand(app, 1);
+  await app.phoneBack();
+  await settled(app);
+}
+async function toOwe(app, { wholesale = false } = {}) {
+  await addMilo(app);
+  if (wholesale) await toWholesale(app);
   if (app.button(/^Next · /)) await app.tap(/^Next · /);
   await app.tap("Owe");
   await app.tap("Next");
@@ -68,64 +79,91 @@ async function pick(app, name) {
   await settled(app);
 }
 const answer = async (app, words) => { await app.tap(words); return settled(app); };
+const noDialog = (app) => assert.equal(nodes(app).filter((node) => node.props?.role === "alertdialog").length, 0);
 
-test("another level: the question, and Use prices the sale again and 17 shows the new amount", async () => {
+test("a level the person may not buy at: the question, and Use prices the sale again and 17 shows the new amount", async () => {
   const app = await start();
-  await toOwe(app);
-  assert.equal(owed(app), "Owed₵12.00");
-  await pick(app, "Ama");
+  await toOwe(app, { wholesale: true });
+  assert.equal(owed(app), "Owed₵10.00");
+  await pick(app, "Kofi");
   assert.ok(asking(app), app.text());
-  assert.deepEqual(buttons(app).slice(-2), ["Use Wholesale prices", "Keep Retail prices"]);
+  assert.deepEqual(buttons(app).slice(-2), ["Use Retail prices", "Keep Wholesale prices"]);
   assert.equal(buttons(app).filter((words) => words === "Cancel").length, 0);
   assert.equal(nodes(app).filter((node) => node.props?.role === "alertdialog").length, 1);
-  assert.deepEqual(draft(), {}, "nothing changes before the answer");
+  assert.deepEqual(draft(), { priceLevelId: "w" }, "nothing changes before the answer");
 
-  await answer(app, "Use Wholesale prices");
+  await answer(app, "Use Retail prices");
   assert.equal(asking(app), false);
-  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
-  assert.equal(owed(app), "Owed₵10.00");
-  assert.deepEqual(cart().map((line) => [line.unitPricePesewas, line.priceLevelId]), [[1000, "w"]]);
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: BASE });
+  assert.equal(owed(app), "Owed₵12.00");
+  assert.deepEqual(cart().map((line) => [line.unitPricePesewas, line.priceLevelId]), [[1200, BASE]]);
 
   await app.tap("Next");
   await app.tap(/^Save/);
   await settled(app);
   const [debt] = await m.db.debts.toArray();
   const [sale] = await m.db.transactions.toArray();
-  assert.deepEqual([debt.customerId, debt.amountPesewas, sale.priceLevelId], ["c-ama", 1000, "w"]);
+  assert.deepEqual([debt.customerId, debt.amountPesewas, sale.priceLevelId], ["c-kofi", 1200, BASE]);
+});
+
+test("a level the person may buy at stays without a question: a retail sale stays retail for a wholesale buyer", async () => {
+  const app = await start();
+  await toOwe(app);
+  await pick(app, "Ama");
+  noDialog(app);
+  assert.deepEqual(draft(), {}, "the base level is always allowed");
+  assert.equal(owed(app), "Owed₵12.00");
+});
+
+test("without change_sale_price_level: the person's starting level, and no question", async () => {
+  const app = await start({ role: "salesperson" });
+  await addMilo(app);
+  await openSheet(app);
+  await pick(app, "Ama");
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
+  if (app.button(/^Next · /)) await app.tap(/^Next · /);
+  await app.tap("Owe");
+  await app.tap("Next");
+  await settled(app);
+  assert.equal(owed(app), "Owed₵10.00");
+  await pick(app, "Kofi");
+  noDialog(app);
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: BASE });
+  assert.equal(owed(app), "Owed₵12.00");
 });
 
 test("Keep sets the customer and leaves the level and the prices", async () => {
   const app = await start();
-  await toOwe(app);
-  await pick(app, "Ama");
-  await answer(app, "Keep Retail prices");
+  await toOwe(app, { wholesale: true });
+  await pick(app, "Kofi");
+  await answer(app, "Keep Wholesale prices");
   assert.equal(asking(app), false);
-  assert.deepEqual(draft(), { customerId: "c-ama" }, "the level stays: the base, stored as nothing");
-  assert.equal(owed(app), "Owed₵12.00");
-  assert.equal(cart()[0].unitPricePesewas, 1200);
-  await pick(app, "Ama");
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
+  assert.equal(owed(app), "Owed₵10.00");
+  assert.equal(cart()[0].unitPricePesewas, 1000);
+  await pick(app, "Kofi");
   assert.equal(asking(app), false, "already the sale's customer");
-  assert.deepEqual(draft(), { customerId: "c-ama" }, "picking them again does not bring their level back");
-  assert.equal(owed(app), "Owed₵12.00");
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" }, "picking them again does not bring their level back");
+  assert.equal(owed(app), "Owed₵10.00");
 });
 
 test("the phone's back answers Keep and stays on 17", async () => {
   const app = await start();
-  await toOwe(app);
-  await pick(app, "Ama");
+  await toOwe(app, { wholesale: true });
+  await pick(app, "Kofi");
   await app.phoneBack();
   await settled(app);
   assert.equal(app.route, "WhoOwesYou");
   assert.equal(asking(app), false);
-  assert.deepEqual(draft(), { customerId: "c-ama" });
-  assert.equal(owed(app), "Owed₵12.00");
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
+  assert.equal(owed(app), "Owed₵10.00");
 });
 
 test("the same level asks nothing: with no customer the pick stays off the draft, with one it becomes the customer", async () => {
   const app = await start();
   await toOwe(app);
   await pick(app, "Kofi");
-  assert.equal(nodes(app).filter((node) => node.props?.role === "alertdialog").length, 0);
+  noDialog(app);
   assert.deepEqual(draft(), {});
 });
 
@@ -142,7 +180,7 @@ test("a customer on the draft: a person at its level is taken without a question
   assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: BASE });
   assert.equal(owed(app), "Owed₵12.00");
   await pick(app, "Esi");
-  assert.equal(nodes(app).filter((node) => node.props?.role === "alertdialog").length, 0);
+  noDialog(app);
   assert.deepEqual(draft(), { customerId: "c-esi", priceLevelId: BASE });
 });
 
@@ -150,14 +188,14 @@ test("a shop with one level asks nothing", async () => {
   const app = await start({ levels: [level(BASE, null, 0, true)] });
   await toOwe(app);
   await pick(app, "Ama");
-  assert.equal(nodes(app).filter((node) => node.props?.role === "alertdialog").length, 0);
+  noDialog(app);
   assert.deepEqual(draft(), {});
 });
 
 // Money already received: 16 Split payment from 55.
-async function toSplit(app) {
-  nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
-  await settled(app);
+async function toSplit(app, { wholesale = false } = {}) {
+  await addMilo(app);
+  if (wholesale) await toWholesale(app);
   await app.tap(/^Next · /);
   await app.tap(/Split payment$/);
   await app.tap("Next");
@@ -175,22 +213,21 @@ async function oweTheRest(app) {
   assert.equal(app.route, "WhoOwesYou");
 }
 const lines = () => cart().map((line) => [line.unitPricePesewas, line.total_amount]);
-const noDialog = (app) => assert.equal(nodes(app).filter((node) => node.props?.role === "alertdialog").length, 0);
 
 test("money received in a split: no question, the person is taken, the level, lines and total stay", async () => {
   const app = await start();
-  await toSplit(app);
-  await typeCash(app, "11.00");
+  await toSplit(app, { wholesale: true });
+  await typeCash(app, "9.00");
   await oweTheRest(app);
   assert.equal(owed(app), "Owed₵1.00");
-  await pick(app, "Ama");
+  await pick(app, "Kofi");
   noDialog(app);
-  assert.deepEqual(draft(), { customerId: "c-ama" });
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
   assert.equal(owed(app), "Owed₵1.00");
-  assert.deepEqual(lines(), [[1200, 1200]]);
-  await pick(app, "Ama");
-  assert.deepEqual(draft(), { customerId: "c-ama" });
-  assert.deepEqual(lines(), [[1200, 1200]], "picked again: still no new prices");
+  assert.deepEqual(lines(), [[1000, 1000]]);
+  await pick(app, "Kofi");
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
+  assert.deepEqual(lines(), [[1000, 1000]], "picked again: still no new prices");
 
   await app.tap("Next");
   await app.tap(/^Save/);
@@ -200,34 +237,34 @@ test("money received in a split: no question, the person is taken, the level, li
   await settled(app);
   const [debt] = await m.db.debts.toArray();
   const [sale] = await m.db.transactions.toArray();
-  assert.deepEqual([debt.customerId, debt.amountPesewas, sale.amountPesewas, sale.priceLevelId], ["c-ama", 100, 1200, BASE]);
+  assert.deepEqual([debt.customerId, debt.amountPesewas, sale.amountPesewas, sale.priceLevelId], ["c-kofi", 100, 1000, "w"]);
 });
 
 test("a split left with Back holds its cash: Owe then asks nothing", async () => {
   const app = await start();
-  await toSplit(app);
-  await typeCash(app, "11.00");
+  await toSplit(app, { wholesale: true });
+  await typeCash(app, "9.00");
   await app.tap("Back");
   await app.tap("Owe");
   await app.tap("Next");
   await settled(app);
-  await pick(app, "Ama");
+  await pick(app, "Kofi");
   noDialog(app);
-  assert.deepEqual(draft(), { customerId: "c-ama" });
-  assert.deepEqual(lines(), [[1200, 1200]]);
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
+  assert.deepEqual(lines(), [[1000, 1000]]);
 });
 
 test("no money received: a split only filled in by the screen, or with all of it owed, asks as before", async () => {
   const app = await start();
-  await toSplit(app);
+  await toSplit(app, { wholesale: true });
   await app.tap("Back");
   await app.tap("Owe");
   await app.tap("Next");
   await settled(app);
-  await pick(app, "Ama");
+  await pick(app, "Kofi");
   assert.ok(asking(app), app.text());
-  await answer(app, "Use Wholesale prices");
-  assert.equal(owed(app), "Owed₵10.00");
+  await answer(app, "Use Retail prices");
+  assert.equal(owed(app), "Owed₵12.00");
 });
 
 // 34 New person, from 17.
@@ -251,64 +288,65 @@ async function save(app) {
   const [debt] = await m.db.debts.toArray();
   const [sale] = await m.db.transactions.toArray();
   const person = await m.db.customers.get(debt.customerId);
-  return [person.name, person.priceLevelId, debt.amountPesewas, sale.priceLevelId];
+  return [person.name, person.priceLevelId === "w" ? "w" : "base", debt.amountPesewas, sale.priceLevelId];
 }
 
-test("New person at another level: the same question, and Use prices the sale again before 18 saves it", async () => {
+test("New person who may not buy at the sale's level: the same question, and Use prices the sale again before 18 saves it", async () => {
   const app = await start();
-  await toOwe(app);
-  await newPerson(app, "yaw", "w");
+  await toOwe(app, { wholesale: true });
+  await newPerson(app, "yaw");
   await submit(app);
   assert.equal(app.route, "NewPerson");
-  assert.match(app.text(), /Use Yaw’s Wholesale prices\?/);
-  assert.deepEqual(buttons(app).slice(-2), ["Use Wholesale prices", "Keep Retail prices"]);
-  await answer(app, "Use Wholesale prices");
+  assert.match(app.text(), /Use Yaw’s Retail prices\?/);
+  assert.deepEqual(buttons(app).slice(-2), ["Use Retail prices", "Keep Wholesale prices"]);
+  await answer(app, "Use Retail prices");
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.deepEqual(draft(), { priceLevelId: "w" });
-  assert.deepEqual(lines(), [[1000, 1000]]);
-  assert.equal(app.params.amountPesewas, 1000);
-  assert.deepEqual(await save(app), ["Yaw", "w", 1000, "w"]);
+  assert.deepEqual(draft(), { priceLevelId: BASE });
+  assert.deepEqual(lines(), [[1200, 1200]]);
+  assert.equal(app.params.amountPesewas, 1200);
+  assert.deepEqual(await save(app), ["Yaw", "base", 1200, BASE]);
 });
 
 test("New person, Keep: the prices stay, and Back from 18 does not ask a second time", async () => {
   const app = await start();
-  await toOwe(app);
-  await newPerson(app, "yaw", "w");
+  await toOwe(app, { wholesale: true });
+  await newPerson(app, "yaw");
   await submit(app);
-  await answer(app, "Keep Retail prices");
+  await answer(app, "Keep Wholesale prices");
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.equal(app.params.amountPesewas, 1200);
+  assert.equal(app.params.amountPesewas, 1000);
   await app.phoneBack();
   await settled(app);
   assert.equal(app.route, "NewPerson");
   await submit(app);
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.deepEqual(await save(app), ["Yaw", "w", 1200, BASE]);
+  assert.deepEqual(await save(app), ["Yaw", "base", 1000, "w"]);
 });
 
-test("New person at the sale's level: no question; the sale's customer before them is dropped from the draft", async () => {
+test("New person who may buy at the sale's level: no question; the sale's customer before them is dropped from the draft", async () => {
   const app = await start();
-  await toOwe(app);
+  marked(app, "data-customer-tile")[0].props.onClick();
+  await settled(app);
   await pick(app, "Ama");
-  await answer(app, "Keep Retail prices");
-  await newPerson(app, "yaw");
+  await toOwe(app);
+  await newPerson(app, "yaw", "w");
   await submit(app);
   noDialog(app);
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.deepEqual(draft(), { priceLevelId: BASE });
-  assert.equal(app.params.amountPesewas, 1200);
+  assert.deepEqual(draft(), { priceLevelId: "w" });
+  assert.equal(app.params.amountPesewas, 1000);
 });
 
-test("Use this person on 34: asked for one at another level, not for the sale's own customer", async () => {
+test("Use this person on 34: asked for one who may not buy at the level, not for the sale's own customer", async () => {
   const app = await start();
-  await toOwe(app);
-  await newPerson(app, "Ama");
+  await toOwe(app, { wholesale: true });
+  await newPerson(app, "Kofi");
   await app.tap("Use this person");
   await settled(app);
   assert.ok(asking(app), app.text());
-  await answer(app, "Keep Retail prices");
+  await answer(app, "Keep Wholesale prices");
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.deepEqual(draft(), { customerId: "c-ama" });
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
 
   await app.phoneBack();
   await settled(app);
@@ -316,60 +354,57 @@ test("Use this person on 34: asked for one at another level, not for the sale's 
   await settled(app);
   noDialog(app);
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.deepEqual(draft(), { customerId: "c-ama" });
-  assert.equal(app.params.amountPesewas, 1200);
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
+  assert.equal(app.params.amountPesewas, 1000);
 });
 
 test("New person after money was received: no question, and the prices stay", async () => {
   const app = await start();
-  await toSplit(app);
-  await typeCash(app, "11.00");
+  await toSplit(app, { wholesale: true });
+  await typeCash(app, "9.00");
   await oweTheRest(app);
-  await newPerson(app, "yaw", "w");
+  await newPerson(app, "yaw");
   await submit(app);
   noDialog(app);
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.deepEqual(lines(), [[1200, 1200]]);
+  assert.deepEqual(lines(), [[1000, 1000]]);
 });
 
 test("the phone's back on 34's question is Keep", async () => {
   const app = await start();
-  await toOwe(app);
-  await newPerson(app, "yaw", "w");
+  await toOwe(app, { wholesale: true });
+  await newPerson(app, "yaw");
   await submit(app);
   await app.phoneBack();
   await settled(app);
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.deepEqual(lines(), [[1200, 1200]]);
+  assert.deepEqual(lines(), [[1000, 1000]]);
 });
 
 test("wide: 34 asks in the wide dialog too", async () => {
   const app = await start({ width: 1024 });
-  nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
-  await settled(app);
+  await addMilo(app);
+  await toWholesale(app);
   await app.tap("Owe");
   await app.tap("Next");
   await settled(app);
-  await newPerson(app, "yaw", "w");
+  await newPerson(app, "yaw");
   await submit(app);
   assert.equal(marked(app, "data-wide-dialog").length, 1);
-  await answer(app, "Use Wholesale prices");
+  await answer(app, "Use Retail prices");
   assert.equal(marked(app, "data-wide-dialog").length, 0);
   assert.equal(app.route, "WhenWillTheyPay");
-  assert.equal(app.params.amountPesewas, 1000);
+  assert.equal(app.params.amountPesewas, 1200);
 });
 
-// F2: on the Sell tile's sheet the question is asked only when the level was set by hand and the person's differs.
+// F2 and section 13: on the Sell tile's sheet the question is asked only when the level was set by hand and the person
+// may not buy at it.
 const setBy = () => globalThis.__posSaleDraft.get().saleLevelOrigin?.by ?? "default";
 const tileWords = (app) => marked(app, "data-customer-tile")[0].props["aria-label"];
 const sheets = (app) => marked(app, "data-customer-sheet").length;
 const said = (app) => textOf(marked(app, "data-sale-said")[0]);
 const questions = (app) => nodes(app).filter((node) => node.props?.role === "alertdialog").length;
 const prices = () => cart().map((line) => [line.unitPricePesewas, line.priceLevelId]);
-async function addMilo(app) {
-  nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
-  await settled(app);
-}
 async function openSheet(app) {
   if (sheets(app)) return;
   marked(app, "data-customer-tile")[0].props.onClick();
@@ -387,15 +422,17 @@ async function onSell(app, name) {
 }
 
 const byCustomer = (name) => (app) => onSell(app, name);
-for (const [from, before, name, levelId] of [
-  ["default", null, "Kofi", BASE],
-  ["default", null, "Ama", "w"],
-  ["customer", byCustomer("Kofi"), "Esi", BASE],
-  ["customer", byCustomer("Ama"), "Kofi", BASE],
-  ["hand", (app) => byHand(app, 1), "Ama", "w"],
-  ["hand", (app) => byHand(app, 0), "Kofi", BASE]
+for (const [from, before, name, levelId, then] of [
+  ["default", null, "Kofi", BASE, "customer"],
+  ["default", null, "Ama", "w", "customer"],
+  ["customer", byCustomer("Kofi"), "Esi", BASE, "customer"],
+  ["customer", byCustomer("Ama"), "Kofi", BASE, "customer"],
+  // Set by hand and allowed for the person: it stays, still by hand.
+  ["hand", (app) => byHand(app, 1), "Ama", "w", "hand"],
+  ["hand", (app) => byHand(app, 0), "Kofi", BASE, "hand"],
+  ["hand", (app) => byHand(app, 0), "Ama", BASE, "hand"]
 ]) {
-  test(`Sell, level set by ${from}, ${name} at ${levelId === "w" ? "Wholesale" : "Retail"}: no question`, async () => {
+  test(`Sell, level set by ${from}, ${name} then sells at ${levelId === "w" ? "Wholesale" : "Retail"}: no question`, async () => {
     const app = await start();
     await addMilo(app);
     await before?.(app);
@@ -404,13 +441,13 @@ for (const [from, before, name, levelId] of [
     assert.equal(questions(app), 0);
     assert.equal(sheets(app), 0);
     assert.equal(draft().priceLevelId, levelId);
-    assert.equal(setBy(), "customer");
+    assert.equal(setBy(), then);
     assert.equal(said(app), `Selling at ${levelId === "w" ? "Wholesale" : "Retail"} prices for ${name}.`);
     assert.deepEqual(prices(), [[levelId === "w" ? 1000 : 1200, levelId]]);
   });
 }
 
-test("Sell, set by hand and the person differs: asked after the sheet has closed, and Use takes their level", async () => {
+test("Sell, set by hand and not allowed for the person: asked after the sheet has closed, and Use takes their level", async () => {
   const app = await start();
   await addMilo(app);
   await byHand(app, 1);
@@ -439,58 +476,58 @@ test("Sell, set by hand and the person differs: asked after the sheet has closed
 test("Sell, Keep: the person at the level as it is, still by hand; removing them asks nothing; the sale saves at it", async () => {
   const app = await start();
   await addMilo(app);
-  await byHand(app, 0);
-  await onSell(app, "Ama");
-  assert.match(app.text(), /Use Ama’s Wholesale prices\?/);
-  await answer(app, "Keep Retail prices");
-  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: BASE });
+  await byHand(app, 1);
+  await onSell(app, "Kofi");
+  assert.match(app.text(), /Use Kofi’s Retail prices\?/);
+  await answer(app, "Keep Wholesale prices");
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
   assert.equal(setBy(), "hand");
-  assert.deepEqual(prices(), [[1200, BASE]]);
-  assert.equal(tileWords(app), "Customer Ama, Selling at Retail");
+  assert.deepEqual(prices(), [[1000, "w"]]);
+  assert.equal(tileWords(app), "Customer Kofi, Selling at Wholesale");
 
   await openSheet(app);
   marked(app, "data-remove-customer")[0].props.onClick();
   await settled(app);
   assert.equal(questions(app), 0);
-  assert.deepEqual(draft(), { priceLevelId: BASE });
+  assert.deepEqual(draft(), { priceLevelId: "w" });
   assert.equal(setBy(), "hand", "removing a customer keeps the level and who set it");
 
-  await onSell(app, "Ama");
+  await onSell(app, "Kofi");
   assert.equal(questions(app), 1, "and so it is asked again");
-  await answer(app, "Keep Retail prices");
+  await answer(app, "Keep Wholesale prices");
   await app.payThroughReview("Cash");
   await settled(app);
   const [sale] = await m.db.transactions.toArray();
-  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [1200, BASE]);
-  assert.equal((await m.db.customers.get("c-ama")).priceLevelId, "w");
+  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [1000, "w"]);
+  assert.equal((await m.db.customers.get("c-kofi")).priceLevelId, undefined);
 
   assert.equal(setBy(), "default", "cleared with the draft");
-  await onSell(app, "Ama");
+  await onSell(app, "Kofi");
   assert.equal(questions(app), 0);
-  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: BASE });
 });
 
 test("Sell, the phone's back on the question is Keep; after Use the sale saves at the person's level", async () => {
   const app = await start();
   await addMilo(app);
-  await byHand(app, 0);
-  await onSell(app, "Ama");
+  await byHand(app, 1);
+  await onSell(app, "Kofi");
   await app.phoneBack();
   await settled(app);
   assert.equal(questions(app), 0);
   assert.equal(app.route, "SellWithItems");
-  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: BASE });
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "w" });
   assert.equal(setBy(), "hand");
 
   await openSheet(app);
   marked(app, "data-remove-customer")[0].props.onClick();
   await settled(app);
-  await onSell(app, "Ama");
-  await answer(app, "Use Wholesale prices");
+  await onSell(app, "Kofi");
+  await answer(app, "Use Retail prices");
   await app.payThroughReview("Cash");
   await settled(app);
   const [sale] = await m.db.transactions.toArray();
-  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [1000, "w"]);
+  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [1200, BASE]);
 });
 
 test("wide: the Sell dialog closes before the question, and Use prices This sale again", async () => {
@@ -508,16 +545,16 @@ test("wide: the Sell dialog closes before the question, and Use prices This sale
   assert.equal(textOf(nodes(app).find((node) => node.props?.["data-sale-total"] !== undefined)), "Total₵12.00");
 });
 
-test("wide: the question is the wide dialog, and Use prices the sale again", async () => {
+test("wide: the question on 17 is the wide dialog, and Use prices the sale again", async () => {
   const app = await start({ width: 1024 });
-  nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
-  await settled(app);
+  await addMilo(app);
+  await toWholesale(app);
   await app.tap("Owe");
   await app.tap("Next");
   await settled(app);
-  await pick(app, "Ama");
+  await pick(app, "Kofi");
   assert.equal(marked(app, "data-wide-dialog").length, 1);
-  await answer(app, "Use Wholesale prices");
+  await answer(app, "Use Retail prices");
   assert.equal(marked(app, "data-wide-dialog").length, 0);
-  assert.equal(owed(app), "Owed₵10.00");
+  assert.equal(owed(app), "Owed₵12.00");
 });

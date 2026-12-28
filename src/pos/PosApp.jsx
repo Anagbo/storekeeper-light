@@ -49,7 +49,8 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
-import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, repriceSaleDraft, saleCustomerOf, saleDraftProgress, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
+import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, repriceSaleDraft, saleCustomerOf, saleDraftProgress, SaleMoneyContext, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
+import { saleHoldsMoney } from "./paymentAmount.js";
 import { useLiveQuery } from "dexie-react-hooks";
 import { loadPriceBook, PriceBookContext, saleLevelForSave } from "./priceBook.js";
 import { repriceLines } from "../lib/salePricing.js";
@@ -1469,6 +1470,8 @@ export default function PosApp() {
     <LayoutContext.Provider value={layout}>
     <PriceBookContext.Provider value={priceBook ?? null}>
     <LeaveGuardContext.Provider value={leaveGuardContext}>
+    {/* The customer sheet of Sell never moves prices once money is received or entered. */}
+    <SaleMoneyContext.Provider value={getReceivedMomoInDraft(routeState) > 0 || saleHoldsMoney([...routeState.history, routeState], saleDraft)}>
     <>
     <div className="pos-app flex max-w-full flex-col overflow-x-clip text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
       {!layout.wide && !hidePhoneHeader && (
@@ -1555,6 +1558,7 @@ export default function PosApp() {
     {/* Wiring 92: full-screen, no menu; Sign out (and Try again when signed out) opens Sign in (74). */}
     <AccessLost onSignIn={(phone) => { if (route !== POS_ROUTES.SignIn) navigate(POS_ROUTES.SignIn, { phone }); }} />
     </>
+    </SaleMoneyContext.Provider>
     </LeaveGuardContext.Provider>
     </PriceBookContext.Provider>
     </LayoutContext.Provider>

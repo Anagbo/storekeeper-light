@@ -19,6 +19,8 @@ export function useCreditCustomers() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // reload: read again after a person was changed (the list stays on screen meanwhile).
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -63,9 +65,9 @@ export function useCreditCustomers() {
     }
     void loadCustomers();
     return () => { active = false; };
-  }, []);
+  }, [version]);
 
-  return { customers, loading, error };
+  return { customers, loading, error, reload: () => setVersion((count) => count + 1) };
 }
 
 function CustomerChoice({ customer, selected, onSelect, compact = false }) {

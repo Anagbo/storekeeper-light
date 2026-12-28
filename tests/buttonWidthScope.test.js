@@ -55,6 +55,7 @@ const allowed = {
     ["<AddButton onClick={onNew}", "max-w-60", "wide Sell customer dialog New person"]
   ],
   "CustomerSheet.jsx": [
+    ['wide ? "min-w-40 max-w-60', "max-w-60", "wide Sell customer dialog Edit contact"],
     ['wide ? "min-w-40 max-w-60', "max-w-60", "wide Sell customer dialog Remove"]
   ],
   // Customers (screen 94, 28 Dec 2026): both actions are 160 to 240px on wide.

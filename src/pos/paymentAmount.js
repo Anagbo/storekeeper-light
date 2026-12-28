@@ -155,6 +155,18 @@ export function getHeldPaymentPesewas(params = {}) {
   return Math.max(paid(getCarriedPaymentParts(params)), reusable ? paid(left.splitParts) : 0);
 }
 
+// The same question while the person is back on Sell (the customer sheet), where no pay step's params are handed
+// over. entries: the routes, the history too (the wide side menu opens Sell over a pay step that stays there).
+// draft: the sale draft, which keeps a split left with Back (getHeldPaymentPesewas says which of those count).
+// A debt collection's money is not the sale's.
+export function saleHoldsMoney(entries = [], draft = {}) {
+  const totals = [draft.SellWithItems?.amountPesewas, draft.Sell?.amountPesewas];
+  const left = [draft.ReviewAndPay, draft.SellWithItems, draft.Sell].map((section) => section?.splitDraft).filter(Boolean);
+  if (left.some((splitDraft) => totals.some((amountPesewas) => getHeldPaymentPesewas({ splitDraft, amountPesewas }) > 0))) return true;
+  return entries.some(({ params = {} }) => !params.debtId && !params.manualDebt && !params.installmentSplit &&
+    params.splitSeeded !== true && getHeldPaymentPesewas({ ...params, splitDraft: undefined }) > 0);
+}
+
 function getPaymentTotalPesewas(params) {
   return Number.isSafeInteger(params.splitTotalPesewas)
     ? params.splitTotalPesewas

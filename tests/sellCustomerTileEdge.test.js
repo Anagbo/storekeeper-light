@@ -289,9 +289,9 @@ test("wide 768x600, 1024 and 1280: two columns, the people scroll inside theirs 
       await checkColumns(app, width, true, `${label}: with a customer`);
       await checkSizes(app, "[data-wide-dialog]", width, `${label}: with a customer`);
       await shot(app, `${width}-columns-customer`);
-      // Levels, search, Remove, the people, New person, then the X.
+      // Levels, search, Edit contact, Remove, the people, New person, then the X.
       assert.equal(await focused(app), "Retail", `${label}: focus starts on the levels`);
-      for (const next of [LEVEL, "Wholesale", "Search by name or phone", "Remove Kofi"]) {
+      for (const next of [LEVEL, "Wholesale", "Search by name or phone", "Edit contact", "Remove Kofi"]) {
         await tab(app);
         assert.equal(await focused(app), next, `${label}: the Tab order`);
       }

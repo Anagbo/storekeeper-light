@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useSyncExternalStore } from "react";
 import { currentShopId } from "../db/shops.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { saleLineCount } from "../lib/saleItems.js";
@@ -246,7 +246,24 @@ export function chooseSaleCustomer(customer, levels) {
 }
 // The question answered Keep: the person is the sale's customer; the level and who set it stay.
 export const keepSaleLevel = (customer) => patchSaleCustomer({ customerId: customer.id, priceLevelId: saleCustomerOf().priceLevelId });
-export const removeSaleCustomer = () => patchSaleCustomer(withoutSaleCustomer(saleCustomerOf()));
+// toBase: without change_sale_price_level a sale with no customer is at the base level (design section 13, point 7).
+export function removeSaleCustomer({ toBase = false } = {}) {
+  if (toBase) patchSaleDraft(SALE_LEVEL_ORIGIN, { by: undefined });
+  patchSaleCustomer(toBase ? { customerId: null, priceLevelId: null } : withoutSaleCustomer(saleCustomerOf()));
+}
+
+// What choosing a person on the Sell sheet does to the level (section 13, points 6 and 7): "keep" it, take the
+// person's "start", or "ask". allowed: the person's levels; level: the sale's. held: money already received or
+// entered, so the prices stay for everyone. switches: change_sale_price_level; only then is anything asked.
+export function sheetChoiceRule({ allowed, level, setBy, hadCustomer, switches, held }) {
+  if (held) return "keep";
+  const fits = allowed.includes(level);
+  if (switches) return setBy !== "hand" ? "start" : fits ? "keep" : "ask";
+  return fits && (hadCustomer || setBy === "hand") ? "keep" : "start";
+}
+
+// True while the sale in progress holds money (PosApp knows: the pay steps live in its routes).
+export const SaleMoneyContext = createContext(false);
 export function chooseSaleLevel(levelId) {
   patchSaleDraft(SALE_LEVEL_ORIGIN, { by: "hand" });
   patchSaleCustomer(withSaleLevel(saleCustomerOf(), levelId));

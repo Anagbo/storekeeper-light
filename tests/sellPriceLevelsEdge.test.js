@@ -81,7 +81,7 @@ async function narrowAnswers(app, width) {
     assert.ok(Math.abs(button.right - found.edge) <= 1, told);
   }
   assert.ok(found.buttons[0].top < found.buttons[1].top, told);
-  assert.equal(found.focused, "Use Wholesale prices", `${width}: focus starts on the first answer`);
+  assert.equal(found.focused, "Use Retail prices", `${width}: focus starts on the first answer`);
 }
 
 // The question over Sell: the sheet is gone, the tile behind has the person at the level as it is, the two answers are
@@ -89,40 +89,40 @@ async function narrowAnswers(app, width) {
 async function sellQuestion(app, width) {
   await there(app, QUESTION, `${width}: the question over Sell`);
   await gone(app, "[data-customer-sheet]", `${width}: the sheet closed first`);
-  assert.match(await app.evaluate(`${q("[data-customer-tile]")}.getAttribute("aria-label")`), /^Customer Ama, Selling at Retail$/);
+  assert.match(await app.evaluate(`${q("[data-customer-tile]")}.getAttribute("aria-label")`), /^Customer Kofi, Selling at Wholesale$/);
   const answers = await app.evaluate(`[...${q(QUESTION)}.querySelectorAll("button")].map((b) => [b.textContent.trim(), b.getBoundingClientRect().height, b.scrollWidth <= b.clientWidth])`);
-  assert.deepEqual(answers.map(([words]) => words), ["Use Wholesale prices", "Keep Retail prices"], `${width}: ${JSON.stringify(answers)}`);
+  assert.deepEqual(answers.map(([words]) => words), ["Use Retail prices", "Keep Wholesale prices"], `${width}: ${JSON.stringify(answers)}`);
   assert.ok(answers.every(([, height, whole]) => height >= 47.5 && whole), `${width}: ${JSON.stringify(answers)}`);
   await noSideways(app, width, `${width}: the question over Sell`);
   if (width >= 768) await narrowAnswers(app, width);
   await shot(app, `${width}-sell-question`);
 }
 
-// Both answers of the question on 17. The sale's customer is removed before it; `full` and `cut` are the owed amounts
-// at Retail and at Wholesale.
-async function bothAnswers(app, width, { full, cut }) {
-  await reads(app, OWED, `Owed${full}`, `${width}: 17`);
-  await choose(app, "Ama");
+// Both answers of the question on 17. The sale's customer is removed before it and the level is Wholesale, set by
+// hand; `held` and `used` are the owed amounts at Wholesale and at Retail, Kofi's only level.
+async function bothAnswers(app, width, { held, used }) {
+  await reads(app, OWED, `Owed${held}`, `${width}: 17`);
+  await choose(app, "Kofi");
   await there(app, QUESTION, `${width}: the question`);
   const asked = await app.evaluate(`(() => { const box = ${q(QUESTION)};
     return { words: box.textContent, buttons: [...box.querySelectorAll("button")].map((b) => [b.textContent.trim(), b.getBoundingClientRect().height]) }; })()`);
-  assert.match(asked.words, /Use Ama’s Wholesale prices\?/);
-  assert.deepEqual(asked.buttons.map(([words]) => words), ["Use Wholesale prices", "Keep Retail prices"], `${width}: two answers, no Back and no Cancel`);
+  assert.match(asked.words, /Use Kofi’s Retail prices\?/);
+  assert.deepEqual(asked.buttons.map(([words]) => words), ["Use Retail prices", "Keep Wholesale prices"], `${width}: two answers, no Back and no Cancel`);
   assert.ok(asked.buttons.every(([, height]) => height >= 47.5), `${width}: the answers are ${asked.buttons}`);
   await noSideways(app, width, `${width}: the question`);
   if (width >= 768) await narrowAnswers(app, width);
   await shot(app, `${width}-question`);
-  await click(app, "^Keep Retail prices$");
+  await click(app, "^Keep Wholesale prices$");
   await gone(app, QUESTION, `${width}: Keep closes it`);
-  await reads(app, OWED, `Owed${full}`, `${width}: Keep`);
+  await reads(app, OWED, `Owed${held}`, `${width}: Keep`);
 
-  await choose(app, "Kofi");
-  assert.equal(await app.evaluate(`!!${q(QUESTION)}`), false, `${width}: the same level asks nothing`);
   await choose(app, "Ama");
+  assert.equal(await app.evaluate(`!!${q(QUESTION)}`), false, `${width}: a level she may buy at asks nothing`);
+  await choose(app, "Kofi");
   await there(app, QUESTION, `${width}: asked again`);
-  await click(app, "^Use Wholesale prices$");
+  await click(app, "^Use Retail prices$");
   await gone(app, QUESTION, `${width}: Use closes it`);
-  await reads(app, OWED, `Owed${cut}`, `${width}: Use`);
+  await reads(app, OWED, `Owed${used}`, `${width}: Use`);
 }
 
 test("phones 340 and 393: the level on the tiles and the total, a typed amount, 17's question and a long name", { skip, timeout: 420_000 }, async () => {
@@ -162,14 +162,18 @@ test("phones 340 and 393: the level on the tiles and the total, a typed amount, 
       await reads(app, NEXT, "Next · ₵17.00", `${width}: back to Retail`);
       assert.deepEqual(await bar(app), before, `${width}: the bar after switching back`);
 
-      // The priced cart: Review and pay with the person at Wholesale, then back to Retail for 17's question.
-      // Retail was set by hand, so Ama is asked about: over Sell, the sheet closed, her name on the tile behind (PL-7 F2).
+      // The priced cart: Review and pay at Wholesale, then 17's question.
+      // Wholesale set by hand and Kofi may buy at Retail only, so he is asked about: over Sell, the sheet closed, his
+      // name on the tile behind (PL-7 F2, design section 13).
       await tap(app, "[data-customer-tile]");
-      await choose(app, "Ama");
+      await tap(app, '[data-sale-level="w"]');
+      await tap(app, '[data-customer-sheet] [aria-label="Close"]');
+      await tap(app, "[data-customer-tile]");
+      await choose(app, "Kofi");
       await sellQuestion(app, width);
-      await click(app, "^Use Wholesale prices$");
-      await gone(app, QUESTION, `${width}: Use closes it`);
-      await reads(app, NEXT, "Next · ₵15.00", `${width}: Ama again`);
+      await click(app, "^Keep Wholesale prices$");
+      await gone(app, QUESTION, `${width}: Keep closes it`);
+      await reads(app, NEXT, "Next · ₵15.00", `${width}: still Wholesale`);
       await click(app, "^Next · ");
       await noSideways(app, width, `${width}: Review and pay`);
       await shot(app, `${width}-cart`);
@@ -180,10 +184,15 @@ test("phones 340 and 393: the level on the tiles and the total, a typed amount, 
       await tap(app, '[data-customer-sheet] [aria-label="Close"]');
       await reads(app, NEXT, "Next · ₵17.00", `${width}: Retail again`);
 
+      await tap(app, "[data-customer-tile]");
+      await tap(app, '[data-sale-level="w"]');
+      await tap(app, '[data-customer-sheet] [aria-label="Close"]');
+      await reads(app, NEXT, "Next · ₵15.00", `${width}: Wholesale by hand`);
+
       await click(app, "^Next · ");
       await click(app, "^Owe$");
       await click(app, "^Next$");
-      await bothAnswers(app, width, { full: "₵17.00", cut: "₵15.00" });
+      await bothAnswers(app, width, { held: "₵15.00", used: "₵17.00" });
 
       const long = await app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === ${JSON.stringify(LONG)});
         const style = getComputedStyle(el), text = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
@@ -247,20 +256,23 @@ test("wide 768, 1024 and 1280: the level changes the pane and the tiles, and 17'
       await reads(app, TILE_PRICE, "₵12.00", `${width}: back to Retail`);
       await paneSays("₵12.00", "back to Retail");
 
-      // Retail was set by hand, so picking Ama asks over Sell; the phone's Back is Keep.
+      // Wholesale set by hand, so picking Kofi (Retail only) asks over Sell; the phone's Back is Keep.
       await tap(app, "[data-customer-tile]");
-      await choose(app, "Ama");
+      await tap(app, '[data-wide-dialog] [data-sale-level="w"]');
+      await tap(app, '[data-wide-dialog] [aria-label="Close"]');
+      await tap(app, "[data-customer-tile]");
+      await choose(app, "Kofi");
       await sellQuestion(app, width);
       await app.evaluate("history.back()");
       await gone(app, QUESTION, `${width}: Back closes it`);
-      await reads(app, TILE_PRICE, "₵12.00", `${width}: Back is Keep`);
+      await reads(app, TILE_PRICE, "₵10.00", `${width}: Back is Keep`);
       await tap(app, "[data-customer-tile]");
       await tap(app, "[data-wide-dialog] [data-remove-customer]");
       await tap(app, '[data-wide-dialog] [aria-label="Close"]');
 
       await click(app, "^Owe$");
       await click(app, "^Next$");
-      await bothAnswers(app, width, { full: "₵12.00", cut: "₵10.00" });
+      await bothAnswers(app, width, { held: "₵10.00", used: "₵12.00" });
     }
   });
 });

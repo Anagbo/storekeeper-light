@@ -4,6 +4,7 @@ import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
 import { customerLevels } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
+import { useCan } from "../sync/role.js";
 import { useBackHandler } from "./browserBack.js";
 import { posText as t } from "./i18n.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
@@ -11,13 +12,15 @@ import { getHeldPaymentPesewas } from "./paymentAmount.js";
 import { priceLevelChoices } from "./priceLevelName.js";
 import { chooseSaleCustomer, keepSaleLevel, saleCustomerOf } from "./saleDraft.js";
 
-// Price levels: a person taken for a credit sale, on 17 (picked) or 34 (New person, Use this person), who buys at
-// another level than the sale's; on the Sell tile's sheet, only when that level was set by hand (ask, below).
+// Price levels: a person taken for a credit sale, on 17 (picked) or 34 (New person, Use this person). A level they
+// may buy at stays. Another one is asked about with change_sale_price_level, and without it gives way to their
+// starting level (design section 13, points 6 and 7). The Sell tile's sheet asks the same question (askAbout).
 // params: the screen's, for the money already received.
 // take(person, then): asks when it has to, and calls then(kept) once the draft is as it will be; kept: the level
-// stayed although the person's own is another one. question: the dialog while it is open, else null.
+// stayed although the person may not buy at it. question: the dialog while it is open, else null.
 // A person not saved yet has no id, so taking them leaves the draft with no customer.
 export function useSaleLevelQuestion(params) {
+  const switches = useCan("change_sale_price_level");
   const [ask, setAsk] = useState(null);
   // What is open, for the answers: a second tap in the same frame finds nothing left to answer.
   const openRef = useRef(null);
@@ -40,22 +43,28 @@ export function useSaleLevelQuestion(params) {
       return;
     }
     if (sellsAtLevels(active)) {
-      const theirs = customerLevels(customer, records).start;
+      const { allowed, start } = customerLevels(customer, records);
       const mine = effectiveLevelId(sale.priceLevelId, records);
-      if (theirs !== mine) {
+      if (!allowed.includes(mine)) {
         // Money already received: no question and no new prices, so the total never falls under it.
         if (getHeldPaymentPesewas(params) > 0) {
           keepSaleLevel(customer);
           then?.(true);
           return;
         }
+        if (!switches) {
+          chooseSaleCustomer(customer, records);
+          then?.(false);
+          return;
+        }
         const names = priceLevelChoices(active);
         const nameOf = (id) => (names.find((choice) => choice.id === id) ?? names[0]).name;
-        askAbout(customer, records, { theirs: nameOf(theirs), mine: nameOf(mine) }, then);
+        askAbout(customer, records, { theirs: nameOf(start), mine: nameOf(mine) }, then);
         return;
       }
     }
-    if (sale.customerId) chooseSaleCustomer(customer, records);
+    // The level stays. Only a sale that already has a customer changes whose it is.
+    if (sale.customerId) keepSaleLevel(customer);
     then?.(false);
   }
 
