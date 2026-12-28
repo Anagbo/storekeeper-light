@@ -146,7 +146,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
   );
   // Edit contact and Remove: two equal buttons on the phone, together under the search on wide.
   const actions = sale.customerId && (
-    <div data-sale-customer-actions="" className={wide ? "flex shrink-0 flex-wrap justify-end gap-3" : edits ? "grid grid-cols-2 gap-2" : "flex"}>
+    <div data-sale-customer-actions="" className={wide ? "flex shrink-0 justify-end gap-3" : edits ? "grid grid-cols-2 gap-2" : "flex"}>
       {edits && sale.customer && (
         <PosSecondaryButton type="button" data-edit-sale-customer="" onClick={(event) => { editOpener.current = event.currentTarget; setEditing(true); }}
           className={wide ? "min-w-40 max-w-60 break-words border-2! px-3 text-[17px] text-[#0F172A]!" : "min-h-12 w-full break-words px-3 text-[17px]"}>

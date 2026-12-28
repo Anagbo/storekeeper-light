@@ -358,6 +358,24 @@ test("Use this person on 34: asked for one who may not buy at the level, not for
   assert.equal(app.params.amountPesewas, 1000);
 });
 
+test("without change_sale_price_level: a new person on 34 sells at the base, and no question", async () => {
+  const app = await start({ role: "salesperson" });
+  await addMilo(app);
+  await openSheet(app);
+  await pick(app, "Ama");
+  if (app.button(/^Next · /)) await app.tap(/^Next · /);
+  await app.tap("Owe");
+  await app.tap("Next");
+  await settled(app);
+  assert.equal(owed(app), "Owed₵10.00");
+  await newPerson(app, "yaw");
+  await submit(app);
+  noDialog(app);
+  assert.equal(app.route, "WhenWillTheyPay");
+  assert.deepEqual(draft(), { priceLevelId: BASE });
+  assert.equal(app.params.amountPesewas, 1200);
+});
+
 test("New person after money was received: no question, and the prices stay", async () => {
   const app = await start();
   await toSplit(app, { wholesale: true });
