@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { db } from "../db/db.js";
 import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
-import { customerLevels, ownLinesOutside } from "../lib/customerLevels.js";
+import { customerLevels, mayBuyAt, ownLinesOutside } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
 import { useCan } from "../sync/role.js";
@@ -33,12 +33,13 @@ export function levelQuestion(names, records, { start, mine, moveSale, lines }) 
 // was answered Keep, or money already received kept a level the person may not buy at. question: the dialog while
 // it is open, else null.
 // A person not saved yet has no id, so taking them leaves the draft with no customer.
+// askTap: the other order, a level tapped after the customer (on the Sell sheet or on a line).
 export function useSaleLevelQuestion(params) {
   const switches = useCan("change_sale_price_level");
   const [ask, setAsk] = useState(null);
   // What is open, for the answers: a second tap in the same frame finds nothing left to answer.
   const openRef = useRef(null);
-  useBackHandler(ask !== null, () => answer(false));
+  useBackHandler(ask !== null, () => dismiss());
 
   async function take(customer, then) {
     let active;
@@ -57,12 +58,12 @@ export function useSaleLevelQuestion(params) {
       return;
     }
     if (sellsAtLevels(active)) {
-      const { allowed, start } = customerLevels(customer, records);
+      const { start } = customerLevels(customer, records);
       const mine = effectiveLevelId(sale.priceLevelId, records);
-      const fits = allowed.includes(mine);
+      const fits = mayBuyAt(customer, mine, records);
       // Money already received: no question and no new prices, so the total never falls under it.
       const held = getHeldPaymentPesewas(params) > 0;
-      const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), allowed, records);
+      const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), customer, records);
       if (!switches) setLineLevels(outside, undefined);
       if (!fits && held) {
         keepSaleLevel(customer);
@@ -92,12 +93,37 @@ export function useSaleLevelQuestion(params) {
     setAsk({ person: customer, theirs, mine });
   }
 
+  // A level tapped that the sale's customer may not buy at. Nothing has changed yet. Use takes their starting level,
+  // Keep the level tapped, and Escape or the phone's back change nothing. No answer is remembered: the next such tap
+  // asks again. names: the shop's level choices; tapped: one of them; apply(level): put the sale or the line there.
+  function askTap(customer, records, names, tapped, apply) {
+    const { start } = customerLevels(customer, records);
+    const theirs = names.find((choice) => choice.id === start) ?? names[0];
+    openRef.current = { tap: { theirs, tapped, apply } };
+    setAsk({ person: customer, theirs: theirs.name, mine: tapped.name });
+  }
+
+  // Escape, the dim area, the phone's back: on a tapped level nothing happens; on a person just chosen it is Keep.
+  function dismiss() {
+    if (!openRef.current?.tap) {
+      answer(false);
+      return;
+    }
+    openRef.current = null;
+    setAsk(null);
+  }
+
   // The two answers. Use: what the person may not buy at moves to their starting level, and the cart is priced again.
   // Keep: the person, with every level as it is.
   function answer(use) {
     const open = openRef.current;
     if (!open) return;
     openRef.current = null;
+    if (open.tap) {
+      setAsk(null);
+      open.tap.apply(use ? open.tap.theirs : open.tap.tapped, use);
+      return;
+    }
     if (use && open.moveSale) chooseSaleCustomer(open.customer, open.records);
     else keepSaleLevel(open.customer);
     if (use) {
@@ -110,7 +136,7 @@ export function useSaleLevelQuestion(params) {
     open.then?.(!use);
   }
 
-  // rules_global.sheet_no_back: two answers, no Back and no Cancel; Escape and the phone's back are Keep.
+  // rules_global.sheet_no_back: two answers, no Back and no Cancel; Escape and the phone's back are dismiss().
   const question = ask && (
     <LeaveDraftDialog
       question={t("sale.useLevelQuestion", { name: displayName(ask.person.name), level: ask.theirs })}
@@ -118,9 +144,9 @@ export function useSaleLevelQuestion(params) {
       leaveLabel={t("sale.keepLevel", { level: ask.mine })}
       onStay={() => answer(true)}
       onLeave={() => answer(false)}
-      onDismiss={() => answer(false)}
+      onDismiss={dismiss}
       narrowOnWide
     />
   );
-  return { take, askAbout, question };
+  return { take, askAbout, askTap, question };
 }

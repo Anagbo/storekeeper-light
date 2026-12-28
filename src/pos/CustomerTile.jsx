@@ -11,7 +11,7 @@ import { loadKnownCustomers } from "./duplicatePerson.js";
 import { posText as t } from "./i18n.js";
 import { useLazyPart } from "./lazyScreens.jsx";
 import { priceLevelChoices } from "./priceLevelName.js";
-import { saleCustomerOf, useSaleDraft } from "./saleDraft.js";
+import { chooseSaleCustomer, chooseSaleLevel, saleCustomerOf, useSaleDraft } from "./saleDraft.js";
 import { useSaleLevelQuestion } from "./saleLevelQuestion.jsx";
 import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
 import { PriceLevelTag } from "./Strips.jsx";
@@ -82,6 +82,17 @@ export default function CustomerTile({ onOpenChange }) {
       if (!kept && question.moveSale) setSaid(t("sale.sellingFor", { level: question.theirs, name: displayName(customer.name) }));
     });
   }
+  // A level tapped that the sale's customer may not buy at: the sheet closes, and nothing moves until it is answered.
+  function askLevel(choice) {
+    const customer = sale.customer;
+    setSaid("");
+    setOpen(false);
+    level.askTap(customer, sale.records, sale.choices, choice, (taken, use) => {
+      if (use) chooseSaleCustomer(customer, sale.records);
+      else chooseSaleLevel(taken.id);
+      setSaid(t("sale.sellingAt", { level: taken.name }));
+    });
+  }
   if (!sale) return null;
   return (
     <>
@@ -104,7 +115,7 @@ export default function CustomerTile({ onOpenChange }) {
       {CustomerSheet && (
         // A field of the sheet is not Sell's own: its focus stays here, so Sell hides nothing for it.
         <div className="contents" onFocus={(event) => event.stopPropagation()} onBlur={(event) => event.stopPropagation()}>
-          <CustomerSheet sale={sale} onClose={() => setOpen(false)} onChosen={(words) => { setSaid(words); setOpen(false); }} onAsk={ask} />
+          <CustomerSheet sale={sale} onClose={() => setOpen(false)} onChosen={(words) => { setSaid(words); setOpen(false); }} onAsk={ask} onLevel={askLevel} />
         </div>
       )}
       {level.question && (

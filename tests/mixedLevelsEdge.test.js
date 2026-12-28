@@ -21,7 +21,11 @@ const seed = ({ levels, role, allowed }) => `
   await recordCreditSale({ amountPesewas: 300, name: "Kofi" });
   ${role ? `await becomeRole(shopId, ${JSON.stringify(role)});` : ""}`;
 const SEEDS = { one: seed({ levels: 1 }), two: seed({ levels: 2 }), three: seed({ levels: 3 }), four: seed({ levels: 4 }), five: seed({ levels: 5 }),
-  seller: seed({ levels: 2, role: "salesperson" }), sellerThree: seed({ levels: 3, role: "salesperson", allowed: ["w", "d"] }) };
+  seller: seed({ levels: 2, role: "salesperson" }), sellerThree: seed({ levels: 3, role: "salesperson", allowed: ["w", "d"] }),
+  // The owner's phone check: Ben may buy at Wholesale only.
+  ben: `${seed({ levels: 1 })}
+  await db.priceLevels.bulkAdd([level("w", "Wholesale", 1), level("d", "Distributor", 2), level("b", "Bulk", 3)]);
+  await recordCreditSale({ amountPesewas: 200, name: "Ben", customerPriceLevelId: "w" });` };
 
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.PRICE_SHOTS_DIR;
@@ -277,6 +281,90 @@ for (const width of [340, 1280]) {
         await there(app, "[data-line-tag]", `${name}: the tags`);
         await checkChoiceRows(app, width, count, `salesperson ${count}`);
       }
+    });
+  });
+}
+
+// The question as drawn: its words, and whether each button is in view and on top of everything.
+const asked = (app) => app.evaluate(`(() => { const dialog = document.querySelector('[role="alertdialog"]'); if (!dialog) return null;
+  return { words: dialog.querySelector("h2").textContent, buttons: [...dialog.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect();
+    return { words: b.textContent, shown: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.height >= 47.5 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }) }; })()`);
+async function answerWith(app, words) {
+  await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll('[role="alertdialog"] button')].find((b) => b.textContent === ${JSON.stringify(words)}); if (!el) return false; el.click(); return true; })()`), words);
+  await gone(app, '[role="alertdialog"]', `${words}: the question goes`);
+  await sleep(300);
+}
+async function checkAsked(app, keep, label) {
+  await there(app, '[role="alertdialog"]', `${label}: asked`);
+  await sleep(300);
+  assert.deepEqual(await asked(app), { words: "Use Ben’s Wholesale prices?", buttons: [{ words: "Use Wholesale prices", shown: true }, { words: `Keep ${keep} prices`, shown: true }] }, label);
+  assert.ok(await app.evaluate("document.documentElement.scrollWidth <= innerWidth"), `${label}: no sideways scroll`);
+}
+const tileName = (app) => app.evaluate(`${q("[data-customer-tile]")}.getAttribute("aria-label")`);
+
+for (const width of [340, 1280]) {
+  test(`${width}: a level tapped after Ben is asked about, in the sheet and on a line`, { skip, timeout: 420_000 }, async () => {
+    await withEdgeApp({ seeds: SEEDS }, async (app) => {
+      await open(app, "ben", width, 800);
+      if (width < 768) {
+        await app.evaluate("history.back(), true");
+        await gone(app, "[data-sale-sheet]", "closed");
+      }
+      const sheetTap = async (id) => {
+        await tap(app, "[data-customer-tile]");
+        await tap(app, `[data-sale-level="${id}"]`);
+      };
+      // (a) Distributor by hand, then Ben.
+      await sheetTap("d");
+      assert.equal(await asked(app), null, "no customer: no question");
+      await tap(app, "[data-sale-level=\"d\"]");
+      await app.evaluate("history.back(), true");
+      await gone(app, "[data-customer-sheet]", "closed");
+      await tap(app, "[data-customer-tile]");
+      await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === "Ben"); if (!el) return false; el.closest("button").click(); return true; })()`), "Ben");
+      await checkAsked(app, "Distributor", `${width} a`);
+      await answerWith(app, "Use Wholesale prices");
+
+      // (b) Ben is the customer, then Distributor: Escape leaves the sale as it was.
+      await sheetTap("d");
+      await checkAsked(app, "Distributor", `${width} b`);
+      await shot(app, `${width}-ben-asked-sheet`);
+      assert.equal(await app.evaluate(`!!${q("[data-customer-sheet]")}`), false, "the sheet closed");
+      await escape(app);
+      await gone(app, '[role="alertdialog"]', "Escape");
+      assert.equal(await tileName(app), "Customer Ben, Selling at Wholesale");
+
+      // (c) then Bulk: the phone's Back the same, and Keep takes it.
+      await sheetTap("b");
+      await checkAsked(app, "Bulk", `${width} c`);
+      await app.evaluate("history.back(), true");
+      await gone(app, '[role="alertdialog"]', "Back");
+      assert.equal(await tileName(app), "Customer Ben, Selling at Wholesale");
+      await sheetTap("b");
+      await checkAsked(app, "Bulk", `${width} c again`);
+      await answerWith(app, "Keep Bulk prices");
+      assert.equal(await tileName(app), "Customer Ben, Selling at Bulk");
+
+      // On a line: the question stands over the line; Escape and Back leave it unfolded, the sale sheet open.
+      if (width < 768) await tap(app, "[data-sale-summary]");
+      await unfold(app, 0);
+      for (const leave of [() => escape(app), () => app.evaluate("history.back(), true")]) {
+        await tap(app, '[data-line-level="d"]');
+        await there(app, '[role="alertdialog"]', `${width}: the line asks`);
+        await sleep(300);
+        await shot(app, `${width}-ben-asked-line`);
+        await checkAsked(app, "Distributor", `${width} line`);
+        await leave();
+        await gone(app, '[role="alertdialog"]', "left");
+        await sleep(300);
+        assert.equal((await lines(app))[0].expanded, "true", `${width}: still unfolded`);
+        if (width < 768) assert.equal(await app.evaluate(`!!${q("[data-sale-sheet]")}`), true, "the sale sheet stays");
+      }
+      await tap(app, '[data-line-level="d"]');
+      await answerWith(app, "Use Wholesale prices");
+      await gone(app, "[data-line-levels]", "the line folds");
+      assert.match((await lines(app))[0].name, /, Price level, Wholesale$/);
+      assert.equal(await focusedTag(app), `${ITEM}, Price level, Wholesale`);
     });
   });
 }

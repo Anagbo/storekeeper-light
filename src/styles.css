@@ -336,6 +336,12 @@ button:active:not(:disabled) > [data-sell-circle] {
   grid-column: 1 / -1;
 }
 
+/* A question asked from a line of the sale sheet is inside the Sell bar, which lies under the tab bar: the bar rises
+   above everything while the question is open. */
+[data-sell-bar]:has([role="alertdialog"]) {
+  z-index: 50;
+}
+
 /* A label beside the amount shares the row, so the amount gets less room. */
 .amount-fit-row .amount-fit {
   font-size: clamp(1.0625rem, 8cqi, 3.75rem);

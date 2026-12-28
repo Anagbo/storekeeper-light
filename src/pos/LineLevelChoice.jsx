@@ -1,11 +1,13 @@
 import { useContext, useState } from "react";
 import { Check } from "lucide-react";
+import { mayBuyAt } from "../lib/customerLevels.js";
 import { formatGhs } from "../lib/money.js";
 import { totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { linePricing, priceLineAt } from "../lib/salePricing.js";
 import { posText as t } from "./i18n.js";
 import { PriceBookContext } from "./priceBook.js";
 import { setLineLevels } from "./saleDraft.js";
+import { useSaleLevelQuestion } from "./saleLevelQuestion.jsx";
 import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
 import { SECONDARY_DISABLED } from "./softTile.js";
 
@@ -16,26 +18,42 @@ import { SECONDARY_DISABLED } from "./softTile.js";
 export default function LineLevelChoice({ line, lines, sale, choices, onChosen }) {
   const book = useContext(PriceBookContext);
   const [error, setError] = useState("");
+  // A level the sale's customer may not buy at is asked about first; the line stays unfolded under the question.
+  const asking = useSaleLevelQuestion();
   const product = book?.products.get(line.productId);
   if (!product) return null;
   const current = line.priceLevelId ?? sale.choices[0].id;
 
-  function choose(choice) {
-    // The ticked one is what the line has: tapping it changes nothing.
-    if (choice.id === current) return;
+  // Whether the line and the total can be priced there; says why when not.
+  function canTake(choice) {
     const priced = priceLineAt(line, choice.id, book);
     if (!priced) {
       setError(t("sellItems.tooSmall"));
-      return;
+      return false;
     }
     try {
       totalSaleItemsPesewas(lines.map((entry) => (entry === line ? priced : entry)));
     } catch {
       setError(t("sellItems.totalTooLarge"));
-      return;
+      return false;
     }
+    return true;
+  }
+
+  function take(choice) {
+    if (!canTake(choice)) return;
     setLineLevels([line.productId], choice.id === sale.level.id ? undefined : choice.id);
     onChosen(choice.name);
+  }
+
+  function choose(choice) {
+    // The ticked one is what the line has: tapping it changes nothing.
+    if (choice.id === current) return;
+    if (sale.customer && !mayBuyAt(sale.customer, choice.id, sale.records)) {
+      if (canTake(choice)) asking.askTap(sale.customer, sale.records, sale.choices, choice, take);
+      return;
+    }
+    take(choice);
   }
 
   return (
@@ -68,6 +86,7 @@ export default function LineLevelChoice({ line, lines, sale, choices, onChosen }
         })}
       </div>
       {error && <p role="alert" className="text-[17px] font-name text-status-red-950">{error}</p>}
+      {asking.question}
     </div>
   );
 }

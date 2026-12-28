@@ -63,9 +63,10 @@ export function useLineLevels(cart) {
     if (open === null) return undefined;
     panel.current?.parentElement?.scrollIntoView?.({ block: "nearest" });
     if (typeof window === "undefined" || !window.addEventListener) return undefined;
-    // Escape folds the line, and goes no further: the sale sheet behind it stays.
+    // Escape folds the line, and goes no further: the sale sheet behind it stays. A question open over the line
+    // answers its own Escape.
     function onKey(event) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.target?.closest?.('[role="alertdialog"]')) return;
       event.preventDefault();
       event.stopPropagation();
       fold(open);

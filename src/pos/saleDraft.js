@@ -267,11 +267,10 @@ export function removeSaleCustomer({ toBase = false } = {}) {
 }
 
 // What choosing a person on the Sell sheet does to the level (section 13, points 6 and 7): "keep" it, take the
-// person's "start", or "ask". allowed: the person's levels; level: the sale's. held: money already received or
+// person's "start", or "ask". fits: the person may buy at the sale's level (mayBuyAt). held: money already received or
 // entered, so the prices stay for everyone. switches: change_sale_price_level; only then is anything asked.
-export function sheetChoiceRule({ allowed, level, setBy, hadCustomer, switches, held }) {
+export function sheetChoiceRule({ fits, setBy, hadCustomer, switches, held }) {
   if (held) return "keep";
-  const fits = allowed.includes(level);
   if (switches) return setBy !== "hand" ? "start" : fits ? "keep" : "ask";
   return fits && (hadCustomer || setBy === "hand") ? "keep" : "start";
 }

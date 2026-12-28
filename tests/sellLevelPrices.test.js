@@ -115,8 +115,8 @@ test("wide: This sale is priced again with the level", async () => {
   assert.equal(textOf(nodes(app).find((node) => node.props?.["data-sale-total"] !== undefined)), "Total₵10.00");
 });
 
-// F1 (owner's phone, 28 Dec 2026): a Wholesale customer is chosen, then Distributor by hand. Only the sale's level
-// moves. The sheet stays open after a level, so the person's own ticked row is also tapped to close it.
+// F1 (owner's phone, 28 Dec 2026): a Wholesale customer is chosen, then Distributor by hand. Ama may not buy there, so
+// it is asked about (BUG FIX in PL-10); answered Keep, only the sale's level moves. The question closed the sheet.
 const DIST = "0193a8c0-0000-7000-8000-000000000c02";
 const draftCustomer = () => globalThis.__posSaleDraft.get().saleCustomer;
 const tileWords = (app) => marked(app, "data-customer-tile")[0].props["aria-label"];
@@ -141,6 +141,10 @@ async function wholesaleThenDistributorByHand({ width } = {}) {
   await addItem(app, "Milo");
   assert.deepEqual(told(cart()), [["Milo", 1000, WHOLE, "level"]]);
   await chooseLevel(app, 2);
+  assert.match(app.text(), /Use Ama’s Wholesale prices\?/);
+  await app.tap("Keep Distributor prices");
+  await settled(app);
+  assert.equal(marked(app, "data-customer-sheet").length, 0);
   return app;
 }
 async function onlyTheSaleMoved(app) {
@@ -156,7 +160,6 @@ test("a level by hand moves only the sale: tag, lines, total and the saved sale,
   await onlyTheSaleMoved(app);
   assert.equal(tilePrices(app), "₵8.00 ₵9.00");
   assert.match(app.text(), /Next · ₵9\.00/);
-  marked(app, "data-customer-sheet")[0].props.onClose?.();
   await addItem(app, "Sugar");
   assert.deepEqual(told(cart()), [["Milo", 900, DIST, "level"], ["Sugar", 800, DIST, "fallback"]]);
   assert.match(app.text(), /Next · ₵17\.00/);
@@ -170,6 +173,8 @@ test("a level by hand moves only the sale: tag, lines, total and the saved sale,
 
 test("the sale's own customer tapped in the sheet keeps the level chosen by hand, and so does Owe", async () => {
   const app = await wholesaleThenDistributorByHand();
+  marked(app, "data-customer-tile")[0].props.onClick();
+  await settled(app);
   await pick(app, "Ama");
   assert.equal(marked(app, "data-customer-sheet").length, 0, "the sheet closes");
   await onlyTheSaleMoved(app);

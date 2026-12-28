@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { db } from "../db/db.js";
 import { upsertCustomer } from "../db/customers.js";
-import { customerLevels, ownLinesOutside } from "../lib/customerLevels.js";
+import { customerLevels, mayBuyAt, ownLinesOutside } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { useCan } from "../sync/role.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
@@ -27,8 +27,9 @@ import { useWideDialogs } from "./WideDialog.jsx";
 
 // sale: useSaleCustomer(). onChosen: a customer was chosen, with the words to announce. onAsk(customer, question,
 // words): one chosen who may not buy at the level set by hand, or at a line's own level; the tile asks
-// (levelQuestion) and announces the words. onClose: the X, the dim area, Escape (the phone's Back is the tile's).
-export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
+// (levelQuestion) and announces the words. onLevel(choice): a level tapped that the sale's customer may not buy at;
+// the tile asks. onClose: the X, the dim area, Escape (the phone's Back is the tile's).
+export default function CustomerSheet({ sale, onChosen, onAsk, onLevel, onClose }) {
   const wide = useWideDialogs();
   const switches = useCan("change_sale_price_level");
   const edits = useCan("manage_customers");
@@ -65,13 +66,13 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
       onClose();
       return;
     }
-    const { allowed, start } = customerLevels(customer, sale.records);
+    const { start } = customerLevels(customer, sale.records);
     const level = choiceOf(start);
     const name = displayName(customer.name);
-    const rule = sheetChoiceRule({ allowed, level: sale.level.id, setBy: saleLevelSetBy(), hadCustomer: Boolean(saleCustomerOf().customerId), switches, held });
+    const rule = sheetChoiceRule({ fits: mayBuyAt(customer, sale.level.id, sale.records), setBy: saleLevelSetBy(), hadCustomer: Boolean(saleCustomerOf().customerId), switches, held });
     // Lines at a level of their own this person may not buy at (section 13, point 8): without the capability they
     // follow the sale again at once; with it they are asked about. While money is held, nothing moves.
-    const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), allowed, sale.records);
+    const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), customer, sale.records);
     if (!switches) setLineLevels(outside, undefined);
     const lines = switches ? outside : [];
     const moveSale = rule === "ask";
@@ -86,6 +87,17 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     else onChosen(words);
   }
 
+  // A level row tapped (not the ticked one). One the sale's customer may not buy at is asked about first: the tile
+  // closes the sheet and puts the question. Only change_sale_price_level shows such a row.
+  function chooseLevel(choice) {
+    if (sale.customer && !mayBuyAt(sale.customer, choice.id, sale.records)) {
+      onLevel(choice);
+      return;
+    }
+    chooseSaleLevel(choice.id);
+    setSaid(t("sale.sellingAt", { level: choice.name }));
+  }
+
   function choiceOf(levelId) {
     return sale.choices.find((choice) => choice.id === levelId) ?? sale.choices[0];
   }
@@ -98,9 +110,9 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     const saved = await db.customers.get(details.customerId);
     picker.reload();
     if (!saved || held) return;
-    const { allowed, start } = customerLevels(saved, sale.records);
-    if (!switches) setLineLevels(ownLinesOutside(saleLineLevelsOf(), allowed, sale.records), undefined);
-    const outside = !switches && !allowed.includes(sale.level.id);
+    const { start } = customerLevels(saved, sale.records);
+    if (!switches) setLineLevels(ownLinesOutside(saleLineLevelsOf(), saved, sale.records), undefined);
+    const outside = !switches && !mayBuyAt(saved, sale.level.id, sale.records);
     if (!outside && (saleLevelSetBy() !== "customer" || start === before)) return;
     chooseSaleCustomer(saved, sale.records);
     setSaid(t("sale.sellingFor", { level: choiceOf(start).name, name: displayName(saved.name) }));
@@ -144,7 +156,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
               disabled={held && !on}
               autoFocus={wide && index === 0}
               // The ticked one is the sale's level: tapping it changes nothing.
-              onClick={() => { if (held || on) return; chooseSaleLevel(choice.id); setSaid(t("sale.sellingAt", { level: choice.name })); }}
+              onClick={() => { if (!held && !on) chooseLevel(choice); }}
               // Wide: a name on two lines still fits the 56px row of the narrow column.
               className={`flex min-h-14 w-full min-w-0 items-center justify-between rounded-2xl border-2 ${wide ? "gap-3 px-3 text-[18px] leading-snug" : "gap-1.5 px-2 py-1 text-[17px] leading-tight"} text-left font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${on ? SELECTED_TILE_COLOURS : "border-edge bg-white"}`}
             >

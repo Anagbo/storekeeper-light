@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { ownLinesOutside } from "../src/lib/customerLevels.js";
+import { mayBuyAt, ownLinesOutside } from "../src/lib/customerLevels.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../src/lib/saleItems.js";
 import { lineLevelId, linePricing, priceLineAt, repriceLines } from "../src/lib/salePricing.js";
 import { getSaleDraft, patchSaleDraft, removeSaleCustomer, resetSaleDraft, saleLineLevelsOf, setLineLevels } from "../src/pos/saleDraft.js";
@@ -71,9 +71,11 @@ test("one price function, and the too-small and total-too-large rules stay per l
 
 test("the own levels a person may not stay at: not the base, not an allowed one, not one no longer in use", () => {
   const own = { a: DIST.id, b: WHOLE.id, c: null, d: BASE.id, e: OLD.id };
-  assert.deepEqual(ownLinesOutside(own, [BASE.id, WHOLE.id], LEVELS), ["a"]);
-  assert.deepEqual(ownLinesOutside(own, [BASE.id], LEVELS), ["a", "b"]);
-  assert.deepEqual(ownLinesOutside(own, [BASE.id, WHOLE.id, DIST.id], LEVELS), []);
+  const buyer = (...ids) => ({ allowedPriceLevelIds: ids });
+  assert.deepEqual(ownLinesOutside(own, buyer(WHOLE.id), LEVELS), ["a"]);
+  assert.deepEqual(ownLinesOutside(own, buyer(), LEVELS), ["a", "b"]);
+  assert.deepEqual(ownLinesOutside(own, buyer(WHOLE.id, DIST.id), LEVELS), []);
+  assert.deepEqual([null, BASE.id, WHOLE.id, DIST.id, OLD.id].map((id) => mayBuyAt(buyer(WHOLE.id), id, LEVELS)), [true, true, true, false, true]);
 });
 
 test("the draft keeps own levels with the sale: set, follow again, and gone with the customer for a sale back at the base", () => {
