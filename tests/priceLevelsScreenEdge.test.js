@@ -89,11 +89,12 @@ async function checkRow(app, width, label) {
 // Wide: the actions row of the right pane (PL-7 F3). words: its buttons, left to right.
 async function actionsRow(app, width, words) {
   const found = await app.evaluate(`(() => { const row = ${q("[data-price-level-actions]")}, at = row.getBoundingClientRect(), form = ${q("[data-price-level-form]")}.getBoundingClientRect();
-    return { divider: getComputedStyle(row).borderTopWidth, atBottom: form.bottom - at.bottom, left: at.left, right: at.right, buttons: [...row.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect();
+    return { divider: getComputedStyle(row).borderTopWidth, atBottom: form.bottom - at.bottom, gap: at.top - row.previousElementSibling.getBoundingClientRect().bottom, left: at.left, right: at.right, buttons: [...row.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect();
       return { word: b.textContent.trim(), left: r.left, right: r.right, top: r.top, width: r.width, height: r.height, border: getComputedStyle(b).borderTopWidth, whole: b.scrollWidth <= b.clientWidth }; }) }; })()`);
   const told = `${width}: ${JSON.stringify(found)}`;
   assert.deepEqual(found.buttons.map((b) => b.word), words, told);
-  assert.ok(found.divider === "1px" && Math.abs(found.atBottom) < 2, told);
+  // Right under the fields, with the pane's normal gap, not at the foot of the dialog.
+  assert.ok(found.divider === "1px" && Math.abs(found.atBottom) < 2 && Math.abs(found.gap - 8) < 1, told);
   for (const b of found.buttons) assert.ok(b.width >= 159.5 && b.width <= 240.5 && b.height >= 47.5 && b.height <= 56.5 && b.whole, told);
   assert.ok(Math.abs(found.buttons.at(-1).right - found.right) < 2, told);
   if (words.length === 2) {
@@ -235,6 +236,73 @@ const press = {
   escape: (app) => key(app, "Escape", 27)
 };
 
+// A shop with these levels after Retail, for the height of the wide dialog.
+const shopWith = (...names) => `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), ${names.map((name, index) => `level("l${index}", ${JSON.stringify(name)}, ${index + 1})`).join(", ")}]);`;
+const SHOPS = { two: shopWith("Trade"), three: shopWith("Wholesale", "Trade"), five: shopWith("Wholesale", LONG, "Trade", "Staff") };
+
+// The dialog, and the space between each column and its bottom padding.
+const drawnDialog = (app) => app.evaluate(`(() => {
+  const dialog = ${q("[data-wide-dialog]")}, at = dialog.getBoundingClientRect(), style = getComputedStyle(dialog), box = (s) => dialog.querySelector(s).getBoundingClientRect();
+  const inner = at.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom);
+  return { height: at.height, padding: parseFloat(style.paddingBottom), left: inner - box("[data-price-levels]").bottom, right: inner - box("[data-price-level-form]").bottom,
+    list: box("[data-price-levels] ul").width, add: box("[data-price-level-add]").width, whole: dialog.scrollHeight <= dialog.clientHeight,
+    scrolls: [...dialog.querySelectorAll("[data-price-levels-panes] > div")].map((pane) => pane.scrollHeight > pane.clientHeight) };
+})()`);
+
+test("wide 768, 1024 and 1280: the dialog is as high as its content and the same for every level (2, 3 and 5 levels)", { skip, timeout: 600_000 }, async () => {
+  await withEdgeApp({ seeds: SHOPS }, async (app) => {
+    for (const width of [768, 1024, 1280]) {
+      for (const [shop, second] of [["two", "Trade"], ["three", "Wholesale"], ["five", "Wholesale"]]) {
+        const label = `${width}, ${shop} levels`;
+        const open = async (height) => {
+          await app.open(shop, width, height);
+          await app.click("^Settings$");
+          await tap(app, "[data-prices-row] button");
+          await waitFor(() => app.evaluate(`!!document.querySelector("[data-wide-dialog] [data-price-level-row]")`), `${label}: the dialog`);
+        };
+        await open(800);
+        const states = { Retail: await drawnDialog(app) };
+        await shot(app, `${width}-${shop}-retail`);
+        await tapName(app, second);
+        states[second] = await drawnDialog(app);
+        await shot(app, `${width}-${shop}-level`);
+        // An existing name is refused: one error line in the pane.
+        await typeName(app, "Retail");
+        await tap(app, "[data-price-level-save]");
+        states["a name taken"] = await drawnDialog(app);
+        if (shop !== "five") {
+          await tap(app, "[data-price-level-add]");
+          states["a new level"] = await drawnDialog(app);
+          await shot(app, `${width}-${shop}-new`);
+          // The tallest right pane: suggestions, an error line, the actions row. It fills the height kept for it.
+          await tap(app, "[data-price-level-save]");
+          states["a new level with an error"] = await drawnDialog(app);
+          assert.ok(shop !== "three" || states["a new level with an error"].right <= states.Retail.padding, `${label}: ${JSON.stringify(states)}`);
+          await shot(app, `${width}-${shop}-new-error`);
+        }
+        const told = `${label}: ${JSON.stringify(states)}`;
+        for (const state of Object.values(states)) {
+          assert.equal(state.height, states.Retail.height, told);
+          assert.ok(state.whole && !state.scrolls.some(Boolean), told);
+          assert.ok(Math.abs(state.list - state.add) < 0.5, told);
+          // Under the taller column there is no more than the dialog's own padding. Two levels are lower than the new
+          // level's form, whose height is kept.
+          if (shop !== "two") assert.ok(Math.min(state.left, state.right) <= state.padding, told);
+        }
+        // Only the screen limits the height: then the panes scroll inside, not the dialog.
+        if (shop === "five") {
+          await open(420);
+          const low = await drawnDialog(app);
+          assert.ok(low.whole && low.scrolls[0] && low.height <= 388.5, `${label}, 420 high: ${JSON.stringify(low)}`);
+        }
+      }
+    }
+  });
+});
+
 test("wide 768, 1024 and 1280: two panes in one dialog, and the keyboard path", { skip, timeout: 420_000 }, async () => {
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const width of [768, 1024, 1280]) {
@@ -274,8 +342,11 @@ test("wide 768, 1024 and 1280: two panes in one dialog, and the keyboard path", 
         await press.tab(app);
         assert.equal(await active(app), next, `${width}: the Tab order`);
       }
-      const buttons = await app.evaluate(`[...document.querySelectorAll("[data-price-level-add], [data-price-level-save], [data-price-level-archive]")].map((b) => b.getBoundingClientRect().width)`);
+      const buttons = await app.evaluate(`[...document.querySelectorAll("[data-price-level-save], [data-price-level-archive]")].map((b) => b.getBoundingClientRect().width)`);
       for (const size of buttons) assert.ok(size >= 160 && size <= 240.5, `${width}: a button of ${size}px`);
+      // Add price level is exactly as wide as the list above it.
+      const listed_ = await app.evaluate(`[${q("[data-price-levels] ul")}.getBoundingClientRect().width, ${q("[data-price-level-add]")}.getBoundingClientRect().width]`);
+      assert.ok(Math.abs(listed_[0] - listed_[1]) < 0.5, `${width}: the list and Add ${listed_}`);
       const right = await app.evaluate(`Math.abs(${q("[data-price-level-save]")}.getBoundingClientRect().right - ${q("[data-price-level-form]")}.getBoundingClientRect().right)`);
       assert.ok(right < 2, `${width}: Save at the right`);
       // One actions row under a divider: Archive at the left edge, Save at the right, the same height.

@@ -30,7 +30,7 @@ function useLevels() {
   return active.some((level) => level.isBase === true) ? active : [UNPULLED_BASE, ...active];
 }
 
-function LevelList({ levels, selected, onSelect, onAdd, wide = false }) {
+function LevelList({ levels, selected, onSelect, onAdd }) {
   const full = activePriceLevelCount(levels) >= MAX_ACTIVE_PRICE_LEVELS;
   return (
     <div data-price-levels="" className="flex min-w-0 flex-col gap-3">
@@ -46,7 +46,8 @@ function LevelList({ levels, selected, onSelect, onAdd, wide = false }) {
           </li>
         ))}
       </ul>
-      <div className={wide ? "max-w-60" : ""}>
+      {/* As wide as the list above it. */}
+      <div>
         <AddButton type="button" data-price-level-add="" disabled={full} aria-describedby={full ? "price-levels-limit" : undefined} onClick={onAdd}>{t("priceLevels.add")}</AddButton>
         {full && <p id="price-levels-limit" data-price-levels-limit="" className="mt-1 text-helper font-body text-[#475569]">{t("priceLevels.limit", { max: MAX_ACTIVE_PRICE_LEVELS })}</p>}
       </div>
@@ -112,15 +113,17 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
   const Suggestion = wide ? ChoiceChip : PosSecondaryButton;
   const suggestionLook = wide ? { className: "max-w-full break-words px-4 text-[17px]", "aria-pressed": undefined } : { className: "min-h-12! max-w-full" };
   const saveButton = !base && (
-    <PosPrimaryButton type="submit" data-price-level-save="" disabled={busy} className={wide ? "min-w-40 max-w-44" : ""}>{t("items.save")}</PosPrimaryButton>
+    <PosPrimaryButton type="submit" data-price-level-save="" disabled={busy} className={wide ? "min-h-12! min-w-40 max-w-44" : ""}>{t("items.save")}</PosPrimaryButton>
   );
   const archiveButton = level && !base && (
     <PosSecondaryButton type="button" data-price-level-archive="" disabled={busy} onClick={archive}
-      className={wide ? "min-h-14! w-full min-w-40 max-w-44 border-2! text-[#0F172A]!" : "mt-6 w-full"}>{t("priceLevels.archive")}</PosSecondaryButton>
+      className={wide ? "min-h-12! w-full min-w-40 max-w-44 border-2! text-[#0F172A]!" : "mt-6 w-full"}>{t("priceLevels.archive")}</PosSecondaryButton>
   );
+  // The wide pane is packed tighter: its tallest form sets the dialog's height (PriceLevelsDialog).
+  const linePad = wide ? "px-3 py-1" : "p-3";
 
   return (
-    <form data-price-level-form="" onSubmit={submit} noValidate className={`flex min-w-0 flex-col gap-3 ${wide ? "min-h-full" : ""}`}>
+    <form data-price-level-form="" onSubmit={submit} noValidate className={`flex min-w-0 flex-col ${wide ? "gap-2" : "gap-3"}`}>
       {wide && base ? (
         // The base level cannot be renamed: its name is words, not a field.
         <div data-price-level-base-name="" className="min-w-0">
@@ -135,9 +138,9 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
             className={`h-14 w-full min-w-0 rounded-2xl border border-slate-500 px-3 text-lg ${base ? "bg-light-page" : ""}`} />
         </label>
       )}
-      {formErrors.message && <p id={errorId} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{formErrors.message}</p>}
+      {formErrors.message && <p id={errorId} role="alert" className={`rounded-xl border-2 border-status-red-900 bg-status-red-100 ${linePad} text-[17px] font-name text-status-red-950`}>{formErrors.message}</p>}
       {/* A failed save or Archive, drawn as the Signature amount sheet draws its own; each has its own words. */}
-      {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t(failed)}</p>}
+      {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className={`rounded-xl bg-status-red-100 ${linePad} text-[17px] font-name text-status-red-950`}>{t(failed)}</p>}
       {suggestions.length > 0 && (
         <div data-price-level-suggestions="" className="flex min-w-0 flex-wrap gap-2">
           {suggestions.map((word) => (
@@ -147,8 +150,8 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
         </div>
       )}
       {wide ? !base && (
-        // One actions row at the foot of the pane: Archive at the left, Save at the right.
-        <div data-price-level-actions="" className="mt-auto flex items-center justify-between gap-3 border-t border-edge pt-3">
+        // One actions row right under the fields: Archive at the left, Save at the right.
+        <div data-price-level-actions="" className="flex items-center justify-between gap-3 border-t border-edge pt-2">
           {archiveButton || <span />}
           {saveButton}
         </div>
@@ -216,11 +219,12 @@ function PriceLevelsDialog({ onClose }) {
     <WideDialog size="large" label={t("settings.prices")} onClose={onClose}>
       <SheetHeader title={t("priceLevels.title")} onClose={onClose} closeLabel={t("collect.close")} />
       {levels && (
-        // One height whichever level is chosen, so the dialog never jumps; a pane with more scrolls inside. The panes'
-        // own 4px keeps a focus ring from being cut.
-        <div ref={panesRef} data-price-levels-panes="" className="-mx-1 mt-3 grid h-[420px] max-h-[calc(100dvh-150px)] shrink-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[minmax(0,1fr)] gap-4">
+        // As high as its content. 264px is the tallest right pane (a new level: suggestions, one error line, the
+        // actions row), so choosing another level never moves the dialog. Only the screen's height limits it; then a
+        // pane scrolls inside. The panes' own 4px keeps a focus ring from being cut.
+        <div ref={panesRef} data-price-levels-panes="" className="-mx-1 mt-3 grid min-h-[264px] grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[minmax(0,1fr)] gap-4">
           <div data-price-levels-list-pane="" className="min-h-0 overflow-y-auto p-1">
-            <LevelList wide levels={levels} selected={selected} onSelect={setChosen} onAdd={() => setChosen(NEW_LEVEL)} />
+            <LevelList levels={levels} selected={selected} onSelect={setChosen} onAdd={() => setChosen(NEW_LEVEL)} />
           </div>
           <div data-price-levels-detail-pane="" className="min-h-0 overflow-y-auto p-1">
             <LevelForm wide key={selected} level={level} levels={levels} draft={drafts[selected]} onDraft={(value) => setDraft(selected, value)} onSaved={done} onArchived={() => done(null)} />
