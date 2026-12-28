@@ -2,8 +2,9 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import {
-  chooseSaleCustomer, chooseSaleLevel, clearSaleDraft, getSaleDraft, patchSaleDraft, removeSaleCustomer, resetSaleDraft,
-  saleCustomerOf, saleDraftProgress, showLastSale, withoutSaleCustomer, withSaleCustomer, withSaleLevel
+  chooseSaleCustomer, chooseSaleLevel, clearSaleDraft, getSaleDraft, keepSaleLevel, patchSaleDraft, removeSaleCustomer,
+  resetSaleDraft, saleCustomerOf, saleDraftProgress, saleLevelSetBy, showLastSale, withoutSaleCustomer, withSaleCustomer,
+  withSaleLevel
 } from "../src/pos/saleDraft.js";
 import { absorbSaleDraft, dropSaleDraft, openedSell, withStoredKept } from "../src/pos/saleDraftRoutes.js";
 import { createRouteState, POS_ROUTES } from "../src/pos/routes.js";
@@ -91,6 +92,25 @@ test("it ends on a saved sale, on a saved credit sale and on Leave", () => {
     chooseSaleCustomer(ama, LEVELS);
     end();
     assert.deepEqual(saleCustomerOf(), none, String(end));
+  }
+});
+
+test("who set the level: default, a customer or a hand; kept by Keep and Remove, ended with the draft", () => {
+  assert.equal(saleLevelSetBy(), "default");
+  chooseSaleCustomer(ama, LEVELS);
+  assert.equal(saleLevelSetBy(), "customer");
+  chooseSaleLevel("dist");
+  assert.equal(saleLevelSetBy(), "hand");
+  keepSaleLevel(kofi);
+  assert.deepEqual([saleLevelSetBy(), saleCustomerOf()], ["hand", { customerId: "c-kofi", priceLevelId: "dist" }]);
+  removeSaleCustomer();
+  assert.equal(saleLevelSetBy(), "hand");
+  chooseSaleCustomer(ama, LEVELS);
+  assert.equal(saleLevelSetBy(), "customer");
+  for (const end of [() => showLastSale({ id: "t3", amountPesewas: 100 }), () => dropSaleDraft()]) {
+    chooseSaleLevel("dist");
+    end();
+    assert.equal(saleLevelSetBy(), "default", String(end));
   }
 });
 

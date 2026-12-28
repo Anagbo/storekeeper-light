@@ -142,7 +142,11 @@ test("the sheet: levels first; a level changes only the level and keeps it open;
   assert.deepEqual(draft(), { priceLevelId: "d" });
   assert.equal(tileName(app), "Customer, Selling at Distributor");
 
+  // The level was set by hand, so a customer at another one is asked about (PL-7 F2).
   await pick(app, "Ama");
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "d" });
+  await app.tap("Use Wholesale prices");
+  await app.settle();
   assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
   await openSheet(app);
   const remove = marked(app, "data-remove-customer")[0] ?? [...walk(app.view.tree)].find((node) => node.props?.["data-remove-customer"] !== undefined);

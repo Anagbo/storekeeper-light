@@ -359,6 +359,155 @@ test("wide: 34 asks in the wide dialog too", async () => {
   assert.equal(app.params.amountPesewas, 1000);
 });
 
+// F2: on the Sell tile's sheet the question is asked only when the level was set by hand and the person's differs.
+const setBy = () => globalThis.__posSaleDraft.get().saleLevelOrigin?.by ?? "default";
+const tileWords = (app) => marked(app, "data-customer-tile")[0].props["aria-label"];
+const sheets = (app) => marked(app, "data-customer-sheet").length;
+const said = (app) => textOf(marked(app, "data-sale-said")[0]);
+const questions = (app) => nodes(app).filter((node) => node.props?.role === "alertdialog").length;
+const prices = () => cart().map((line) => [line.unitPricePesewas, line.priceLevelId]);
+async function addMilo(app) {
+  nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
+  await settled(app);
+}
+async function openSheet(app) {
+  if (sheets(app)) return;
+  marked(app, "data-customer-tile")[0].props.onClick();
+  await settled(app);
+}
+// A level row (0 Retail, 1 Wholesale): the sheet stays open.
+async function byHand(app, index) {
+  await openSheet(app);
+  marked(app, "data-sale-level")[index].props.onClick();
+  await settled(app);
+}
+async function onSell(app, name) {
+  await openSheet(app);
+  await pick(app, name);
+}
+
+const byCustomer = (name) => (app) => onSell(app, name);
+for (const [from, before, name, levelId] of [
+  ["default", null, "Kofi", BASE],
+  ["default", null, "Ama", "w"],
+  ["customer", byCustomer("Kofi"), "Esi", BASE],
+  ["customer", byCustomer("Ama"), "Kofi", BASE],
+  ["hand", (app) => byHand(app, 1), "Ama", "w"],
+  ["hand", (app) => byHand(app, 0), "Kofi", BASE]
+]) {
+  test(`Sell, level set by ${from}, ${name} at ${levelId === "w" ? "Wholesale" : "Retail"}: no question`, async () => {
+    const app = await start();
+    await addMilo(app);
+    await before?.(app);
+    assert.equal(setBy(), from);
+    await onSell(app, name);
+    assert.equal(questions(app), 0);
+    assert.equal(sheets(app), 0);
+    assert.equal(draft().priceLevelId, levelId);
+    assert.equal(setBy(), "customer");
+    assert.equal(said(app), `Selling at ${levelId === "w" ? "Wholesale" : "Retail"} prices for ${name}.`);
+    assert.deepEqual(prices(), [[levelId === "w" ? 1000 : 1200, levelId]]);
+  });
+}
+
+test("Sell, set by hand and the person differs: asked after the sheet has closed, and Use takes their level", async () => {
+  const app = await start();
+  await addMilo(app);
+  await byHand(app, 1);
+  await onSell(app, "Kofi");
+  assert.equal(sheets(app), 0, "the sheet is closed first");
+  assert.equal(questions(app), 1);
+  assert.match(app.text(), /Use Kofi’s Retail prices\?/);
+  const answers = [...walk(nodes(app).find((node) => node.props?.role === "alertdialog"))].filter((node) => node.type === "button");
+  assert.deepEqual(answers.map((node) => textOf(node).trim()), ["Use Retail prices", "Keep Wholesale prices"]);
+  assert.equal(tileWords(app), "Customer Kofi, Selling at Wholesale", "the person is on the tile behind it");
+  assert.deepEqual(prices(), [[1000, "w"]]);
+
+  await answer(app, "Use Retail prices");
+  assert.equal(questions(app), 0);
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: BASE });
+  assert.equal(setBy(), "customer");
+  assert.equal(tileWords(app), "Customer Kofi, Selling at Retail");
+  assert.equal(said(app), "Selling at Retail prices for Kofi.");
+  assert.deepEqual(prices(), [[1200, BASE]]);
+
+  await onSell(app, "Ama");
+  assert.equal(questions(app), 0, "the level is now a customer's: the switch is silent");
+  assert.deepEqual(prices(), [[1000, "w"]]);
+});
+
+test("Sell, Keep: the person at the level as it is, still by hand; removing them asks nothing; the sale saves at it", async () => {
+  const app = await start();
+  await addMilo(app);
+  await byHand(app, 0);
+  await onSell(app, "Ama");
+  assert.match(app.text(), /Use Ama’s Wholesale prices\?/);
+  await answer(app, "Keep Retail prices");
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: BASE });
+  assert.equal(setBy(), "hand");
+  assert.deepEqual(prices(), [[1200, BASE]]);
+  assert.equal(tileWords(app), "Customer Ama, Selling at Retail");
+
+  await openSheet(app);
+  marked(app, "data-remove-customer")[0].props.onClick();
+  await settled(app);
+  assert.equal(questions(app), 0);
+  assert.deepEqual(draft(), { priceLevelId: BASE });
+  assert.equal(setBy(), "hand", "removing a customer keeps the level and who set it");
+
+  await onSell(app, "Ama");
+  assert.equal(questions(app), 1, "and so it is asked again");
+  await answer(app, "Keep Retail prices");
+  await app.payThroughReview("Cash");
+  await settled(app);
+  const [sale] = await m.db.transactions.toArray();
+  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [1200, BASE]);
+  assert.equal((await m.db.customers.get("c-ama")).priceLevelId, "w");
+
+  assert.equal(setBy(), "default", "cleared with the draft");
+  await onSell(app, "Ama");
+  assert.equal(questions(app), 0);
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: "w" });
+});
+
+test("Sell, the phone's back on the question is Keep; after Use the sale saves at the person's level", async () => {
+  const app = await start();
+  await addMilo(app);
+  await byHand(app, 0);
+  await onSell(app, "Ama");
+  await app.phoneBack();
+  await settled(app);
+  assert.equal(questions(app), 0);
+  assert.equal(app.route, "SellWithItems");
+  assert.deepEqual(draft(), { customerId: "c-ama", priceLevelId: BASE });
+  assert.equal(setBy(), "hand");
+
+  await openSheet(app);
+  marked(app, "data-remove-customer")[0].props.onClick();
+  await settled(app);
+  await onSell(app, "Ama");
+  await answer(app, "Use Wholesale prices");
+  await app.payThroughReview("Cash");
+  await settled(app);
+  const [sale] = await m.db.transactions.toArray();
+  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [1000, "w"]);
+});
+
+test("wide: the Sell dialog closes before the question, and Use prices This sale again", async () => {
+  const app = await start({ width: 1024 });
+  await addMilo(app);
+  await byHand(app, 1);
+  await onSell(app, "Kofi");
+  assert.equal(sheets(app), 0);
+  assert.equal(marked(app, "data-wide-dialog").length, 1, "only the question");
+  for (const listener of globalThis.window.__listeners.keydown ?? []) listener({ key: "Enter", target: null, preventDefault() {} });
+  await settled(app);
+  assert.equal(await m.db.transactions.count(), 0, "Enter records nothing under the question");
+  await answer(app, "Use Retail prices");
+  assert.equal(marked(app, "data-wide-dialog").length, 0);
+  assert.equal(textOf(nodes(app).find((node) => node.props?.["data-sale-total"] !== undefined)), "Total₵12.00");
+});
+
 test("wide: the question is the wide dialog, and Use prices the sale again", async () => {
   const app = await start({ width: 1024 });
   nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();

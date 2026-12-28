@@ -235,11 +235,22 @@ function patchSaleCustomer({ customerId, priceLevelId }) {
   patchSaleDraft(SALE_CUSTOMER, { customerId: customerId ?? undefined, priceLevelId: priceLevelId ?? undefined });
 }
 
-export const chooseSaleCustomer = (customer, levels) => patchSaleCustomer(withSaleCustomer(customer, levels));
-// 17's question answered Keep: the person is the sale's customer and the level stays.
+// WHO SET THE LEVEL: "default" (nothing chosen yet), "customer" (a chosen customer brought it) or "hand" (a level row).
+// Only a level set by hand is asked about before a customer changes it. A section of its own, so it ends with the draft.
+const SALE_LEVEL_ORIGIN = "saleLevelOrigin";
+export const saleLevelSetBy = (source = getSaleDraft()) => source[SALE_LEVEL_ORIGIN]?.by ?? "default";
+
+export function chooseSaleCustomer(customer, levels) {
+  patchSaleDraft(SALE_LEVEL_ORIGIN, { by: "customer" });
+  patchSaleCustomer(withSaleCustomer(customer, levels));
+}
+// The question answered Keep: the person is the sale's customer; the level and who set it stay.
 export const keepSaleLevel = (customer) => patchSaleCustomer({ customerId: customer.id, priceLevelId: saleCustomerOf().priceLevelId });
 export const removeSaleCustomer = () => patchSaleCustomer(withoutSaleCustomer(saleCustomerOf()));
-export const chooseSaleLevel = (levelId) => patchSaleCustomer(withSaleLevel(saleCustomerOf(), levelId));
+export function chooseSaleLevel(levelId) {
+  patchSaleDraft(SALE_LEVEL_ORIGIN, { by: "hand" });
+  patchSaleCustomer(withSaleLevel(saleCustomerOf(), levelId));
+}
 
 // The level of the sale moved: every cart the draft holds is priced again, the kept one of 20 too (15's pay step is
 // built from it). The split draft of 55 takes the cart it is opened with, so it is not one. reprice(lines) -> lines.

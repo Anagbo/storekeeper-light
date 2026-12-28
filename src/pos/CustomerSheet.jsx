@@ -10,7 +10,7 @@ import { NewPerson } from "./CreditScreens.jsx";
 import { posText as t } from "./i18n.js";
 import { LockSheet } from "./OwnerLock.jsx";
 import { PosSecondaryButton } from "./PosComponents.jsx";
-import { chooseSaleCustomer, chooseSaleLevel, removeSaleCustomer, saleCustomerOf } from "./saleDraft.js";
+import { chooseSaleCustomer, chooseSaleLevel, keepSaleLevel, removeSaleCustomer, saleCustomerOf, saleLevelSetBy } from "./saleDraft.js";
 import { SheetHeader } from "./ScreenHeader.jsx";
 import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
 import { useWideDialogs } from "./WideDialog.jsx";
@@ -19,9 +19,10 @@ import { useWideDialogs } from "./WideDialog.jsx";
 // top, only with change_sale_price_level, the levels; below them the customer picker of 17, with a way to remove the
 // customer. A customer brings their level and closes it; a level changes only the level and it stays open.
 
-// sale: useSaleCustomer(). onChosen: a customer was chosen, with the words to announce. onClose: the X, the dim area,
-// Escape (the phone's Back is the tile's).
-export default function CustomerSheet({ sale, onChosen, onClose }) {
+// sale: useSaleCustomer(). onChosen: a customer was chosen, with the words to announce. onAsk(customer, { theirs,
+// mine }): one chosen at another level than the one set by hand; the tile asks. onClose: the X, the dim area, Escape
+// (the phone's Back is the tile's).
+export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
   const wide = useWideDialogs();
   const switches = useCan("change_sale_price_level");
   const picker = useCreditCustomers();
@@ -42,10 +43,18 @@ export default function CustomerSheet({ sale, onChosen, onClose }) {
       onClose();
       return;
     }
-    chooseSaleCustomer(customer, sale.records);
     const id = effectiveLevelId(customer.priceLevelId, sale.records);
     const level = sale.choices.find((choice) => choice.id === id) ?? sale.choices[0];
-    onChosen(t("sale.sellingFor", { level: level.name, name: displayName(customer.name) }));
+    const name = displayName(customer.name);
+    // A level set by hand is not changed without asking: the tile closes the sheet and puts the question. The person
+    // is the sale's at once, at the level as it is, so leaving the question any way is Keep.
+    if (level.id !== sale.level.id && saleLevelSetBy() === "hand") {
+      keepSaleLevel(customer);
+      onAsk(customer, { theirs: level.name, mine: sale.level.name });
+      return;
+    }
+    chooseSaleCustomer(customer, sale.records);
+    onChosen(t("sale.sellingFor", { level: level.name, name }));
   }
 
   // New person's Save: a person already known is chosen as they are; a new one is saved first.

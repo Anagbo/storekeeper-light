@@ -11,7 +11,8 @@ import { priceLevelChoices } from "./priceLevelName.js";
 import { chooseSaleCustomer, keepSaleLevel, saleCustomerOf } from "./saleDraft.js";
 
 // Price levels: a person taken for a credit sale, on 17 (picked) or 34 (New person, Use this person), who buys at
-// another level than the sale's. params: the screen's, for the money already received.
+// another level than the sale's; on the Sell tile's sheet, only when that level was set by hand (ask, below).
+// params: the screen's, for the money already received.
 // take(person, then): asks when it has to, and calls then(kept) once the draft is as it will be; kept: the level
 // stayed although the person's own is another one. question: the dialog while it is open, else null.
 // A person not saved yet has no id, so taking them leaves the draft with no customer.
@@ -49,13 +50,18 @@ export function useSaleLevelQuestion(params) {
         }
         const names = priceLevelChoices(active);
         const nameOf = (id) => (names.find((choice) => choice.id === id) ?? names[0]).name;
-        openRef.current = { customer, records, then };
-        setAsk({ person: customer, theirs: nameOf(theirs), mine: nameOf(mine) });
+        askAbout(customer, records, { theirs: nameOf(theirs), mine: nameOf(mine) }, then);
         return;
       }
     }
     if (sale.customerId) chooseSaleCustomer(customer, records);
     then?.(false);
+  }
+
+  // Puts the question: theirs is the person's level name, mine the sale's. The answer calls then(kept).
+  function askAbout(customer, records, { theirs, mine }, then) {
+    openRef.current = { customer, records, then };
+    setAsk({ person: customer, theirs, mine });
   }
 
   // The two answers. Use: the person's level, and the cart is priced again. Keep: the person, at the level as it is.
@@ -81,5 +87,5 @@ export function useSaleLevelQuestion(params) {
       narrowOnWide
     />
   );
-  return { take, question };
+  return { take, askAbout, question };
 }

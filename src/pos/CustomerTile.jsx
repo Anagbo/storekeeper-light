@@ -12,6 +12,7 @@ import { posText as t } from "./i18n.js";
 import { useLazyPart } from "./lazyScreens.jsx";
 import { priceLevelChoices } from "./priceLevelName.js";
 import { saleCustomerOf, useSaleDraft } from "./saleDraft.js";
+import { useSaleLevelQuestion } from "./saleLevelQuestion.jsx";
 import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
 import { PriceLevelTag } from "./Strips.jsx";
 
@@ -60,15 +61,25 @@ export default function CustomerTile({ onOpenChange }) {
   const tileRef = useRef(null);
   const wasOpen = useRef(false);
   const showing = open && Boolean(sale);
+  // The question after the sheet, with the person on the tile behind it. Its own Back handler is Keep.
+  const level = useSaleLevelQuestion();
+  const covered = showing || Boolean(level.question);
   // The sheet has one history entry: the phone's Back closes it.
   useBackHandler(showing, () => setOpen(false));
   // rules_global.chunk_room: the sheet is not needed before Sell, so its file is asked for when it is first opened.
   const CustomerSheet = useLazyPart("credit", "CustomerSheet", showing);
   useEffect(() => {
-    if (wasOpen.current && !showing) tileRef.current?.focus?.({ preventScroll: true });
-    wasOpen.current = showing;
-    onOpenChange?.(showing);
-  }, [showing]);
+    if (wasOpen.current && !covered) tileRef.current?.focus?.({ preventScroll: true });
+    wasOpen.current = covered;
+    onOpenChange?.(covered);
+  }, [covered]);
+
+  function ask(customer, names) {
+    setOpen(false);
+    level.askAbout(customer, sale.records, names, (kept) => {
+      if (!kept) setSaid(t("sale.sellingFor", { level: names.theirs, name: displayName(customer.name) }));
+    });
+  }
   if (!sale) return null;
   return (
     <>
@@ -91,8 +102,11 @@ export default function CustomerTile({ onOpenChange }) {
       {CustomerSheet && (
         // A field of the sheet is not Sell's own: its focus stays here, so Sell hides nothing for it.
         <div className="contents" onFocus={(event) => event.stopPropagation()} onBlur={(event) => event.stopPropagation()}>
-          <CustomerSheet sale={sale} onClose={() => setOpen(false)} onChosen={(words) => { setSaid(words); setOpen(false); }} />
+          <CustomerSheet sale={sale} onClose={() => setOpen(false)} onChosen={(words) => { setSaid(words); setOpen(false); }} onAsk={ask} />
         </div>
+      )}
+      {level.question && (
+        <div className="contents" onFocus={(event) => event.stopPropagation()} onBlur={(event) => event.stopPropagation()}>{level.question}</div>
       )}
     </>
   );
