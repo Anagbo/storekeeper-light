@@ -367,6 +367,7 @@ const ENGLISH = Object.freeze({
   // Wiring 40/41 COST PRICE and 39 COST NOT SET (24 Nov 2026).
   "items.cost": "What you paid for one",
   "items.optional": "(optional)",
+  "items.baseDefault": "({base}, default)",
   "items.costHelper": "Only you see this. We use it to work out your profit.",
   "items.costNotSet": "Cost not set",
   "items.save": "Save",
@@ -518,6 +519,7 @@ const ENGLISH = Object.freeze({
   // In the sales export only (words approved 28 Dec 2026).
   "priceLevels.archivedName": "{name} (archived)",
   "priceLevels.name": "Name",
+  "priceLevels.baseFixed": "This is the default price level. It cannot be changed.",
   "priceLevels.archive": "Archive",
   "priceLevels.limit": "You can have up to {max} price levels.",
   "priceLevels.duplicate": "A level with this name already exists.",

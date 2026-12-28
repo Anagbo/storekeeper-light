@@ -376,6 +376,8 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
   }
 
   const errorId = `item-error${pane ? "-pane" : ""}`;
+  // With Other prices shown, the form's own Price is the base level's, and its label says which level that is.
+  const baseMark = levelPrices.levels.length > 0 ? t("items.baseDefault", { base: levelPrices.baseName }) : "";
   const fields = (
     <>
       <label className="block">
@@ -383,8 +385,8 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <TextInput fieldType="itemName" maxLength="80" value={name} onChange={(event) => { setName(event.target.value); setError(""); }} {...fieldErrorProps(formErrors.field === "name", errorId)} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
       </label>
       <label className="block">
-        <span className="mb-1 block text-lg font-name">{t("items.price")}</span>
-        <MoneyField label={t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
+        <span data-price-title="" className="mb-1 block text-lg font-name">{t("items.price")}{baseMark && <> <span className="text-[17px] font-body text-[#475569]">{baseMark}</span></>}</span>
+        <MoneyField label={baseMark ? `${t("items.price")} ${baseMark}` : t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
       <OtherPrices prices={levelPrices} headingAs={pane ? "h3" : "h2"} onType={() => setError("")} />
       {/* Wiring 40/41 COST PRICE: optional, under the price and as wide as it (rules_global.items_page point 11). */}

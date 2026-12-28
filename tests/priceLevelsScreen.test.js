@@ -301,9 +301,22 @@ test("the base level: its Name is read only, with no Save and no Archive", async
   await tapRow(app, "Retail");
   assert.equal(input(app).props.value, "Retail");
   assert.equal(input(app).props.readOnly, true);
+  assertGreyed(app);
   assert.equal(saveButton(app), undefined);
   assert.equal(archiveButton(app), undefined);
 });
+
+// The greyed box and the line under it; a press is stopped, so a tap never draws a focus ring.
+function assertGreyed(app) {
+  const box = input(app);
+  for (const cls of ["h-14", "w-full", "rounded-2xl", "border", "bg-[#E2E8F0]", "text-[#475569]!"]) assert.ok(box.props.className.split(/\s+/).includes(cls), cls);
+  let stopped = false;
+  box.props.onMouseDown({ preventDefault() { stopped = true; } });
+  assert.equal(stopped, true);
+  const line = marked(app, "data-price-level-base-line")[0];
+  assert.equal(textOf(line), "This is the default price level. It cannot be changed.");
+  assert.equal(box.props["aria-describedby"], line.props.id);
+}
 
 test("rename changes only name; Archive sets only archivedAt, in one tap", async () => {
   await seed(BASE, level("w", "Wholesale", 1));
@@ -370,9 +383,10 @@ test("wide: a large dialog, the first level chosen; typed names are kept between
   assert.match(dialog().props.className, /w-\[720px\]/);
   const current = () => textOf(rows(app).find((node) => node.props["aria-current"] === "true") ?? "").trim();
   assert.equal(current(), "Retail");
-  // Wide, the base level's name is words, not a field, and it has no actions row.
-  assert.equal(input(app), undefined);
-  assert.equal(textOf(marked(app, "data-price-level-base-name")[0]).trim(), "NameRetail");
+  // Wide, the base level has the same box, greyed, and no actions row.
+  assert.equal(input(app).props.value, "Retail");
+  assert.equal(input(app).props.readOnly, true);
+  assertGreyed(app);
   assert.equal(marked(app, "data-price-level-actions").length, 0);
 
   await tapRow(app, "Wholesale");

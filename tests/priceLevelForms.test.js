@@ -79,8 +79,17 @@ test("Other prices: one field for each active level besides the base, by sort, b
   assert.equal(input(app, "w").props["aria-label"], "Wholesale price, Ghana cedis");
   assert.doesNotMatch(marked(app, "data-other-prices-fields")[0].props.className, /grid-cols-2/, "the phone stacks them");
   const inputs = elements(app).filter((node) => node.type === "input").map((node) => node.props["aria-label"] ?? "").filter((label) => /cedis/.test(label));
-  assert.deepEqual(inputs.map((label) => label.split(",")[0]), ["Selling price for one", "Wholesale price", "Distributor price", "What you paid for one"]);
+  assert.deepEqual(inputs.map((label) => label.replace(/, Ghana cedis$/, "")), ["Selling price for one (Retail, default)", "Wholesale price", "Distributor price", "What you paid for one"]);
+  assert.equal(priceTitle(app), "Selling price for one (Retail, default)");
 });
+
+// The form's own price: with Other prices shown its label names the base level, in the grey of "(optional)".
+const priceTitle = (app) => textOf(marked(app, "data-price-title")[0]).replace(/\s+/g, " ").trim();
+const priceAriaLabels = (app) => elements(app).filter((node) => node.type === "input" && /^Selling price/.test(node.props["aria-label"] ?? "")).map((node) => node.props["aria-label"]);
+function assertPlainPriceLabel(app) {
+  assert.equal(priceTitle(app), "Selling price for one");
+  assert.deepEqual(priceAriaLabels(app), ["Selling price for one, Ghana cedis"]);
+}
 
 test("a shop with one level has no section, and a save sends no level price", async () => {
   await seedLevels(BASE, level("old", "Old", 1, { archivedAt: 5 }));
@@ -88,6 +97,7 @@ test("a shop with one level has no section, and a save sends no level price", as
   const item = await seedItem();
   const app = await openItem(item);
   assert.equal(section(app), undefined);
+  assertPlainPriceLabel(app);
   await save(app);
   assert.deepEqual(await waiting("itemPrices"), []);
 });
@@ -97,6 +107,7 @@ test("a salesperson who may add items sees no section and writes no level price"
   await m.rememberShopAccounts([shopId], { userId: "u-1", role: "salesperson", capabilities: ["sell", "edit_items", "set_costs"], limits: {}, planId: "test" }, { replace: true });
   const app = await openItem(null, { role: null });
   assert.equal(section(app), undefined);
+  assertPlainPriceLabel(app);
   assert.equal(elements(app).some((node) => /Wholesale|Distributor|Other prices/.test(textOf(node))), false);
 });
 
@@ -108,6 +119,7 @@ test("another seller chosen on a shared phone sees no level price, as no cost", 
   m.sellingAs.chooseSeller({ userId: "s-kofi", name: "Kofi" }, shopId);
   const app = await openItem(item, { role: "sellerWithEveryRight" });
   assert.equal(section(app), undefined);
+  assertPlainPriceLabel(app);
   m.sellingAs.resetSellingAs();
 });
 

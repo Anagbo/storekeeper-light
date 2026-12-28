@@ -63,7 +63,7 @@ async function checkSizes(app, scope, width, label) {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const el = node.parentElement;
       if (!node.textContent.trim() || !shown(el)) continue;
-      texts.push({ text: node.textContent.trim().slice(0, 30), size: parseFloat(getComputedStyle(el).fontSize), helper: Boolean(el.closest("[data-price-levels-limit]")) });
+      texts.push({ text: node.textContent.trim().slice(0, 30), size: parseFloat(getComputedStyle(el).fontSize), helper: Boolean(el.closest("[data-price-levels-limit], [data-price-level-base-line]")) });
     }
     for (const input of scope.querySelectorAll("input")) texts.push({ text: "input", size: parseFloat(getComputedStyle(input).fontSize), helper: false });
     return { small, outside, texts, scrollWidth: document.documentElement.scrollWidth };
@@ -84,6 +84,26 @@ async function checkRow(app, width, label) {
   assert.ok(row.height >= 56, `${label}: ${row.height}px`);
   assert.ok(row.size >= 17, label);
   assert.ok(row.left >= 0 && row.right <= width && row.scrollWidth <= width, `${label}: nothing overflows`);
+}
+
+// The base level: the Name box greyed and fixed, its line right under it, no actions; a real press on the box
+// leaves it without the focus, so without a ring.
+async function baseBox(app, width, scope) {
+  const at = await app.evaluate(`(() => { const input = ${q("[data-price-level-input]")}; input.scrollIntoView({ block: "center" });
+    const r = input.getBoundingClientRect(), line = ${q("[data-price-level-base-line]")}, style = getComputedStyle(input);
+    return { value: input.value, fixed: input.readOnly, height: r.height, width: r.width, x: r.left + r.width / 2, y: r.top + r.height / 2,
+      form: ${q("[data-price-level-form]")}.getBoundingClientRect().width, fill: style.backgroundColor, color: style.color,
+      line: line.textContent, gap: line.getBoundingClientRect().top - r.bottom, size: getComputedStyle(line).fontSize,
+      buttons: document.querySelectorAll("[data-price-level-form] button").length }; })()`);
+  const told = `${width}: ${JSON.stringify(at)}`;
+  assert.deepEqual([at.value, at.fixed, at.buttons, at.line, at.size], ["Retail", true, 0, "This is the default price level. It cannot be changed.", "13px"], told);
+  assert.ok(Math.abs(at.height - 56) < 1 && Math.abs(at.width - at.form) < 1, told);
+  assert.ok(at.gap >= 0 && at.gap <= 8, told);
+  for (const type of ["mousePressed", "mouseReleased"]) await app.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 });
+  await sleep(150);
+  assert.equal(await app.evaluate(`document.activeElement === ${q("[data-price-level-input]")}`), false, `${width}: no focus on a tap`);
+  await checkSizes(app, scope, width, `${width}: the base level`);
+  await shot(app, `${width}-base-level`);
 }
 
 // Wide: the actions row of the right pane (PL-7 F3). words: its buttons, left to right.
@@ -203,6 +223,12 @@ test("phone 340 and 360: the row, the list, add, rename, archive, and the device
       await waitFor(async () => await heading(app) === "Price levels", `${width}: the list screen`);
       assert.ok(await app.evaluate(`!!document.querySelector("main section[aria-label=Prices]")`), "its accessible name");
       await walkThrough(app, width, "main", {});
+
+      await tapName(app, "Retail");
+      await waitFor(async () => await heading(app) === "Retail", `${width}: the base level screen`);
+      await baseBox(app, width, "main");
+      await app.click("^Back$");
+      await waitFor(async () => await heading(app) === "Price levels", `${width}: Back from the base level`);
 
       // The device back key: one press is the on-screen Back, from a level and from the list.
       for (const press of ["device", "screen"]) {
@@ -351,14 +377,14 @@ test("wide 768, 1024 and 1280: two panes in one dialog, and the keyboard path", 
       assert.ok(right < 2, `${width}: Save at the right`);
       // One actions row under a divider: Archive at the left edge, Save at the right, the same height.
       await actionsRow(app, width, ["Archive", "Save"]);
-      // The dialog keeps its size whichever level is chosen; the base level is words with no actions.
+      // The dialog keeps its size whichever level is chosen; the base level is a fixed box with no actions.
       const height = () => app.evaluate(`${q("[data-wide-dialog]")}.getBoundingClientRect().height`);
       const held = await height();
       await shot(app, `${width}-dialog-existing`);
       await tapName(app, "Retail");
-      assert.deepEqual(await app.evaluate(`[${q("[data-price-level-base-name] p")}.textContent, !!${q("[data-price-level-input]")}, !!${q("[data-price-level-actions]")}]`), ["Retail", false, false], `${width}: the base level`);
+      assert.equal(await app.evaluate(`!!${q("[data-price-level-actions]")}`), false, `${width}: no actions for the base level`);
+      await baseBox(app, width, "[data-wide-dialog]");
       assert.equal(await height(), held, `${width}: the base level, the same height`);
-      await shot(app, `${width}-dialog-base`);
       await tap(app, "[data-price-level-add]");
       await actionsRow(app, width, ["Save"]);
       assert.equal(await height(), held, `${width}: a new level, the same height`);

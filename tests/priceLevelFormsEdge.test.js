@@ -68,7 +68,22 @@ async function checkSizes(app, scope, width, label) {
   for (const { text, size, allowed } of found.texts) assert.ok(allowed ? size === allowed : size >= 17, `${label}: ${text} is ${size}px`);
 }
 
+// The form's own price names the base level in the grey of "(optional)"; at 340 it may take a second line.
+async function checkPriceTitle(app, width) {
+  await there(app, "[data-price-title] span", `${width}: the price label with its level`);
+  await scrollTo(app, "[data-price-title]");
+  const drawn = await app.evaluate(`(() => { const title = ${q("[data-price-title]")}, mark = title.querySelector("span"), r = title.getBoundingClientRect();
+    return { text: title.innerText.replace(/\\s+/g, " ").trim(), mark: mark.textContent, size: getComputedStyle(mark).fontSize, grey: getComputedStyle(mark).color !== getComputedStyle(title).color,
+      left: r.left, right: r.right, whole: title.scrollWidth <= title.clientWidth, field: title.parentElement.querySelector("input").getAttribute("aria-label"), scrollWidth: document.documentElement.scrollWidth }; })()`);
+  const told = `${width}: ${JSON.stringify(drawn)}`;
+  assert.deepEqual([drawn.text, drawn.mark, drawn.size, drawn.grey], ["Selling price for one (Retail, default)", "(Retail, default)", "17px", true], told);
+  assert.equal(drawn.field, "Selling price for one (Retail, default), Ghana cedis", told);
+  assert.ok(drawn.left >= 0 && drawn.right <= width && drawn.whole && drawn.scrollWidth <= width, told);
+  await shot(app, `${width}-item-price`);
+}
+
 async function checkSection(app, width) {
+  await checkPriceTitle(app, width);
   await there(app, "[data-other-prices]", `${width}: Other prices`);
   await scrollTo(app, "[data-other-prices]");
   await checkSizes(app, "[data-other-prices]", width, `${width}: Other prices`);
@@ -119,16 +134,20 @@ async function checkTags(app, width) {
   await checkSizes(app, "[data-owed-person]", width, `${width}: a row of the list`);
 }
 
-async function checkChoices(app, width, chosen) {
-  await there(app, "[data-customer-price-level]", `${width}: Price level`);
+// The level part of the customer form: a tick per level besides the base, in order. ticked: those pressed.
+async function checkChoices(app, width, ticked) {
+  await there(app, "[data-customer-price-level]", `${width}: Price levels`);
   await scrollTo(app, "[data-customer-price-level]");
-  await checkSizes(app, "[data-customer-price-level]", width, `${width}: Price level`);
+  await checkSizes(app, "[data-customer-price-level]", width, `${width}: Price levels`);
   const drawn = await app.evaluate(`(() => { const box = ${q("[data-customer-price-level]")};
-    return { title: box.querySelector("span").textContent, names: [...box.querySelectorAll("button")].map((b) => b.textContent.trim()),
-      pressed: [...box.querySelectorAll("button[aria-pressed=true]")].map((b) => b.textContent.trim()), group: box.querySelector("[role=group]").getAttribute("aria-labelledby") === box.querySelector("span").id }; })()`);
-  assert.equal(drawn.title, "Price level");
-  assert.deepEqual(drawn.names, ["Retail", LONG, "Wholesale", "Trade", "Staff"], `${width}: the base first, then by order`);
-  assert.deepEqual(drawn.pressed, [chosen], `${width}`);
+    return { title: box.querySelector("span").textContent, helper: box.querySelector(".text-helper").textContent, names: [...box.querySelectorAll("[data-price-level-choice]")].map((b) => b.textContent.trim()),
+      pressed: [...box.querySelectorAll("[data-price-level-choice][aria-pressed=true]")].map((b) => b.textContent.trim()), starts: box.querySelectorAll("[data-price-level-start]").length,
+      group: box.querySelector("[role=group]").getAttribute("aria-labelledby") === box.querySelector("span").id }; })()`);
+  assert.equal(drawn.title, "Price levels");
+  assert.equal(drawn.helper, "Everyone can buy at Retail.");
+  assert.deepEqual(drawn.names, [LONG, "Wholesale", "Trade", "Staff"], `${width}: by order, without the base`);
+  assert.deepEqual(drawn.pressed, ticked, `${width}`);
+  assert.equal(drawn.starts, ticked.length > 1 ? ticked.length : 0, `${width}: where sales start`);
   assert.equal(drawn.group, true);
 }
 
@@ -146,13 +165,13 @@ test("phone 340 and 360: Other prices stacked, Price level on a new person and a
       await shot(app, `${width}-owed`);
       await app.click("Add debt$");
       await app.click("New person$");
-      await checkChoices(app, width, "Retail");
+      await checkChoices(app, width, []);
       await shot(app, `${width}-new-person`);
 
       await app.tab("Owed");
       await app.click("^Open Ama");
       await app.click("Edit contact");
-      await checkChoices(app, width, LONG);
+      await checkChoices(app, width, [LONG]);
       await checkSizes(app, "[aria-labelledby=contact-editor-title]", width, `${width}: Edit contact`);
       await shot(app, `${width}-contact`);
     }
@@ -192,17 +211,23 @@ test("wide 768, 1024 and 1280: two columns, the keyboard path and the save, the 
       await shot(app, `${width}-owed`);
       await app.click("^Open Ama");
       await app.click("Edit contact");
-      await checkChoices(app, width, LONG);
+      await checkChoices(app, width, [LONG]);
       await checkSizes(app, "[aria-labelledby=contact-editor-title]", width, `${width}: Edit contact`);
       await shot(app, `${width}-contact`);
-      // From the keyboard: Enter on a choice chooses it, and the form is not saved until Save.
-      await app.evaluate(`(document.querySelector('[data-price-level-choice="base"]').focus(), true)`);
+      // From the keyboard: Enter ticks a level, then picks where sales start; the form is not saved until Save.
+      await app.evaluate(`(document.querySelector('[data-price-level-choice="d"]').focus(), true)`);
       await tab(app);
-      assert.equal(await focused(app), LONG, `${width}: the choices follow each other`);
-      await tab(app);
-      assert.equal(await focused(app), "Wholesale");
+      assert.equal(await focused(app), "Wholesale", `${width}: the ticks follow each other`);
       await enter(app);
-      await waitFor(() => app.evaluate(`${q('[data-price-level-choice="w"]')}.getAttribute("aria-pressed") === "true"`), `${width}: Enter chooses`);
+      await waitFor(() => app.evaluate(`${q('[data-price-level-choice="w"]')}.getAttribute("aria-pressed") === "true"`), `${width}: Enter ticks`);
+      await checkChoices(app, width, [LONG, "Wholesale"]);
+      await app.evaluate(`(document.querySelector('[data-price-level-choice="s"]').focus(), true)`);
+      for (const next of [LONG, "Wholesale"]) {
+        await tab(app);
+        assert.equal(await focused(app), next, `${width}: then where sales start`);
+      }
+      await enter(app);
+      await waitFor(() => app.evaluate(`${q('[data-price-level-start="w"]')}.getAttribute("aria-pressed") === "true"`), `${width}: Enter picks the start`);
       assert.equal(await app.evaluate(`window.__levelOf("Ama Serwaa Mensah")`), "d", `${width}: not saved yet`);
       await app.evaluate(`(document.querySelector("[aria-labelledby=contact-editor-title] button[type=submit]").focus(), true)`);
       await enter(app);
@@ -211,7 +236,7 @@ test("wide 768, 1024 and 1280: two columns, the keyboard path and the save, the 
 
       await app.click("Add debt$");
       await app.click("New person$");
-      await checkChoices(app, width, "Retail");
+      await checkChoices(app, width, []);
       await shot(app, `${width}-new-person`);
     }
   });

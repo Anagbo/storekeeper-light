@@ -13,6 +13,7 @@ import { posText as t } from "./i18n.js";
 import { AddButton, ChoiceChip, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { ScreenHeader, SheetHeader } from "./ScreenHeader.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
+import { DISABLED_LOOK } from "./softTile.js";
 import WideDialog from "./WideDialog.jsx";
 
 // Settings > Preferences > Prices (owner only): the shop's price levels. Phone: a list screen and a screen
@@ -124,20 +125,15 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
 
   return (
     <form data-price-level-form="" onSubmit={submit} noValidate className={`flex min-w-0 flex-col ${wide ? "gap-2" : "gap-3"}`}>
-      {wide && base ? (
-        // The base level cannot be renamed: its name is words, not a field.
-        <div data-price-level-base-name="" className="min-w-0">
-          <span className="mb-1 block text-lg font-name">{t("priceLevels.name")}</span>
-          <p className="flex min-h-14 items-center break-words text-lg text-[#0F172A]">{name}</p>
-        </div>
-      ) : (
-        <label className="block min-w-0">
-          <span className="mb-1 block text-lg font-name">{t("priceLevels.name")}</span>
-          <TextInput fieldType="freeText" placeholderException="priceLevelName" data-price-level-input="" maxLength={PRICE_LEVEL_NAME_MAX} value={name} readOnly={base} autoFocus={!level}
-            ref={inputRef} onChange={(event) => type(event.target.value)} {...fieldErrorProps(Boolean(formErrors.message), errorId)}
-            className={`h-14 w-full min-w-0 rounded-2xl border border-slate-500 px-3 text-lg ${base ? "bg-light-page" : ""}`} />
-        </label>
-      )}
+      {/* The base level cannot be renamed: the same box, greyed, and a tap does not take the focus (no ring). */}
+      <label className="block min-w-0">
+        <span className="mb-1 block text-lg font-name">{t("priceLevels.name")}</span>
+        <TextInput fieldType="freeText" placeholderException="priceLevelName" data-price-level-input="" maxLength={PRICE_LEVEL_NAME_MAX} value={name} readOnly={base} autoFocus={!level}
+          ref={inputRef} onChange={(event) => type(event.target.value)} {...fieldErrorProps(Boolean(formErrors.message), errorId)}
+          {...(base && { "aria-describedby": "price-level-base-line", onMouseDown: (event) => event.preventDefault() })}
+          className={`h-14 w-full min-w-0 rounded-2xl border px-3 text-lg ${base ? `cursor-default ${DISABLED_LOOK} text-[#475569]!` : "border-slate-500"}`} />
+      </label>
+      {base && <p id="price-level-base-line" data-price-level-base-line="" className="-mt-1 text-helper font-body leading-snug text-[#475569]">{t("priceLevels.baseFixed")}</p>}
       {formErrors.message && <p id={errorId} role="alert" className={`rounded-xl border-2 border-status-red-900 bg-status-red-100 ${linePad} text-[17px] font-name text-status-red-950`}>{formErrors.message}</p>}
       {/* A failed save or Archive, drawn as the Signature amount sheet draws its own; each has its own words. */}
       {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className={`rounded-xl bg-status-red-100 ${linePad} text-[17px] font-name text-status-red-950`}>{t(failed)}</p>}
