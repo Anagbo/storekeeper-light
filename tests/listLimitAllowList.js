@@ -61,6 +61,7 @@ export const ALLOW = {
   "MoMoSettings.jsx NETWORKS": "choices",
   "MoreDetails.jsx GROUPS": "menu rows",
   "MyMoney.jsx rows.filter(Boolean)": "Cash, MoMo and Method not recorded",
+  "PriceLevelScreens.jsx levels": "the price levels, five active at most",
   "MyMoneyDates.jsx MY_MONEY_PERIODS": "choices",
   "MyMoneyDates.jsx QUICK_RANGES": "choices",
   "Dropdown.jsx options": "choices: the shop switcher on My money, the palettes on Settings",
