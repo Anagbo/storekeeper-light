@@ -18,11 +18,12 @@ import WideDialog, { DialogButtons, useWideDialogs } from "./WideDialog.jsx";
 // lives only in the sheet's own state.
 
 // Correct this delivery (CorrectDelivery.jsx) is the same sheet, with its own mark.
-export function LockSheet({ titleId, mark = "data-owner-lock-sheet", onClose, children }) {
+// size: the wide dialog's (WideDialog); the phone sheet has one size.
+export function LockSheet({ titleId, mark = "data-owner-lock-sheet", size, onClose, children }) {
   const wide = useWideDialogs();
   const keyboard = useKeyboardInset();
   const panelRef = useRef(null);
-  if (wide) return <WideDialog labelledBy={titleId} onClose={onClose}>{children}</WideDialog>;
+  if (wide) return <WideDialog size={size} labelledBy={titleId} onClose={onClose}>{children}</WideDialog>;
   // Escape closes and Tab stays inside, as WideDialog does on wide.
   function onKeyDown(event) {
     if (event.key === "Escape") {

@@ -24,7 +24,10 @@ const big = `
   await createProduct({ name: "Milo 400g", price: "12", cost: "9" });
   await recordCreditSale({ amountPesewas: 9999999, name: ${JSON.stringify(FORTY)} });
   await recordCreditSale({ amountPesewas: 9999999, name: "Ama" });`;
-const SEEDS = { levels: seed(true), one: seed(false), big };
+// More people than the wide dialog's column has room for at 768x600.
+const many = `${seed(true)}
+  for (const name of ["Ama", "Baaba", "Coffie", "Dzifa"]) await recordCreditSale({ amountPesewas: 200, name });`;
+const SEEDS = { levels: seed(true), one: seed(false), big, many };
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.PRICE_SHOTS_DIR;
 
@@ -229,6 +232,72 @@ test("phones 340, 360 and 393: a 40-character name and a large amount, on the sh
       await there(app, "[data-person-name]", `${width}: 17`);
       for (const name of [FORTY, "Ama"]) await checkRow(app, name, width, `${width}: 17`);
       await shot(app, `${width}-big-owe`);
+    }
+  });
+});
+
+// PL-7 F3: the wide dialog's two columns. customer: whether one is chosen, so Remove is there.
+async function checkColumns(app, width, customer, label) {
+  const found = await app.evaluate(`(() => {
+    const box = (s) => ${q("[data-wide-dialog]")}.querySelector(s)?.getBoundingClientRect() ?? null;
+    const dialog = ${q("[data-wide-dialog]")}, levels = box("[data-customer-levels-column]"), people = box("[data-customer-people-column]");
+    const search = box("[data-customer-people-column] label"), remove = box("[data-remove-customer]"), list = dialog.querySelector("[data-people-scroll]");
+    const add = [...dialog.querySelectorAll("button")].find((b) => b.textContent.includes("New person")).getBoundingClientRect();
+    const rows = [...dialog.querySelectorAll("[data-sale-level]")].map((el) => el.getBoundingClientRect());
+    return { whole: dialog.scrollHeight <= dialog.clientHeight && dialog.scrollWidth <= dialog.clientWidth, height: dialog.getBoundingClientRect().height,
+      levels: levels && { left: levels.left, right: levels.right, width: levels.width, rows: rows.map((r) => r.height), stacked: rows.every((r, i) => !i || r.top >= rows[i - 1].bottom) },
+      people: { left: people.left, width: people.width, bottom: people.bottom }, search: { bottom: search.bottom, right: search.right },
+      remove: remove && { top: remove.top, bottom: remove.bottom, right: remove.right, width: remove.width, border: getComputedStyle(dialog.querySelector("[data-remove-customer]")).borderTopWidth },
+      list: { top: list.getBoundingClientRect().top, bottom: list.getBoundingClientRect().bottom, height: list.clientHeight, scrolls: list.scrollHeight > list.clientHeight },
+      add: { top: add.top, bottom: add.bottom, width: add.width, height: add.height } };
+  })()`);
+  const told = `${label}: ${JSON.stringify(found)}`;
+  assert.ok(found.whole, told);
+  assert.ok(found.levels.right <= found.people.left && found.levels.stacked, told);
+  const share = found.levels.width / (found.levels.width + found.people.width);
+  assert.ok(share > 0.37 && share < 0.43, `${told} ${share}`);
+  assert.ok(found.levels.rows.every((row) => row >= 47.5 && row <= 56.5), told);
+  assert.ok(found.list.top >= found.search.bottom && found.list.bottom <= found.add.top && found.list.height >= 120, told);
+  assert.ok(Math.abs(found.people.bottom - 4 - found.add.bottom) < 2 && found.add.width >= 159.5 && found.add.width <= 240.5 && found.add.height >= 47.5, told);
+  assert.equal(Boolean(found.remove), customer, told);
+  if (customer) {
+    assert.ok(found.remove.width >= 159.5 && found.remove.width <= 240.5 && found.remove.border === "2px", told);
+    assert.ok(found.remove.top >= found.search.bottom && found.remove.bottom <= found.list.top && Math.abs(found.remove.right - found.search.right) < 2, told);
+  }
+  return found;
+}
+
+test("wide 768x600, 1024 and 1280: two columns, the people scroll inside theirs and the dialog does not", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const [width, height] of [[768, 600], [1024, 700], [1280, 800]]) {
+      const label = `${width}x${height}`;
+      await app.open("many", width, height);
+      await tap(app, "[data-customer-tile]");
+      await there(app, "[data-wide-dialog] [data-person-name]", `${label}: the dialog`);
+      const before = await checkColumns(app, width, false, label);
+      if (height === 600) assert.ok(before.list.scrolls, `${label}: the people scroll in their column`);
+      await checkSizes(app, "[data-wide-dialog]", width, label);
+      await shot(app, `${width}-columns`);
+      // A search narrows the people and the dialog keeps its height.
+      await searchAndFind(app, "[data-wide-dialog]", "Kofi");
+      assert.equal(await app.evaluate(`${q("[data-wide-dialog]")}.getBoundingClientRect().height`), before.height, `${label}: the same height while searching`);
+      await app.click("Kofi");
+      await gone(app, "[data-wide-dialog]", `${label}: a customer closes it`);
+
+      await tap(app, "[data-customer-tile]");
+      await there(app, "[data-wide-dialog] [data-remove-customer]", `${label}: Remove`);
+      await checkColumns(app, width, true, `${label}: with a customer`);
+      await checkSizes(app, "[data-wide-dialog]", width, `${label}: with a customer`);
+      await shot(app, `${width}-columns-customer`);
+      // Levels, search, Remove, the people, New person, then the X.
+      assert.equal(await focused(app), "Retail", `${label}: focus starts on the levels`);
+      for (const next of [LEVEL, "Wholesale", "Search by name or phone", "Remove Kofi"]) {
+        await tab(app);
+        assert.equal(await focused(app), next, `${label}: the Tab order`);
+      }
+      await escape(app);
+      await gone(app, "[data-wide-dialog]", `${label}: Escape closes`);
+      await onTile(app, `${label}: Escape`);
     }
   });
 });

@@ -108,7 +108,9 @@ function sheetPeople(customers, levels) {
 // pinnedId: a person shown first also when the list without a search would not hold them (the sale's customer, who
 // may owe nothing). levels: every price level record, given by the Sell sheet only; without a search it then shows at
 // most 5 people (sheetPeople) under no heading. 17 gives none and shows who owes the most.
-export default function CustomerPicker({ picker, query, onQuery, selectedId = null, pinnedId = null, levels = null, onSelect, onNew, compact = false }) {
+// underSearch: drawn right under the search field. fill: in a column of a set height (the wide Sell dialog), the
+// people scroll between the search and New person.
+export default function CustomerPicker({ picker, query, onQuery, selectedId = null, pinnedId = null, levels = null, onSelect, onNew, compact = false, underSearch = null, fill = false }) {
   const { customers, loading, error } = picker;
   const filteredCustomers = useMemo(() => {
     // The same rule as 32: case and spaces ignored, name or phone.
@@ -121,28 +123,31 @@ export default function CustomerPicker({ picker, query, onQuery, selectedId = nu
     return levels ? [pinned, ...matches].slice(0, 5) : [pinned, ...matches];
   }, [customers, query, pinnedId, levels]);
 
+  const people = loading ? <p role="status">{t("credit.loading")}</p> : (
+    <div className="flex flex-col gap-2">
+      {filteredCustomers.map((customer) => (
+        <CustomerChoice
+          key={customer.id}
+          customer={customer}
+          compact={compact}
+          selected={selectedId === customer.id}
+          onSelect={() => onSelect(customer)}
+        />
+      ))}
+      {!filteredCustomers.length && <p className="rounded-xl bg-light-press p-3">{hasSearchText(query) ? t("credit.noMatches") : levels ? t("sale.noCustomers") : t("credit.noDebtors")}</p>}
+    </div>
+  );
+
   return (
     <>
       <SearchField value={query} onChange={onQuery} />
+      {underSearch}
       {hasSearchText(query) ? <SectionHeading>{t("credit.searchResults")}</SectionHeading>
         : !levels && <SectionHeading>{t("credit.topDebtors")}</SectionHeading>}
-      {loading ? <p role="status">{t("credit.loading")}</p> : (
-        <div className="flex flex-col gap-2">
-          {filteredCustomers.map((customer) => (
-            <CustomerChoice
-              key={customer.id}
-              customer={customer}
-              compact={compact}
-              selected={selectedId === customer.id}
-              onSelect={() => onSelect(customer)}
-            />
-          ))}
-          {!filteredCustomers.length && <p className="rounded-xl bg-light-press p-3">{hasSearchText(query) ? t("credit.noMatches") : levels ? t("sale.noCustomers") : t("credit.noDebtors")}</p>}
-        </div>
-      )}
+      {fill ? <div data-people-scroll="" className="-m-1 min-h-0 flex-1 overflow-y-auto p-1">{people}</div> : people}
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
-      <AddButton onClick={onNew}>{t("credit.newPerson")}</AddButton>
+      <AddButton onClick={onNew} className={fill ? "shrink-0 max-w-60" : ""}>{t("credit.newPerson")}</AddButton>
     </>
   );
 }

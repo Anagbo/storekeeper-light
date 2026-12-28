@@ -339,6 +339,34 @@ test("wide: the tile is first in This sale; Enter records nothing while its dial
   assert.equal(tileName(app), "Customer Ama, Selling at Wholesale");
 });
 
+// PL-7 F3: the wide dialog's columns. The people column holds the search, Remove under it, the people and New person.
+test("wide: levels and people in two columns of the large dialog; without the capability one column", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  for (const [role, two] of [["owner", true], ["salesperson", false]]) {
+    globalThis.__posSaleDraft.reset();
+    const app = role === "owner" ? await start({ width: 1024 }) : await openAs(m, shopId, role, { width: 1024 });
+    app.restoreConsole();
+    await settled(app);
+    await settled(app);
+    await openSheet(app);
+    const dialog = () => marked(app, "data-wide-dialog")[0];
+    assert.equal(/w-\[720px\]/.test(dialog().props.className), two, role);
+    assert.equal(marked(app, "data-customer-levels-column").length, two ? 1 : 0, role);
+    assert.equal(marked(app, "data-customer-people-column").length, 1, role);
+    await pick(app, "Ama");
+    await openSheet(app);
+    const column = marked(app, "data-customer-people-column")[0];
+    const marks = [...walk(column)].filter((node) => typeof node.type === "string" &&
+      (node.type === "input" || node.type === "button" || node.props["data-people-scroll"] !== undefined))
+      .map((node) => (node.type === "input" ? "search" : node.props["data-remove-customer"] !== undefined ? "remove" : node.props["data-people-scroll"] !== undefined ? "people" : textOf(node).trim()));
+    assert.deepEqual(marks.slice(0, 3), ["search", "remove", "people"], role);
+    assert.match(marks.at(-1), /New person$/, role);
+    await app.phoneBack();
+    await settled(app);
+  }
+});
+
 test("a level archived under a draft shows as Retail and stays stored; the choice is kept in memory only, so a reload drops it", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");

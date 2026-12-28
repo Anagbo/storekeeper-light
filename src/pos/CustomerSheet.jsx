@@ -75,8 +75,42 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     }
   }
 
+  const levels = switches && (
+    <div role="group" aria-label={t("sale.sellingAt", { level: sale.level.name })} data-sale-levels="" className="flex flex-col gap-2">
+      {sale.choices.map((choice, index) => {
+        const on = choice.id === sale.level.id;
+        return (
+          <button
+            key={choice.id ?? "base"}
+            type="button"
+            data-sale-level={choice.id ?? "base"}
+            aria-pressed={on}
+            autoFocus={wide && index === 0}
+            onClick={() => { chooseSaleLevel(choice.id); setSaid(t("sale.sellingAt", { level: choice.name })); }}
+            // Wide: a name on two lines still fits the 56px row of the narrow column.
+            className={`flex min-h-14 w-full min-w-0 items-center justify-between gap-3 rounded-2xl border-2 px-3 ${wide ? "leading-snug" : "py-2"} text-left text-[18px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${on ? SELECTED_TILE_COLOURS : "border-edge bg-white"}`}
+          >
+            <span className="min-w-0 break-words">{choice.name}</span>
+            {on && <Check size={22} aria-hidden="true" className="shrink-0 text-primary" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const remove = sale.customerId && (
+    <PosSecondaryButton type="button" data-remove-customer="" onClick={removeSaleCustomer}
+      className={wide ? "min-w-40 max-w-60 break-words border-2! px-3 text-[17px] text-[#0F172A]!" : "min-h-12 w-full break-words px-3 text-[17px]"}>
+      {t("sellItems.remove", { name: sale.name })}
+    </PosSecondaryButton>
+  );
+  const picking = (
+    <CustomerPicker picker={picker} query={query} onQuery={setQuery} selectedId={sale.customerId} pinnedId={sale.customerId} levels={sale.records} onSelect={choose} onNew={() => setAdding(true)} compact={wide}
+      fill={wide} underSearch={wide && remove ? <div className="flex shrink-0 justify-end">{remove}</div> : null} />
+  );
+
   return (
-    <LockSheet titleId="customer-sheet-title" mark="data-customer-sheet" onClose={() => { if (!saving) onClose(); }}>
+    // Wide with the level rows: two columns need the large dialog; New person's form keeps the usual one.
+    <LockSheet titleId="customer-sheet-title" mark="data-customer-sheet" size={switches && !adding ? "large" : undefined} onClose={() => { if (!saving) onClose(); }}>
       <div data-customer-sheet-body="" className="flex min-w-0 flex-col gap-3">
         <SheetHeader title={t(adding ? "credit.newPerson" : "sale.customer")} titleId="customer-sheet-title" onClose={onClose} closeLabel={t("collect.close")} closeRef={closeRef} closeProps={{ disabled: saving }} />
         {adding ? (
@@ -84,35 +118,17 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
             <NewPerson params={{}} onPick={saveNew} busy={saving} />
             {failed && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{t("contact.saveFailed")}</p>}
           </>
+        ) : wide ? (
+          // One height, so the dialog does not move as the search narrows the people; each column scrolls inside.
+          <div data-customer-columns="" className={`-mx-1 grid h-[440px] max-h-[calc(100dvh-160px)] shrink-0 grid-rows-[minmax(0,1fr)] gap-4 ${switches ? "grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "grid-cols-1"}`}>
+            {switches && <div data-customer-levels-column="" className="min-h-0 overflow-y-auto p-1">{levels}</div>}
+            <div data-customer-people-column="" className="flex min-h-0 min-w-0 flex-col gap-3 p-1">{picking}</div>
+          </div>
         ) : (
           <>
-            {switches && (
-              <div role="group" aria-label={t("sale.sellingAt", { level: sale.level.name })} data-sale-levels="" className="flex flex-col gap-2">
-                {sale.choices.map((choice, index) => {
-                  const on = choice.id === sale.level.id;
-                  return (
-                    <button
-                      key={choice.id ?? "base"}
-                      type="button"
-                      data-sale-level={choice.id ?? "base"}
-                      aria-pressed={on}
-                      autoFocus={wide && index === 0}
-                      onClick={() => { chooseSaleLevel(choice.id); setSaid(t("sale.sellingAt", { level: choice.name })); }}
-                      className={`flex min-h-14 w-full min-w-0 items-center justify-between gap-3 rounded-2xl border-2 px-3 py-2 text-left text-[18px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${on ? SELECTED_TILE_COLOURS : "border-edge bg-white"}`}
-                    >
-                      <span className="min-w-0 break-words">{choice.name}</span>
-                      {on && <Check size={22} aria-hidden="true" className="shrink-0 text-primary" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {sale.customerId && (
-              <PosSecondaryButton type="button" data-remove-customer="" onClick={removeSaleCustomer} className="min-h-12 w-full break-words px-3 text-[17px]">
-                {t("sellItems.remove", { name: sale.name })}
-              </PosSecondaryButton>
-            )}
-            <CustomerPicker picker={picker} query={query} onQuery={setQuery} selectedId={sale.customerId} pinnedId={sale.customerId} levels={sale.records} onSelect={choose} onNew={() => setAdding(true)} compact={wide} />
+            {levels}
+            {remove}
+            {picking}
           </>
         )}
         <p className="sr-only" role="status" aria-live="polite" data-level-said="">{said}</p>
