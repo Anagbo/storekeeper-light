@@ -47,10 +47,11 @@ async function save(app, typed) {
 for (const width of [undefined, 1280]) {
   const where = width ? "wide" : "phone";
 
-  test(`${where}: a shop that never saved it shows the default, as the last row of Preferences`, async () => {
+  // The last row is Prices (price levels, 28 Dec 2026); Signature amount is the one before it.
+  test(`${where}: a shop that never saved it shows the default, in the row before Prices`, async () => {
     const app = await openSettings({ width });
     assert.equal(shownAmount(app), "₵50.00");
-    assert.match(textOf(card(app, width)), /Signature amount\s*₵50\.00\s*$/);
+    assert.match(textOf(card(app, width)), /Signature amount\s*₵50\.00\s*Prices\s*$/);
     assert.doesNotMatch(app.text(), /asks your customer to sign/, "the helper line is in the sheet only");
     assert.equal(await stored(), undefined, "opening Settings saves nothing");
   });

@@ -6,5 +6,6 @@ export { ConnectShop } from "./ConnectShop.jsx";
 export { MoMoSetup, PaymentSettings } from "./MoMoSettings.jsx";
 export { MyPlan, PlanPayCash, PlanPayMethod, PlanPayMoMo, PlanPayPhone, PlanPaymentResult } from "./PlanScreens.jsx";
 export { SettingsProfitTools } from "./SettingsScreens.jsx";
+export { PriceLevel, PriceLevels } from "./PriceLevelScreens.jsx";
 export { StaffPhone } from "./StaffPhone.jsx";
 export { AddSalesperson, StaffAndDevices, StaffMember } from "./StaffScreens.jsx";

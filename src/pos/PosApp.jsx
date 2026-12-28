@@ -126,6 +126,8 @@ const AddSalesperson = lazyScreen("settings", "AddSalesperson");
 const StaffMember = lazyScreen("settings", "StaffMember");
 const StaffPhone = lazyScreen("settings", "StaffPhone");
 const AddShop = lazyScreen("settings", "AddShop");
+const PriceLevels = lazyScreen("settings", "PriceLevels");
+const PriceLevel = lazyScreen("settings", "PriceLevel");
 const MyPlan = lazyScreen("settings", "MyPlan");
 const PlanPayMethod = lazyScreen("settings", "PlanPayMethod");
 const PlanPayCash = lazyScreen("settings", "PlanPayCash");
@@ -196,6 +198,8 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
   POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.AddShop,
+  // Price levels: on wide they are a dialog over Settings; these show when the window was widened on them.
+  POS_ROUTES.PriceLevels, POS_ROUTES.PriceLevel,
   POS_ROUTES.NotSent,
   // wide_v2 D: the sign-in family is in the same panel.
   POS_ROUTES.SignIn, POS_ROUTES.ForgotPin, POS_ROUTES.ChoosePin, POS_ROUTES.ConnectShop, POS_ROUTES.RecoveryCode, POS_ROUTES.ReconnectShop
@@ -1183,6 +1187,10 @@ export default function PosApp() {
     <StaffPhone params={routeState.params} onBack={navigateBack} onNavigate={navigate} onReturnTo={returnTo} />
   ) : route === POS_ROUTES.AddShop ? (
     <AddShop onBack={navigateBack} />
+  ) : route === POS_ROUTES.PriceLevels ? (
+    <PriceLevels onBack={navigateBack} onNavigate={navigate} />
+  ) : route === POS_ROUTES.PriceLevel ? (
+    <PriceLevel key={routeState.params.levelId ?? "new"} levelId={routeState.params.levelId} onBack={navigateBack} />
   ) : route === POS_ROUTES.Sell ? (
     <Sell
       params={routeState.params}

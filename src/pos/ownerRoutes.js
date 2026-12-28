@@ -28,7 +28,9 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
   // Staff and devices (82 to 84) and Phone (89): the owner's staff and phones of the open shop.
   staff: [POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone],
   // Add a shop (86).
-  shops: [POS_ROUTES.AddShop]
+  shops: [POS_ROUTES.AddShop],
+  // Settings > Preferences > Prices: the shop's price levels, and one level.
+  prices: [POS_ROUTES.PriceLevels, POS_ROUTES.PriceLevel]
 });
 
 const MANUAL_DEBT = "add_manual_debt";
@@ -59,6 +61,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   ...Object.fromEntries(OWNER_ONLY_ROUTES.settings.map((route) => [route, "change_shop_settings"])),
   ...Object.fromEntries(OWNER_ONLY_ROUTES.staff.map((route) => [route, "manage_staff"])),
   [POS_ROUTES.AddShop]: "manage_shops",
+  ...Object.fromEntries(OWNER_ONLY_ROUTES.prices.map((route) => [route, "manage_price_levels"])),
   // Everyone's today; a plan without them hides them too.
   [POS_ROUTES.PeopleWhoOweYou]: "view_owed",
   [POS_ROUTES.DebtorDetail]: "view_owed",

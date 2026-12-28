@@ -77,6 +77,8 @@ export const POS_ROUTES = Object.freeze({
   ,StaffMember: "StaffMember"
   ,StaffPhone: "StaffPhone"
   ,AddShop: "AddShop"
+  ,PriceLevels: "PriceLevels"
+  ,PriceLevel: "PriceLevel"
 });
 
 export const POS_LINKS = Object.freeze([
@@ -325,6 +327,12 @@ export const POS_LINKS = Object.freeze([
   // Add shop opens the new shop on Home.
   { from: "Home", action: "addShop", to: "AddShop", via: "drawer" },
   { from: "SettingsProfitTools", action: "addShop", to: "AddShop" },
+  // Price levels (owner only): the Prices row of Preferences (on wide a dialog over Settings, not a route),
+  // then one level or a new one. Save and Archive return to the list.
+  { from: "SettingsProfitTools", action: "prices", to: "PriceLevels" },
+  { from: "PriceLevels", action: "back", to: "SettingsProfitTools", via: "history" },
+  { from: "PriceLevels", action: "level", to: "PriceLevel" },
+  { from: "PriceLevel", action: "back", to: "PriceLevels", via: "history" },
   { from: "AddShop", action: "back", to: "SettingsProfitTools", via: "history" },
   { from: "AddShop", action: "added", to: "Home" },
   // 79 Not sent opens from the header chip Not sent (N) on any screen with the header; Home is the usual one.
@@ -850,6 +858,7 @@ const SIDE_SECTIONS = Object.freeze({
   PlanPayCash: "SettingsProfitTools", PlanPayMoMo: "SettingsProfitTools", PlanPayPhone: "SettingsProfitTools", PlanPaymentResult: "SettingsProfitTools",
   StaffAndDevices: "SettingsProfitTools", AddSalesperson: "SettingsProfitTools", StaffMember: "SettingsProfitTools", StaffPhone: "SettingsProfitTools",
   AddShop: "SettingsProfitTools", ConnectShop: "SettingsProfitTools", RecoveryCode: "SettingsProfitTools",
+  PriceLevels: "SettingsProfitTools", PriceLevel: "SettingsProfitTools",
   WhoOwesYou: FROM_BELOW, NewPerson: FROM_BELOW, WhenWillTheyPay: FROM_BELOW, ALittleAtATime: FROM_BELOW,
   MoMoChoice: FROM_BELOW, MoMoDirect: FROM_BELOW, MoMoPayment: FROM_BELOW, MoMoWaiting: FROM_BELOW, MoMoCode: FROM_BELOW,
   PaymentSettings: FROM_BELOW, MoMoSetup: FROM_BELOW, StockArrived: FROM_BELOW, ItemDeliveries: FROM_BELOW, NotSent: FROM_BELOW,

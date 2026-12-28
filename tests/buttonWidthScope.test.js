@@ -41,6 +41,12 @@ const allowed = {
   "SellItemsParts.jsx": [
     ["data-sell-tiles-toggle=", "max-w-[240px]", "wide Sell Show more and Show less"]
   ],
+  // Price levels (28 Dec 2026): the buttons of the two panes of the wide dialog are 160 to 240px.
+  "PriceLevelScreens.jsx": [
+    ['wide ? "max-w-60" : ""}>', "max-w-60", "wide Price levels Add price level"],
+    ["data-price-level-save=", "max-w-60", "wide Price levels Save"],
+    ["data-price-level-archive=", "max-w-60", "wide Price levels Archive"]
+  ],
   "SettingsScreens.jsx": [
     ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]
   ],

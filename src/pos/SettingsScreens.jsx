@@ -32,6 +32,7 @@ import ColoursRow from "./ColoursRow.jsx";
 import ExcelLookRow from "./ExcelLookRow.jsx";
 import SellChoiceRow from "./SellChoiceRow.jsx";
 import SignatureAmountRow from "./SignatureAmountRow.jsx";
+import { PricesRow } from "./PriceLevelScreens.jsx";
 import { readSellChoice } from "./sellOpening.js";
 import { useShopPaletteKey } from "./ShopPalette.jsx";
 import { useExportLook } from "./useExportLook.js";
@@ -193,6 +194,7 @@ export function SettingsProfitTools({
   // The profit switch is also view_profit: a plan without profit (Free) has no Preferences group at all.
   const seesProfit = useCan("view_profit");
   const owner = useIsOwner();
+  const managesPriceLevels = useCan("manage_price_levels");
   // What the rows show, read here and not in the rows: the page waits for all of it at once (see `ready`).
   const connection = useShopConnection();
   const requireItems = useRequireItemsSwitch();
@@ -464,6 +466,7 @@ export function SettingsProfitTools({
               <ColoursRow shown={paletteKey} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
               <ExcelLookRow shown={exportLook} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
               {owner && <SignatureAmountRow wide amountPesewas={signatureAmount} />}
+              {managesPriceLevels && <PricesRow wide onNavigate={onNavigate} />}
             </div>
           </div>
         )}
@@ -519,6 +522,7 @@ export function SettingsProfitTools({
           <ColoursRow shown={paletteKey} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
           <ExcelLookRow shown={exportLook} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
           {owner && <SignatureAmountRow amountPesewas={signatureAmount} />}
+          {managesPriceLevels && <PricesRow onNavigate={onNavigate} />}
         </SettingsGroup>
       )}
 
