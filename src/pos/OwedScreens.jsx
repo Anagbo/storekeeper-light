@@ -19,6 +19,8 @@ import { useReminderCheck } from "./ReminderCheck.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { useCan } from "../sync/role.js";
+import { useCustomerLevelName } from "./CustomerPriceLevel.jsx";
+import { PriceLevelTag } from "./Strips.jsx";
 import { phoneHeroSize, SOFT_TILE } from "./softTile.js";
 
 // wide_layout.screens "32, 29, 43 Owed" (D3, list_with_detail): on wide layouts (layout.js, the one
@@ -66,6 +68,8 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   const isLoading = openDebts.status === "loading" || customerResult.status === "loading";
   const hasFailed = openDebts.status === "error" || customerResult.status === "error";
   const people = useMemo(() => (isLoading || hasFailed ? [] : groupUnpaidDebts(openDebts.debts, customerResult.customers)), [openDebts, customerResult]);
+  // Price levels: the tag of a person whose level is not the base one, on the phone and wide rows.
+  const levelNameOf = useCustomerLevelName(customerResult.customers);
   // The filter and the search work together. Clearing the field returns to the normal list.
   const searching = hasSearchText(query);
   const found = useMemo(() => (searching ? people.filter((customer) => matchesOwedSearch(customer, query)) : people), [people, searching, query]);
@@ -142,6 +146,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
         searching={searching}
         totalPesewas={totalPesewas}
         listProps={listProps}
+        levelNameOf={levelNameOf}
         selected={selected}
         onSelect={(customer) => onUpdateParams?.({ owedSelected: customer.id })}
         renderDetail={renderDetail}
@@ -192,6 +197,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
                     : openDetails(customer)}
                   onWhatsApp={(event) => onWhatsApp(event, customer, reminderText)}
                   onAddContact={() => openDetails(customer, true)}
+                  levelName={levelNameOf(customer.customerId)}
                 />
               </article>
             );
@@ -258,7 +264,7 @@ function OwedFilterTiles({ filter, setFilter, counts, wide = false }) {
 // D3 on wide layouts. Left (about 400px): the summary card with Add debt, search, the count tiles, the
 // people cards (name, tag and amount only: Collect, WhatsApp and Call are in the detail, same_as_phone (c))
 // and Show more. Right: the selected person (29/43).
-function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, nobodyOwes,searching, totalPesewas, listProps, selected, onSelect, renderDetail }) {
+function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, query, setQuery, isLoading, hasFailed, onRetry, customers, nobodyOwes,searching, totalPesewas, listProps, levelNameOf, selected, onSelect, renderDetail }) {
   const listed = !isLoading && !hasFailed && customers.length > 0;
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
@@ -291,6 +297,8 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
                   const current = customer.id === selected?.id;
                   const shown = displayName(customer.customerName);
                   const dueDate = getDebtDueDate(customer.debt);
+                  const levelName = levelNameOf(customer.customerId);
+                  const openName = posText("person.openDetails", { name: shown });
                   return (
                     <article key={customer.id} role="listitem" data-owed-person={customer.id} className="min-w-0">
                       {/* rules_global.person_row: the same accessible name as the phone row's tap-through.
@@ -299,14 +307,18 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
                       <button
                         type="button"
                         data-owed-row={customer.id}
-                        aria-label={posText("person.openDetails", { name: shown })}
+                        aria-label={levelName ? `${openName}, ${levelName}` : openName}
                         aria-current={current ? "true" : undefined}
                         onClick={() => onSelect(customer)}
                         className={`grid min-h-[64px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-card p-4 text-left ${current ? "border-2 border-primary bg-light-row shadow-[inset_0_0_0_2px_var(--color-primary-ink)]" : "border border-edge bg-white hover:border-edge-dim"}`}
                       >
                         <span data-party-name="" className="col-start-1 row-start-1 line-clamp-2 min-w-0 break-words text-[19px] font-name leading-tight">{shown}</span>
                         <span data-party-amount="" className={`col-start-2 row-start-1 ${dueDate ? "row-span-2" : ""} whitespace-nowrap text-[22px] font-amount leading-tight`}>{formatGhs(customer.balancePesewas)}</span>
-                        {dueDate && <span data-party-tag="" className="col-span-full row-start-2 mt-1.5 whitespace-nowrap"><DueTag dueDate={dueDate} /></span>}
+                        {/* The level at the right edge of the due tag's line; in a narrow list it drops under the tag, never over it. */}
+                        {(dueDate || levelName) && <span className="col-span-full row-start-2 mt-1.5 flex min-w-0 flex-wrap items-center gap-2">
+                          {dueDate && <span data-party-tag="" className="whitespace-nowrap"><DueTag dueDate={dueDate} /></span>}
+                          {levelName && <PriceLevelTag name={levelName} selected className="ml-auto" />}
+                        </span>}
                       </button>
                     </article>
                   );

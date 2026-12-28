@@ -37,6 +37,18 @@ export function useCustomerPriceLevel(customerId, typed) {
   return { levels: data.levels, value, changed: value === data.current ? undefined : value, choose: setChoice };
 }
 
+// For the customers list: a person's level name, or "" at the base level (an archived or unknown level counts as
+// the base). customers: the saved records.
+export function useCustomerLevelName(customers) {
+  const levels = useLiveQuery(() => db.priceLevels.toArray(), []) ?? [];
+  const stored = new Map(customers.map((customer) => [customer.id, customer.priceLevelId]));
+  return (customerId) => {
+    const id = effectiveLevelId(stored.get(customerId), levels);
+    const level = levels.find((entry) => entry.id === id);
+    return level && level.isBase !== true ? priceLevelName(level) : "";
+  };
+}
+
 export default function CustomerPriceLevel({ field, onChoose }) {
   const labelId = useId();
   if (!field.levels) return null;

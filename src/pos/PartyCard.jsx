@@ -6,6 +6,7 @@ import { hasUsablePhone } from "../lib/phoneNumber.js";
 import { posText as t } from "./i18n.js";
 import { AddButton, PosStatusTag } from "./PosComponents.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
+import { PriceLevelTag } from "./Strips.jsx";
 
 // The one card for a person or supplier with money to settle: 22 (Collect first) and 32 (Owed list)
 // through PersonRow below (rules_global.person_row), 46 (You owe suppliers) directly.
@@ -98,6 +99,7 @@ export function PartyCard({
   reserveCall = false,
   onEdit,
   editLabel,
+  levelName = "",
   ...rest
 }) {
   const shown = displayName(name);
@@ -134,8 +136,10 @@ export function PartyCard({
   const top = onNameClick ? (
     // rules_global.person_row: the whole top row (name, tag, amount and the space between) opens the
     // detail; a light grey tint while pressed, nothing at rest.
-    <button type="button" data-person-open="" onClick={onNameClick} aria-label={nameLabel} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg text-left active:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
+    <button type="button" data-person-open="" onClick={onNameClick} aria-label={levelName ? `${nameLabel}, ${levelName}` : nameLabel} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg text-left active:bg-light-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
       {nameColumn}{amount}
+      {/* A price level other than the base: on a line of its own, at the right edge of the row. */}
+      {levelName && <PriceLevelTag name={levelName} selected className="col-span-2 row-start-2 mt-1.5 justify-self-end" />}
     </button>
   ) : (
     // `onEdit` (46): a button laid over the whole top row (48px or taller), so the name stays a heading.
@@ -176,7 +180,7 @@ export function PartyCard({
 // detail (43 when late, 29 otherwise: one DebtorDetail route); the buttons never do.
 // collectOutlined (wide Home, sweep_30b point 41): Sell is the page's one green button.
 // `onWhatsApp` gets the click event (the shared reminder check, rules_global.reminders).
-export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, collectOutlined = false, maskedAmount = null, ...rest }) {
+export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, collectOutlined = false, maskedAmount = null, levelName = "", ...rest }) {
   const shown = displayName(name);
   const saved = hasSavedPhone(phone);
   return (
@@ -188,6 +192,7 @@ export function PersonRow({ name, amountPesewas, dueDate, today, wording = "pers
       name={name}
       onNameClick={onOpen}
       nameLabel={t("person.openDetails", { name: shown })}
+      levelName={levelName}
       amountPesewas={amountPesewas}
       amountSize={wide ? 28 : 22}
       dueDate={dueDate}

@@ -373,6 +373,27 @@ test("a one-level shop has no Price level field, and a new person has no level",
   assert.equal((await theCustomer()).priceLevelId, undefined);
 });
 
+test("the customers list tags only a level other than the base, and the row's name says it", async () => {
+  await seedShop();
+  await seedLevels(level("old", "Old", 3, { archivedAt: 5 }));
+  for (const [name, priceLevelId] of [["Ama", "w"], ["Kofi", "level-base"], ["Yaw", "old"], ["Esi", undefined]]) {
+    await m.debtLedger.recordManualDebt({ name, amountPesewas: 500, customerPriceLevelId: priceLevelId });
+  }
+  for (const width of [undefined, 1024]) {
+    const app = await openAs(m, shopId, "owner", { width });
+    app.restoreConsole();
+    await goTo(app, "PeopleWhoOweYou");
+    await settled(app);
+    const row = (name) => marked(app, "data-owed-person").find((node) => textOf(node).includes(name));
+    const tags = (name) => [...walk(row(name))].filter((node) => node.props?.["data-price-level-tag"] !== undefined);
+    const opener = (name) => [...walk(row(name))].find((node) => node.type === "button" && /^Open /.test(node.props["aria-label"] ?? ""));
+    assert.deepEqual(["Ama", "Kofi", "Yaw", "Esi"].map((name) => tags(name).length), [1, 0, 0, 0], `width ${width ?? "phone"}`);
+    assert.equal(textOf(tags("Ama")[0]).trim(), "Wholesale");
+    assert.match(opener("Ama").props["aria-label"], /, Wholesale$/);
+    assert.doesNotMatch(opener("Kofi").props["aria-label"], /,/);
+  }
+});
+
 test("wide: two columns in the Items pane; after Save the fields show what was saved and Cancel drops typing", async () => {
   await seedShop();
   const item = await seedItem();
