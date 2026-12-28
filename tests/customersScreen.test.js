@@ -15,6 +15,8 @@ let shopId;
 beforeEach(async () => {
   ({ m, shopId } = await freshShop());
   globalThis.__posSaleDraft?.reset();
+  // The phone's Back handlers are one list for the whole process: an earlier test's open sheet would take the Back.
+  globalThis.__posBrowserBack?.handlers.splice(0);
 });
 
 async function seedLevels(...levels) {
@@ -182,6 +184,25 @@ test("a customer who owes: See details goes to their page, and Back returns to C
   assert.equal(form(app), undefined, "the list, not the sheet");
   assert.deepEqual(rowNames(app), ["Ama"]);
   assert.ok(customer.id);
+});
+
+const actionOrder = (app) => [...walk(form(app))].filter((node) => node.type === "button" && (node.props["data-see-details"] !== undefined || node.props.type === "submit"))
+  .map((node) => (node.props["data-see-details"] !== undefined ? "details" : "save"));
+
+test("See details with an unsaved change drops it, as closing Edit contact does; the order of the two actions", async () => {
+  await seedShop();
+  await m.debtLedger.recordManualDebt({ name: "Ama", amountPesewas: 500 });
+  for (const [width, order] of [[undefined, ["save", "details"]], [1024, ["details", "save"]]]) {
+    const app = await open({ width });
+    if (!width) await press(app, row(app, "Ama"));
+    assert.deepEqual(actionOrder(app), order, `${width ?? "phone"}`);
+    assert.equal(marked(app, "data-customer-actions").length, width ? 1 : 0, "one row, on wide only");
+    await tick(app, "Wholesale");
+    await press(app, marked(app, "data-see-details")[0]);
+    assert.equal(app.route, "DebtorDetail");
+    const [saved] = await m.db.customers.toArray();
+    assert.equal(saved.priceLevelId, undefined, "nothing saved by itself");
+  }
 });
 
 test("one back per screen on the phone: the sheet, then the screen", async () => {

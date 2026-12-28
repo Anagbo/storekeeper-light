@@ -155,10 +155,12 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
     }
   }
 
+  // See details leaves the form as closing Edit contact does: what was typed and not saved is dropped, never saved.
+  // Wide: the left button of the pane's actions row, a long name cut inside it.
   const detailsButton = person && owedBy(person) > 0 && (
     <PosSecondaryButton type="button" data-see-details="" onClick={() => seeDetails(person)}
-      className={wide ? "max-w-60 self-end break-words px-3 text-[17px]" : "min-h-12 w-full break-words px-3 text-[17px]"}>
-      {t("collect.seeDetails", { name: displayName(person.name) })}
+      className={wide ? "min-w-40 max-w-60 border-2! px-3 text-[17px] text-[#0F172A]!" : "min-h-12 w-full break-words px-3 text-[17px]"}>
+      <span className={wide ? "min-w-0 truncate" : "min-w-0"}>{t("collect.seeDetails", { name: displayName(person.name) })}</span>
     </PosSecondaryButton>
   );
 
@@ -203,7 +205,8 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
     <>
       {customers.length > 0 && <SearchField value={query} onChange={setQuery} wide={wide} />}
       {rows}
-      <AddButton data-new-customer="" onClick={startNew} className={wide ? "max-w-60" : ""}>{t("credit.newPerson")}</AddButton>
+      {/* As wide as the list above it. */}
+      <AddButton data-new-customer="" onClick={startNew}>{t("credit.newPerson")}</AddButton>
     </>
   );
 
@@ -236,7 +239,8 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
       <ScreenHeader wide title={t("customers.title")} onBack={onBack} />
-      <div data-customer-panes="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
+      {/* The pane is never under 374px: two 160px actions on one row; the list gives way. */}
+      <div data-customer-panes="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "minmax(0, min(400px, 44%)) minmax(374px, 1fr)" }}>
         <section data-customer-list="" aria-label={t("customers.title")} className="flex min-w-0 flex-col gap-4">{list}</section>
         {nobody && (
           <section ref={paneRef} data-customer-detail="" aria-labelledby="customer-pane-title" className="flex min-w-0 flex-col gap-3 rounded-card border border-edge bg-white p-5">
@@ -249,7 +253,7 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
           <section data-customer-detail="" aria-labelledby="customer-pane-title" onClickCapture={() => setSaved(null)} onChangeCapture={() => setSaved(null)}
             className="min-w-0 rounded-card border border-edge bg-white p-5">
             <h2 id="customer-pane-title" className="break-words text-[22px] font-title leading-tight text-[#0F172A]">{t("contact.title", { name: displayName(person.name) })}</h2>
-            <CustomerContactForm key={person.id} customer={person} onSave={onSaveCustomerContact} onSaved={() => setSaved(person.id)} extra={detailsButton} />
+            <CustomerContactForm key={person.id} customer={person} onSave={onSaveCustomerContact} onSaved={() => setSaved(person.id)} extra={detailsButton} row />
             {saved === person.id && <p role="status" data-customer-saved="" className="mt-3 text-right text-[17px] font-name">{t("items.saved")}</p>}
           </section>
         )}

@@ -84,6 +84,43 @@ async function longRow(app, label) {
   assert.deepEqual(found, { name: LONG, cut: "ellipsis", tags: ["Wholesale", "Distributor"], owes: "₵1,234,567.00", amountInside: true }, label);
 }
 
+// The form's two actions for the customer who owes, under `scope`: their boxes, in DOM order, and the form's.
+const actions = (app, scope) => app.evaluate(`(() => {
+  const form = document.querySelector(${JSON.stringify(`${scope} [data-customer-form]`)}), details = form.querySelector("[data-see-details]"), save = form.querySelector("button[type=submit]");
+  const row = form.querySelector("[data-customer-actions]");
+  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+  const words = details?.querySelector("span");
+  return { form: box(form), save: box(save), details: details && { ...box(details), name: details.textContent, cut: words.scrollWidth > words.clientWidth, ellipsis: getComputedStyle(words).textOverflow },
+    detailsFirst: details ? Boolean(details.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
+    divider: row ? getComputedStyle(row).borderTopWidth : null };
+})()`);
+const openLong = (app) => tap(app, "[data-customer-row]:not([data-customer-row^='c-'])");
+
+// Wide: one row under a thin divider, See details at the left and Save contact at the right.
+async function wideActions(app, width) {
+  const scope = "[data-customer-detail]";
+  const alone = await actions(app, scope);
+  assert.equal(alone.details, null, `${width}: Ama owes nothing`);
+  assert.ok(Math.abs(alone.save.right - alone.form.right) <= 1 && alone.save.width <= 240.5 && alone.divider === "1px", `${width}: Save alone, at the right ${JSON.stringify(alone)}`);
+  const widths = await app.evaluate(`[document.querySelector("[data-new-customer]"), document.querySelector("[data-customer-list] ul"), document.querySelector("[data-customer-list] label")].map((el) => el.getBoundingClientRect().width)`);
+  assert.ok(widths.every((found) => Math.abs(found - widths[0]) <= 0.5), `${width}: New person as wide as the list ${widths}`);
+
+  await openLong(app);
+  await paneTitle(app, LONG, `${width}: the long name`);
+  const found = await actions(app, scope);
+  const told = `${width}: ${JSON.stringify(found)}`;
+  const { details, save, form } = found;
+  assert.ok(Math.abs(details.top - save.top) <= 0.5 && Math.abs(details.height - save.height) <= 0.5 && details.height >= 47.5, `one row, one height; ${told}`);
+  assert.ok(Math.abs(details.left - form.left) <= 1 && Math.abs(save.right - form.right) <= 1 && details.right <= save.left - 7.5, `left and right; ${told}`);
+  for (const button of [details, save]) assert.ok(button.width >= 159.5 && button.width <= 240.5, told);
+  assert.deepEqual([details.name, details.cut, details.ellipsis, found.detailsFirst], [`See ${LONG}’s details`, true, "ellipsis", true], told);
+  await app.evaluate(`${q("[data-see-details]")}.focus()`);
+  await tab(app);
+  await focusedIs(app, `${scope} button[type="submit"]`, `${width}: Tab goes from details to Save`);
+  await fits(app, width, `${width}: the long name's form`);
+  await shot(app, `${width}-actions`);
+}
+
 // The levels of the open form: none ticked, one, then two, each fitting.
 async function ticks(app, width, scope, label) {
   const pressed = () => app.evaluate(`[...${q(scope)}.querySelectorAll("[data-price-level-choice]")].map((b) => b.getAttribute("aria-pressed"))`);
@@ -149,6 +186,18 @@ test("phone 340: Menu row, list, search, form, one Back per screen, the Sell she
 
     await app.open("customers", width, 740);
     await app.menuRow("Customers");
+    // The phone sheet: Save contact full width, then See details full width under it.
+    await openLong(app);
+    await there(app, "[data-see-details]", "340: See details");
+    const sheet = await actions(app, "body");
+    const { details, save, form } = sheet;
+    assert.ok(Math.abs(save.width - form.width) <= 1 && Math.abs(details.width - form.width) <= 1 && details.top >= save.bottom && !sheet.detailsFirst && sheet.divider === null, `340: ${JSON.stringify(sheet)}`);
+    await app.evaluate(`${q("[data-see-details]")}.scrollIntoView({ block: "end" })`);
+    await fits(app, width, "340: the long name's sheet", "[role=dialog]");
+    await shot(app, "340-actions");
+    await back(app);
+    await gone(app, "[data-customer-form]", "340: closed");
+
     await tap(app, row("Ama"));
     await ticks(app, width, "[data-customer-form]", "340");
     await app.evaluate(`${q("[data-price-level-start]")}.scrollIntoView({ block: "center" })`);
@@ -183,6 +232,8 @@ test("wide 768, 1024 and 1280: the first customer open, the keyboard, a narrower
       await longRow(app, `${width}: the long name`);
       await fits(app, width, `${width}: the screen`);
       await shot(app, `${width}-list`);
+      await wideActions(app, width);
+      await tap(app, row("Ama"));
 
       // The keyboard: search, the rows, Enter.
       await app.evaluate(`${q('main input[aria-label="Search by name or phone"]')}.focus()`);

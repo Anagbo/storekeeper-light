@@ -60,8 +60,10 @@ const allowed = {
   ],
   // Customers (screen 94, 28 Dec 2026): both actions are 160 to 240px on wide.
   "CustomersScreen.jsx": [
-    ['wide ? "max-w-60 self-end', "max-w-60", "wide Customers See details"],
-    ["<AddButton data-new-customer=", "max-w-60", "wide Customers New person"]
+    ['wide ? "min-w-40 max-w-60', "max-w-60", "wide Customers See details"]
+  ],
+  "CustomerContactEditor.jsx": [
+    ['row ? "w-auto! min-w-40 max-w-60', "max-w-60", "wide Customers Save contact"]
   ],
   "SettingsScreens.jsx": [
     ["const accountButtonWidth = wide ?", "max-w-60", "wide Settings account actions"]

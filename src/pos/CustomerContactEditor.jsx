@@ -15,8 +15,9 @@ import CustomerPriceLevel, { useCustomerPriceLevel } from "./CustomerPriceLevel.
 
 // The one customer form (price levels design, section 13): phone, Ghana Card, price levels, Save contact. The sheet
 // below draws it for Owed, Sell and the Customers screen; the wide Customers screen draws it in its right pane.
-// onSaved: after a save that worked. onBusy: told while a save runs. extra: drawn above Save contact.
-export function CustomerContactForm({ customer, onSave, onSaved, onBusy, extra = null }) {
+// onSaved: after a save that worked. onBusy: told while a save runs. extra: a second action (See details), under
+// Save contact; with `row` (the wide Customers pane) both are on one row under a thin divider, extra at the left.
+export function CustomerContactForm({ customer, onSave, onSaved, onBusy, extra = null, row = false }) {
   const [phone, setPhone] = useState(customer.phone ?? "");
   const [ghanaCardNumber, setGhanaCardNumber] = useState(formatGhanaCard(customer.ghanaCardNumber ?? ""));
   const [busy, setBusy] = useState(false);
@@ -58,6 +59,10 @@ export function CustomerContactForm({ customer, onSave, onSaved, onBusy, extra =
     }
   }
 
+  const save = (
+    <PosPrimaryButton type="submit" disabled={busy} className={row ? "w-auto! min-w-40 max-w-60" : ""}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>
+  );
+
   return (
     <>
       <p className="mt-1 text-helper text-slate-700">{t("contact.explanation")}</p>
@@ -89,10 +94,17 @@ export function CustomerContactForm({ customer, onSave, onSaved, onBusy, extra =
         </label>
         <CustomerPriceLevel field={priceLevel} onChoose={() => setError("")} />
         {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
-        {extra}
-        <DialogButtons noCancel>
-          <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>
-        </DialogButtons>
+        {row ? (
+          <div data-customer-actions="" className="flex items-stretch justify-between gap-3 border-t border-edge pt-3">
+            {extra || <span />}
+            {save}
+          </div>
+        ) : (
+          <>
+            <DialogButtons noCancel>{save}</DialogButtons>
+            {extra}
+          </>
+        )}
       </form>
     </>
   );
