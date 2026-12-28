@@ -521,6 +521,9 @@ const ENGLISH = Object.freeze({
   "priceLevels.duplicate": "A level with this name already exists.",
   "priceLevels.nameRequired": "Enter a name.",
   "priceLevels.saveFailed": "The price level could not be saved. Try again.",
+  // Offered under Name on a new level. Only words to fill the field with, never levels of their own.
+  "priceLevels.suggestWholesale": "Wholesale",
+  "priceLevels.suggestDistributor": "Distributor",
   "settings.versionLine": "Version {version} ({commit})",
   "settings.momoPayments": "MoMo payments",
   "settings.momoSetUp": "Set up",

@@ -69,6 +69,15 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
   const problem = base ? null : priceLevelNameProblem(name, levels, { selfId: level?.id ?? null, baseName });
   const formErrors = useFormErrors([["name", problem === "required" ? t("priceLevels.nameRequired") : problem === "duplicate" ? t("priceLevels.duplicate") : ""]]);
   const errorId = "price-level-name-error";
+  // Words offered for a new level, without those a level in use already has. Only the field is filled.
+  const inputRef = useRef(null);
+  const suggestions = level ? [] : [t("priceLevels.suggestWholesale"), t("priceLevels.suggestDistributor")]
+    .filter((word) => priceLevelNameProblem(word, levels, { baseName }) !== "duplicate");
+
+  function type(value) {
+    onDraft(value);
+    setFailed(false);
+  }
 
   async function run(work, done) {
     if (busy) return;
@@ -99,12 +108,21 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
       <label className="block min-w-0">
         <span className="mb-1 block text-lg font-name">{t("priceLevels.name")}</span>
         <TextInput fieldType="freeText" placeholderException="priceLevelName" data-price-level-input="" maxLength={PRICE_LEVEL_NAME_MAX} value={name} readOnly={base} autoFocus={!level}
-          onChange={(event) => { onDraft(event.target.value); setFailed(false); }} {...fieldErrorProps(Boolean(formErrors.message), errorId)}
+          ref={inputRef} onChange={(event) => type(event.target.value)} {...fieldErrorProps(Boolean(formErrors.message), errorId)}
           className={`h-14 w-full min-w-0 rounded-2xl border border-slate-500 px-3 text-lg ${base ? "bg-light-page" : ""}`} />
       </label>
       {formErrors.message && <p id={errorId} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{formErrors.message}</p>}
       {/* A failed save, drawn as the Signature amount sheet draws its own. */}
       {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t("priceLevels.saveFailed")}</p>}
+      {suggestions.length > 0 && (
+        <div data-price-level-suggestions="" className="flex min-w-0 flex-wrap gap-2">
+          {suggestions.map((word) => (
+            // A press leaves the focus (and the phone keyboard) on Name; from the keyboard it goes back there.
+            <PosSecondaryButton key={word} type="button" data-price-level-suggestion="" disabled={busy} className={`min-h-12! max-w-full ${wide ? "min-w-40" : ""}`}
+              onMouseDown={(event) => event.preventDefault()} onClick={() => { type(word); inputRef.current?.focus?.(); }}>{word}</PosSecondaryButton>
+          ))}
+        </div>
+      )}
       {!base && (
         <div className={wide ? "flex justify-end" : ""}>
           <PosPrimaryButton type="submit" data-price-level-save="" disabled={busy} className={wide ? "max-w-60" : ""}>{t("items.save")}</PosPrimaryButton>

@@ -194,6 +194,81 @@ test("a failed save says the price level could not be saved, and keeps what was 
   assert.deepEqual(alerts(app), [], "typing takes the line away");
 });
 
+const suggestionRow = (app) => marked(app, "data-price-level-suggestions")[0];
+const suggestions = (app) => marked(app, "data-price-level-suggestion");
+const offered = (app) => suggestions(app).map((node) => textOf(node).trim());
+// A suggestion only fills the field: as with typing, the queries are not read again.
+async function pick(app, word) {
+  suggestions(app).find((node) => textOf(node).trim() === word).props.onClick();
+  await app.settle();
+}
+
+test("a new level offers Wholesale and Distributor; a tap fills Name and nothing is made before Save", async () => {
+  await seed(BASE);
+  const app = await open();
+  await click(app, addButton(app));
+  assert.deepEqual(offered(app), ["Wholesale", "Distributor"]);
+  assert.ok(suggestions(app).every((node) => node.props.type === "button"), "no suggestion saves");
+  await pick(app, "Wholesale");
+  assert.equal(input(app).props.value, "Wholesale");
+  await pick(app, "Distributor");
+  assert.equal(input(app).props.value, "Distributor", "one replaces the other");
+  await type(app, "Distributor north");
+  assert.equal(input(app).props.value, "Distributor north");
+  assert.equal(await m.db.priceLevels.count(), 1);
+  assert.deepEqual(await outbox(), []);
+  await app.phoneBack();
+  assert.deepEqual(names(app), ["Retail"], "the shop still has its one level");
+  await click(app, addButton(app));
+  await pick(app, "Wholesale");
+  await save(app);
+  assert.deepEqual(names(app), ["Retail", "Wholesale"]);
+  assert.deepEqual((await stored()).map((entry) => entry.name), [null, "Wholesale"]);
+});
+
+test("a word a level in use already has is not offered, whatever its case; an archived level's word is", async () => {
+  await seed(BASE, level("w", " wholesale ", 1), level("old", "Distributor", 2, { archivedAt: 5 }));
+  const app = await open();
+  await click(app, addButton(app));
+  assert.deepEqual(offered(app), ["Distributor"]);
+});
+
+test("with both words in use there is no suggestion row", async () => {
+  await seed(BASE, level("w", "WHOLESALE", 1), level("d", "Distributor", 2));
+  const app = await open();
+  await click(app, addButton(app));
+  assert.ok(input(app), "the new level's form");
+  assert.equal(suggestionRow(app), undefined);
+});
+
+test("an existing level and the base level are offered nothing, also while renaming", async () => {
+  await seed(BASE, level("b", "Bulk", 1));
+  const app = await open();
+  await tapRow(app, "Bulk");
+  assert.equal(suggestionRow(app), undefined);
+  await type(app, "");
+  assert.equal(suggestionRow(app), undefined, "an emptied Name of a saved level");
+  await app.phoneBack();
+  await tapRow(app, "Retail");
+  assert.equal(suggestionRow(app), undefined);
+});
+
+test("wide: the right pane offers them after Add price level only", async () => {
+  await seed(BASE, level("b", "Bulk", 1));
+  const app = await open({ width: 1280, screen: "SettingsProfitTools" });
+  await click(app, rowButton(app));
+  assert.equal(suggestionRow(app), undefined, "the base level");
+  await click(app, addButton(app));
+  assert.deepEqual(offered(app), ["Wholesale", "Distributor"]);
+  await pick(app, "Distributor");
+  assert.equal(input(app).props.value, "Distributor");
+  assert.equal(await m.db.priceLevels.count(), 2);
+  await tapRow(app, "Bulk");
+  assert.equal(suggestionRow(app), undefined, "a saved level");
+  // Closed again: an open dialog would take the next test's back key.
+  await click(app, elements(app).find((node) => node.type === "button" && node.props["aria-label"] === "Close"));
+});
+
 test("the base level: its Name is read only, with no Save and no Archive", async () => {
   await seed(BASE);
   const app = await open();

@@ -13,7 +13,8 @@ const SEED = `
   await db.priceLevels.bulkAdd([level("base", null, 0, true), level("d", ${JSON.stringify(LONG)}, 1), level("t", "Trade", 2), level("s", "Staff", 3)]);
   // A full disk for new levels, switched on and off by the test.
   const noRoom = () => { throw new Error("no room"); };
-  window.__noRoom = (on) => { if (on) db.priceLevels.hook("creating", noRoom); else db.priceLevels.hook("creating").unsubscribe(noRoom); };`;
+  window.__noRoom = (on) => { if (on) db.priceLevels.hook("creating", noRoom); else db.priceLevels.hook("creating").unsubscribe(noRoom); };
+  window.__levelCount = () => db.priceLevels.count();`;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.PRICE_SHOTS_DIR;
 const LIMIT = "You can have up to 5 price levels.";
@@ -29,8 +30,8 @@ const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
 const names = (app) => app.evaluate(`[...document.querySelectorAll("[data-price-level-row]")].map((b) => b.textContent.trim())`);
 const heading = (app) => app.evaluate(`document.querySelector("main h1")?.textContent ?? ""`);
 const active = (app) => app.evaluate(`(() => { const el = document.activeElement; if (!el || el === document.body) return "body";
-  const mark = [...el.attributes].map((a) => a.name).find((n) => /^data-price-level-(row|add|input|save|archive)$/.test(n));
-  if (mark === "data-price-level-row") return "row " + el.textContent.trim();
+  const mark = [...el.attributes].map((a) => a.name).find((n) => /^data-price-level-(row|add|input|suggestion|save|archive)$/.test(n));
+  if (mark === "data-price-level-row" || mark === "data-price-level-suggestion") return mark.slice("data-price-level-".length) + " " + el.textContent.trim();
   if (mark) return mark.slice("data-price-level-".length);
   return el.parentElement?.hasAttribute("data-prices-row") ? "prices row" : el.getAttribute("aria-label") || el.tagName; })()`);
 
@@ -85,6 +86,42 @@ async function checkRow(app, width, label) {
   assert.ok(row.left >= 0 && row.right <= width && row.scrollWidth <= width, `${label}: nothing overflows`);
 }
 
+// The suggestions of a new level: under Name and before Save, 48px high. One fills the field, which keeps
+// (on the phone) or takes back (from the keyboard) the focus, and nothing is made. Phone: a real press.
+async function checkSuggestions(app, width) {
+  const drawn = await app.evaluate(`(() => { const box = (s) => document.querySelector(s).getBoundingClientRect();
+    const input = box("[data-price-level-input]"), save = box("[data-price-level-save]");
+    return [...document.querySelectorAll("[data-price-level-suggestion]")].map((b) => { const r = b.getBoundingClientRect();
+      return { word: b.textContent.trim(), height: r.height, width: r.width, x: r.left + r.width / 2, between: r.top >= input.bottom && r.bottom <= save.top, size: parseFloat(getComputedStyle(b).fontSize) }; }); })()`);
+  assert.deepEqual(drawn.map((b) => b.word), ["Wholesale", "Distributor"], `${width}: the suggestions`);
+  for (const b of drawn) {
+    assert.ok(b.height >= 47.5 && b.height <= 48.5, `${width}: ${b.word} is ${b.height}px high`);
+    assert.ok(b.size >= 17, `${width}: ${b.word} is ${b.size}px`);
+    assert.ok(b.between, `${width}: ${b.word} between Name and Save`);
+    if (width >= 768) assert.ok(b.width >= 160 && b.width <= 240.5, `${width}: ${b.word} is ${b.width}px wide`);
+  }
+  const held = await app.evaluate("window.__levelCount()");
+  const field = () => app.evaluate(`((el) => ({ value: el.value, focused: el === document.activeElement }))(${q("[data-price-level-input]")})`);
+  await app.evaluate(`${q("[data-price-level-input]")}.focus(), true`);
+  if (width >= 768) {
+    for (const next of ["suggestion Wholesale", "suggestion Distributor", "save"]) {
+      await press.tab(app);
+      assert.equal(await active(app), next, `${width}: the Tab order of a new level`);
+    }
+    await app.evaluate(`${q("[data-price-level-input]")}.focus(), true`);
+    await press.tab(app);
+    await press.tab(app);
+    await press.enter(app);
+    assert.deepEqual(await field(), { value: "Distributor", focused: true }, `${width}: Enter fills Name`);
+  } else {
+    const y = await app.evaluate(`(() => { const el = document.querySelector("[data-price-level-suggestion]"); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return r.top + r.height / 2; })()`);
+    for (const type of ["mousePressed", "mouseReleased"]) await app.send("Input.dispatchMouseEvent", { type, x: drawn[0].x, y, button: "left", clickCount: 1 });
+    await sleep(200);
+    assert.deepEqual(await field(), { value: "Wholesale", focused: true }, `${width}: a press fills Name`);
+  }
+  assert.equal(await app.evaluate("window.__levelCount()"), held, `${width}: nothing is made before Save`);
+}
+
 // Add, rename, the limit and Archive: the same taps on the phone and in the dialog.
 async function walkThrough(app, width, scope, { back }) {
   await listed(app, ["Retail", LONG, "Trade", "Staff"]);
@@ -101,6 +138,7 @@ async function walkThrough(app, width, scope, { back }) {
   await tap(app, "[data-price-level-save]");
   await line("Enter a name.");
   await checkSizes(app, scope, width, `${width}: an empty Name`);
+  if (width === 340 || width === 1280) await checkSuggestions(app, width);
   await typeName(app, "Wholesale");
   await app.evaluate(`window.__noRoom(true), true`);
   await tap(app, "[data-price-level-save]");
