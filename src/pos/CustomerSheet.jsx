@@ -69,7 +69,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onLevel, onClose 
     const { start } = customerLevels(customer, sale.records);
     const level = choiceOf(start);
     const name = displayName(customer.name);
-    const rule = sheetChoiceRule({ fits: mayBuyAt(customer, sale.level.id, sale.records), setBy: saleLevelSetBy(), hadCustomer: Boolean(saleCustomerOf().customerId), switches, held });
+    const rule = sheetChoiceRule({ fits: mayBuyAt(customer, sale.level.id, sale.records), setBy: saleLevelSetBy(), switches, held });
     // Lines at a level of their own this person may not buy at (section 13, point 8): without the capability they
     // follow the sale again at once; with it they are asked about. While money is held, nothing moves.
     const outside = held ? [] : ownLinesOutside(saleLineLevelsOf(), customer, sale.records);

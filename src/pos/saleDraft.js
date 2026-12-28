@@ -266,13 +266,15 @@ export function removeSaleCustomer({ toBase = false } = {}) {
   patchSaleCustomer(toBase ? { customerId: null, priceLevelId: null } : withoutSaleCustomer(saleCustomerOf()));
 }
 
-// What choosing a person on the Sell sheet does to the level (section 13, points 6 and 7): "keep" it, take the
-// person's "start", or "ask". fits: the person may buy at the sale's level (mayBuyAt). held: money already received or
-// entered, so the prices stay for everyone. switches: change_sale_price_level; only then is anything asked.
-export function sheetChoiceRule({ fits, setBy, hadCustomer, switches, held }) {
+// What choosing a person on the Sell sheet does to the level, the first customer or another (section 13, points 6 and
+// 7): "keep" it, take the person's "start", or "ask". A level nobody set by hand always moves to their start. fits: the
+// person may buy at the sale's level (mayBuyAt). held: money already received or entered, so the prices stay for
+// everyone. switches: change_sale_price_level; only then is anything asked.
+export function sheetChoiceRule({ fits, setBy, switches, held }) {
   if (held) return "keep";
-  if (switches) return setBy !== "hand" ? "start" : fits ? "keep" : "ask";
-  return fits && (hadCustomer || setBy === "hand") ? "keep" : "start";
+  if (setBy !== "hand") return "start";
+  if (fits) return "keep";
+  return switches ? "ask" : "start";
 }
 
 // True while the sale in progress holds money (PosApp knows: the pay steps live in its routes).

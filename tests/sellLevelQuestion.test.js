@@ -43,6 +43,7 @@ async function start({ levels = [level(BASE, null, 0, true), level("w", "Wholesa
   await person("c-ama", "Ama", "w");
   await person("c-kofi", "Kofi");
   await person("c-esi", "Esi");
+  await person("c-abena", "Abena", "w");
   const app = await openAs(m, shopId, role, { width });
   app.restoreConsole();
   await settled(app);
@@ -635,3 +636,36 @@ test("wide: the question on 17 is the wide dialog, and Use prices the sale again
   assert.equal(marked(app, "data-wide-dialog").length, 0);
   assert.equal(owed(app), "Owed₵12.00");
 });
+
+// The next customer takes their start level (28 Dec 2026): on the Sell sheet a level nobody set by hand follows every
+// customer chosen, the first or another, by anyone. One set by hand stays while the new customer may buy at it; else
+// change_sale_price_level is asked, and without it they sell at their start. Ama and Abena start at Wholesale and may
+// buy at Retail too; Kofi only at Retail. Not reachable, so not here: a level nobody set by hand that the first
+// customer may not buy at (it is the base), and one set by hand with no customer without the capability (no rows).
+// before: a name is a customer chosen, a number a level row tapped. asked: the question, the level as it is.
+for (const [role, title, before, name, levelId, by, asked] of [
+  ["owner", "first customer, level not by hand, allowed", [], "Ama", "w", "customer"],
+  ["owner", "next customer, level not by hand, allowed", ["Kofi"], "Ama", "w", "customer"],
+  ["owner", "next customer, level not by hand, not allowed", ["Ama"], "Kofi", BASE, "customer"],
+  ["owner", "first customer, level by hand, allowed", [0], "Ama", BASE, "hand"],
+  ["owner", "next customer, level by hand, allowed", [0, "Kofi"], "Ama", BASE, "hand"],
+  ["owner", "first customer, level by hand, not allowed", [1], "Kofi", "w", "hand", true],
+  ["owner", "next customer, level by hand, not allowed", [1, "Ama"], "Kofi", "w", "hand", true],
+  ["salesperson", "first customer, level not by hand, allowed", [], "Ama", "w", "customer"],
+  ["salesperson", "next customer, level not by hand, allowed", ["Kofi"], "Ama", "w", "customer"],
+  ["salesperson", "next customer, level not by hand, not allowed", ["Ama"], "Kofi", BASE, "customer"],
+  ["salesperson", "next customer, level by hand, allowed", ["Ama", 0], "Abena", BASE, "hand"],
+  ["salesperson", "next customer, level by hand, not allowed", ["Ama", 1], "Kofi", BASE, "customer"]
+]) {
+  test(`Sell, ${role}, ${title}`, async () => {
+    const app = await start({ role });
+    await addMilo(app);
+    for (const step of before) await (typeof step === "number" ? byHand(app, step) : onSell(app, step));
+    await onSell(app, name);
+    assert.equal(questions(app), asked ? 1 : 0);
+    assert.equal(sheets(app), 0);
+    assert.deepEqual(draft(), { customerId: `c-${name.toLowerCase()}`, priceLevelId: levelId });
+    assert.equal(setBy(), by);
+    assert.deepEqual(prices(), [[levelId === "w" ? 1000 : 1200, levelId]]);
+  });
+}
