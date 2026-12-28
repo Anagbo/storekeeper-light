@@ -1,0 +1,229 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+
+// Settings > Preferences > Prices in real Edge: phones (340, 360) as two screens, wide (768, 1024, 1280) as
+// one dialog with two panes. Targets 48px or more, text 17px or more (the 13px helper line apart), nothing
+// wider than the page, the keyboard path on wide and the device back key on the phone.
+const LONG = "Distributors of the northern region"; // close to the 40 characters a name may have
+const SEED = `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("d", ${JSON.stringify(LONG)}, 1), level("t", "Trade", 2), level("s", "Staff", 3)]);`;
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const SHOTS = process.env.PRICE_SHOTS_DIR;
+const LIMIT = "You can have up to 5 price levels.";
+
+async function shot(app, name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(data, "base64"));
+}
+
+const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
+const names = (app) => app.evaluate(`[...document.querySelectorAll("[data-price-level-row]")].map((b) => b.textContent.trim())`);
+const heading = (app) => app.evaluate(`document.querySelector("main h1")?.textContent ?? ""`);
+const active = (app) => app.evaluate(`(() => { const el = document.activeElement; if (!el || el === document.body) return "body";
+  const mark = [...el.attributes].map((a) => a.name).find((n) => /^data-price-level-(row|add|input|save|archive)$/.test(n));
+  if (mark === "data-price-level-row") return "row " + el.textContent.trim();
+  if (mark) return mark.slice("data-price-level-".length);
+  return el.parentElement?.hasAttribute("data-prices-row") ? "prices row" : el.getAttribute("aria-label") || el.tagName; })()`);
+
+async function tap(app, selector) {
+  await waitFor(() => app.evaluate(`(() => { const el = ${q(selector)}; if (!el || el.disabled) return false; el.click(); return true; })()`), selector);
+  await sleep(200);
+}
+async function tapName(app, name) {
+  await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-price-level-row]")].find((b) => b.textContent.trim() === ${JSON.stringify(name)}); if (!el) return false; el.click(); return true; })()`), `the row ${name}`);
+  await sleep(200);
+}
+async function typeName(app, text) {
+  await waitFor(() => app.evaluate(`(() => { const el = ${q("[data-price-level-input]")}; if (!el || el.readOnly) return false; el.focus(); el.select(); return true; })()`), "the Name field");
+  await app.type(text);
+}
+const listed = (app, expected) => waitFor(async () => JSON.stringify(await names(app)) === JSON.stringify(expected), `the list ${expected.join(", ")}`);
+
+// Every visible target and text of `scope`, and the page's width.
+async function checkSizes(app, scope, width, label) {
+  const found = await app.evaluate(`(() => {
+    const scope = ${q(scope)};
+    const shown = (el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+    const small = [...scope.querySelectorAll("button, input")].filter(shown)
+      .filter((el) => el.getBoundingClientRect().height < 47.5).map((el) => (el.getAttribute("aria-label") || el.textContent || el.tagName) + " " + el.getBoundingClientRect().height);
+    const outside = [...scope.querySelectorAll("button, input, p, h1, h2")].filter(shown)
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map((el) => el.textContent.trim().slice(0, 30));
+    const texts = [];
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement;
+      if (!node.textContent.trim() || !shown(el)) continue;
+      texts.push({ text: node.textContent.trim().slice(0, 30), size: parseFloat(getComputedStyle(el).fontSize), helper: Boolean(el.closest("[data-price-levels-limit]")) });
+    }
+    for (const input of scope.querySelectorAll("input")) texts.push({ text: "input", size: parseFloat(getComputedStyle(input).fontSize), helper: false });
+    return { small, outside, texts, scrollWidth: document.documentElement.scrollWidth };
+  })()`);
+  assert.deepEqual(found.small, [], `${label}: targets 48px or more`);
+  assert.deepEqual(found.outside, [], `${label}: nothing outside the page`);
+  assert.ok(found.scrollWidth <= width, `${label}: no sideways scroll (${found.scrollWidth})`);
+  for (const { text, size, helper } of found.texts) assert.ok(helper ? size === 13 : size >= 17, `${label}: ${text} is ${size}px`);
+}
+
+// The Prices row on Settings: the last row of Preferences, 56px or more, as wide as its card.
+async function checkRow(app, width, label) {
+  const row = await waitFor(() => app.evaluate(`(() => { const row = ${q("[data-prices-row]")}; if (!row) return null; row.scrollIntoView({ block: "center" });
+    const b = row.querySelector("button"); const r = b.getBoundingClientRect(); const last = row.parentElement.lastElementChild === row;
+    return { height: r.height, left: r.left, right: r.right, last, text: b.textContent.trim(), size: parseFloat(getComputedStyle(b.querySelector("span")).fontSize), scrollWidth: document.documentElement.scrollWidth }; })()`), `${label}: the Prices row`);
+  assert.equal(row.text, "Prices", label);
+  assert.ok(row.last, `${label}: the last row`);
+  assert.ok(row.height >= 56, `${label}: ${row.height}px`);
+  assert.ok(row.size >= 17, label);
+  assert.ok(row.left >= 0 && row.right <= width && row.scrollWidth <= width, `${label}: nothing overflows`);
+}
+
+// Add, rename, the limit and Archive: the same taps on the phone and in the dialog.
+async function walkThrough(app, width, scope, { back }) {
+  await listed(app, ["Retail", LONG, "Trade", "Staff"]);
+  await checkSizes(app, scope, width, `${width}: the list`);
+  const cut = await app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-price-level-row] span")].find((s) => s.textContent === ${JSON.stringify(LONG)}); return { overflow: getComputedStyle(el).textOverflow, lines: el.getClientRects().length, height: el.getBoundingClientRect().height }; })()`);
+  assert.equal(cut.overflow, "ellipsis", `${width}: a long name is cut`);
+  assert.ok(cut.height < 40, `${width}: on one line (${cut.height}px)`);
+
+  await tap(app, "[data-price-level-add]");
+  await waitFor(() => app.evaluate(`document.activeElement === ${q("[data-price-level-input]")}`), `${width}: the empty Name has the focus`);
+  await checkSizes(app, scope, width, `${width}: a new level`);
+  await typeName(app, "Wholesale");
+  await tap(app, "[data-price-level-save]");
+  await listed(app, ["Retail", LONG, "Trade", "Staff", "Wholesale"]);
+
+  // Five levels: Add stays, disabled, with its reason right under it.
+  const limit = await app.evaluate(`(() => { const add = ${q("[data-price-level-add]")}; const line = ${q("[data-price-levels-limit]")};
+    return { disabled: add.disabled, text: line.textContent, gap: line.getBoundingClientRect().top - add.getBoundingClientRect().bottom }; })()`);
+  assert.equal(limit.disabled, true, `${width}: Add at the limit`);
+  assert.equal(limit.text, LIMIT);
+  assert.ok(limit.gap >= 0 && limit.gap <= 8, `${width}: the reason under the button (${limit.gap}px)`);
+  await checkSizes(app, scope, width, `${width}: at the limit`);
+  await shot(app, `${width}-list-at-limit`);
+
+  await tapName(app, "Wholesale");
+  await typeName(app, "Bulk");
+  await tap(app, "[data-price-level-save]");
+  await listed(app, ["Retail", LONG, "Trade", "Staff", "Bulk"]);
+
+  await tapName(app, "Bulk");
+  await waitFor(() => app.evaluate(`!!${q("[data-price-level-archive]")}`), `${width}: Archive`);
+  await checkSizes(app, scope, width, `${width}: a level`);
+  await shot(app, `${width}-level`);
+  await tap(app, "[data-price-level-archive]");
+  await listed(app, ["Retail", LONG, "Trade", "Staff"]);
+  assert.equal(await app.evaluate(`${q("[data-price-level-add]")}.disabled`), false, `${width}: Add works again`);
+  if (back) await back();
+}
+
+test("phone 340 and 360: the row, the list, add, rename, archive, and the device back key", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const width of [340, 360]) {
+      await app.open("s", width, 780);
+      await app.menuRow("Settings");
+      await checkRow(app, width, `${width}`);
+      await shot(app, `${width}-settings`);
+      await tap(app, "[data-prices-row] button");
+      await waitFor(async () => await heading(app) === "Price levels", `${width}: the list screen`);
+      assert.ok(await app.evaluate(`!!document.querySelector("main section[aria-label=Prices]")`), "its accessible name");
+      await walkThrough(app, width, "main", {});
+
+      // The device back key: one press is the on-screen Back, from a level and from the list.
+      for (const press of ["device", "screen"]) {
+        const goBack = () => (press === "device" ? app.evaluate("history.back(), true") : app.click("^Back$"));
+        await tapName(app, "Trade");
+        await waitFor(async () => await heading(app) === "Trade", `${width}: the level screen`);
+        await typeName(app, "Half typed");
+        await goBack();
+        await waitFor(async () => await heading(app) === "Price levels", `${width}: ${press} Back to the list`);
+        assert.equal(await app.evaluate(`!!document.querySelector("[role=dialog]")`), false, "no question");
+        await listed(app, ["Retail", LONG, "Trade", "Staff"]);
+        await goBack();
+        await waitFor(async () => await heading(app) === "Settings", `${width}: ${press} Back to Settings`);
+        if (press === "device") {
+          await tap(app, "[data-prices-row] button");
+          await listed(app, ["Retail", LONG, "Trade", "Staff"]);
+        }
+      }
+    }
+  });
+});
+
+async function key(app, name, code, text) {
+  await app.send("Input.dispatchKeyEvent", { type: "keyDown", key: name, code: name, windowsVirtualKeyCode: code, ...(text && { text }) });
+  await app.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code });
+  await sleep(120);
+}
+const press = {
+  tab: (app) => key(app, "Tab", 9),
+  enter: (app) => key(app, "Enter", 13, "\r"),
+  escape: (app) => key(app, "Escape", 27)
+};
+
+test("wide 768, 1024 and 1280: two panes in one dialog, and the keyboard path", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const width of [768, 1024, 1280]) {
+      await app.open("s", width, 800);
+      await app.click("^Settings$");
+      await checkRow(app, width, `${width}`);
+      const openFromKeyboard = async () => {
+        await app.evaluate(`${q("[data-prices-row] button")}.focus(), true`);
+        await press.enter(app);
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-wide-dialog] [data-price-level-row]")`), `${width}: the dialog`);
+      };
+      await openFromKeyboard();
+      const panes = await app.evaluate(`(() => { const dialog = ${q("[data-wide-dialog]")}; const list = ${q("[data-price-levels]")}.getBoundingClientRect(); const form = ${q("[data-price-level-form]")}.getBoundingClientRect();
+        return { label: dialog.getAttribute("aria-label"), title: dialog.querySelector("h2").textContent, width: dialog.getBoundingClientRect().width, listRight: list.right, formLeft: form.left, sameTop: Math.abs(list.top - form.top), inside: dialog.scrollWidth <= dialog.clientWidth,
+          back: [...dialog.querySelectorAll("button")].some((b) => b.getAttribute("aria-label") === "Back"), selected: dialog.querySelector("[aria-current=true]").textContent.trim() }; })()`);
+      assert.equal(panes.label, "Prices");
+      assert.equal(panes.title, "Price levels");
+      assert.ok(panes.width > 520 && panes.width <= width - 32, `${width}: a large dialog (${panes.width}px)`);
+      assert.ok(panes.formLeft > panes.listRight && panes.sameTop < 2, `${width}: side by side`);
+      assert.ok(panes.inside, `${width}: nothing wider than the dialog`);
+      assert.equal(panes.back, false, "an X, no Back");
+      assert.equal(panes.selected, "Retail", "the first level is selected");
+
+      // Tab: the list, then the level. Enter on a row selects it.
+      assert.equal(await active(app), "Close");
+      await press.tab(app);
+      assert.equal(await active(app), "row Retail");
+      const ring = await app.evaluate(`((s) => s.outlineStyle + " " + s.outlineWidth + " " + s.outlineOffset)(getComputedStyle(document.activeElement))`);
+      assert.equal(ring, "solid 3px -3px", `${width}: the focus ring is inside the row, so the card does not cut it`);
+      await press.tab(app);
+      await press.tab(app);
+      assert.equal(await active(app), "row Trade");
+      await press.enter(app);
+      await waitFor(() => app.evaluate(`${q("[data-price-level-input]")}.value === "Trade"`), `${width}: Enter selects`);
+      assert.equal(await active(app), "row Trade");
+      for (const next of ["row Staff", "add", "input", "save", "archive", "Close"]) {
+        await press.tab(app);
+        assert.equal(await active(app), next, `${width}: the Tab order`);
+      }
+      const buttons = await app.evaluate(`[...document.querySelectorAll("[data-price-level-add], [data-price-level-save], [data-price-level-archive]")].map((b) => b.getBoundingClientRect().width)`);
+      for (const size of buttons) assert.ok(size >= 160 && size <= 240.5, `${width}: a button of ${size}px`);
+      const right = await app.evaluate(`Math.abs(${q("[data-price-level-save]")}.getBoundingClientRect().right - ${q("[data-price-level-form]")}.getBoundingClientRect().right)`);
+      assert.ok(right < 2, `${width}: Save at the right`);
+
+      // Escape drops a typed name, with no question, and the focus returns to the Prices row.
+      await typeName(app, "Half typed");
+      await press.escape(app);
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-wide-dialog]")`), `${width}: Escape closes`);
+      await waitFor(async () => await active(app) === "prices row", `${width}: the focus returns`);
+
+      await openFromKeyboard();
+      await tapName(app, "Trade");
+      assert.equal(await app.evaluate(`${q("[data-price-level-input]")}.value`), "Trade");
+      await tapName(app, "Retail");
+      await walkThrough(app, width, "[data-wide-dialog]", {});
+      // Archive took the form away: the focus is still in the dialog.
+      await waitFor(async () => await active(app) === "row Retail", `${width}: the focus stays in the dialog`);
+      await press.escape(app);
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-wide-dialog]")`), `${width}: closed`);
+    }
+  });
+});

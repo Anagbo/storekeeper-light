@@ -51,7 +51,8 @@ function LevelList({ levels, selected, onSelect, onAdd, wide = false }) {
         {levels.map((level) => (
           <li key={level.id}>
             <button type="button" data-price-level-row={level.id} aria-current={selected === level.id ? "true" : undefined} onClick={() => onSelect(level.id)}
-              className={`flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${selected === level.id ? "bg-light-row" : ""}`}>
+              // The shared focus ring, drawn inside the row: the card would cut one drawn around it.
+              className={`flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-3 text-left focus-visible:-outline-offset-3! ${selected === level.id ? "bg-light-row" : ""}`}>
               <span data-price-level-name="" className="min-w-0 flex-1 truncate text-lg font-name text-[#0F172A]">{levelLabel(level)}</span>
               <ChevronRight data-row-arrow="" size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
             </button>
