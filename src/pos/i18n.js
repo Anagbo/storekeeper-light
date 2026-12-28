@@ -525,6 +525,11 @@ const ENGLISH = Object.freeze({
   // Offered under Name on a new level. Only words to fill the field with, never levels of their own.
   "priceLevels.suggestWholesale": "Wholesale",
   "priceLevels.suggestDistributor": "Distributor",
+  // Price levels on the item forms (40, 41) and the customer forms (words approved 28 Dec 2026).
+  "items.otherPrices": "Other prices",
+  "items.levelPrice": "{level} price",
+  "items.levelPriceHint": "Empty means the {base} price.",
+  "customers.priceLevel": "Price level",
   "settings.versionLine": "Version {version} ({commit})",
   "settings.momoPayments": "MoMo payments",
   "settings.momoSetUp": "Set up",

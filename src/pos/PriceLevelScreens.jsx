@@ -5,7 +5,7 @@ import {
   activePriceLevelCount, archivePriceLevel, createPriceLevel, levelsActive, MAX_ACTIVE_PRICE_LEVELS, PRICE_LEVEL_NAME_MAX,
   priceLevelNameProblem, renamePriceLevel
 } from "../db/priceLevels.js";
-import { displayName } from "../lib/displayName.js";
+import { priceLevelName as levelLabel } from "./priceLevelName.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { TextInput } from "./fields.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
@@ -29,8 +29,6 @@ function useLevels() {
   if (!active) return null;
   return active.some((level) => level.isBase === true) ? active : [UNPULLED_BASE, ...active];
 }
-
-const levelLabel = (level) => (level.name ? displayName(level.name) : level.isBase ? t("priceLevels.retail") : "");
 
 function LevelList({ levels, selected, onSelect, onAdd, wide = false }) {
   const full = activePriceLevelCount(levels) >= MAX_ACTIVE_PRICE_LEVELS;
