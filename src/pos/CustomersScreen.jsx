@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { upsertCustomer } from "../db/customers.js";
 import { db } from "../db/db.js";
@@ -58,8 +58,9 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
   const seesOwed = useCan("view_owed");
   const data = useLiveQuery(loadList, [], LOADING);
   const [query, setQuery] = useState(params.customerSearch ?? "");
-  // Phone: the person whose sheet is open. Wide: the person in the pane, kept in the screen's params.
+  // Phone: the person whose sheet is open. The person last opened, on either layout, is kept in the screen's params.
   const [open, setOpen] = useState(null);
+  const paneRef = useRef(null);
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -75,7 +76,20 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
   const found = hasSearchText(query) ? customers.filter((customer) => matchesSearch(query, customer.name, customer.phone)) : customers;
   const addedAt = found.findIndex((customer) => customer.id === added);
   const first = addedAt < 0 ? LIST_STEP : Math.ceil((addedAt + 1) / LIST_STEP) * LIST_STEP;
-  const person = customers.find((customer) => customer.id === (wide ? params.customerSelected : open)) ?? null;
+  // Wide: the pane is never empty. The person opened before, if still there, else the first by name (never the first
+  // found by a search). A person just added is waited for, not replaced by the first one.
+  const awaited = added !== null && added === params.customerSelected;
+  const selected = customers.find((customer) => customer.id === params.customerSelected) ?? (awaited ? null : customers[0] ?? null);
+  const person = wide ? selected : customers.find((customer) => customer.id === open) ?? null;
+  // No customer at all: on wide the New person form is already in the pane.
+  const nobody = wide && data.status === "ready" && !customers.length;
+  // Kept in the params, so that neither a new first name nor a narrower window changes who is selected. A narrower
+  // window goes to the list: no sheet opens by itself.
+  useEffect(() => {
+    if (!wide) return;
+    setOpen(null);
+    if (selected && selected.id !== params.customerSelected) onUpdateParams?.({ customerSelected: selected.id });
+  }, [wide, selected?.id, params.customerSelected]);
   const owedBy = (customer) => (seesOwed ? data.owed?.get(customer.id)?.pesewas ?? 0 : 0);
   const tagsOf = (customer) => customerLevels(customer, data.levels).allowed.slice(1)
     .map((id) => ({ id, name: priceLevelName(data.levels.find((level) => level.id === id)) }));
@@ -85,8 +99,18 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
   function openPerson(event, customer) {
     openerRef.current = event?.currentTarget ?? null;
     setSaved(null);
-    if (wide) onUpdateParams?.({ customerSelected: customer.id });
-    else setOpen(customer.id);
+    onUpdateParams?.({ customerSelected: customer.id });
+    if (!wide) setOpen(customer.id);
+  }
+  // + New person: a sheet (wide: a dialog), or the form already in the pane.
+  function startNew(event) {
+    if (nobody) {
+      paneRef.current?.querySelector?.("[data-person-name]")?.focus();
+      return;
+    }
+    openerRef.current = event?.currentTarget ?? null;
+    setFailed(false);
+    setAdding(true);
   }
   function closePerson() {
     setOpen(null);
@@ -110,6 +134,8 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
       setAdding(false);
       setQuery("");
       setAdded(id ?? null);
+      setSaved(null);
+      if (id) onUpdateParams?.({ customerSelected: id });
       backToOpener();
     };
     if (!isNew) {
@@ -177,16 +203,21 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
     <>
       {customers.length > 0 && <SearchField value={query} onChange={setQuery} wide={wide} />}
       {rows}
-      <AddButton data-new-customer="" onClick={(event) => { openerRef.current = event?.currentTarget ?? null; setFailed(false); setAdding(true); }} className={wide ? "max-w-60" : ""}>{t("credit.newPerson")}</AddButton>
+      <AddButton data-new-customer="" onClick={startNew} className={wide ? "max-w-60" : ""}>{t("credit.newPerson")}</AddButton>
     </>
   );
 
-  const newSheet = adding && (
+  const newForm = (
+    <>
+      <NewPerson params={{}} onPick={saveNew} busy={saving} />
+      {failed && <p role="alert" className={ERROR_BOX}>{t("contact.saveFailed")}</p>}
+    </>
+  );
+  const newSheet = adding && !nobody && (
     <LockSheet titleId="new-customer-title" mark="data-new-customer-sheet" onClose={closeNew}>
       <div className="flex min-w-0 flex-col gap-3">
         <SheetHeader title={t("credit.newPerson")} titleId="new-customer-title" onClose={closeNew} closeLabel={t("collect.close")} closeProps={{ disabled: saving }} />
-        <NewPerson params={{}} onPick={saveNew} busy={saving} />
-        {failed && <p role="alert" className={ERROR_BOX}>{t("contact.saveFailed")}</p>}
+        {newForm}
       </div>
     </LockSheet>
   );
@@ -207,9 +238,14 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
       <ScreenHeader wide title={t("customers.title")} onBack={onBack} />
       <div data-customer-panes="" className="grid min-w-0 items-start gap-5" style={{ gridTemplateColumns: "min(400px, 44%) minmax(0, 1fr)" }}>
         <section data-customer-list="" aria-label={t("customers.title")} className="flex min-w-0 flex-col gap-4">{list}</section>
+        {nobody && (
+          <section ref={paneRef} data-customer-detail="" aria-labelledby="customer-pane-title" className="flex min-w-0 flex-col gap-3 rounded-card border border-edge bg-white p-5">
+            <h2 id="customer-pane-title" className="text-[22px] font-title leading-tight text-[#0F172A]">{t("credit.newPerson")}</h2>
+            {newForm}
+          </section>
+        )}
         {person && (
-          // Nobody is opened by itself. Another person replaces the form, and what was typed and not saved is dropped, as
-          // closing Edit contact does.
+          // Another person replaces the form, and what was typed and not saved is dropped, as closing Edit contact does.
           <section data-customer-detail="" aria-labelledby="customer-pane-title" onClickCapture={() => setSaved(null)} onChangeCapture={() => setSaved(null)}
             className="min-w-0 rounded-card border border-edge bg-white p-5">
             <h2 id="customer-pane-title" className="break-words text-[22px] font-title leading-tight text-[#0F172A]">{t("contact.title", { name: displayName(person.name) })}</h2>

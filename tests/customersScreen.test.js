@@ -199,17 +199,129 @@ test("one back per screen on the phone: the sheet, then the screen", async () =>
   assert.notEqual(app.route, "Customers");
 });
 
-test("wide: the list and the form side by side, nobody opened by itself; another row drops what was typed", async () => {
+const paneTitle = (app) => textOf(nodes(app).find((node) => node.props?.id === "customer-pane-title"));
+const current = (app) => rows(app).filter((node) => node.props["aria-current"] === "true").map((node) => textOf(within(node, "data-customer-name")[0]));
+// The pane and its selected row agree.
+function isOpen(app, name) {
+  assert.equal(paneTitle(app), `Contact details for ${name}`);
+  assert.deepEqual(current(app), [name]);
+}
+
+test("wide: the first customer is open at once, with no history entry and nothing saved", async () => {
+  await seedShop();
+  await seedCustomer("c-kofi", "Kofi");
+  await seedCustomer("c-ama", "Ama");
+  const app = await openAs(m, shopId, "owner", { width: 1024 });
+  app.restoreConsole();
+  await settled(app);
+  const entries = window.history.entries.length;
+  await goTo(app, "Customers", { viaSidebar: true });
+  await settled(app);
+  await settled(app);
+  isOpen(app, "Ama");
+  assert.equal(window.history.entries.length, entries + 1, "one entry, for the screen itself");
+  assert.equal((await m.db.customers.get("c-ama")).updatedAt, 1);
+  assert.equal(marked(app, "data-wide-dialog").length, 0);
+});
+
+test("wide: a search never changes who is open, so what was typed is kept; a tap does", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama");
   await seedCustomer("c-kofi", "Kofi");
   const app = await open({ width: 1024 });
-  assert.equal(marked(app, "data-customer-detail").length, 0);
-  assert.equal(form(app), undefined);
+  await tick(app, "Wholesale");
+  await find(app, "ko");
+  assert.deepEqual(rowNames(app), ["Kofi"]);
+  assert.equal(paneTitle(app), "Contact details for Ama");
+  assert.deepEqual(choices(app).map((node) => node.props["aria-pressed"]), [true, false]);
+  await find(app, "nobody");
+  assert.equal(paneTitle(app), "Contact details for Ama");
+  await find(app, "");
+  await press(app, row(app, "Kofi"));
+  isOpen(app, "Kofi");
+});
 
+test("wide: back from See details the same customer is open, not the first", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama");
+  await m.debtLedger.recordManualDebt({ name: "Kofi", amountPesewas: 500 });
+  const app = await open({ width: 1024 });
+  await press(app, row(app, "Kofi"));
+  await press(app, marked(app, "data-see-details")[0]);
+  assert.equal(app.route, "DebtorDetail");
+  await app.phoneBack();
+  await settled(app);
+  await settled(app);
+  assert.equal(app.route, "Customers");
+  isOpen(app, "Kofi");
+});
+
+test("wide: a person added with + New person is the one open", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama");
+  const app = await open({ width: 1024 });
+  await press(app, marked(app, "data-new-customer")[0]);
+  nodes(app).find((node) => node.type === "input" && node.props["data-person-name"] !== undefined).props.onChange({ target: { value: "Zed" } });
+  await app.settle();
+  nodes(app).filter((node) => node.type === "form").at(-1).props.onSubmit({ preventDefault() {} });
+  await settled(app);
+  await settled(app);
+  await settled(app);
+  isOpen(app, "Zed");
+});
+
+test("wide, no customers: the approved line, and the New person form already in the pane", async () => {
+  await seedShop();
+  const app = await open({ width: 1024 });
+  assert.equal(textOf(marked(app, "data-customers-empty")[0]), "No customers yet. Add a new person to continue.");
+  assert.equal(paneTitle(app), "New person");
+  await press(app, marked(app, "data-new-customer")[0]);
+  assert.equal(marked(app, "data-new-customer-sheet").length, 0, "no second form over the pane");
+  assert.equal(nodes(app).filter((node) => node.props?.["data-person-name"] !== undefined).length, 1);
+
+  nodes(app).find((node) => node.type === "input" && node.props["data-person-name"] !== undefined).props.onChange({ target: { value: "Ama" } });
+  await app.settle();
+  nodes(app).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await settled(app);
+  await settled(app);
+  await settled(app);
+  isOpen(app, "Ama");
+});
+
+test("wide made narrow goes to the list with no sheet; made wide again the same customer is open", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama");
+  await seedCustomer("c-kofi", "Kofi");
+  const app = await open({ width: 1024 });
+  await press(app, row(app, "Kofi"));
+  await app.resize(500);
+  await settled(app);
+  assert.equal(form(app), undefined);
+  assert.equal(marked(app, "data-customer-detail").length, 0);
+  assert.deepEqual(current(app), []);
+  await app.resize(1024);
+  await settled(app);
+  isOpen(app, "Kofi");
+
+  // A sheet opened on the phone does not come back by itself after a wide spell.
+  await app.resize(500);
+  await settled(app);
   await press(app, row(app, "Ama"));
+  assert.ok(form(app));
+  await app.resize(1024);
+  await settled(app);
+  isOpen(app, "Ama");
+  await app.resize(500);
+  await settled(app);
+  assert.equal(form(app), undefined);
+});
+
+test("wide: the list and the form side by side; another row drops what was typed", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama");
+  await seedCustomer("c-kofi", "Kofi");
+  const app = await open({ width: 1024 });
   assert.equal(marked(app, "data-customer-detail").length, 1);
-  assert.equal(row(app, "Ama").props["aria-current"], "true");
   await tick(app, "Wholesale");
   await press(app, row(app, "Kofi"));
   assert.deepEqual(choices(app).map((node) => node.props["aria-pressed"]), [false, false]);
