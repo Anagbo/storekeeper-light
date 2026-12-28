@@ -121,7 +121,8 @@ test("the browser's back walks every chain back to the start, one screen a press
     ]);
 
     await walk("Owed", [
-      { name: "Owed", go: tab("Owed"), shows: /PeopleWhoOweYou$/ },
+      // The loaded list, with its heading: while it loads there is none, and what is seen here is what back must show.
+      { name: "Owed", go: tab("Owed"), shows: /^Still owed to you now \|.*PeopleWhoOweYou$/ },
       { name: "Amoto", go: click("^Open Amoto’s details$"), shows: /^What happened \|/, control: "^Back$" },
       { name: "Collect payment", go: click("^Collect$"), shows: /Collect from Amoto/, control: "^Close$" }
     ]);
