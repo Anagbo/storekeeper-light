@@ -45,7 +45,8 @@ function currentOpener() {
   return Date.now() - lastPress.at < 1000 ? lastPress.element : active;
 }
 
-export default function WideDialog({ label, labelledBy, describedBy, role = "dialog", returnFocus, onClose, children }) {
+// size="large": 720px, for two panes side by side (Price levels).
+export default function WideDialog({ label, labelledBy, describedBy, role = "dialog", returnFocus, onClose, size, children }) {
   const panelRef = useRef(null);
   const selfRef = useRef(null);
   selfRef.current ??= {};
@@ -119,7 +120,7 @@ export default function WideDialog({ label, labelledBy, describedBy, role = "dia
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         data-wide-dialog=""
-        className="flex max-h-[calc(100dvh-32px)] w-[520px] max-w-full flex-col overflow-y-auto rounded-[24px] border-2 border-edge-mid bg-white p-6 shadow-2xl"
+        className={`flex max-h-[calc(100dvh-32px)] ${size === "large" ? "w-[720px]" : "w-[520px]"} max-w-full flex-col overflow-y-auto rounded-[24px] border-2 border-edge-mid bg-white p-6 shadow-2xl`}
       >
         {children}
       </section>
