@@ -68,7 +68,7 @@ export class BackupShopError extends Error {
   }
 }
 // signatures last: a signature is restored only once the credit it signs is on this phone.
-const BACKUP_TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders", "stockEvents", "signatures"];
+const BACKUP_TABLES = ["transactions", "customers", "debts", "products", "payments", "suppliers", "reminders", "stockEvents", "priceLevels", "itemPrices", "signatures"];
 const PRIMARY_KEYS = {
   transactions: "id",
   customers: "id",
@@ -78,10 +78,13 @@ const PRIMARY_KEYS = {
   suppliers: "id",
   reminders: "id",
   stockEvents: "id",
+  priceLevels: "id",
+  itemPrices: "id",
   signatures: "id"
 };
-// Tables a backup may leave out when it has none: they restore as empty lists.
-const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "stockEvents", "signatures"]);
+// Tables a backup may leave out when it has none: they restore as empty lists. A backup made before price
+// levels has neither of their tables, and restoring it leaves this phone's levels and prices as they are.
+const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "stockEvents", "priceLevels", "itemPrices", "signatures"]);
 
 // The ledger is append-only: a restore may add missing rows but never change a saved one (D4).
 // Debts are included so a backup cannot change a stored debt balance (Batch 6b). Reminder events
@@ -90,7 +93,7 @@ const OPTIONAL_TABLES = new Set(["payments", "suppliers", "reminders", "stockEve
 const LEDGER_TABLES = new Set(["transactions", "payments", "debts", "reminders", "stockEvents", "signatures"]);
 // Ledger tables the restore message does not count as "already on this phone".
 const QUIET_LEDGER_TABLES = new Set(["reminders", "stockEvents", "signatures"]);
-const THING_TABLES = new Set(["products", "customers", "suppliers", "debts"]);
+const THING_TABLES = new Set(["products", "customers", "suppliers", "debts", "priceLevels", "itemPrices"]);
 const TRANSACTION_TYPES = new Set([
   "sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon",
   "income", "income_reversal", "debt_payment", "expense", "supplier_payment",
@@ -149,6 +152,9 @@ function validateRecordValues(tableName, record) {
   }
   if (tableName === "products" && record.trackStock !== undefined && typeof record.trackStock !== "boolean") {
     throw new TypeError("The backup contains an invalid item.");
+  }
+  if (tableName === "itemPrices" && record.pricePesewas !== undefined && record.pricePesewas !== null && !isPesewas(record.pricePesewas)) {
+    throw new TypeError(`The backup contains a ${tableName} record with an invalid amount.`);
   }
   // Data model 1H-1: a thing's tombstone is null (in use) or the epoch ms it was removed.
   if (THING_TABLES.has(tableName) && record.deletedAt !== undefined && record.deletedAt !== null &&
@@ -282,9 +288,20 @@ export function validateBackupData(backup) {
   return { ...backup.data, payments: backup.data.payments ?? [], suppliers: backup.data.suppliers ?? [] };
 }
 
-// Every table as a list: a backup with no reminder events or no signatures restores none.
+// Every table as a list: a table the backup leaves out restores nothing.
 function withOptionalTables(data) {
-  return { ...data, reminders: data.reminders ?? [], stockEvents: data.stockEvents ?? [], signatures: data.signatures ?? [] };
+  return { ...data, ...Object.fromEntries([...OPTIONAL_TABLES].map((name) => [name, data[name] ?? []])) };
+}
+
+// Does this phone's shop hold records of its own? The base price level does not count: every connected
+// shop has one, pulled from the server, so an otherwise empty new phone can still take another shop's backup.
+async function holdsRecords(database) {
+  for (const tableName of BACKUP_TABLES) {
+    const table = database.table(tableName);
+    const count = tableName === "priceLevels" ? await table.filter((level) => level.isBase !== true).count() : await table.count();
+    if (count > 0) return true;
+  }
+  return false;
 }
 
 // Wiring 71 (16 Nov 2026): a signature that cannot be read (wrong shape, too many points, too large),
@@ -378,9 +395,7 @@ export async function importDatabaseFromJson(jsonFile) {
   let database = db;
   let replacement = null;
   if (currentMeta.shopId !== backup.shop.shopId) {
-    for (const tableName of BACKUP_TABLES) {
-      if (await db.table(tableName).count() > 0) throw new BackupShopError();
-    }
+    if (await holdsRecords(db)) throw new BackupShopError();
     replacement = await beginShopReplacement(backup.shop.shopId);
     if (replacement?.listed) throw new BackupShopError();
     if (replacement) database = replacement.database;
@@ -395,11 +410,7 @@ export async function importDatabaseFromJson(jsonFile) {
       // A phone that already holds data for a different shop refuses before anything is written. An
       // empty phone, or the same shop, restores and takes the shop and owner from the file; the
       // phone keeps its own deviceId and installId (the same shop and owner, a new device).
-      if (meta.shopId !== backup.shop.shopId) {
-        for (const tableName of BACKUP_TABLES) {
-          if (await database.table(tableName).count() > 0) throw new BackupShopError();
-        }
-      }
+      if (meta.shopId !== backup.shop.shopId && await holdsRecords(database)) throw new BackupShopError();
       await setShopIdentity(backup.shop, database);
       if (shouldRestoreBackupRecord(await database.shop.get(incomingShop.id), incomingShop)) {
         await writeRestoredRecords(database.shop, [incomingShop]);
