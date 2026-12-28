@@ -132,6 +132,8 @@ test("34 sale on credit with part paid now: the line shows what is still owed", 
   inputsOf(view.tree)[0].props.onChange({ target: { value: "Ama" } });
   view.rerender();
   [...walk(view.tree)].find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  // 34 reads the price levels before it goes on (PL-5c): the same wait as planMessages.test.js.
+  for (let index = 0; index < 20; index += 1) await new Promise((resolve) => setTimeout(resolve, 3));
   assert.equal(navigated[0][0], "WhenWillTheyPay");
   assert.equal(navigated[0][1].amountPesewas, 5000, "the sale amount is passed on unchanged");
   assert.equal(navigated[0][1].initialPaymentPesewas, 2000);
