@@ -61,7 +61,7 @@ export const SCHEMA_V18 = Object.freeze({
 // 1H-1, version 2 (keeps all data, index changes only): the indexes on duplicate fields that were
 // removed (debts.created_at and transactions.timestamp; createdAt is the one creation time) are
 // dropped. None was read.
-export const SHOP_SCHEMA = Object.freeze({
+export const SHOP_SCHEMA_V4 = Object.freeze({
   ...SCHEMA_V18,
   transactions: "id, type, customerId, supplierId, createdAt, updatedAt, syncStatus, synced, [type+createdAt], [syncStatus+createdAt], [createdAt+id], [supplierId+createdAt]",
   debts: "id, customerId, customerName, customer_name, phone, customer_phone, status, amountPesewas, updatedAt, syncStatus, synced, [status+updatedAt], [customerName+status], [syncStatus+updatedAt], [status+updatedAt+id], [status+amountPesewas+id], nextDueDate",
@@ -75,7 +75,16 @@ export const SHOP_SCHEMA = Object.freeze({
   syncState: "key",
   syncRejected: "++id, recordId, table, at"
 });
-export const SHOP_SCHEMA_VERSION = 4;
+
+// Version 5 (price levels, adds tables, keeps all data): the shop's price levels and the items' prices
+// at them, both synced things. A customer's priceLevelId and the level fields of a sale and its lines are
+// not indexed, so they need no schema change.
+export const SHOP_SCHEMA = Object.freeze({
+  ...SHOP_SCHEMA_V4,
+  priceLevels: "id",
+  itemPrices: "id, productId, priceLevelId"
+});
+export const SHOP_SCHEMA_VERSION = 5;
 
 // Shop switcher (wiring 85): the read-write transactions running now on any shop database. A save
 // reaches its tables through `db`, which follows the open shop; the switch moves `db` only when none
@@ -131,9 +140,14 @@ export async function whenNoShopWrite(swap = () => {}) {
 // another phone.
 export function createShopDatabase(shopId, { name = shopDatabaseName(shopId), indexedDB, IDBKeyRange } = {}) {
   const database = indexedDB ? new Dexie(name, { indexedDB, IDBKeyRange }) : new Dexie(name);
-  database.version(3).stores({ ...SHOP_SCHEMA, outbox: "opId, recordId, table, createdAt" });
-  database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA).upgrade(tx =>
+  database.version(3).stores({ ...SHOP_SCHEMA_V4, outbox: "opId, recordId, table, createdAt" });
+  database.version(4).stores(SHOP_SCHEMA_V4).upgrade(tx =>
     tx.table("outbox").toCollection().modify(row => { row.pushPriority = row.resend ? 1 : 0; }));
+  // One full pull: an app before version 5 moved its pull cursor past every priceLevel and itemPrice record
+  // and kept none, so the cursor goes back to 0. The upgrade runs once per shop database, and what the
+  // phone already holds is kept once (events by id, things merged by their clocks).
+  database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA).upgrade(tx =>
+    tx.table("syncState").where("key").equals("sync").modify(state => { state.cursor = 0; }));
   // IndexedDB orders equal index keys by primary key (opId). Boolean values cannot be index keys.
   database.outbox.hook("creating", (_key, row) => { row.pushPriority = row.resend ? 1 : 0; });
   database.shopId = shopId;
