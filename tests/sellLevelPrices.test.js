@@ -115,6 +115,77 @@ test("wide: This sale is priced again with the level", async () => {
   assert.equal(textOf(nodes(app).find((node) => node.props?.["data-sale-total"] !== undefined)), "Total₵10.00");
 });
 
+// F1 (owner's phone, 28 Dec 2026): a Wholesale customer is chosen, then Distributor by hand. Only the sale's level
+// moves. The sheet stays open after a level, so the person's own ticked row is also tapped to close it.
+const DIST = "0193a8c0-0000-7000-8000-000000000c02";
+const draftCustomer = () => globalThis.__posSaleDraft.get().saleCustomer;
+const tileWords = (app) => marked(app, "data-customer-tile")[0].props["aria-label"];
+const search = (app) => nodes(app).find((node) => node.type === "input" && node.props["aria-label"] === m.posText("credit.searchLabel"));
+async function pick(app, name) {
+  search(app).props.onChange({ target: { value: name } });
+  await app.settle();
+  nodes(app).find((node) => node.type === "button" && node.props["aria-pressed"] !== undefined && node.props["data-sale-level"] === undefined && textOf(node).includes(name)).props.onClick();
+  await settled(app);
+}
+async function wholesaleThenDistributorByHand({ width } = {}) {
+  await seedShop();
+  await m.db.priceLevels.add({ id: DIST, name: "Distributor", isBase: false, sort: 2, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await m.db.customers.add({ id: "c-ama", name: "Ama", nameLower: "ama", phone: "", ghanaCardNumber: "", totalDebtPesewas: 0, priceLevelId: WHOLE, createdAt: 1, updatedAt: 1, shopId });
+  const app = await start({ width });
+  const milo = (await m.db.products.toArray()).find((product) => product.name === "Milo");
+  await m.db.itemPrices.add({ id: "p-milo-d", productId: milo.id, priceLevelId: DIST, pricePesewas: 900, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
+  await settled(app);
+  marked(app, "data-customer-tile")[0].props.onClick();
+  await settled(app);
+  await pick(app, "Ama");
+  await addItem(app, "Milo");
+  assert.deepEqual(told(cart()), [["Milo", 1000, WHOLE, "level"]]);
+  await chooseLevel(app, 2);
+  return app;
+}
+async function onlyTheSaleMoved(app) {
+  assert.deepEqual(draftCustomer(), { customerId: "c-ama", priceLevelId: DIST });
+  assert.equal(tileWords(app), "Customer Ama, Selling at Distributor");
+  assert.deepEqual(told(cart()), [["Milo", 900, DIST, "level"]]);
+  assert.equal((await m.db.customers.get("c-ama")).priceLevelId, WHOLE, "the customer keeps their level");
+  assert.equal((await m.db.outbox.toArray()).filter((row) => row.table === "customers").length, 0);
+}
+
+test("a level by hand moves only the sale: tag, lines, total and the saved sale, not the customer", async () => {
+  const app = await wholesaleThenDistributorByHand();
+  await onlyTheSaleMoved(app);
+  assert.equal(tilePrices(app), "₵8.00 ₵9.00");
+  assert.match(app.text(), /Next · ₵9\.00/);
+  marked(app, "data-customer-sheet")[0].props.onClose?.();
+  await addItem(app, "Sugar");
+  assert.deepEqual(told(cart()), [["Milo", 900, DIST, "level"], ["Sugar", 800, DIST, "fallback"]]);
+  assert.match(app.text(), /Next · ₵17\.00/);
+  await app.payThroughReview("Cash");
+  await settled(app);
+  const [sale] = await m.db.transactions.toArray();
+  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [1700, DIST]);
+  assert.deepEqual(JSON.parse(sale.items_json).map((line) => [line.unitPricePesewas, line.priceLevelId]), [[900, DIST], [800, DIST]]);
+  assert.equal((await m.db.customers.get("c-ama")).priceLevelId, WHOLE);
+});
+
+test("the sale's own customer tapped in the sheet keeps the level chosen by hand, and so does Owe", async () => {
+  const app = await wholesaleThenDistributorByHand();
+  await pick(app, "Ama");
+  assert.equal(marked(app, "data-customer-sheet").length, 0, "the sheet closes");
+  await onlyTheSaleMoved(app);
+  assert.match(app.text(), /Next · ₵9\.00/);
+  await app.tap(/^Next · /);
+  await app.tap("Owe");
+  await app.tap("Next");
+  await settled(app);
+  await app.tap("Next");
+  await app.tap(/^Save/);
+  await settled(app);
+  const [sale] = await m.db.transactions.toArray();
+  assert.deepEqual([sale.amountPesewas, sale.priceLevelId], [900, DIST]);
+  assert.equal((await m.db.customers.get("c-ama")).priceLevelId, WHOLE);
+});
+
 test("an item priced only after the sheet of 37 takes the level's rule", async () => {
   await seedShop();
   const app = await start();

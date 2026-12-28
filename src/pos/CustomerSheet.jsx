@@ -10,7 +10,7 @@ import { NewPerson } from "./CreditScreens.jsx";
 import { posText as t } from "./i18n.js";
 import { LockSheet } from "./OwnerLock.jsx";
 import { PosSecondaryButton } from "./PosComponents.jsx";
-import { chooseSaleCustomer, chooseSaleLevel, removeSaleCustomer } from "./saleDraft.js";
+import { chooseSaleCustomer, chooseSaleLevel, removeSaleCustomer, saleCustomerOf } from "./saleDraft.js";
 import { SheetHeader } from "./ScreenHeader.jsx";
 import { SELECTED_TILE_COLOURS } from "./SellItemsParts.jsx";
 import { useWideDialogs } from "./WideDialog.jsx";
@@ -36,6 +36,12 @@ export default function CustomerSheet({ sale, onChosen, onClose }) {
   useEffect(() => { if (!wide) closeRef.current?.focus?.(); }, []);
 
   function choose(customer) {
+    // The sale's own customer tapped again (the way out after a level, which keeps the sheet open): nothing changes,
+    // as on 17. Their level must not come back over one chosen by hand.
+    if (customer.id === saleCustomerOf().customerId) {
+      onClose();
+      return;
+    }
     chooseSaleCustomer(customer, sale.records);
     const id = effectiveLevelId(customer.priceLevelId, sale.records);
     const level = sale.choices.find((choice) => choice.id === id) ?? sale.choices[0];
