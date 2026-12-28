@@ -213,7 +213,9 @@ for (const [width, height] of PHONES) test(`Owed at ${width}px: names beside an 
     await waitFor(() => app.evaluate(`document.querySelectorAll("[data-person-name]").length === 2`), "Who owes you");
     await sleep(300);
     await shoot(app, `who-owes-you-${width}`);
-    assert.deepEqual((await words(app, "[data-person-name]")).filter((one) => one.cut), [], "Who owes you: whole names");
+    // PL-5b: a name too long for the picker row is cut with an ellipsis, on one line, never clipped from below.
+    assert.deepEqual((await words(app, "[data-person-name]")).filter((one) => one.lines !== 1), [], "Who owes you: one line each");
+    assert.equal(await app.evaluate(`[...document.querySelectorAll("[data-person-name]")].every((el) => getComputedStyle(el).textOverflow === "ellipsis" && el.scrollHeight <= el.clientHeight + 1)`), true, "Who owes you: cut with an ellipsis only");
     await app.tab("Owed");
     await app.click("^Kwabena");
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-show-record]")`), "the person");

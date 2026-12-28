@@ -83,6 +83,21 @@ test("the tile: only with two or more levels, on Items and never on the Amount t
   assert.equal(tile(app), undefined, "no tile on the Amount tab");
 });
 
+test("the empty Items state (no item yet) has the tile too, and none in a shop with one level", async () => {
+  const app = await openAs(m, shopId, "owner");
+  app.restoreConsole();
+  await settled(app);
+  await app.tap("Sell with items");
+  await settled(app);
+  assert.equal(app.route, "SellWithItems");
+  assert.match(app.text(), /You have no items yet/);
+  assert.equal(tile(app), undefined, "one level: no tile");
+
+  await seedShop();
+  await settled(app);
+  assert.equal(tileName(app), "Customer, Selling at Retail");
+});
+
 test("the tile's words and looks: plain at the base, selected with the dark tag at another level", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");

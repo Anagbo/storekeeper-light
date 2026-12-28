@@ -83,8 +83,9 @@ function CustomerChoice({ customer, selected, onSelect, compact = false }) {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-lg font-button text-on-primary">
         {displayName(customer.name).charAt(0)}
       </span>
-      {/* Never cut beside an amount (sweep_30b point 42): two lines, and a third for "Kwabena Asamoah-Boateng" at 340px. */}
-      <span data-person-name="" className="line-clamp-3 min-w-0 flex-1 break-words py-1.5 text-lg font-name leading-snug">{displayName(customer.name)}</span>
+      {/* One line, cut with an ellipsis (PL-5b): it never wraps and is never clipped. The row's text still says the
+          whole name. */}
+      <span data-person-name="" className="min-w-0 flex-1 truncate py-1.5 text-lg font-name leading-snug">{displayName(customer.name)}</span>
       {customer.totalDebtPesewas > 0 && (wide ? (
         <span data-person-amount="" className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-[#0F172A]">{formatGhs(customer.totalDebtPesewas)}</span>
       ) : (
