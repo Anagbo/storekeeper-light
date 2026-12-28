@@ -516,7 +516,7 @@ export function SaleLines({ cart, onUpdateCart, onQuantity, className = "space-y
           </button>
         </div>
       ) : (
-        <div key={line.productId} className="flex flex-col gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center">
+        <div key={line.productId} data-cart-line="" className="flex flex-col gap-2 border-b border-edge-soft pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="flex items-start justify-between gap-2 sm:contents">
             {titled(line)}
             <b className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-slate-900 sm:order-5 sm:ml-auto sm:min-w-20 sm:text-[19px]">
@@ -607,7 +607,7 @@ export function StackedSaleLines({ cart, onUpdateCart, onQuantity, products = []
           </div>
         </div>
       ) : (
-        <div key={line.productId} data-sale-line="" className={LINE_CLASS}>
+        <div key={line.productId} data-sale-line="" data-cart-line="" className={LINE_CLASS}>
           <div className="flex items-start justify-between gap-2">
             {titled(line)}
             <b className={LINE_AMOUNT}>{formatGhs(line.total_amount)}</b>

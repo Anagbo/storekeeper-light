@@ -277,6 +277,16 @@ button:active:not(:disabled) > [data-sell-circle] {
   outline-offset: -2px;
 }
 
+/* A cart line's level tag is 30px to look at and 48px to tap: the button's ring goes round the pill, as round the tap
+   area it would cross the item's name and Less. */
+.pos-app button[data-line-tag]:focus-visible {
+  outline: none;
+}
+.pos-app button[data-line-tag]:focus-visible > span {
+  outline: 3px solid #0F172A;
+  outline-offset: 2px;
+}
+
 /* rules_global.form_fields: a native date picker is light, like the app (not dark on a dark phone). */
 .pos-app input[type="date"] {
   color-scheme: light;

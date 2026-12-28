@@ -94,7 +94,7 @@ export function useLineLevels(cart) {
         <button type="button" data-line-tag={id} data-own={own[id] !== undefined ? "true" : "false"} ref={(node) => { if (node) tags.current.set(id, node); else tags.current.delete(id); }}
           aria-label={`${line.name}, ${t("customers.priceLevel")}, ${level.name}`} aria-expanded={open === id} disabled={Boolean(held)} aria-describedby={held ? "line-level-money" : undefined}
           onClick={() => { setSaid(""); setUnfolded(open === id ? null : id); }}
-          className="-my-1.5 flex min-h-12 min-w-12 max-w-full items-center self-start rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring">
+          className="-my-1.5 flex min-h-12 min-w-12 max-w-full items-center self-start rounded-full">
           <span data-price-level-tag="" className={`inline-flex h-[30px] min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 text-strip font-name ${look}`}>
             <TagIcon size={15} aria-hidden="true" className="shrink-0" />
             <span className="truncate">{level.name}</span>

@@ -1,0 +1,236 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+
+// SLOW tier. A line's price level on the cart in real Edge (design section 13, point 8): the tag under the name, the
+// levels unfolded inside the line, with 2 and 5 levels, three lines and 40-character names, on the phone (340, and 700
+// where a line is one row), and on wide (768, 1024, 1280). Less, More and the bin stay where they are without levels.
+const ITEM = "Cowbell Chocolate Drink Powder Big Tin A"; // 40 characters
+const LONG = "Distributors of the northern region area"; // 40 characters
+const seed = ({ levels, role }) => `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  const all = [level("base", null, 0, true), level("w", "Wholesale", 1), level("d", ${JSON.stringify(LONG)}, 2), level("t", "Trade", 3), level("s", "Staff", 4)];
+  await db.priceLevels.bulkAdd(all.slice(0, ${levels}));
+  const milo = await createProduct({ name: ${JSON.stringify(ITEM)}, price: "12", cost: "9" });
+  await createProduct({ name: "Sugar 1kg", price: "9", cost: "5" });
+  await createProduct({ name: "Rice", price: "6", cost: "4" });
+  await db.itemPrices.add({ id: "p-w", productId: milo.id, priceLevelId: "w", pricePesewas: 1000, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
+  await recordCreditSale({ amountPesewas: 500, name: "Ama", customerPriceLevelId: "w" });
+  await recordCreditSale({ amountPesewas: 300, name: "Kofi" });
+  ${role ? `await becomeRole(shopId, ${JSON.stringify(role)});` : ""}`;
+const SEEDS = { one: seed({ levels: 1 }), two: seed({ levels: 2 }), five: seed({ levels: 5 }), seller: seed({ levels: 2, role: "salesperson" }) };
+
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const SHOTS = process.env.PRICE_SHOTS_DIR;
+async function shot(app, name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(data, "base64"));
+}
+
+const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
+const there = (app, selector, label) => waitFor(() => app.evaluate(`!!${q(selector)}`), label);
+const gone = (app, selector, label) => waitFor(() => app.evaluate(`!${q(selector)}`), label);
+async function tap(app, selector) {
+  await waitFor(() => app.evaluate(`(() => { const el = ${q(selector)}; if (!el || el.disabled) return false; el.click(); return true; })()`), selector);
+  await sleep(250);
+}
+async function key(app, name, code, text) {
+  await app.send("Input.dispatchKeyEvent", { type: "keyDown", key: name, code: name, windowsVirtualKeyCode: code, ...(text && { text }) });
+  await app.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code });
+  await sleep(200);
+}
+const escape = (app) => key(app, "Escape", 27);
+const enter = (app) => key(app, "Enter", 13, "\r");
+const tab = (app) => key(app, "Tab", 9);
+
+// Three lines on Sell, and on the phone the sale sheet open over them.
+async function open(app, name, width, height) {
+  await app.open(name, width, height);
+  for (const item of [ITEM, "Sugar 1kg", "Rice"]) await tap(app, `[data-item-tile="${item}"]`);
+  if (width < 768) await tap(app, "[data-sale-summary]");
+  await waitFor(() => app.evaluate(`document.querySelectorAll("[data-cart-line]").length === 3`), `${name} ${width}: three lines`);
+  await sleep(300);
+}
+
+// Each cart line: its tag, its controls and its unfolded levels, as drawn.
+const lines = (app) => app.evaluate(`(() => [...document.querySelectorAll("[data-cart-line]")].map((line) => {
+  const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+  const button = (word) => line.querySelector('button[aria-label^="' + word + ' "]');
+  const tag = line.querySelector("[data-line-tag]"), pill = tag?.querySelector("[data-price-level-tag]") ?? tag?.firstElementChild;
+  const style = pill && getComputedStyle(pill);
+  return {
+    line: box(line), tag: box(tag), pill: box(pill), less: box(button("Less")), more: box(button("More")), bin: box(button("Remove")), levels: box(line.querySelector("[data-line-levels]")),
+    name: tag?.getAttribute("aria-label") ?? "", expanded: tag?.getAttribute("aria-expanded") ?? null, button: tag?.tagName === "BUTTON",
+    size: style ? parseFloat(style.fontSize) : null, fill: style?.backgroundColor ?? null, border: style ? style.borderTopWidth : null,
+    choices: [...line.querySelectorAll("[data-line-level]")].map((b) => ({ words: b.textContent, height: b.getBoundingClientRect().height, width: b.getBoundingClientRect().width, on: b.getAttribute("aria-checked") === "true", tick: !!b.querySelector("[data-line-level-tick]"), whole: b.scrollWidth <= b.clientWidth }))
+  };
+}))()`);
+const overlaps = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+// Where the controls stand, counted from the line's own edges.
+const places = (drawn) => drawn.map(({ line, less, more, bin }) => [less.left - line.left, more.left - line.left, line.right - bin.right, bin.width, more.top - less.top, bin.top - less.top].map(Math.round));
+
+async function noSideways(app, width, label) {
+  const found = await app.evaluate(`({ scroll: document.documentElement.scrollWidth,
+    outside: [...document.querySelectorAll("[data-cart-line] *")].filter((el) => el.getClientRects().length && !el.closest(".sr-only")).filter((el) => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map((el) => el.tagName + " " + el.textContent.slice(0, 20)) })`);
+  assert.ok(found.scroll <= width, `${label}: no sideways scroll (${found.scroll})`);
+  assert.deepEqual(found.outside, [], `${label}: nothing outside the page`);
+}
+// Sell's bottom bar and the summary button.
+const bar = (app) => app.evaluate(`(() => [...document.querySelectorAll("[data-sale-summary], [data-tab-bar]")].concat([...document.querySelectorAll("button")].filter((b) => b.textContent.startsWith("Next · ")))
+  .map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), Math.round(r.left), Math.round(r.width)]; }))()`);
+const focusedTag = (app) => app.evaluate(`document.activeElement?.getAttribute("data-line-tag") ? document.activeElement.getAttribute("aria-label") : "not a tag"`);
+const said = (app) => app.evaluate(`${q("[data-line-level-said]")}?.textContent ?? ""`);
+async function unfold(app, index) {
+  await waitFor(() => app.evaluate(`(() => { const el = document.querySelectorAll("[data-cart-line]")[${index}]?.querySelector("button[data-line-tag]"); if (!el || el.disabled) return false; el.focus(); el.click(); return true; })()`), `line ${index}: its tag`);
+  await there(app, "[data-line-levels]", `line ${index}: unfolds`);
+  await sleep(300);
+}
+async function pickLevel(app, id) {
+  await tap(app, `[data-line-level="${id}"]`);
+  await gone(app, "[data-line-levels]", `${id}: the line folds`);
+}
+
+async function checkLines(app, width, count, label) {
+  const plain = await lines(app);
+  for (const line of plain) {
+    assert.ok(line.button, `${label}: every line has a tag button`);
+    assert.ok(Math.abs(line.pill.height - 30) < 0.5 && line.tag.height >= 47.5 && line.size === 15, `${label}: 30px to look at, 48px to tap, 15px text ${JSON.stringify([line.pill.height, line.tag.height, line.size])}`);
+    assert.equal(line.expanded, "false", label);
+    assert.ok(line.pill.right <= line.line.right + 0.5, `${label}: the tag stays in its line`);
+    for (const control of [line.less, line.more, line.bin]) assert.ok(!overlaps(line.tag, control), `${label}: the tag's tap area covers no control ${JSON.stringify([line.tag, control])}`);
+  }
+  assert.match(plain[0].name, new RegExp(`^${ITEM}, Price level, Retail$`), label);
+  await noSideways(app, width, label);
+  return plain;
+}
+
+// The levels of one line, unfolded.
+async function checkUnfolded(app, width, count, index, label) {
+  const drawn = await lines(app);
+  const line = drawn[index];
+  assert.deepEqual(drawn.map((entry) => entry.levels !== null), drawn.map((_, at) => at === index), `${label}: one line unfolded`);
+  assert.equal(line.expanded, "true", label);
+  assert.equal(line.choices.length, count, label);
+  for (const choice of line.choices) assert.ok(choice.height >= 47.5 && choice.whole, `${label}: ${JSON.stringify(choice)}`);
+  assert.deepEqual(line.choices.map((choice) => [choice.on, choice.tick]), line.choices.map((_, at) => [at === 0, at === 0]), `${label}: the present level ticked`);
+  assert.ok(Math.abs(line.levels.left - line.line.left) < 1 && Math.abs(line.levels.right - line.line.right) < 1, `${label}: full width of the line`);
+  assert.ok(line.levels.top >= line.pill.bottom - 0.5, `${label}: under the tag`);
+  if (width < 640) assert.ok(line.levels.bottom <= line.less.top + 0.5, `${label}: between the tag and the controls`);
+  else assert.ok(line.levels.top >= line.less.bottom - 0.5, `${label}: under the row`);
+  for (const control of [line.less, line.more, line.bin]) assert.ok(!overlaps(line.tag, control), `${label}: the tag covers no control`);
+  await noSideways(app, width, label);
+}
+
+for (const [width, height] of [[340, 667], [700, 800], [768, 900], [1024, 800], [1280, 800]]) {
+  test(`${width}: a line's level on the line, with 2 and 5 levels`, { skip, timeout: 420_000 }, async () => {
+    await withEdgeApp({ seeds: SEEDS }, async (app) => {
+      await open(app, "one", width, height);
+      const without = places(await lines(app));
+      assert.equal(await app.evaluate(`document.querySelectorAll("[data-line-tag]").length`), 0, `${width}: a one-level shop has no tag`);
+
+      for (const [name, count] of [["two", 2], ["five", 5]]) {
+        const label = `${width}, ${count} levels`;
+        await open(app, name, width, height);
+        const before = await bar(app);
+        const plain = await checkLines(app, width, count, label);
+        assert.deepEqual(places(plain), without, `${label}: Less, More and the bin where they were`);
+        await shot(app, `${width}-${count}-folded`);
+
+        await unfold(app, 0);
+        await checkUnfolded(app, width, count, 0, label);
+        assert.deepEqual(await bar(app), before, `${label}: the bar does not move`);
+        if (width < 768) {
+          const sheet = await app.evaluate(`(() => { const box = ${q("[data-sale-sheet]")}.getBoundingClientRect(), area = ${q("[data-sale-sheet-lines]")}.getBoundingClientRect(), line = ${q("[data-line-levels]")}.closest("[data-cart-line]").getBoundingClientRect();
+            return { height: box.height, limit: innerHeight * 0.7, inView: line.top >= area.top - 1 && (line.bottom <= area.bottom + 1 || line.height > area.height) }; })()`);
+          assert.ok(sheet.height <= sheet.limit + 1 && sheet.inView, `${label}: ${JSON.stringify(sheet)}`);
+        }
+        await shot(app, `${width}-${count}-unfolded`);
+
+        // One at a time, and the last line scrolls into view.
+        await unfold(app, 2);
+        await checkUnfolded(app, width, count, 2, `${label}, the last line`);
+
+        // Escape folds it and goes no further; the focus is on its tag.
+        await escape(app);
+        await gone(app, "[data-line-levels]", `${label}: Escape folds`);
+        assert.equal(await focusedTag(app), "Rice, Price level, Retail", `${label}: focus on the tag`);
+        assert.equal(await app.evaluate(`document.querySelectorAll("[data-cart-line]").length`), 3, `${label}: the sale stays on show`);
+
+        // A choice applies at once: folded, the amount changed, said, focus on the tag, the tag filled.
+        await unfold(app, 0);
+        await pickLevel(app, "w");
+        assert.equal(await said(app), "Selling at Wholesale", label);
+        assert.equal(await focusedTag(app), `${ITEM}, Price level, Wholesale`, label);
+        await waitFor(() => app.evaluate(`/₵10\\.00/.test(document.querySelector("[data-cart-line]").textContent)`), `${label}: the new amount`);
+        const chosen = await lines(app);
+        assert.notEqual(chosen[0].fill, chosen[1].fill, `${label}: an own level is filled, a following one outlined`);
+        assert.deepEqual([chosen[0].border, chosen[1].border], ["0px", "1px"], label);
+
+        if (count === 5) {
+          await unfold(app, 1);
+          await pickLevel(app, "d");
+          const long = (await lines(app))[1];
+          assert.ok(long.pill.right <= long.line.right + 0.5 && Math.abs(long.pill.height - 30) < 0.5, `${label}: a 40-character level name is cut in the tag`);
+          await noSideways(app, width, `${label}, the long level`);
+          await shot(app, `${width}-${count}-long-level`);
+        }
+
+        if (width < 768) {
+          // The phone's Back closes the sale sheet, as before: folding left no history entry.
+          await unfold(app, 0);
+          await app.evaluate("history.back(), true");
+          await gone(app, "[data-sale-sheet]", `${label}: one Back closes the sheet`);
+        } else {
+          // Keyboard: Enter on the tag unfolds, Tab goes to the levels, Enter chooses; the focus comes back.
+          await app.evaluate(`(document.querySelectorAll("[data-cart-line]")[2].querySelector("button[data-line-tag]").focus(), true)`);
+          await enter(app);
+          await there(app, "[data-line-levels]", `${label}: Enter unfolds`);
+          await app.evaluate(`(document.querySelector('[data-line-level="base"]').focus(), true)`);
+          await tab(app);
+          await enter(app);
+          await gone(app, "[data-line-levels]", `${label}: Enter chooses`);
+          assert.equal(await focusedTag(app), "Rice, Price level, Wholesale", label);
+          assert.equal(await app.evaluate(`!!${q("[data-wide-dialog]")}`), false, `${label}: no dialog`);
+        }
+      }
+    });
+  });
+}
+
+test("340 and 1280: another sale level and another customer move only what they should; a salesperson's lines", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const width of [340, 1280]) {
+      const close = async () => { if (width < 768) { await app.evaluate("history.back(), true"); await gone(app, "[data-sale-sheet]", "closed"); } };
+      const show = async () => { if (width < 768) await tap(app, "[data-sale-summary]"); await there(app, "[data-cart-line]", "lines"); await sleep(300); };
+      await open(app, "two", width, 800);
+      await unfold(app, 0);
+      await pickLevel(app, "w");
+      await close();
+      // Kofi buys at Retail only: the line's own level is asked about.
+      await tap(app, "[data-customer-tile]");
+      await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === "Kofi"); if (!el) return false; el.closest("button").click(); return true; })()`), "Kofi");
+      await there(app, '[role="alertdialog"]', `${width}: the question`);
+      await app.click("^Keep Wholesale prices$");
+      await sleep(300);
+      await show();
+      const kept = await lines(app);
+      assert.deepEqual(kept.map((line) => [line.button, line.name, line.pill !== null]), [[true, `${ITEM}, Price level, Wholesale`, true], [true, "Sugar 1kg, Price level, Retail", true], [true, "Rice, Price level, Retail", true]], `${width}: the owner still has every level`);
+      await noSideways(app, width, `${width}, after Kofi`);
+
+      await open(app, "seller", width, 800);
+      assert.equal(await app.evaluate(`document.querySelectorAll("[data-line-tag]").length`), 0, `${width}: a salesperson with no customer has no tag`);
+      await close();
+      await tap(app, "[data-customer-tile]");
+      await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === "Ama"); if (!el) return false; el.closest("button").click(); return true; })()`), "Ama");
+      await sleep(300);
+      await show();
+      const theirs = await lines(app);
+      assert.deepEqual(theirs.map((line) => [line.button, line.name.split(", ").at(-1)]), [[true, "Wholesale"], [true, "Wholesale"], [true, "Wholesale"]], `${width}: the base and theirs`);
+      await noSideways(app, width, `${width}, salesperson`);
+    }
+  });
+});
