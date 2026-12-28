@@ -11,7 +11,9 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // `question` replaces the MoMo text for other drafts (wide Items D8: unsaved changes in the pane).
 // `leaveLabel` replaces Leave (Switch on the shop switch question, wiring 85); `stayLabel` replaces Stay (Back on
 // Undo this sale?, rules_global.undo_cash_sale).
-export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, stayLabel, onStay, onLeave }) {
+// `onDismiss`: what Escape and a scrim click answer, when that is not the main button (17's price level question,
+// where the second answer is the one that changes nothing). Without it, Stay.
+export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, stayLabel, onStay, onLeave, onDismiss = onStay }) {
   const stayRef = useRef(null);
   const leaveRef = useRef(null);
   const wideDialog = useWideDialogs();
@@ -28,7 +30,7 @@ export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, 
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      onStay();
+      onDismiss();
     } else if (event.key === "Tab") {
       // Keep Tab inside the two choices while the question is open.
       event.preventDefault();
@@ -56,7 +58,7 @@ export default function LeaveDraftDialog({ amountPesewas, question, leaveLabel, 
   // wide_layout.page_types.dialog: on wide the shared WideDialog; Escape and a scrim click are Stay.
   if (wideDialog) {
     return (
-      <WideDialog role="alertdialog" labelledBy="leave-draft-question" onClose={onStay}>
+      <WideDialog role="alertdialog" labelledBy="leave-draft-question" onClose={onDismiss}>
         <div className="flex min-w-0 flex-col gap-3">{body}</div>
       </WideDialog>
     );

@@ -241,13 +241,16 @@ test("another pick on Owe becomes the sale's customer and level", async () => {
   await sellToAma(app);
   await toOwe(app);
   await pick(app, "Kofi");
+  // Kofi buys at another level than the sale's, so 17 asks first (PL-5b).
+  await app.tap("Use Retail prices");
+  await app.settle();
   assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "level-base" });
   assert.match(chosenRows(app)[0], /Kofi/);
 });
 
-test("with no customer on the draft Owe is as before: nothing chosen, and a pick is not put on the draft", async () => {
+test("with no customer on the draft Owe is as before: nothing chosen, and a pick at the sale's level is not put on the draft", async () => {
   await seedShop();
-  await seedCustomer("c-ama", "Ama", "w");
+  await seedCustomer("c-ama", "Ama");
   const app = await start();
   await addMilo(app);
   await toOwe(app);

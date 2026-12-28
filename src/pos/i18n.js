@@ -534,6 +534,10 @@ const ENGLISH = Object.freeze({
   "sale.customer": "Customer",
   "sale.sellingAt": "Selling at {level}",
   "sale.sellingFor": "Selling at {level} prices for {name}.",
+  // The question of Who owes you? when the person's level is not the sale's (words approved 28 Dec 2026).
+  "sale.useLevelQuestion": "Use {name}’s {level} prices?",
+  "sale.useLevel": "Use {level} prices",
+  "sale.keepLevel": "Keep {level} prices",
   "settings.versionLine": "Version {version} ({commit})",
   "settings.momoPayments": "MoMo payments",
   "settings.momoSetUp": "Set up",

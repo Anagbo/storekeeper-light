@@ -236,6 +236,8 @@ function patchSaleCustomer({ customerId, priceLevelId }) {
 }
 
 export const chooseSaleCustomer = (customer, levels) => patchSaleCustomer(withSaleCustomer(customer, levels));
+// 17's question answered Keep: the person is the sale's customer and the level stays.
+export const keepSaleLevel = (customer) => patchSaleCustomer({ customerId: customer.id, priceLevelId: saleCustomerOf().priceLevelId });
 export const removeSaleCustomer = () => patchSaleCustomer(withoutSaleCustomer(saleCustomerOf()));
 export const chooseSaleLevel = (levelId) => patchSaleCustomer(withSaleLevel(saleCustomerOf(), levelId));
 
