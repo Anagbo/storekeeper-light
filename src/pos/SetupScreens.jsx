@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { updateProduct } from "../db/products.js";
+import { useLazyPart } from "./lazyScreens.jsx";
 import { formatGhs } from "../lib/money.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
 import { linePricing } from "../lib/salePricing.js";
-import { loadPriceBook } from "./priceBook.js";
+import { loadPriceBook, PriceBookContext } from "./priceBook.js";
 import { saleCustomerOf } from "./saleDraft.js";
 import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
@@ -101,10 +102,15 @@ export function quantityTitleKey(product) {
 export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
   const Page = dialog ? DialogBody : PosPage;
   const product = params.product;
-  const unitPricePesewas = params.unitPricePesewas ??
+  const isEditingExisting = params.mode === "edit" || params.setQuantity === true;
+  // Price levels: opened from a line of the cart, the line's price is shown as it is now (its level may be changed
+  // here), and its level choice is fetched; only in a shop with two or more levels.
+  const cartLine = isEditingExisting ? (params.saleItems ?? []).find((item) => item.productId === product?.id) : undefined;
+  const book = useContext(PriceBookContext);
+  const LineLevelChoice = useLazyPart("credit", "LineLevelChoice", params.mode === "edit" && Boolean(book?.levels.some((level) => level.isBase !== true)));
+  const unitPricePesewas = cartLine?.unitPricePesewas ?? params.unitPricePesewas ??
     // Not priced yet (null, or 0 in older data) reads as 0 here, as before: Add to sale refuses it.
     (product ? itemPricePesewas(product) ?? 0 : null);
-  const isEditingExisting = params.mode === "edit" || params.setQuantity === true;
   const unit = product?.unit ?? DEFAULT_UNIT;
   const decimals = unitAllowsFraction(unit);
   // Typed on the shared keypad: whole numbers ("." is off), or up to 3 decimals for kg and litre. The
@@ -185,6 +191,7 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
           <StockChip product={stockProduct} />
         </div>
       )}
+      {LineLevelChoice && <LineLevelChoice productId={product?.id} lines={params.saleItems ?? []} onError={setError} />}
       <PosCard className="rounded-[20px] px-4 py-2.5 text-right">
         <p className="text-[17px] font-name text-slate-800">{t(decimals ? "setup.amountFor" : "setup.quantityFor", { name: product?.name ?? "" })}</p>
         <output aria-live="polite" className="block break-words text-5xl font-amount-big">{`${pad.text || "0"}${typedUnit}`}</output>

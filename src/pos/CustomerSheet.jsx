@@ -75,7 +75,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
     if (!switches) setLineLevels(outside, undefined);
     const lines = switches ? outside : [];
     const moveSale = rule === "ask";
-    const question = moveSale || lines.length ? levelQuestion(sale.choices, sale.records, { start, mine: rule === "start" ? start : sale.level.id, moveSale, lines }) : null;
+    const question = moveSale || lines.length ? levelQuestion(sale.choices, sale.records, { start, mine: sale.level.id, moveSale, lines }) : null;
     // The person is the sale's at once: at their start, or else at the level as it is, so leaving the question any way
     // is Keep. A level set by hand that they may not buy at is not changed without asking: the tile closes the sheet
     // and puts the question.

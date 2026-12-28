@@ -13,12 +13,11 @@ import { priceLevelChoices } from "./priceLevelName.js";
 import { chooseSaleCustomer, keepSaleLevel, saleCustomerOf, saleLevelSetBy, saleLineLevelsOf, setLineLevels } from "./saleDraft.js";
 
 // The words and the work of one question. start: the person's starting level; mine: the sale's. moveSale: the sale's
-// level is asked about. lines: the items whose own level is. With only lines asked about and the sale already at their
-// start, Keep names a line's level, so the two answers never read the same.
-// names: the shop's level choices (priceLevelChoices).
+// level is asked about. lines: the items whose own level is. With only lines asked about, Keep is about them and names
+// the first one's level. names: the shop's level choices (priceLevelChoices).
 export function levelQuestion(names, records, { start, mine, moveSale, lines }) {
   const nameOf = (id) => (names.find((choice) => choice.id === id) ?? names[0]).name;
-  const kept = !moveSale && mine === start ? effectiveLevelId(saleLineLevelsOf()[lines[0]], records) : mine;
+  const kept = moveSale ? mine : effectiveLevelId(saleLineLevelsOf()[lines[0]], records);
   return { theirs: nameOf(start), mine: nameOf(kept), moveSale, lines };
 }
 
