@@ -20,6 +20,7 @@ export const PLACEHOLDER_EXCEPTIONS = Object.freeze({
   addShopName: Object.freeze({ type: "shopName", textKey: "shops.namePlaceholder", rule: "Add a shop 86: the example names a second shop by its town" }),
   // amount true: the placeholder is an amount the screen gives (in pesewas), shown like any amount.
   currentPrice: Object.freeze({ type: "money", amount: true, rule: "Stock arrived 80, New selling price: the placeholder is the item’s current selling price (rules_global.cost_price_check)" }),
+  levelPrice: Object.freeze({ type: "money", amount: true, rule: "Edit item 40 and New item 41, Other prices: an empty level field shows the item’s base price as typed (owner, 28 Dec 2026)" }),
   // textKey null: no placeholder at all.
   shopAddress: Object.freeze({ type: "freeText", textKey: null, rule: "Settings 47: Shop address (rules_global.receipt_identity) has no example text; the helper “Shown on your receipts and invoices.” is under it" }),
   stockCount: Object.freeze({ type: "quantity", textKey: null, rule: "Count stock 81: an empty box means not counted, so no example number; the unit is shown in the box" }),

@@ -77,7 +77,7 @@ test("Other prices: one field for each active level besides the base, by sort, b
   assert.equal(textOf(marked(app, "data-other-prices-helper")[0]), "Empty means the Retail price.");
   assert.deepEqual(fields(app).map((node) => textOf(inside(node, "span")).trim()), ["Wholesale price", "Distributor price"]);
   assert.equal(input(app, "w").props["aria-label"], "Wholesale price, Ghana cedis");
-  assert.doesNotMatch(marked(app, "data-other-prices-fields")[0].props.className, /grid-cols-2/, "the phone stacks them");
+  assert.equal(marked(app, "data-other-prices-fields")[0].props.className, "other-prices-half", "the phone: two half columns (styles.css)");
   const inputs = elements(app).filter((node) => node.type === "input").map((node) => node.props["aria-label"] ?? "").filter((label) => /cedis/.test(label));
   assert.deepEqual(inputs.map((label) => label.replace(/, Ghana cedis$/, "")), ["Selling price for one (Retail, default)", "Wholesale price", "Distributor price", "What you paid for one"]);
   assert.equal(priceTitle(app), "Selling price for one (Retail, default)");
@@ -137,6 +137,47 @@ test("prefill: the record changed last counts; removed, archived and 0 ones are 
   );
   const app = await openItem(item);
   assert.deepEqual(shown(app), ["10.00", "", ""]);
+});
+
+// The form's own price field, and what the level fields and the cost field show while empty.
+const priceInput = (app) => elements(app).find((node) => node.type === "input" && /^Selling price/.test(node.props["aria-label"] ?? ""));
+const costInput = (app) => elements(app).find((node) => node.type === "input" && /^What you paid/.test(node.props["aria-label"] ?? ""));
+const hints = (app) => fields(app).map((node) => inside(node, "input").props.placeholder);
+
+for (const width of [undefined, 1280]) {
+  test(`${width ?? "phone"}: an empty level field shows the Retail price as its placeholder, live, and stores nothing`, async () => {
+    await seedShop();
+    const item = await seedItem();
+    const app = await openItem(item, { width });
+    assert.deepEqual(hints(app), ["12.00", "12.00"]);
+    assert.equal(costInput(app).props.placeholder, "0.00");
+
+    priceInput(app).props.onChange({ target: { value: "15.5" } });
+    await app.settle();
+    assert.deepEqual(hints(app), ["15.50", "15.50"], "it follows while the price is typed");
+    assert.deepEqual(shown(app), ["", ""], "a placeholder is no value");
+
+    await save(app);
+    assert.deepEqual(await stored(), []);
+    assert.deepEqual(await waiting("itemPrices"), []);
+    assert.equal((await m.db.products.get(item.id)).defaultPricePesewas, 1550);
+  });
+}
+
+test("New item: 0.00 until there is a Retail price; a typed 0 is no price and the placeholder comes back", async () => {
+  await seedShop();
+  const fresh = await openItem(null);
+  assert.deepEqual(hints(fresh), ["0.00", "0.00"]);
+  priceInput(fresh).props.onChange({ target: { value: "8" } });
+  await fresh.settle();
+  assert.deepEqual(hints(fresh), ["8.00", "8.00"]);
+
+  const item = await seedItem();
+  const app = await openItem(item, { width: 1280 });
+  await type(app, "w", "0");
+  await save(app);
+  assert.deepEqual(await stored(), []);
+  assert.deepEqual([shown(app)[0], hints(app)[0]], ["", "12.00"]);
 });
 
 test("a filled field saves one record and leaves the price and the cost alone", async () => {

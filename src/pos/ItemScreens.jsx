@@ -388,7 +388,7 @@ function ItemEditor({ item, onBack, onNavigate, onSave, setupFlow = false, onCom
         <span data-price-title="" className="mb-1 block text-lg font-name">{t("items.price")}{baseMark && <> <span className="text-[17px] font-body text-[#475569]">{baseMark}</span></>}</span>
         <MoneyField label={baseMark ? `${t("items.price")} ${baseMark}` : t("items.price")} value={price} onValue={(value) => { setPrice(value); setError(""); }} {...fieldErrorProps(formErrors.field === "price", errorId)} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
       </label>
-      <OtherPrices prices={levelPrices} headingAs={pane ? "h3" : "h2"} onType={() => setError("")} />
+      <OtherPrices prices={levelPrices} basePesewas={amountTextPesewas(price)} headingAs={pane ? "h3" : "h2"} onType={() => setError("")} />
       {/* Wiring 40/41 COST PRICE: optional, under the price and as wide as it (rules_global.items_page point 11). */}
       {seesCost && (() => {
         const costWarns = costNotBelowPrice(amountTextPesewas(cost), amountTextPesewas(price));

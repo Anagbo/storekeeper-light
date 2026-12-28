@@ -73,9 +73,10 @@ export function useItemLevelPrices(itemId) {
   };
 }
 
-// Phone: the fields stacked. Wide: two columns, each label above its field. headingAs: h2 under a page title,
-// h3 under the wide pane's title.
-export default function OtherPrices({ prices, headingAs = "h2", onType }) {
+// Two columns, each label above its field: on the phone with the amounts at 20px (styles.css, .other-prices-half).
+// headingAs: h2 under a page title, h3 under the wide pane's title. basePesewas: the form's own price as typed, which
+// an empty field shows as its grey placeholder; it is only shown, never stored.
+export default function OtherPrices({ prices, basePesewas = null, headingAs = "h2", onType }) {
   const { wide } = useLayoutContext();
   if (!prices.levels.length) return null;
   const headingId = `other-prices-${headingAs}`;
@@ -85,13 +86,18 @@ export default function OtherPrices({ prices, headingAs = "h2", onType }) {
         <CardTitle as={headingAs} id={headingId}>{t("items.otherPrices")}</CardTitle>
         <p data-other-prices-helper="" className="text-helper font-body leading-snug text-[#475569]">{t("items.levelPriceHint", { base: prices.baseName })}</p>
       </div>
-      <div data-other-prices-fields="" className={wide ? "grid grid-cols-2 items-end gap-3" : "flex flex-col gap-3"}>
+      <div data-other-prices-fields="" className={wide ? "grid grid-cols-2 items-end gap-3" : "other-prices-half"}>
         {prices.levels.map((level) => {
           const label = t("items.levelPrice", { level: level.name });
+          const value = prices.value(level);
+          // The symbol and what is in the box, for the size of a half field's amount.
+          const chars = 1 + (value || formatPesewasText(basePesewas ?? 0)).length;
           return (
-            <label key={level.id} data-level-price={level.id} className="block min-w-0">
-              <span className="mb-1 block break-words text-lg font-name">{label}</span>
-              <MoneyField label={label} value={prices.value(level)} onValue={(text) => { prices.type(level, text); onType(); }} boxClassName="h-14 rounded-2xl border border-slate-500 px-3" textClassName="text-lg font-input" />
+            <label key={level.id} data-level-price={level.id} className={wide ? "block min-w-0" : "amount-fit-container block"} style={wide ? undefined : { "--amount-chars": chars }}>
+              {/* A half field's label: two lines at most; the field's accessible name always has it whole. */}
+              <span className={`mb-1 break-words font-name ${wide ? "block text-lg" : "line-clamp-2 text-[17px]"}`}>{label}</span>
+              <MoneyField label={label} value={value} onValue={(text) => { prices.type(level, text); onType(); }} placeholderException="levelPrice" placeholderAmount={basePesewas}
+                boxClassName={`h-14 rounded-2xl border border-slate-500 ${wide ? "px-3" : "px-2"}`} textClassName="text-lg font-input" />
             </label>
           );
         })}

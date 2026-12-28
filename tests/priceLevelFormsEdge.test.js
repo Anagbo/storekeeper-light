@@ -6,7 +6,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // Price levels on the item form (Other prices), the customer forms (Price level) and the customers list (the
 // level tag), in real Edge: phones (340, 360) and wide (768, 1024, 1280). Targets 48px or more, text 17px or more
 // (the 13px helper line and the 15px tag apart), nothing wider than the page, and the wide keyboard path.
-const LONG = "Distributors of the northern region"; // close to the 40 characters a name may have
+const LONG = "Distributors of the northern region area"; // the 40 characters a name may have
 const SEED = `
   const shopId = await openFreshShop();
   const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
@@ -101,14 +101,9 @@ async function checkSection(app, width) {
     assert.ok(field.nameBottom <= field.top + 0.5, `${width}: ${field.text} is above its field`);
   }
   const [first, second, third] = drawn.fields;
-  if (width < 768) {
-    for (const field of drawn.fields) assert.ok(Math.abs(field.left - drawn.left) < 1 && Math.abs(field.right - drawn.right) < 1, `${width}: full width`);
-    assert.ok(second.top > first.top && third.top > second.top, `${width}: stacked`);
-  } else {
-    assert.ok(Math.abs(first.top - second.top) < 1 && second.left > first.right, `${width}: two columns`);
-    assert.ok(third.top > first.top && Math.abs(third.left - first.left) < 1, `${width}: the next row`);
-    assert.ok(Math.abs(first.left - drawn.left) < 1 && Math.abs(second.right - drawn.right) < 1, `${width}: the section spans the form`);
-  }
+  assert.ok(Math.abs(first.top - second.top) < 1 && second.left > first.right, `${width}: two columns`);
+  assert.ok(third.top > first.top && Math.abs(third.left - first.left) < 1, `${width}: the next row`);
+  assert.ok(Math.abs(first.left - drawn.left) < 1 && Math.abs(second.right - drawn.right) < 1, `${width}: the section spans the form`);
 }
 
 // The tag of the Owed list: only on the person with a level besides the base, pale, on the second line at the left
@@ -125,7 +120,7 @@ async function checkTags(app, width) {
   }))()`);
   const tagged = drawn.filter((row) => row.tag);
   assert.equal(tagged.length, 1, `${width}: one tag`);
-  assert.match(tagged[0].label, /Ama Serwaa Mensah.*, Distributors of the northern region$/, `${width}: the row's name`);
+  assert.match(tagged[0].label, /Ama Serwaa Mensah.*, Distributors of the northern region area$/, `${width}: the row's name`);
   assert.doesNotMatch(drawn.find((row) => !row.tag).label, /,/);
   const { height, gap, past, pale, size, cut, icon } = tagged[0].tag;
   assert.ok(Math.abs(height - 32) < 0.5, `${width}: ${height}px high, as a due tag`);
@@ -152,7 +147,104 @@ async function checkChoices(app, width, ticked) {
   assert.equal(drawn.group, true);
 }
 
-test("phone 340 and 360: Other prices stacked, Price level on a new person and a contact, the tag", { skip, timeout: 420_000 }, async () => {
+// A shop with `count` levels besides Retail, the first of them with the 40-character name.
+const seedLevels = (count) => `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("d", ${JSON.stringify(LONG)}, 1), level("w", "Wholesale", 2), level("t", "Trade", 3), level("s", "Staff", 4)].slice(0, ${count + 1}));
+  await createProduct({ name: "Milo 400g", price: "12", cost: "9" });`;
+
+// The Other prices fields as drawn, and the page.
+const halves = (app) => app.evaluate(`(() => { const box = document.querySelector("[data-other-prices-fields]"), whole = box.getBoundingClientRect();
+  return { width: whole.width, scrollWidth: document.documentElement.scrollWidth, fields: [...box.querySelectorAll("[data-level-price]")].map((label) => {
+    const field = label.querySelector("[data-money-field]"), r = field.getBoundingClientRect(), input = field.querySelector("input"), symbol = field.querySelector("[data-money-symbol]"), words = label.querySelector("span");
+    return { left: r.left - whole.left, right: r.right - whole.left, top: r.top, width: r.width, height: r.height, label: label.getBoundingClientRect().width,
+      size: parseFloat(getComputedStyle(input).fontSize), symbolSize: parseFloat(getComputedStyle(symbol).fontSize), align: getComputedStyle(field).justifyContent,
+      cut: input.scrollWidth > input.clientWidth + 0.5 || symbol.getBoundingClientRect().left < r.left - 0.5 || input.getBoundingClientRect().right > r.right + 0.5,
+      labelSize: parseFloat(getComputedStyle(words).fontSize), lines: Math.round(words.getBoundingClientRect().height / parseFloat(getComputedStyle(words).lineHeight)), shown: input.value || input.placeholder }; }) }; })()`);
+
+function assertColumns({ fields, width, scrollWidth }, columns, page, at) {
+  const column = columns === 1 ? width : (width - 12) / 2;
+  assert.ok(scrollWidth <= page, `${at}: no sideways scroll (${scrollWidth})`);
+  fields.forEach((field, index) => {
+    const told = `${at}: field ${index} ${JSON.stringify(field)}`;
+    assert.ok(Math.abs(field.width - column) < 1 && Math.abs(field.label - column) < 1, `${told}: ${column}px wide`);
+    assert.ok(Math.abs(field.left - (columns === 1 ? 0 : (index % 2) * (column + 12))) < 1, `${told}: its column`);
+    // 3.5rem: 56px at the usual text size, taller with the text.
+    assert.ok(field.height >= 55.5 && (field.size > 20 || field.height <= 56.5), `${told}: 56px high`);
+    assert.ok(!field.cut, `${told}: the amount is whole`);
+    assert.match(field.align, /end$/, `${told}: right aligned`);
+    if (columns === 2 && index % 2) assert.ok(Math.abs(field.top - fields[index - 1].top) < 0.5, `${told}: starts with its neighbour`);
+    if (index >= columns) assert.ok(field.top > fields[index - columns].top + 56, `${told}: the next row`);
+  });
+}
+
+async function typeInto(app, id, value) {
+  await app.evaluate(`(document.querySelector('[data-level-price="${id}"] input').focus(), true)`);
+  await app.type(value);
+  await sleep(150);
+}
+
+test("phone 340 to 430: Other prices in two columns, one column on a narrow page or with enlarged text; ₵99,999.99 is whole", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: { one: seedLevels(1), two: seedLevels(2), four: seedLevels(4) } }, async (app) => {
+    for (const width of [340, 360, 393, 430]) {
+      for (const [seed, count] of [["one", 1], ["two", 2], ["four", 4]]) {
+        const at = `${width}, ${count} fields`;
+        await app.open(seed, width, 780);
+        await app.tab("Items");
+        await app.click("Milo 400g");
+        await there(app, "[data-other-prices]", at);
+        await scrollTo(app, "[data-other-prices]");
+        const empty = await halves(app);
+        assert.equal(empty.fields.length, count, at);
+        assertColumns(empty, 2, width, at);
+        for (const field of empty.fields) {
+          assert.deepEqual([field.shown, field.size, field.symbolSize, field.labelSize], ["12.00", 20, 20, 17], at);
+          assert.ok(field.lines <= 2, `${at}: the label takes ${field.lines} lines`);
+        }
+
+        // Two neighbours with the longest amount asked for, as typed.
+        for (const id of ["d", "w"].slice(0, count)) await typeInto(app, id, "99999.99");
+        const full = await halves(app);
+        assertColumns(full, 2, width, `${at}, typed`);
+        for (const field of full.fields.slice(0, 2)) assert.deepEqual([field.shown, field.size], ["99999.99", 20], `${at}, typed`);
+        if (count === 4) await shot(app, `${width}-other-prices-4`);
+
+        // Text enlarged by 1.3: one column, nothing cut.
+        await app.evaluate(`(document.documentElement.style.fontSize = "20.8px", true)`);
+        await sleep(200);
+        assertColumns(await halves(app), 1, width, `${at}, text 1.3`);
+        await app.evaluate(`(document.documentElement.style.fontSize = "", true)`);
+      }
+    }
+
+    // Narrower than 340px: one column.
+    await app.open("four", 320, 780);
+    await app.tab("Items");
+    await app.click("Milo 400g");
+    await there(app, "[data-other-prices]", "320");
+    assertColumns(await halves(app), 1, 320, "320");
+
+    // Tab goes left, right, then down, to the cost; with the height a keyboard leaves, the focused field is in sight.
+    await app.open("four", 340, 420);
+    await app.tab("Items");
+    await app.click("Milo 400g");
+    await there(app, "[data-other-prices]", "340, keyboard");
+    await app.evaluate(`(document.querySelector("[data-price-title]").parentElement.querySelector("input").focus(), true)`);
+    for (const next of [`${LONG} price`, "Wholesale price", "Trade price", "Staff price", "What you paid for one"]) {
+      await tab(app);
+      await sleep(250);
+      assert.equal(await focused(app), `${next}, Ghana cedis`, "the Tab order");
+      // A level field is in sight with its whole box; the cost field (unchanged, full width) with its number.
+      const seen = await app.evaluate(`(() => { const el = document.activeElement, box = el.closest("[data-level-price] [data-money-field]") ?? el, r = box.getBoundingClientRect(), x = r.left + r.width / 2;
+        const hits = [r.top + 2, r.bottom - 2].map((y) => document.elementFromPoint(x, y));
+        return { whole: hits.every((hit) => box.contains(hit)), top: r.top, bottom: r.bottom, page: innerHeight, over: hits.map((hit) => hit ? hit.tagName + " " + (hit.textContent || "").trim().slice(0, 30) : "nothing") }; })()`);
+      assert.ok(seen.whole, `${next}: not behind the Save bar or off the screen ${JSON.stringify(seen)}`);
+    }
+  });
+});
+
+test("phone 340 and 360: Other prices, Price level on a new person and a contact, the tag", { skip, timeout: 420_000 }, async () => {
   await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
     for (const width of [340, 360]) {
       await app.open("s", width, 780);
