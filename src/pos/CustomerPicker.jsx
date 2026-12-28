@@ -69,8 +69,7 @@ export function useCreditCustomers() {
 
 function CustomerChoice({ customer, selected, onSelect, compact = false }) {
   // Wide task column (design principles): the amount is 17px, bold 700, neutral #0F172A, on one line;
-  // the 640px panel has room, so it is not squeezed into a 96px fit box. The phone keeps its look.
-  // compact: the same in the wide customer dialog, which has no task column.
+  // the phone's is the same, without the tabular figures. compact: the wide customer dialog, which has no task column.
   const wide = Boolean(useTaskColumn()) || compact;
   return (
     <button
@@ -90,9 +89,8 @@ function CustomerChoice({ customer, selected, onSelect, compact = false }) {
       {customer.totalDebtPesewas > 0 && (wide ? (
         <span data-person-amount="" className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount tabular-nums text-[#0F172A]">{formatGhs(customer.totalDebtPesewas)}</span>
       ) : (
-        <span className="amount-fit-container w-24 shrink-0 text-right font-amount text-[#0F172A]">
-          <span className="amount-fit">{formatGhs(customer.totalDebtPesewas)}</span>
-        </span>
+        // Phone: as wide as its text, never wrapped or clipped, so the name has all the rest (PL-5d).
+        <span className="shrink-0 whitespace-nowrap text-right text-[17px] font-amount text-[#0F172A]">{formatGhs(customer.totalDebtPesewas)}</span>
       ))}
       {selected && <TickBadge />}
     </button>

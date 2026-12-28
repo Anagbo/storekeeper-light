@@ -15,7 +15,16 @@ const seed = (levels) => `
   await createProduct({ name: "Milo 400g", price: "12", cost: "9" });
   await recordCreditSale({ amountPesewas: 500, name: ${JSON.stringify(PERSON)}${levels ? `, customerPriceLevelId: "d"` : ""} });
   await recordCreditSale({ amountPesewas: 300, name: "Kofi" });`;
-const SEEDS = { levels: seed(true), one: seed(false) };
+const FORTY = "Kwabena Asamoah-Boateng Mensah-Owusu Adu"; // 40 characters
+// The two owe the most a row is likely to show: GH₵99,999.99.
+const big = `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("w", "Wholesale", 1)]);
+  await createProduct({ name: "Milo 400g", price: "12", cost: "9" });
+  await recordCreditSale({ amountPesewas: 9999999, name: ${JSON.stringify(FORTY)} });
+  await recordCreditSale({ amountPesewas: 9999999, name: "Ama" });`;
+const SEEDS = { levels: seed(true), one: seed(false), big };
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.PRICE_SHOTS_DIR;
 
@@ -179,6 +188,47 @@ test("phones 340, 360 and 393: the tile, long names cut, the sheet, its closing 
       await tap(app, "[data-remove-customer]");
       await tap(app, '[data-customer-sheet] [aria-label="Close"]');
       assert.equal(await tileName(app), `Customer, Selling at ${LEVEL}`, `${width}: the level stays`);
+    }
+  });
+});
+
+// A person's row in the picker: the amount as wide as its text, and the name with all the room left of it.
+async function checkRow(app, name, width, label) {
+  const row = await app.evaluate(`(() => {
+    const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === ${JSON.stringify(name)});
+    const amount = el.nextElementSibling, button = el.closest("button");
+    const n = el.getBoundingClientRect(), a = amount.getBoundingClientRect(), b = button.getBoundingClientRect();
+    const range = document.createRange(); range.selectNodeContents(amount);
+    return { text: amount.textContent, size: parseFloat(getComputedStyle(amount).fontSize), lines: range.getClientRects().length,
+      clipped: amount.scrollWidth > amount.clientWidth, spare: a.width - range.getBoundingClientRect().width, gap: a.left - n.right,
+      end: b.right - parseFloat(getComputedStyle(button).paddingRight) - parseFloat(getComputedStyle(button).borderRightWidth) - a.right,
+      inside: b.right <= document.documentElement.clientWidth, cut: el.scrollWidth > el.clientWidth, scrollWidth: document.documentElement.scrollWidth };
+  })()`);
+  const told = `${label}: ${name}: ${JSON.stringify(row)}`;
+  assert.match(row.text, /₵99,999\.99$/, told);
+  assert.ok(row.size >= 17 && row.lines === 1 && !row.clipped && Math.abs(row.spare) <= 1, told);
+  assert.ok(Math.abs(row.gap - 12) <= 1 && Math.abs(row.end) <= 1 && row.inside, told);
+  assert.equal(row.cut, name === FORTY, told);
+  assert.ok(row.scrollWidth <= width, told);
+}
+
+test("phones 340, 360 and 393: a 40-character name and a large amount, on the sheet and on 17", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const width of [340, 360, 393]) {
+      await app.open("big", width, 700);
+      await tap(app, "[data-item-tile]");
+      await tap(app, "[data-customer-tile]");
+      await there(app, "[data-customer-sheet] [data-person-name]", `${width}: the sheet and its people`);
+      for (const name of [FORTY, "Ama"]) await checkRow(app, name, width, `${width}: the sheet`);
+      await shot(app, `${width}-big-sheet`);
+      await tap(app, '[data-customer-sheet] [aria-label="Close"]');
+
+      await app.click("^Next · ");
+      await app.click("^Owe$");
+      await app.click("^Next$");
+      await there(app, "[data-person-name]", `${width}: 17`);
+      for (const name of [FORTY, "Ama"]) await checkRow(app, name, width, `${width}: 17`);
+      await shot(app, `${width}-big-owe`);
     }
   });
 });
