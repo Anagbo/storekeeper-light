@@ -129,25 +129,30 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
   const hasRows = rows.length > 0;
   const levels = hasRows && (
     <div role="group" aria-label={t("sale.sellingAt", { level: sale.level.name })} aria-describedby={held ? "sale-money-received" : undefined} data-sale-levels="" className="flex flex-col gap-2">
-      {rows.map((choice, index) => {
-        const on = choice.id === sale.level.id;
-        return (
-          <button
-            key={choice.id ?? "base"}
-            type="button"
-            data-sale-level={choice.id ?? "base"}
-            aria-pressed={on}
-            disabled={held && !on}
-            autoFocus={wide && index === 0}
-            onClick={() => { if (held) return; chooseSaleLevel(choice.id); setSaid(t("sale.sellingAt", { level: choice.name })); }}
-            // Wide: a name on two lines still fits the 56px row of the narrow column.
-            className={`flex min-h-14 w-full min-w-0 items-center justify-between gap-3 rounded-2xl border-2 px-3 ${wide ? "leading-snug" : "py-2"} text-left text-[18px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${on ? SELECTED_TILE_COLOURS : "border-edge bg-white"}`}
-          >
-            <span className="min-w-0 break-words">{choice.name}</span>
-            {on && <Check size={22} aria-hidden="true" className="shrink-0 text-primary" />}
-          </button>
-        );
-      })}
+      {/* Phone: two columns, the base first and on a row of its own when the count is odd (styles.css, .level-choices).
+          Wide: one under the other in the narrow column. */}
+      <div className={wide ? "flex flex-col gap-2" : "level-choices"} data-odd={!wide && rows.length % 2 === 1 ? "" : undefined}>
+        {rows.map((choice, index) => {
+          const on = choice.id === sale.level.id;
+          return (
+            <button
+              key={choice.id ?? "base"}
+              type="button"
+              data-sale-level={choice.id ?? "base"}
+              aria-pressed={on}
+              disabled={held && !on}
+              autoFocus={wide && index === 0}
+              // The ticked one is the sale's level: tapping it changes nothing.
+              onClick={() => { if (held || on) return; chooseSaleLevel(choice.id); setSaid(t("sale.sellingAt", { level: choice.name })); }}
+              // Wide: a name on two lines still fits the 56px row of the narrow column.
+              className={`flex min-h-14 w-full min-w-0 items-center justify-between rounded-2xl border-2 ${wide ? "gap-3 px-3 text-[18px] leading-snug" : "gap-1.5 px-2 py-2 text-[17px] leading-tight"} text-left font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED} ${on ? SELECTED_TILE_COLOURS : "border-edge bg-white"}`}
+            >
+              <span className="min-w-0 break-words">{choice.name}</span>
+              {on && <Check size={20} aria-hidden="true" className="shrink-0 text-primary" />}
+            </button>
+          );
+        })}
+      </div>
       {held && <p id="sale-money-received" data-money-received="" className="font-body text-helper text-[#475569]">{t("sale.moneyReceived")}</p>}
     </div>
   );

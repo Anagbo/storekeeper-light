@@ -186,6 +186,29 @@ test("one line unfolded at a time; a second tap folds it; the phone's back key c
   assert.deepEqual(lines(), { Milo: [1200, BASE], Sugar: [900, BASE] });
 });
 
+test("tapping the ticked choice changes nothing: a line's, and the sale's on the Customer sheet", async () => {
+  const app = await start();
+  await tapTile(app, "Milo");
+  await ownLine(app, "Milo", "Distributor");
+  // The sale then moves to the line's own level: the line keeps it as its own, and a tap on it must not undo that.
+  await saleLevel(app, "Distributor");
+  await openLine(app, "Milo");
+  await choose(app, "Distributor");
+  assert.deepEqual([own(), lines().Milo], [["d"], [800, "d"]]);
+  assert.equal(choices(app).length, 3, "the line stays unfolded");
+  assert.equal(said(app), "");
+  await toSell(app);
+
+  globalThis.__posSaleDraft.reset();
+  await tapTile(app, "Sugar");
+  await openSheet(app);
+  const origin = () => globalThis.__posSaleDraft.get().saleLevelOrigin?.by;
+  marked(app, "data-sale-level").find((node) => node.props["aria-pressed"]).props.onClick();
+  await quiet(app);
+  assert.equal(origin(), undefined, "the level is not marked as set by hand");
+  assert.equal(textOf(marked(app, "data-level-said")[0]), "");
+});
+
 test("an item with no price at the chosen level is sold there at the base price", async () => {
   const app = await start();
   await tapTile(app, "Sugar");

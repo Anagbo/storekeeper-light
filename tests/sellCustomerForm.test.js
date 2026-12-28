@@ -83,7 +83,13 @@ async function remove(app) {
 }
 async function row(app, name) {
   await openSheet(app);
-  rows(app).find((node) => textOf(node).trim() === name).props.onClick();
+  const wanted = () => rows(app).find((node) => textOf(node).trim() === name);
+  // Tapping the ticked level changes nothing, so to set that one by hand another is taken first.
+  if (wanted().props["aria-pressed"]) {
+    rows(app).find((node) => !node.props["aria-pressed"]).props.onClick();
+    await settled(app);
+  }
+  wanted().props.onClick();
   await settled(app);
 }
 // While the form is open nothing is re-read (in this harness that would draw the sheet again): settle only.

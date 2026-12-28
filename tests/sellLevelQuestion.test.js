@@ -485,6 +485,11 @@ async function openSheet(app) {
 // A level row (0 Retail, 1 Wholesale): the sheet stays open.
 async function byHand(app, index) {
   await openSheet(app);
+  // Tapping the ticked level changes nothing, so to set that one by hand another is taken first.
+  if (marked(app, "data-sale-level")[index].props["aria-pressed"]) {
+    marked(app, "data-sale-level")[index === 0 ? 1 : 0].props.onClick();
+    await settled(app);
+  }
   marked(app, "data-sale-level")[index].props.onClick();
   await settled(app);
 }

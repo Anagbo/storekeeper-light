@@ -21,6 +21,8 @@ export default function LineLevelChoice({ line, lines, sale, choices, onChosen }
   const current = line.priceLevelId ?? sale.choices[0].id;
 
   function choose(choice) {
+    // The ticked one is what the line has: tapping it changes nothing.
+    if (choice.id === current) return;
     const priced = priceLineAt(line, choice.id, book);
     if (!priced) {
       setError(t("sellItems.tooSmall"));
@@ -38,7 +40,7 @@ export default function LineLevelChoice({ line, lines, sale, choices, onChosen }
 
   return (
     <div data-line-levels="" className="flex min-w-0 flex-col gap-1">
-      <div role="radiogroup" aria-label={t("customers.priceLevel")} className="grid grid-cols-2 gap-2">
+      <div role="radiogroup" aria-label={t("customers.priceLevel")} className="level-choices" data-odd={choices.length % 2 === 1 ? "" : undefined}>
         {choices.map((choice) => {
           const on = choice.id === current;
           const price = linePricing(product, choice.id, book).unitPricePesewas;

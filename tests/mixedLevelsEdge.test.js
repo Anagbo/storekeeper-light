@@ -8,7 +8,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 // where a line is one row), and on wide (768, 1024, 1280). Less, More and the bin stay where they are without levels.
 const ITEM = "Cowbell Chocolate Drink Powder Big Tin A"; // 40 characters
 const LONG = "Distributors of the northern region area"; // 40 characters
-const seed = ({ levels, role }) => `
+const seed = ({ levels, role, allowed }) => `
   const shopId = await openFreshShop();
   const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
   const all = [level("base", null, 0, true), level("w", "Wholesale", 1), level("d", ${JSON.stringify(LONG)}, 2), level("t", "Trade", 3), level("s", "Staff", 4)];
@@ -17,10 +17,11 @@ const seed = ({ levels, role }) => `
   await createProduct({ name: "Sugar 1kg", price: "9", cost: "5" });
   await createProduct({ name: "Rice", price: "6", cost: "4" });
   await db.itemPrices.add({ id: "p-w", productId: milo.id, priceLevelId: "w", pricePesewas: 1000, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
-  await recordCreditSale({ amountPesewas: 500, name: "Ama", customerPriceLevelId: "w" });
+  await recordCreditSale({ amountPesewas: 500, name: "Ama", customerPriceLevelId: "w"${allowed ? `, customerAllowedPriceLevelIds: ${JSON.stringify(allowed)}` : ""} });
   await recordCreditSale({ amountPesewas: 300, name: "Kofi" });
   ${role ? `await becomeRole(shopId, ${JSON.stringify(role)});` : ""}`;
-const SEEDS = { one: seed({ levels: 1 }), two: seed({ levels: 2 }), five: seed({ levels: 5 }), seller: seed({ levels: 2, role: "salesperson" }) };
+const SEEDS = { one: seed({ levels: 1 }), two: seed({ levels: 2 }), three: seed({ levels: 3 }), four: seed({ levels: 4 }), five: seed({ levels: 5 }),
+  seller: seed({ levels: 2, role: "salesperson" }), sellerThree: seed({ levels: 3, role: "salesperson", allowed: ["w", "d"] }) };
 
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.PRICE_SHOTS_DIR;
@@ -201,7 +202,86 @@ for (const [width, height] of [[340, 667], [700, 800], [768, 900], [1024, 800], 
   });
 }
 
-test("340 and 1280: another sale level and another customer move only what they should; a salesperson's lines", { skip, timeout: 420_000 }, async () => {
+// The choices of one group as drawn, in the order of the document (the keyboard's and a screen reader's).
+const group = (app, selector) => app.evaluate(`(() => { const buttons = [...document.querySelectorAll(${JSON.stringify(selector)})], box = buttons[0].parentElement, whole = box.getBoundingClientRect();
+  return { width: whole.width, names: buttons.map((b) => b.textContent), ticked: buttons.map((b) => b.getAttribute("aria-checked") === "true" || b.getAttribute("aria-pressed") === "true"),
+    choices: buttons.map((b) => { const r = b.getBoundingClientRect(); return { left: r.left - whole.left, top: r.top - whole.top, width: r.width, height: r.height, whole: b.scrollWidth <= b.clientWidth }; }) }; })()`);
+
+// Retail first; an odd count: Retail alone on a full first row, the rest in pairs; an even count: pairs. Never one choice
+// alone in half a row. One column: every choice full width.
+function checkRows({ width, names, ticked, choices }, count, columns, label) {
+  const told = `${label}: ${JSON.stringify(choices)}`;
+  assert.equal(choices.length, count, told);
+  assert.match(names[0], /^Retail/, `${label}: the base first`);
+  assert.equal(ticked.filter(Boolean).length, 1, `${label}: exactly one ticked`);
+  const half = (width - 8) / 2;
+  const full = (index) => columns === 1 || (count % 2 === 1 && index === 0);
+  choices.forEach((choice, index) => {
+    assert.ok(choice.whole && choice.height >= 47.5 && Math.abs(choice.height - choices[0].height) < 0.6, `${told}: one height`);
+    assert.ok(Math.abs(choice.width - (full(index) ? width : half)) < 1, `${told}: choice ${index} is ${full(index) ? "full" : "half"} width`);
+    if (index) assert.ok(choice.top > choices[index - 1].top + 1 || choice.left > choices[index - 1].left + 1, `${told}: reading order is the document's`);
+  });
+  // Every row holds one full choice or two halves.
+  const rows = Map.groupBy(choices, (choice) => Math.round(choice.top));
+  for (const row of rows.values()) assert.ok(row.length === columns || (row.length === 1 && Math.abs(row[0].width - width) < 1), `${told}: no choice alone in half a row`);
+}
+
+const enlarged = async (app, on) => { await app.evaluate(`(document.documentElement.style.fontSize = ${JSON.stringify(on ? "20.8px" : "")}, true)`); await sleep(250); };
+
+// The line's choices and, on the phone, the Customer sheet's: their rows, enlarged text, and a tap on the ticked one.
+async function checkChoiceRows(app, width, count, label) {
+  await unfold(app, 0);
+  const line = "[data-line-level]";
+  checkRows(await group(app, line), count, 2, `${label}, the line`);
+  await shot(app, `${width}-${label.replaceAll(" ", "-")}-line`);
+  await enlarged(app, true);
+  checkRows(await group(app, line), count, 1, `${label}, the line, text 1.3`);
+  await enlarged(app, false);
+  const amount = `document.querySelector("[data-cart-line]").textContent`;
+  const before = await app.evaluate(amount);
+  await tap(app, '[data-line-level][aria-checked="true"]');
+  assert.equal(await app.evaluate(amount), before, `${label}: the ticked choice changes nothing`);
+  assert.equal(await said(app), "", label);
+  checkRows(await group(app, line), count, 2, `${label}, after the ticked one`);
+  if (width >= 768) return;
+
+  await app.evaluate("history.back(), true");
+  await gone(app, "[data-sale-sheet]", `${label}: the sale sheet closes`);
+  await tap(app, "[data-customer-tile]");
+  await there(app, "[data-sale-level]", `${label}: the Customer sheet's levels`);
+  const sheet = "[data-sale-level]";
+  checkRows(await group(app, sheet), count, 2, `${label}, the sheet`);
+  await shot(app, `${width}-${label.replaceAll(" ", "-")}-sheet`);
+  await enlarged(app, true);
+  checkRows(await group(app, sheet), count, 1, `${label}, the sheet, text 1.3`);
+  await enlarged(app, false);
+  await tap(app, '[data-sale-level][aria-pressed="true"]');
+  assert.equal(await app.evaluate(`${q("[data-level-said]")}.textContent`), "", `${label}: the ticked level says nothing`);
+  assert.equal(await app.evaluate(`!!${q("[data-customer-sheet]")}`), true, `${label}: the sheet stays`);
+}
+
+for (const width of [340, 1280]) {
+  test(`${width}: 2 to 5 choices and a salesperson's 2 and 3: never one choice alone in half a row`, { skip, timeout: 420_000 }, async () => {
+    await withEdgeApp({ seeds: SEEDS }, async (app) => {
+      for (const [name, count] of [["two", 2], ["three", 3], ["four", 4], ["five", 5]]) {
+        await open(app, name, width, 800);
+        await checkChoiceRows(app, width, count, `${count} choices`);
+      }
+      for (const [name, count] of [["seller", 2], ["sellerThree", 3]]) {
+        await open(app, name, width, 800);
+        if (width < 768) { await app.evaluate("history.back(), true"); await gone(app, "[data-sale-sheet]", "closed"); }
+        await tap(app, "[data-customer-tile]");
+        await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === "Ama"); if (!el) return false; el.closest("button").click(); return true; })()`), "Ama");
+        await sleep(300);
+        if (width < 768) await tap(app, "[data-sale-summary]");
+        await there(app, "[data-line-tag]", `${name}: the tags`);
+        await checkChoiceRows(app, width, count, `salesperson ${count}`);
+      }
+    });
+  });
+}
+
+test("340 and 1280: another sale level and another customer move only what they should; a salesperson's lines",{ skip, timeout: 420_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const width of [340, 1280]) {
       const close = async () => { if (width < 768) { await app.evaluate("history.back(), true"); await gone(app, "[data-sale-sheet]", "closed"); } };
