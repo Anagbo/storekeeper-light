@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { db } from "../db/db.js";
 import { debtPersonName } from "../lib/debtName.js";
 import { displayName } from "../lib/displayName.js";
+import { effectiveLevelId } from "../lib/itemPrice.js";
 import { formatGhs } from "../lib/money.js";
 import { hasSearchText, matchesSearch } from "../lib/searchMatch.js";
 import { posText as t } from "./i18n.js";
@@ -98,25 +99,35 @@ function CustomerChoice({ customer, selected, onSelect, compact = false }) {
   );
 }
 
+// The Sell sheet's list without a search: those who do not buy at the base level first, then the rest, by name.
+function sheetPeople(customers, levels) {
+  const base = effectiveLevelId(null, levels);
+  const rank = (customer) => (effectiveLevelId(customer.priceLevelId, levels) === base ? 1 : 0);
+  return [...customers].sort((left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name));
+}
+
 // picker: useCreditCustomers(). query and onQuery: the search text, the caller's. selectedId: the person ticked.
 // pinnedId: a person shown first also when the list without a search would not hold them (the sale's customer, who
-// may owe nothing).
-export default function CustomerPicker({ picker, query, onQuery, selectedId = null, pinnedId = null, onSelect, onNew, compact = false }) {
+// may owe nothing). levels: every price level record, given by the Sell sheet only; without a search it then shows at
+// most 5 people (sheetPeople) under no heading. 17 gives none and shows who owes the most.
+export default function CustomerPicker({ picker, query, onQuery, selectedId = null, pinnedId = null, levels = null, onSelect, onNew, compact = false }) {
   const { customers, loading, error } = picker;
   const filteredCustomers = useMemo(() => {
     // The same rule as 32: case and spaces ignored, name or phone.
-    const matches = hasSearchText(query)
-      ? customers.filter((customer) => matchesSearch(query, customer.name, customer.phone))
+    if (hasSearchText(query)) return customers.filter((customer) => matchesSearch(query, customer.name, customer.phone));
+    const matches = levels
+      ? sheetPeople(customers, levels).slice(0, 5)
       : customers.filter((customer) => customer.totalDebtPesewas > 0).slice(0, 5);
-    const pinned = !hasSearchText(query) && !matches.some((customer) => customer.id === pinnedId) &&
-      customers.find((customer) => customer.id === pinnedId);
-    return pinned ? [pinned, ...matches] : matches;
-  }, [customers, query, pinnedId]);
+    const pinned = !matches.some((customer) => customer.id === pinnedId) && customers.find((customer) => customer.id === pinnedId);
+    if (!pinned) return matches;
+    return levels ? [pinned, ...matches].slice(0, 5) : [pinned, ...matches];
+  }, [customers, query, pinnedId, levels]);
 
   return (
     <>
       <SearchField value={query} onChange={onQuery} />
-      <SectionHeading>{hasSearchText(query) ? t("credit.searchResults") : t("credit.topDebtors")}</SectionHeading>
+      {hasSearchText(query) ? <SectionHeading>{t("credit.searchResults")}</SectionHeading>
+        : !levels && <SectionHeading>{t("credit.topDebtors")}</SectionHeading>}
       {loading ? <p role="status">{t("credit.loading")}</p> : (
         <div className="flex flex-col gap-2">
           {filteredCustomers.map((customer) => (

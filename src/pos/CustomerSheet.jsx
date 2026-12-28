@@ -97,7 +97,7 @@ export default function CustomerSheet({ sale, onChosen, onClose }) {
                 {t("sellItems.remove", { name: sale.name })}
               </PosSecondaryButton>
             )}
-            <CustomerPicker picker={picker} query={query} onQuery={setQuery} selectedId={sale.customerId} pinnedId={sale.customerId} onSelect={choose} onNew={() => setAdding(true)} compact={wide} />
+            <CustomerPicker picker={picker} query={query} onQuery={setQuery} selectedId={sale.customerId} pinnedId={sale.customerId} levels={sale.records} onSelect={choose} onNew={() => setAdding(true)} compact={wide} />
           </>
         )}
         <p className="sr-only" role="status" aria-live="polite" data-level-said="">{said}</p>

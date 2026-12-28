@@ -30,7 +30,7 @@ export const ALLOW = {
   "SupplierScreens.jsx visible": "setup and starter pickers: the supplier picker on Stock on credit (its own Show all)",
   // OWNER TO DECIDE: treated as working lists until then.
   "NotSent.jsx shown": "OWNER TO DECIDE: records still to send, each one needs an action",
-  "CustomerPicker.jsx filteredCustomers": "OWNER TO DECIDE: choosing who owes, in a credit entry, and the sale's customer",
+  "CustomerPicker.jsx filteredCustomers": "OWNER TO DECIDE: choosing who owes, in a credit entry, and the sale's customer (without a search: five at most)",
   // Home previews with See all: cut to their own number in Home.jsx.
   "Home.jsx urgent": "Collect first: one or two people",
   "Home.jsx rows.slice(0, shown)": "the compact card: what fits, five at most",

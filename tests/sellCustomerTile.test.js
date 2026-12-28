@@ -277,6 +277,29 @@ test("a sale to a customer at another level takes the level's prices", async () 
   assert.deepEqual(JSON.parse(saleRecord.items_json).map((line) => [line.unitPricePesewas, line.total_amount, line.priceLevelId, line.priceSource]), [[500, 500, "w", "level"]]);
 });
 
+test("the sheet without a search: five at most, those at another level first, then by name, under no heading", async () => {
+  await seedShop();
+  for (const [id, name, levelId] of [["c-a", "Abena"], ["c-b", "Baaba"], ["c-c", "Coffie"], ["c-d", "Dzifa"], ["c-e", "Efua"], ["c-y", "Yaw", "w"], ["c-z", "Zanele", "d"]]) {
+    await seedCustomer(id, name, levelId);
+  }
+  const app = await start();
+  await openSheet(app);
+  const names = () => nodes(app).filter((node) => node.props?.["data-person-name"] !== undefined).map(textOf);
+  const heading = new RegExp(`${m.posText("credit.topDebtors")}|${m.posText("credit.searchResults")}`);
+  assert.deepEqual(names(), ["Yaw", "Zanele", "Abena", "Baaba", "Coffie"]);
+  assert.doesNotMatch(textOf(sheet(app)), heading);
+
+  // A customer outside the five is pinned first; five stay.
+  await pick(app, "Efua");
+  await openSheet(app);
+  assert.deepEqual(names(), ["Efua", "Yaw", "Zanele", "Abena", "Baaba"]);
+
+  nodes(app).find((node) => node.type === "input" && node.props["aria-label"] === m.posText("credit.searchLabel")).props.onChange({ target: { value: "a" } });
+  await app.settle();
+  assert.ok(names().length > 5, "a search finds as before");
+  assert.match(textOf(sheet(app)), new RegExp(m.posText("credit.searchResults")));
+});
+
 test("wide: the tile is first in This sale; Enter records nothing while its dialog is open", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");
