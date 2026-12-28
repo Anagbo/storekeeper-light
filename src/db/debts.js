@@ -14,7 +14,7 @@ import { isValidGhanaCardNumber } from "../lib/ghanaCardNumber.js";
 import { formatGhs, SHARED_MONEY } from "../lib/money.js";
 import { needsSignature, signatureThresholdOf } from "../config/features.js";
 import { getShopRecord } from "./shops.js";
-import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { normalizeSaleItems, totalSaleItemsPesewas, withPriceLevel } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, isQuantityMilli } from "../lib/quantity.js";
 import { DEFAULT_UNIT, normalizeUnit } from "../lib/units.js";
 import { cleanCreditReason as cleanCreditReasonText } from "../lib/creditReason.js";
@@ -289,6 +289,7 @@ export async function recordCreditSale({
   transactionNote = "",
   saleItems = [],
   creditReason = "",
+  priceLevelId,
   attemptId,
   now = Date.now()
 }) {
@@ -301,7 +302,7 @@ export async function recordCreditSale({
   const cleanCreditReason = cleanCreditReasonText(creditReason);
   const cleanTransactionNote = transactionNote.trim() || `${cleanCreditReason || cleanNote} · ${cleanName}`;
   const cleanGhanaCardNumber = ghanaCardNumber.trim().toUpperCase();
-  const cleanSaleItems = normalizeSaleItems(saleItems);
+  const cleanSaleItems = withPriceLevel(normalizeSaleItems(saleItems), priceLevelId);
   if (!cleanName) throw new TypeError("A customer name is required to record a credit sale.");
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
     throw new TypeError("Sale amount must be a positive integer number of pesewas.");
@@ -350,7 +351,8 @@ export async function recordCreditSale({
   const attemptContent = {
     amountPesewas, customerId: customerId ?? "", name: cleanName, phone: cleanPhone, ghanaCardNumber: cleanGhanaCardNumber, dueDate, installmentPlan,
     initialPaymentPesewas, initialPaymentParts, paymentMethod, note: cleanNote, itemDescription: cleanItemDescription,
-    quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason
+    quantityMilli, unit: cleanUnit, transactionNote: cleanTransactionNote, saleItems: cleanSaleItems, creditReason: cleanCreditReason,
+    ...(priceLevelId && { priceLevelId })
   };
   return runIdempotentSave({ db, tables: [db.debts, db.customers, db.transactions, db.payments, db.products, db.stockEvents, db.shop, db.meta], attemptId, content: attemptContent, now }, async () => {
     // The shop's signature threshold now (1H-2: a shop setting), read inside the save so the save
@@ -555,7 +557,7 @@ export async function recordCreditSale({
     // Keep what each item cost and the stock the device saw inside this sale's transaction.
     const savedItems = cleanSaleItems.length
       ? await withStockAtSale(await withCostAtSale(cleanSaleItems))
-      : [{ name: cleanItemDescription, quantityMilli, unit: cleanUnit, total_amount: amountPesewas }];
+      : withPriceLevel([{ name: cleanItemDescription, quantityMilli, unit: cleanUnit, total_amount: amountPesewas }], priceLevelId);
     // rules_global.invoice: the first due date stays on the sale (the invoice's Pay by), as a payment or a later
     // plan changes the debt only. A plan's is the date its start gets (planStartFrom).
     const firstDueDate = installmentPlan ? planStart?.plan.nextDueDate : dueDate;
@@ -580,6 +582,7 @@ export async function recordCreditSale({
       customerName: customer.name,
       phone: cleanPhone,
       items_json: JSON.stringify(savedItems),
+      ...(priceLevelId && { priceLevelId }),
       itemDescription: cleanItemDescription,
       ...(cleanCreditReason && { creditReason: cleanCreditReason }),
       quantityMilli,

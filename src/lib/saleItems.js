@@ -3,6 +3,22 @@ import { isRecordId } from "./ids.js";
 import { QUANTITY_SCALE, isQuantityMilli, lineTotalPesewas } from "./quantity.js";
 import { DEFAULT_UNIT, normalizeUnit } from "./units.js";
 
+// Price levels (tests/fixtures/contract/README.md): where a line's price came from.
+const PRICE_SOURCES = new Set(["level", "fallback", "manual"]);
+
+// The lines and the sale's level as a sale stores them. With a level, every line gets a priceLevelId and
+// a priceSource; one the line already has stays, and a typed amount (no item) is "manual". Without a
+// level the lines stay as they are.
+export function withPriceLevel(lines, priceLevelId) {
+  if (priceLevelId === undefined || priceLevelId === null) return lines;
+  if (!isRecordId(priceLevelId)) throw new TypeError("Choose a valid price level for this sale.");
+  return lines.map((line) => ({
+    ...line,
+    priceLevelId: line.priceLevelId ?? priceLevelId,
+    priceSource: line.priceSource ?? (isRecordId(line.productId) ? "level" : "manual")
+  }));
+}
+
 // Data model 1E: a sale line holds quantityMilli (1000 = 1 unit) and the unit it was sold in, never a
 // whole-number quantity. Its total is lineTotalPesewas (the one rounding rule).
 export function normalizeSaleItems(items) {
@@ -40,9 +56,16 @@ export function normalizeSaleItems(items) {
     if (cost !== undefined && cost !== null && (!Number.isSafeInteger(cost) || cost < 0)) {
       throw new TypeError("The item cost snapshot is invalid.");
     }
+    // The price level fields are passed through when present, like the cost snapshot.
+    const { priceLevelId, priceSource } = item;
+    if ((priceLevelId !== undefined && !isRecordId(priceLevelId)) || (priceSource !== undefined && !PRICE_SOURCES.has(priceSource))) {
+      throw new TypeError("The item price level is invalid.");
+    }
     return {
       productId, name, ...(isOtherAmount ? { subtitle: item.subtitle } : {}), quantityMilli, unit, unitPricePesewas, total_amount,
-      ...(cost !== undefined && { cost_at_sale_pesewas: cost })
+      ...(cost !== undefined && { cost_at_sale_pesewas: cost }),
+      ...(priceLevelId !== undefined && { priceLevelId }),
+      ...(priceSource !== undefined && { priceSource })
     };
   });
 }

@@ -1,6 +1,6 @@
 import { createId } from "../lib/ids.js";
 import { saleLines } from "../lib/itemProfit.js";
-import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
+import { normalizeSaleItems, totalSaleItemsPesewas, withPriceLevel } from "../lib/saleItems.js";
 import { isInUndoWindow, UNDO_WINDOW_MS } from "../lib/undoWindow.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import { isUndoableCashSale } from "../pos/saleView.js";
@@ -43,10 +43,11 @@ export async function recordCashSale({
   momoReceivedPesewas = 0,
   saleItems = [],
   parts = null,
+  priceLevelId,
   attemptId,
   now = Date.now()
 }) {
-  const items = normalizeSaleItems(saleItems);
+  const items = withPriceLevel(normalizeSaleItems(saleItems), priceLevelId);
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
     throw new TypeError("Sale amount must be a positive whole-pesewa amount.");
   }
@@ -79,6 +80,7 @@ export async function recordCashSale({
     customer_name: "",
     customer_phone: "",
     items_json: JSON.stringify(items),
+    ...(priceLevelId && { priceLevelId }),
     note: "",
     createdAt: now,
     updatedAt: now
@@ -88,7 +90,7 @@ export async function recordCashSale({
     db,
     tables: [db.transactions, db.products, db.stockEvents, db.meta],
     attemptId,
-    content: { amountPesewas, cashReceivedPesewas, momoReceivedPesewas, saleItems: items, momoVerification, momoConfirmedPesewas },
+    content: { amountPesewas, cashReceivedPesewas, momoReceivedPesewas, saleItems: items, momoVerification, momoConfirmedPesewas, ...(priceLevelId && { priceLevelId }) },
     now
   }, async () => {
     // Each line keeps the item's cost at the time of sale and, for a tracked item, the stock it saw
