@@ -63,7 +63,8 @@ export const SALE_LINES_TABLE = Object.freeze({
 function levelNames(levels) {
   const byId = new Map(levels.map((level) => [level.id, level]));
   const base = levels.find((level) => level.isBase) ?? { isBase: true };
-  const inOrder = (left, right) => Number(Boolean(right.isBase)) - Number(Boolean(left.isBase)) || (left.sort ?? 0) - (right.sort ?? 0);
+  const baseFirst = (level) => (level.isBase ? 0 : 1);
+  const inOrder = (left, right) => baseFirst(left) - baseFirst(right) || (left.sort ?? 0) - (right.sort ?? 0);
   const nameOf = (level) => {
     const name = priceLevelName(level);
     return level.archivedAt ? t("priceLevels.archivedName", { name }) : name;
