@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/db.js";
-import { levelsActive } from "../db/priceLevels.js";
+import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
 import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
@@ -17,7 +17,7 @@ import { priceLevelName } from "./priceLevelName.js";
 // level), or null. A phone that has not pulled the base level yet has no id for it.
 async function loadChoices(customerId) {
   const active = await levelsActive();
-  if (active.length < 2) return null;
+  if (!sellsAtLevels(active)) return null;
   const stored = customerId ? (await db.customers.get(customerId))?.priceLevelId : undefined;
   const levels = active.map((level) => ({ id: level.id, name: priceLevelName(level) }));
   if (!active.some((level) => level.isBase === true)) levels.unshift({ id: null, name: t("priceLevels.retail") });

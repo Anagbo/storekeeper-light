@@ -94,7 +94,10 @@ export async function baseLevelId(database = defaultDb) {
   return (await database.priceLevels.toArray()).find((level) => level.isBase === true)?.id ?? null;
 }
 
-// Does the shop sell at more than one price? A shop with only its base level does not.
+// Does the shop sell at more than one price? One level in use besides the base level is enough: the base level
+// is there also while this phone holds no record of it. activeLevels: levelsActive().
+export const sellsAtLevels = (activeLevels) => activeLevels.some((level) => level.isBase !== true);
+
 export async function hasPriceLevels(database = defaultDb) {
-  return (await levelsActive(database)).length >= 2;
+  return sellsAtLevels(await levelsActive(database));
 }

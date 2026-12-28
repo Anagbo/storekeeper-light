@@ -168,6 +168,16 @@ test("an older backend, with no levels at all: the pull works as before and ther
   assert.deepEqual(priceFor(await database.products.get(milo.id), undefined, [], null), { pricePesewas: 1200, source: "level" });
 });
 
+test("hasPriceLevels: one level in use besides the base is enough, also with no base record held", async () => {
+  const level = (id, more = {}) => ({ id, name: id, isBase: false, sort: 1, archivedAt: null, ...more });
+  await database.priceLevels.add(level("whole"));
+  assert.equal(await baseLevelId(database), null);
+  assert.equal(await hasPriceLevels(database), true);
+  await database.priceLevels.update("whole", { archivedAt: AT });
+  await database.priceLevels.add(level("gone", { deletedAt: AT }));
+  assert.equal(await hasPriceLevels(database), false, "archived and removed levels do not count");
+});
+
 // --- Push ---
 
 test("push: a new level, its price and a sale at it go in one batch, shaped as the contract says", async () => {

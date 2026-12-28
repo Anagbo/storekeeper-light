@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/db.js";
-import { levelsActive } from "../db/priceLevels.js";
+import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
 import { levelPriceRecord } from "../lib/itemPrice.js";
 import { formatPesewasText } from "../lib/parsePesewas.js";
 import { useCan } from "../sync/role.js";
@@ -20,7 +20,7 @@ import { CardTitle } from "./ScreenHeader.jsx";
 // The levels and what each one holds for this item ("" for none, a price of 0 included), or null.
 async function loadLevelFields(itemId) {
   const active = await levelsActive();
-  if (active.length < 2) return null;
+  if (!sellsAtLevels(active)) return null;
   const records = itemId ? await db.itemPrices.where("productId").equals(itemId).toArray() : [];
   const base = active.find((level) => level.isBase === true);
   return {

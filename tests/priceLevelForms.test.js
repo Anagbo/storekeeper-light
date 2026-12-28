@@ -373,6 +373,18 @@ test("a one-level shop has no Price level field, and a new person has no level",
   assert.equal((await theCustomer()).priceLevelId, undefined);
 });
 
+test("one level besides the base and no base record yet: Other prices and Price level show, and the base stores nothing", async () => {
+  await seedLevels(level("w", "Wholesale", 1));
+  const item = await openItem(await seedItem());
+  assert.deepEqual(fields(item).map((node) => textOf(inside(node, "span")).trim()), ["Wholesale price"]);
+
+  const app = await toNewPerson();
+  assert.deepEqual(choices(app).map((node) => textOf(node).trim()), ["Retail", "Wholesale"]);
+  assert.deepEqual(chosen(app), ["Retail"]);
+  await saveDebt(app);
+  assert.equal((await theCustomer()).priceLevelId, undefined);
+});
+
 test("the customers list tags only a level other than the base, and the row's name says it", async () => {
   await seedShop();
   await seedLevels(level("old", "Old", 3, { archivedAt: 5 }));
