@@ -1,0 +1,130 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import { freshShop, openAs, reloadQueries } from "./helpers/roleApp.js";
+import { textOf, walk } from "./helpers/renderJsx.js";
+
+// Price levels on Sell, part 2: the tiles and the cart at the sale's level, through the app.
+const BASE = "0193a8c0-0000-7000-8000-000000000c00";
+const WHOLE = "0193a8c0-0000-7000-8000-000000000c01";
+
+let m;
+let shopId;
+beforeEach(async () => {
+  ({ m, shopId } = await freshShop());
+  globalThis.__posSaleDraft?.reset();
+});
+
+async function seedShop() {
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await m.db.priceLevels.bulkAdd([level(BASE, null, 0, true), level(WHOLE, "Wholesale", 1)]);
+}
+const nodes = (app) => [...walk(app.view.tree)].filter((node) => typeof node.type === "string");
+const marked = (app, mark) => nodes(app).filter((node) => node.props?.[mark] !== undefined);
+const cart = () => globalThis.__posSaleDraft.get().SellWithItems?.saleItems ?? [];
+const told = (lines) => lines.map((line) => [line.name, line.unitPricePesewas, line.priceLevelId, line.priceSource]);
+const tilePrices = (app) => marked(app, "data-tile-price").map(textOf).sort().join(" ");
+const tileOf = (app, name) => marked(app, "data-item-tile").find((node) => node.props["data-item-tile"] === name);
+
+async function settled(app) {
+  await app.settle();
+  reloadQueries();
+  await app.settle();
+  reloadQueries();
+  return app.settle();
+}
+async function start({ width } = {}) {
+  const milo = await m.products.createProduct({ name: "Milo", price: "12", cost: "9" });
+  await m.products.createProduct({ name: "Sugar", price: "8", cost: "5" });
+  await m.db.itemPrices.add({ id: "p-milo", productId: milo.id, priceLevelId: WHOLE, pricePesewas: 1000, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
+  await m.db.outbox.clear();
+  const app = await openAs(m, shopId, "owner", { width });
+  app.restoreConsole();
+  await settled(app);
+  await settled(app);
+  return app;
+}
+async function addItem(app, name) {
+  tileOf(app, name).props.onClick();
+  await settled(app);
+}
+// The level rows of the customer sheet: index 0 is Retail, 1 Wholesale.
+async function chooseLevel(app, index) {
+  marked(app, "data-customer-tile")[0].props.onClick();
+  await settled(app);
+  marked(app, "data-sale-level")[index].props.onClick();
+  await settled(app);
+}
+
+test("the tiles show the level's price, the cart takes it, and a change of level prices the cart again", async () => {
+  await seedShop();
+  const app = await start();
+  assert.equal(tilePrices(app), "₵12.00 ₵8.00");
+  await addItem(app, "Milo");
+  assert.deepEqual(told(cart()), [["Milo", 1200, BASE, "level"]]);
+
+  await chooseLevel(app, 1);
+  assert.equal(tilePrices(app), "₵10.00 ₵8.00", "Sugar has no price at Wholesale: its own, unmarked");
+  assert.deepEqual(told(cart()), [["Milo", 1000, WHOLE, "level"]]);
+  assert.match(app.text(), /Next · ₵10\.00/);
+  await addItem(app, "Sugar");
+  assert.deepEqual(told(cart()), [["Milo", 1000, WHOLE, "level"], ["Sugar", 800, WHOLE, "fallback"]]);
+
+  await chooseLevel(app, 0);
+  assert.equal(tilePrices(app), "₵12.00 ₵8.00");
+  assert.deepEqual(told(cart()), [["Milo", 1200, BASE, "level"], ["Sugar", 800, BASE, "level"]]);
+  assert.match(app.text(), /Next · ₵20\.00/);
+});
+
+test("a level archived while the cart holds it prices the cart at the base", async () => {
+  await seedShop();
+  await m.db.priceLevels.add({ id: "0193a8c0-0000-7000-8000-000000000c02", name: "Distributor", isBase: false, sort: 2, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  const app = await start();
+  await chooseLevel(app, 1);
+  await addItem(app, "Milo");
+  assert.equal(cart()[0].unitPricePesewas, 1000);
+  await m.db.priceLevels.update(WHOLE, { archivedAt: 9 });
+  await settled(app);
+  assert.deepEqual(told(cart()), [["Milo", 1200, BASE, "level"]]);
+  assert.equal(tilePrices(app), "₵12.00 ₵8.00");
+});
+
+test("Review and pay open over Sell follows a level archived under it", async () => {
+  await seedShop();
+  const app = await start();
+  await chooseLevel(app, 1);
+  await addItem(app, "Milo");
+  await app.tap(/^Next · /);
+  await settled(app);
+  assert.equal(app.route, "ReviewAndPay");
+  assert.match(app.text(), /₵10\.00/);
+  await m.db.priceLevels.update(WHOLE, { archivedAt: 9 });
+  await settled(app);
+  await app.tap(/^Done$/);
+  await settled(app);
+  const [sale] = await m.db.transactions.toArray();
+  assert.equal(sale.amountPesewas, 1200);
+});
+
+test("wide: This sale is priced again with the level", async () => {
+  await seedShop();
+  const app = await start({ width: 1024 });
+  await addItem(app, "Milo");
+  await chooseLevel(app, 1);
+  assert.deepEqual(told(cart()), [["Milo", 1000, WHOLE, "level"]]);
+  assert.equal(textOf(nodes(app).find((node) => node.props?.["data-sale-total"] !== undefined)), "Total₵10.00");
+});
+
+test("an item priced only after the sheet of 37 takes the level's rule", async () => {
+  await seedShop();
+  const app = await start();
+  await m.products.createProduct({ name: "Salt" });
+  await settled(app);
+  await chooseLevel(app, 1);
+  await addItem(app, "Salt");
+  assert.equal(app.route, "HowMuchIsItem");
+  for (const key of ["3"]) await app.tap(key);
+  await app.tap(/^Save price$/);
+  await settled(app);
+  assert.deepEqual(told(cart()), [["Salt", 300, WHOLE, "fallback"]]);
+});

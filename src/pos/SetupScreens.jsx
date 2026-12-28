@@ -2,6 +2,9 @@ import { useState } from "react";
 import { updateProduct } from "../db/products.js";
 import { formatGhs } from "../lib/money.js";
 import { itemPricePesewas } from "../lib/itemPrice.js";
+import { linePricing } from "../lib/salePricing.js";
+import { loadPriceBook } from "./priceBook.js";
+import { saleCustomerOf } from "./saleDraft.js";
 import { isRecordId } from "../lib/ids.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE, isQuantityMilli, isTooSmallToSell, quantityMilliFromPad, quantityText } from "../lib/quantity.js";
@@ -49,11 +52,14 @@ export function HowMuchIsItem({ params, onBack, onReturnTo, dialog = false }) {
       // Save price returns to 20 (contract 37) with the item in the sale, as a tap on a
       // priced tile does: one more of it.
       const currentItems = normalizeSaleItems(params.saleItems ?? []);
+      // The price saved is the item's own; the line takes it as the sale's level takes it (a level with no price of its
+      // own for the item: the base price, "fallback").
+      const pricing = linePricing({ ...product, defaultPricePesewas: pricePesewas }, saleCustomerOf().priceLevelId, await loadPriceBook());
       const saleItems = currentItems.some((item) => item.productId === product.id)
         ? currentItems.map((item) => item.productId === product.id ? { ...item, quantityMilli: item.quantityMilli + QUANTITY_SCALE } : item)
         : [...currentItems, {
           productId: product.id, name: updatedProduct?.name ?? product.name, quantityMilli: QUANTITY_SCALE,
-          unit: normalizeUnit(updatedProduct?.unit ?? product.unit), unitPricePesewas: pricePesewas
+          unit: normalizeUnit(updatedProduct?.unit ?? product.unit), ...pricing
         }];
       onReturnTo("SellWithItems", { saleItems, amountPesewas: totalSaleItemsPesewas(saleItems) });
     } catch (saveError) {
@@ -142,7 +148,9 @@ export function HowManyItem({ params, onBack, onReturnTo, dialog = false }) {
           name: product.name,
           quantityMilli,
           unit: normalizeUnit(product.unit),
-          unitPricePesewas
+          unitPricePesewas,
+          // The level and source of that price, as the tile handed them over.
+          ...(params.priceLevelId && { priceLevelId: params.priceLevelId, priceSource: params.priceSource })
         }];
       if (nextItems.some(isTooSmallToSell)) {
         setError(t("sellItems.tooSmall"));

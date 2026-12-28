@@ -1,5 +1,6 @@
 import { clearSaleDraft, getSaleDraft, keptDraftsOf, patchSaleDraft, saleDraftFor, SALE_DRAFT_KEYS, setKeptDrafts } from "./saleDraft.js";
 import { amountFromItems, POS_ROUTES, START_ROOT, withKeptDraft } from "./routes.js";
+import { repriceSaleParams } from "../lib/salePricing.js";
 
 // The seam between the route state (routes.js, the stack of screens) and the sale-draft store (saleDraft.js).
 // The route functions keep working on params as before; PosApp puts the draft in before a change is computed
@@ -100,6 +101,33 @@ export function openedSell(entry, onItems) {
   const { amountPesewas = 0, saleItems = [] } = typed;
   const params = withKeptDraft(POS_ROUTES.SellWithItems, { ...entry.params, amountPesewas, saleItems }, { keptDrafts: keptDraftsOf() });
   return { ...entry, current: POS_ROUTES.SellWithItems, params };
+}
+
+// Price levels: the screens a sale is still being built on. Elsewhere nothing is priced again: a saved sale shows as
+// saved, and an amount already asked of the customer (MoMo) stays.
+const PRICING_ROUTES = new Set([
+  POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.HowMuchIsItem, POS_ROUTES.HowManyItem, POS_ROUTES.ReviewAndPay,
+  POS_ROUTES.SplitPayment, POS_ROUTES.WhoOwesYou, POS_ROUTES.NewPerson, POS_ROUTES.WhenWillTheyPay, POS_ROUTES.ALittleAtATime
+]);
+
+// May the cart be priced again on the screen showing? Not for a debt (a collection, or one added by hand).
+export function pricesSaleOn({ current, params }) {
+  return PRICING_ROUTES.has(current) && !params?.debtId && !params?.manualDebt && !params?.installmentSplit;
+}
+
+// Every screen of the stack that holds the cart in its own params (55, 17, 16 and the rest), priced again.
+// reprice(lines) -> lines. Returns `state` itself when nothing changes.
+export function repriceRouteState(state, reprice) {
+  let changed = false;
+  function priced(entry) {
+    const params = repriceSaleParams(entry.params, reprice);
+    if (params === entry.params) return entry;
+    changed = true;
+    return { ...entry, params };
+  }
+  const history = state.history.map(priced);
+  const current = priced({ current: state.current, params: state.params });
+  return changed ? { current: state.current, params: current.params, history } : state;
 }
 
 // A sale that is gone (Leave on a draft that held received MoMo, Cancel sale).

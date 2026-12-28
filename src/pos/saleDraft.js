@@ -3,6 +3,7 @@ import { currentShopId } from "../db/shops.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { saleLineCount } from "../lib/saleItems.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
+import { repriceSaleParams } from "../lib/salePricing.js";
 
 // rules_global.layout_v2 point 6: the SALE-DRAFT STORE. The sale in progress lives here, not in the route
 // params, so it survives a tab switch, Back, Settings, the account sheet and every other trip away.
@@ -237,6 +238,21 @@ function patchSaleCustomer({ customerId, priceLevelId }) {
 export const chooseSaleCustomer = (customer, levels) => patchSaleCustomer(withSaleCustomer(customer, levels));
 export const removeSaleCustomer = () => patchSaleCustomer(withoutSaleCustomer(saleCustomerOf()));
 export const chooseSaleLevel = (levelId) => patchSaleCustomer(withSaleLevel(saleCustomerOf(), levelId));
+
+// The level of the sale moved: every cart the draft holds is priced again, the kept one of 20 too (15's pay step is
+// built from it). The split draft of 55 takes the cart it is opened with, so it is not one. reprice(lines) -> lines.
+export function repriceSaleDraft(reprice) {
+  sync();
+  let next = draft;
+  for (const route of ["Sell", "SellWithItems"]) {
+    const section = repriceSaleParams(next[route], reprice);
+    if (section !== next[route]) next = { ...next, [route]: section };
+  }
+  const kept = next.keptDrafts?.SellWithItems;
+  const cart = repriceSaleParams(kept?.draft, reprice);
+  if (cart !== kept?.draft) next = { ...next, keptDrafts: { ...next.keptDrafts, SellWithItems: { ...kept, draft: cart } } };
+  store(next);
+}
 
 // The item lines the person added (not the Other amount line that follows the keypad).
 function itemLines(saleItems) {

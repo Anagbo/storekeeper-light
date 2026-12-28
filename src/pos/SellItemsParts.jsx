@@ -24,6 +24,7 @@ import StockChip, { stockText } from "./StockChip.jsx";
 import { AVATAR_TINT, DISABLED_ROW, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
 import { patchSaleDraft } from "./saleDraft.js";
 import { overStockLine } from "./useStockOf.js";
+import { useLinePricing } from "./priceBook.js";
 import { posText as t } from "./i18n.js";
 import { useCan } from "../sync/role.js";
 
@@ -164,6 +165,8 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
   const [error, setError] = useState("");
   const [tappedId, setTappedId] = useState(null);
   const total = totalSaleItemsPesewas(cart);
+  // Price levels: the one price of an item here, on its tile and on its line.
+  const priceOf = useLinePricing();
   const normalizedQuery = query.trim().toLowerCase();
   const ordered = useMemo(() => {
     const list = result?.products ?? [];
@@ -198,13 +201,14 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
     }
   }
 
-  function addProduct(product, unitPricePesewas) {
+  // pricing: linePricing of the item (unitPricePesewas and, with price levels, priceLevelId and priceSource).
+  function addProduct(product, pricing) {
     const existing = cart.find((line) => line.productId === product.id);
     let nextCart;
     try {
       nextCart = existing
         ? cart.map((line) => line.productId === product.id ? stepLine(line, 1) : line)
-        : [...cart, { productId: product.id, name: product.name, quantityMilli: QUANTITY_SCALE, unit: normalizeUnit(product.unit), unitPricePesewas }];
+        : [...cart, { productId: product.id, name: product.name, quantityMilli: QUANTITY_SCALE, unit: normalizeUnit(product.unit), ...pricing }];
     } catch {
       setError(t("sellItems.updateFailed"));
       return;
@@ -218,24 +222,24 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
     const wholeUnit = !unitAllowsFraction(product.unit);
     setTappedId(wholeUnit ? product.id : null);
     // Not priced yet (null, or 0 in older data): the owner types the price on 37 first.
-    const unitPricePesewas = itemPricePesewas(product);
+    const pricing = priceOf(product);
     if (cart.some((line) => line.productId === product.id)) {
-      addProduct(product, unitPricePesewas);
+      addProduct(product, pricing);
       return;
     }
-    if (unitPricePesewas === null) {
+    if (pricing.unitPricePesewas === null) {
       onNavigate("HowMuchIsItem", { product, saleItems: cart });
       return;
     }
     if (!wholeUnit) {
-      onNavigate("HowManyItem", { product, saleItems: cart });
+      onNavigate("HowManyItem", { product, saleItems: cart, ...pricing });
       return;
     }
     if (!isRecordId(product.id)) {
       setError(t("sellItems.updateFailed"));
       return;
     }
-    addProduct(product, unitPricePesewas);
+    addProduct(product, pricing);
   }
 
   function openQuantity(line) {
@@ -263,7 +267,7 @@ export function useSellCart({ params = {}, onNavigate, onUpdateParams, bestSelle
     sellingMilli: cart.find((line) => line.productId === tappedId)?.quantityMilli ?? 0
   };
 
-  return { result, query, setQuery, normalizedQuery, products, fewTiles, pressHandlers, cart, total, error, tapped, updateCart, chooseProduct, lessProduct, openQuantity };
+  return { result, query, setQuery, normalizedQuery, products, fewTiles, pressHandlers, cart, total, error, tapped, updateCart, chooseProduct, lessProduct, openQuantity, priceOf };
 }
 
 // rules_global.sell_items_first 4: the quiet tile a salesperson sees above the tiles when the owner
@@ -304,8 +308,8 @@ const PILL_ROOM = "invisible overflow-hidden whitespace-nowrap text-[17px] font-
 const PILL_TAP_ROOM = `block h-0 min-w-12 pl-6 pr-1.5 ${PILL_ROOM}`;
 const PILL_NAME_ROOM = `float-right ml-1 h-[21px] min-w-[34px] pl-4 ${PILL_ROOM}`;
 
-const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, onLess, badgeSign, tight, className }) {
-  const unitPrice = itemPricePesewas(product);
+// unitPrice: the price to show (on Sell that of the sale's level; a fallback shows the base price with no mark).
+const ItemTile = memo(function ItemTile({ product, unitPrice, inSaleLine, edits, onChoose, onLess, badgeSign, tight, className }) {
   const hasPrice = unitPrice !== null;
   const priceText = hasPrice ? formatGhs(unitPrice) : t(edits ? "items.setPrice" : "items.noPrice");
   // Kg and litre lines say their unit in the badge and in the tile's name.
@@ -389,7 +393,8 @@ const ItemTile = memo(function ItemTile({ product, inSaleLine, edits, onChoose, 
 
 const TILE_BATCH_SIZE = 24;
 
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onLess, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", tight = false, children }) {
+// priceOf: Sell's price of an item at the sale's level; without it (Stock arrived) the item's own price.
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onLess, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", tight = false, priceOf, children }) {
   const edits = useCan("edit_items");
   const onNewItem = edits ? onNewItemAsked : undefined;
   const [tileLimit, setTileLimit] = useState(TILE_BATCH_SIZE);
@@ -413,6 +418,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
         <ItemTile
           key={product.id}
           product={product}
+          unitPrice={priceOf ? priceOf(product).unitPricePesewas : itemPricePesewas(product)}
           inSaleLine={cart.find((line) => line.productId === product.id)}
           edits={edits}
           onChoose={onChoose}
@@ -462,7 +468,7 @@ export function SellTiles({ sale, ...tiles }) {
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <div className="flex flex-col gap-3" {...sale.pressHandlers}>
-      <ItemTiles cart={sale.cart} products={closable && !open ? fewTiles : products} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} onLess={sale.lessProduct} deferOffscreen {...tiles} />
+      <ItemTiles cart={sale.cart} products={closable && !open ? fewTiles : products} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} onLess={sale.lessProduct} priceOf={sale.priceOf} deferOffscreen {...tiles} />
       {closable && (
         <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={() => setOpen(!open)} className="w-full md:max-w-[240px] md:self-center">
           {t(open ? "sellItems.showLess" : "whatSells.showMore")}

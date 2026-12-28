@@ -49,11 +49,14 @@ import {
   withoutStockDraft
 } from "./routes.js";
 import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
-import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, saleDraftProgress, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
+import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, repriceSaleDraft, saleCustomerOf, saleDraftProgress, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
+import { useLiveQuery } from "dexie-react-hooks";
+import { loadPriceBook, PriceBookContext } from "./priceBook.js";
+import { repriceLines } from "../lib/salePricing.js";
 import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
 import { useTypingOnSellShown } from "./typingOnSell.js";
-import { absorbSaleDraft, dropSaleDraft, openedSell, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
+import { absorbSaleDraft, dropSaleDraft, openedSell, pricesSaleOn, repriceRouteState, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
 import { can, isOwnerSession, useCan, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
@@ -277,6 +280,18 @@ export default function PosApp() {
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
   const blocked = !screenAllowed(routeState, useCanCheck(), useIsLocked());
   useEffect(() => { if (blocked) commit(startRouteState()); }, [blocked]);
+  // Price levels: when the level of the sale moves (a customer or a level chosen, a level archived), every cart line
+  // not priced by hand is priced at it at once, in the draft and on the screens that hold the cart. Lines that are
+  // already at the level are left alone, so this asks nothing of any other change.
+  const priceBook = useLiveQuery(loadPriceBook, []);
+  useEffect(() => {
+    if (!priceBook || !pricesSaleOn(routeRef.current)) return;
+    const { priceLevelId } = saleCustomerOf();
+    const reprice = (lines) => repriceLines(lines, priceLevelId, priceBook);
+    repriceSaleDraft(reprice);
+    const next = repriceRouteState(routeRef.current, reprice);
+    if (next !== routeRef.current) commit(next);
+  }, [priceBook, saleDraft, storedRouteState]);
   // rules_global.wide_layout: the one layout decision (layout.js), read here once and passed down.
   const layout = useLayout();
   // layout_v2 point 2: a start on Sell (startRoot) becomes 20 when the shop has a sellable item, else 15.
@@ -1441,6 +1456,7 @@ export default function PosApp() {
     // on first-run setup and the sign-in screens it has no navigation rows. The page is centred, 1160px at most.
     // The layout also reaches the sheets drawn inside a screen (WideDialog.jsx useWideDialogs).
     <LayoutContext.Provider value={layout}>
+    <PriceBookContext.Provider value={priceBook ?? null}>
     <LeaveGuardContext.Provider value={leaveGuardContext}>
     <>
     <div className="pos-app flex max-w-full flex-col overflow-x-clip text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
@@ -1529,6 +1545,7 @@ export default function PosApp() {
     <AccessLost onSignIn={(phone) => { if (route !== POS_ROUTES.SignIn) navigate(POS_ROUTES.SignIn, { phone }); }} />
     </>
     </LeaveGuardContext.Provider>
+    </PriceBookContext.Provider>
     </LayoutContext.Provider>
   );
 }

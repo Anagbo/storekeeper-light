@@ -257,20 +257,21 @@ test("with no customer on the draft Owe is as before: nothing chosen, and a pick
   assert.deepEqual(draft(), {});
 });
 
-test("a sale to a customer at another level has the same lines and total as before", async () => {
+test("a sale to a customer at another level takes the level's prices", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");
   const app = await start();
   const [milo] = await m.db.products.toArray();
   await m.db.itemPrices.add({ id: "p-w", productId: milo.id, priceLevelId: "w", pricePesewas: 500, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
+  await settled(app);
   await sellToAma(app);
-  assert.equal(marked(app, "data-tile-price").map(textOf).join(), "₵12.00");
+  assert.equal(marked(app, "data-tile-price").map(textOf).join(), "₵5.00");
   await app.payThroughReview("Cash");
   await settled(app);
   const [saleRecord] = await m.db.transactions.toArray();
-  assert.equal(saleRecord.amountPesewas, 1200);
+  assert.equal(saleRecord.amountPesewas, 500);
   assert.equal(saleRecord.priceLevelId, undefined);
-  assert.deepEqual(JSON.parse(saleRecord.items_json).map((line) => [line.unitPricePesewas, line.total_amount, line.priceLevelId, line.priceSource]), [[1200, 1200, undefined, undefined]]);
+  assert.deepEqual(JSON.parse(saleRecord.items_json).map((line) => [line.unitPricePesewas, line.total_amount, line.priceLevelId, line.priceSource]), [[500, 500, "w", "level"]]);
 });
 
 test("wide: the tile is first in This sale; Enter records nothing while its dialog is open", async () => {
