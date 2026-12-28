@@ -24,7 +24,7 @@ import { LOCK_ROWS } from "./useLockRow.js";
 // line of Settings names what only the owner finds there (rules_global.items_page point 8).
 export const ACCOUNT_ROWS = Object.freeze([
   // Customers (design section 13) stands right after Items; Items is a tab here, so it is the first row.
-  { route: "Customers", label: "customers.title", icon: UserRound },
+  { route: "Customers", label: "customers.title", detail: "customers.menuDetail", icon: UserRound },
   { route: "MoreDetails", label: "details.title", detail: "details.menuDetail", icon: TrendingUp, ownerAlone: true },
   { route: "SettingsProfitTools", label: "menu.settings", detail: "menu.settingsDetail", ownerDetail: true, icon: Settings }
 ]);

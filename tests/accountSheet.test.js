@@ -91,6 +91,15 @@ test("a dialog named Menu, over the page, dimmed; rows at least 56px: the person
   assert.equal(app.accountButton().props["aria-expanded"], true);
 });
 
+test("the Customers row has its short line, in the helper style of the other rows", async () => {
+  const app = await open();
+  await app.openMenu();
+  const row = rows(app).find((node) => node.props["data-account-row"] === "Customers");
+  assert.equal(textOf(row).replace(/\s+/g, " ").trim(), "Customers People you sell to");
+  const line = (route) => [...walk(rows(app).find((node) => node.props["data-account-row"] === route))].find((node) => node.props?.["data-account-detail"] !== undefined).props.className;
+  assert.equal(line("Customers"), line("MoreDetails"));
+});
+
 test("the sheet never lists Home, Today’s transactions, My money or Items", async () => {
   const app = await open();
   await app.openMenu();
