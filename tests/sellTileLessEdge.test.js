@@ -36,6 +36,8 @@ const tileState = (name) => `(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
   const tile = document.querySelector('[data-item-tile=${JSON.stringify(name)}]');
   const pill = document.querySelector('[data-tile-less=${JSON.stringify(name)}]');
+  // The grid may not be drawn yet (the keypad is still closing): no badge at all, not a null one, so every waitFor keeps waiting.
+  if (!tile) return { notDrawn: true };
   const badge = tile.querySelector("[data-count-badge]");
   if (!pill || !badge) return { pill: null, badge: badge?.textContent ?? null, tile: box(tile) };
   const strong = tile.querySelector("[data-tile-name]"), price = tile.querySelector("[data-tile-price]");
