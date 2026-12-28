@@ -55,7 +55,7 @@ function LevelList({ levels, selected, onSelect, onAdd, wide = false }) {
 }
 
 // One level: its Name and Save, and Archive for a saved level that is not the base. level null: a new one.
-// The base level's name is read only, with no Save: the server refuses a change to it.
+// The base level's name cannot be edited and it has no Save: the server refuses a change to it.
 // draft: the typed name, undefined while nothing was typed (the caller keeps it, or lets it go).
 function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = false }) {
   const [busy, setBusy] = useState(false);
