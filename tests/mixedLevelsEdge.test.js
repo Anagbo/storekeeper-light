@@ -281,7 +281,81 @@ for (const width of [340, 1280]) {
   });
 }
 
-test("340 and 1280: another sale level and another customer move only what they should; a salesperson's lines",{ skip, timeout: 420_000 }, async () => {
+// The Customer sheet's choices on the phone, as drawn: the name at the left, the tick at the right.
+const sheetRows = (app) => app.evaluate(`[...document.querySelectorAll("[data-sale-level]")].map((b) => { const r = b.getBoundingClientRect(), name = b.querySelector("span"), n = name.getBoundingClientRect(), tick = b.querySelector("svg")?.getBoundingClientRect();
+  return { level: b.getAttribute("data-sale-level"), words: b.textContent, height: r.height, font: parseFloat(getComputedStyle(name).fontSize), lines: Math.round(n.height / parseFloat(getComputedStyle(name).lineHeight)),
+    nameLeft: n.left - r.left, tickRight: tick ? r.right - tick.right : null, off: b.disabled }; })`);
+
+async function checkSheet(app, count, label) {
+  const drawn = await sheetRows(app), told = `${label}: ${JSON.stringify(drawn)}`;
+  checkRows(await group(app, "[data-sale-level]"), count, 2, label);
+  for (const row of drawn) {
+    assert.ok(row.height >= 47.5 && row.height <= 56.5, `${told}: 48 to 56px`);
+    assert.equal(row.font, 17, told);
+    assert.ok(row.lines <= 2 && row.nameLeft < 14, `${told}: the name at the left, two lines at most`);
+    assert.ok(row.tickRight === null || row.tickRight < 14, `${told}: the tick at the right`);
+    assert.ok(row.words !== "Wholesale" || row.lines === 1, `${told}: a short name is not broken`);
+  }
+  const long = drawn.find((row) => row.level === "d");
+  if (long) assert.equal(long.words, LONG, `${label}: the whole name is the button's text`);
+}
+
+async function openCustomerSheet(app, name, width) {
+  await open(app, name, width, 800);
+  await app.evaluate("history.back(), true");
+  await gone(app, "[data-sale-sheet]", `${name} ${width}: the sale sheet closes`);
+}
+const levelsOnTile = async (app, label) => {
+  await tap(app, "[data-customer-tile]");
+  await there(app, "[data-sale-level]", `${label}: the levels`);
+};
+
+for (const width of [340, 360, 430]) {
+  test(`${width}: the Customer sheet's levels in two columns: 2, 3, 5, a salesperson, money received`, { skip, timeout: 420_000 }, async () => {
+    await withEdgeApp({ seeds: SEEDS }, async (app) => {
+      for (const [name, count] of [["two", 2], ["three", 3], ["five", 5]]) {
+        await openCustomerSheet(app, name, width);
+        await levelsOnTile(app, `${width}, ${count} levels`);
+        await checkSheet(app, count, `${width}, ${count} levels`);
+        if (count === 5) await shot(app, `sheet-${width}-5-levels`);
+        // The tick beside a name in half a row: the name still stands whole.
+        await tap(app, '[data-sale-level="w"]');
+        await checkSheet(app, count, `${width}, ${count} levels, Wholesale ticked`);
+        // Tab goes through them in the order they are read.
+        await app.evaluate(`(${q('[data-sale-level="base"]')}.focus(), true)`);
+        const order = [];
+        for (let index = 0; index < count; index += 1) {
+          order.push(await app.evaluate("document.activeElement.getAttribute('data-sale-level')"));
+          await tab(app);
+        }
+        assert.deepEqual(order, ["base", "w", "d", "t", "s"].slice(0, count), `${width}: the keyboard's order`);
+        await enlarged(app, true);
+        checkRows(await group(app, "[data-sale-level]"), count, 1, `${width}, ${count} levels, text 1.3`);
+        await enlarged(app, false);
+      }
+
+      await openCustomerSheet(app, "seller", width);
+      await tap(app, "[data-customer-tile]");
+      await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === "Ama"); if (!el) return false; el.closest("button").click(); return true; })()`), "Ama");
+      await gone(app, "[data-customer-sheet]", `${width}: a customer closes the sheet`);
+      await levelsOnTile(app, `${width}, salesperson`);
+      await checkSheet(app, 2, `${width}, a salesperson with two levels`);
+
+      await openCustomerSheet(app, "three", width);
+      await app.steps(["^Next · ", "^Split payment$", "^Next$", "^Edit Cash amount$", "type:9", "^Save$", "^Back$"]);
+      await app.evaluate("history.back(), true");
+      await levelsOnTile(app, `${width}, money received`);
+      await checkSheet(app, 3, `${width}, money received`);
+      assert.deepEqual((await sheetRows(app)).map((row) => row.off), [false, true, true], `${width}: only the ticked one is not greyed`);
+      const under = await app.evaluate(`(() => { const line = ${q("[data-money-received]")}.getBoundingClientRect(), all = ${q("[data-sale-levels]")}.getBoundingClientRect();
+        return { words: ${q("[data-money-received]")}.textContent, below: line.top - Math.max(...[...document.querySelectorAll("[data-sale-level]")].map((b) => b.getBoundingClientRect().bottom)), width: line.width - all.width }; })()`);
+      assert.equal(under.words, "Money is already received for this sale. Prices stay the same.");
+      assert.ok(under.below >= 0 && Math.abs(under.width) < 1, `${width}: under the choices, full width ${JSON.stringify(under)}`);
+    });
+  });
+}
+
+test("340 and 1280: another sale level and another customer move only what they should; a salesperson's lines", { skip, timeout: 420_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const width of [340, 1280]) {
       const close = async () => { if (width < 768) { await app.evaluate("history.back(), true"); await gone(app, "[data-sale-sheet]", "closed"); } };
