@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+
+// SLOW tier. Price levels on Sell in real Edge (phones 340 and 393, wide 768 and 1280): a wholesale customer changes
+// the tile prices and the total and back, a price typed by hand stays, both answers of 17's question, a long name in
+// the picker, nothing wider than the page and the bottom bar where it was.
+const LONG = "Kwabena Asamoah-Boateng Of Adum Market Road";
+const SEEDS = {
+  levels: `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("w", "Wholesale", 1)]);
+  const milo = await createProduct({ name: "Milo 400g", price: "12", cost: "9" });
+  await db.itemPrices.add({ id: "p-w", productId: milo.id, priceLevelId: "w", pricePesewas: 1000, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
+  await recordCreditSale({ amountPesewas: 500, name: "Ama", customerPriceLevelId: "w" });
+  await recordCreditSale({ amountPesewas: 300, name: "Kofi" });
+  await recordCreditSale({ amountPesewas: 200, name: ${JSON.stringify(LONG)} });`
+};
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const SHOTS = process.env.PRICE_SHOTS_DIR;
+
+async function shot(app, name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(data, "base64"));
+}
+
+const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
+const there = (app, selector, label) => waitFor(() => app.evaluate(`!!${q(selector)}`), label);
+const gone = (app, selector, label) => waitFor(() => app.evaluate(`!${q(selector)}`), label);
+async function tap(app, selector) {
+  await waitFor(() => app.evaluate(`(() => { const el = ${q(selector)}; if (!el || el.disabled) return false; el.click(); return true; })()`), selector);
+  await sleep(250);
+}
+async function click(app, source) {
+  await app.click(source);
+  await sleep(250);
+}
+// A person's row in the picker, by the whole name.
+async function choose(app, name) {
+  await waitFor(() => app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === ${JSON.stringify(name)});
+    if (!el) return false; el.closest("button").click(); return true; })()`), `${name} in the picker`);
+  await sleep(250);
+}
+const reads = (app, expression, expected, label) => waitFor(async () => (await app.evaluate(expression)) === expected, `${label}: ${expected}`);
+const TILE_PRICE = `${q("[data-item-tile] [data-tile-price]")}.textContent`;
+const NEXT = `[...document.querySelectorAll("button")].find((b) => b.textContent.startsWith("Next · "))?.textContent`;
+const OWED = `${q("[data-owed-tile]")}?.textContent`;
+const QUESTION = '[role="alertdialog"]';
+const noSideways = async (app, width, label) => {
+  const found = await app.evaluate("document.documentElement.scrollWidth");
+  assert.ok(found <= width, `${label}: no sideways scroll (${found})`);
+};
+// Where Sell's bottom bar stands.
+const bar = (app) => app.evaluate(`(() => {
+  const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), Math.round(r.left), Math.round(r.width)]; };
+  const next = [...document.querySelectorAll("button")].find((b) => b.textContent.startsWith("Next · "));
+  return { next: box(next), summary: box(${q("[data-sale-summary]")}), tabs: box(${q("[data-tab-bar]")}) };
+})()`);
+
+// Both answers of the question on 17. The sale's customer is removed before it; `full` and `cut` are the owed amounts
+// at Retail and at Wholesale.
+async function bothAnswers(app, width, { full, cut }) {
+  await reads(app, OWED, `Owed${full}`, `${width}: 17`);
+  await choose(app, "Ama");
+  await there(app, QUESTION, `${width}: the question`);
+  const asked = await app.evaluate(`(() => { const box = ${q(QUESTION)};
+    return { words: box.textContent, buttons: [...box.querySelectorAll("button")].map((b) => [b.textContent.trim(), b.getBoundingClientRect().height]) }; })()`);
+  assert.match(asked.words, /Use Ama’s Wholesale prices\?/);
+  assert.deepEqual(asked.buttons.map(([words]) => words), ["Use Wholesale prices", "Keep Retail prices"], `${width}: two answers, no Back and no Cancel`);
+  assert.ok(asked.buttons.every(([, height]) => height >= 47.5), `${width}: the answers are ${asked.buttons}`);
+  await noSideways(app, width, `${width}: the question`);
+  await shot(app, `${width}-question`);
+  await click(app, "^Keep Retail prices$");
+  await gone(app, QUESTION, `${width}: Keep closes it`);
+  await reads(app, OWED, `Owed${full}`, `${width}: Keep`);
+
+  await choose(app, "Kofi");
+  assert.equal(await app.evaluate(`!!${q(QUESTION)}`), false, `${width}: the same level asks nothing`);
+  await choose(app, "Ama");
+  await there(app, QUESTION, `${width}: asked again`);
+  await click(app, "^Use Wholesale prices$");
+  await gone(app, QUESTION, `${width}: Use closes it`);
+  await reads(app, OWED, `Owed${cut}`, `${width}: Use`);
+}
+
+test("phones 340 and 393: the level on the tiles and the total, a typed amount, 17's question and a long name", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const width of [340, 393]) {
+      await app.open("levels", width, 700);
+      await there(app, "[data-customer-tile]", `${width}: the tile`);
+      // A typed amount becomes the Other amount line; its price is the person's own, at every level.
+      await app.sellByAmount();
+      await click(app, "^5$");
+      await click(app, "^Sell with items$");
+      await there(app, "[data-item-tile]", `${width}: the items`);
+      await tap(app, "[data-item-tile]");
+      await there(app, "[data-sale-summary]", `${width}: the summary`);
+      await reads(app, NEXT, "Next · ₵17.00", `${width}: Retail`);
+      await reads(app, TILE_PRICE, "₵12.00", `${width}: Retail tile`);
+      const before = await bar(app);
+
+      await tap(app, "[data-customer-tile]");
+      await choose(app, "Ama");
+      await gone(app, "[data-customer-sheet]", `${width}: a customer closes the sheet`);
+      await reads(app, TILE_PRICE, "₵10.00", `${width}: Wholesale tile`);
+      await reads(app, NEXT, "Next · ₵15.00", `${width}: Wholesale total, the typed 5 kept`);
+      assert.deepEqual(await bar(app), before, `${width}: Next, the summary button and the tab bar are where they were`);
+      await noSideways(app, width, `${width}: Sell`);
+      await shot(app, `${width}-wholesale`);
+
+      await tap(app, "[data-customer-tile]");
+      await tap(app, '[data-sale-level="base"]');
+      await tap(app, "[data-remove-customer]");
+      await tap(app, '[data-customer-sheet] [aria-label="Close"]');
+      await reads(app, TILE_PRICE, "₵12.00", `${width}: back to Retail tile`);
+      await reads(app, NEXT, "Next · ₵17.00", `${width}: back to Retail`);
+      assert.deepEqual(await bar(app), before, `${width}: the bar after switching back`);
+
+      await click(app, "^Next · ");
+      await click(app, "^Owe$");
+      await click(app, "^Next$");
+      await bothAnswers(app, width, { full: "₵17.00", cut: "₵15.00" });
+
+      const long = await app.evaluate(`(() => { const el = [...document.querySelectorAll("[data-person-name]")].find((n) => n.textContent === ${JSON.stringify(LONG)});
+        const style = getComputedStyle(el), text = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        return { cut: style.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth, oneLine: text < parseFloat(style.lineHeight) * 1.5 }; })()`);
+      assert.deepEqual(long, { cut: true, oneLine: true }, `${width}: the long name in the picker`);
+      await noSideways(app, width, `${width}: 17`);
+      await shot(app, `${width}-owe`);
+    }
+  });
+});
+
+test("wide 768 and 1280: the level changes the pane and the tiles, and 17's question is a dialog", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    for (const width of [768, 1280]) {
+      await app.open("levels", width, 800);
+      await there(app, "[data-customer-tile]", `${width}: the tile`);
+      await tap(app, "[data-item-tile]");
+      const paneSays = (amount, label) => waitFor(() => app.evaluate(`${q('section[aria-labelledby="this-sale"]')}.textContent.includes("${amount}")`), `${width} ${label}: ${amount} in the pane`);
+      await paneSays("₵12.00", "Retail");
+
+      await tap(app, "[data-customer-tile]");
+      await there(app, "[data-wide-dialog] [data-person-name]", `${width}: the dialog`);
+      await choose(app, "Ama");
+      await gone(app, "[data-wide-dialog]", `${width}: a customer closes it`);
+      await reads(app, TILE_PRICE, "₵10.00", `${width}: Wholesale tile`);
+      await paneSays("₵10.00", "Wholesale");
+      await noSideways(app, width, `${width}: Sell`);
+      await shot(app, `${width}-wholesale`);
+
+      await tap(app, "[data-customer-tile]");
+      await tap(app, '[data-wide-dialog] [data-sale-level="base"]');
+      await tap(app, "[data-wide-dialog] [data-remove-customer]");
+      await tap(app, '[data-wide-dialog] [aria-label="Close"]');
+      await reads(app, TILE_PRICE, "₵12.00", `${width}: back to Retail`);
+      await paneSays("₵12.00", "back to Retail");
+
+      await click(app, "^Owe$");
+      await click(app, "^Next$");
+      await bothAnswers(app, width, { full: "₵12.00", cut: "₵10.00" });
+    }
+  });
+});
