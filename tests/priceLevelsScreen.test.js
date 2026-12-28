@@ -370,7 +370,10 @@ test("wide: a large dialog, the first level chosen; typed names are kept between
   assert.match(dialog().props.className, /w-\[720px\]/);
   const current = () => textOf(rows(app).find((node) => node.props["aria-current"] === "true") ?? "").trim();
   assert.equal(current(), "Retail");
-  assert.equal(input(app).props.readOnly, true);
+  // Wide, the base level's name is words, not a field, and it has no actions row.
+  assert.equal(input(app), undefined);
+  assert.equal(textOf(marked(app, "data-price-level-base-name")[0]).trim(), "NameRetail");
+  assert.equal(marked(app, "data-price-level-actions").length, 0);
 
   await tapRow(app, "Wholesale");
   await type(app, "Whole typed");

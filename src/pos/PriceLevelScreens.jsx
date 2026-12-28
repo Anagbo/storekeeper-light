@@ -10,7 +10,7 @@ import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { TextInput } from "./fields.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { posText as t } from "./i18n.js";
-import { AddButton, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
+import { AddButton, ChoiceChip, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { ScreenHeader, SheetHeader } from "./ScreenHeader.jsx";
 import { SETTINGS_CARD } from "./SettingsPane.jsx";
 import WideDialog from "./WideDialog.jsx";
@@ -107,34 +107,56 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
     void run(() => archivePriceLevel(level.id), onArchived, "priceLevels.archiveFailed");
   }
 
+  // A press leaves the focus (and the phone keyboard) on Name; from the keyboard it goes back there. Wide: the
+  // choice buttons of the customer form; they fill the field and are no toggles.
+  const Suggestion = wide ? ChoiceChip : PosSecondaryButton;
+  const suggestionLook = wide ? { className: "max-w-full break-words px-4 text-[17px]", "aria-pressed": undefined } : { className: "min-h-12! max-w-full" };
+  const saveButton = !base && (
+    <PosPrimaryButton type="submit" data-price-level-save="" disabled={busy} className={wide ? "min-w-40 max-w-44" : ""}>{t("items.save")}</PosPrimaryButton>
+  );
+  const archiveButton = level && !base && (
+    <PosSecondaryButton type="button" data-price-level-archive="" disabled={busy} onClick={archive}
+      className={wide ? "min-h-14! w-full min-w-40 max-w-44 border-2! text-[#0F172A]!" : "mt-6 w-full"}>{t("priceLevels.archive")}</PosSecondaryButton>
+  );
+
   return (
-    <form data-price-level-form="" onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-3">
-      <label className="block min-w-0">
-        <span className="mb-1 block text-lg font-name">{t("priceLevels.name")}</span>
-        <TextInput fieldType="freeText" placeholderException="priceLevelName" data-price-level-input="" maxLength={PRICE_LEVEL_NAME_MAX} value={name} readOnly={base} autoFocus={!level}
-          ref={inputRef} onChange={(event) => type(event.target.value)} {...fieldErrorProps(Boolean(formErrors.message), errorId)}
-          className={`h-14 w-full min-w-0 rounded-2xl border border-slate-500 px-3 text-lg ${base ? "bg-light-page" : ""}`} />
-      </label>
+    <form data-price-level-form="" onSubmit={submit} noValidate className={`flex min-w-0 flex-col gap-3 ${wide ? "min-h-full" : ""}`}>
+      {wide && base ? (
+        // The base level cannot be renamed: its name is words, not a field.
+        <div data-price-level-base-name="" className="min-w-0">
+          <span className="mb-1 block text-lg font-name">{t("priceLevels.name")}</span>
+          <p className="flex min-h-14 items-center break-words text-lg text-[#0F172A]">{name}</p>
+        </div>
+      ) : (
+        <label className="block min-w-0">
+          <span className="mb-1 block text-lg font-name">{t("priceLevels.name")}</span>
+          <TextInput fieldType="freeText" placeholderException="priceLevelName" data-price-level-input="" maxLength={PRICE_LEVEL_NAME_MAX} value={name} readOnly={base} autoFocus={!level}
+            ref={inputRef} onChange={(event) => type(event.target.value)} {...fieldErrorProps(Boolean(formErrors.message), errorId)}
+            className={`h-14 w-full min-w-0 rounded-2xl border border-slate-500 px-3 text-lg ${base ? "bg-light-page" : ""}`} />
+        </label>
+      )}
       {formErrors.message && <p id={errorId} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{formErrors.message}</p>}
       {/* A failed save or Archive, drawn as the Signature amount sheet draws its own; each has its own words. */}
       {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t(failed)}</p>}
       {suggestions.length > 0 && (
         <div data-price-level-suggestions="" className="flex min-w-0 flex-wrap gap-2">
           {suggestions.map((word) => (
-            // A press leaves the focus (and the phone keyboard) on Name; from the keyboard it goes back there.
-            <PosSecondaryButton key={word} type="button" data-price-level-suggestion="" disabled={busy} className={`min-h-12! max-w-full ${wide ? "min-w-40" : ""}`}
-              onMouseDown={(event) => event.preventDefault()} onClick={() => { type(word); inputRef.current?.focus?.(); }}>{word}</PosSecondaryButton>
+            <Suggestion key={word} type="button" data-price-level-suggestion="" disabled={busy} {...suggestionLook}
+              onMouseDown={(event) => event.preventDefault()} onClick={() => { type(word); inputRef.current?.focus?.(); }}>{word}</Suggestion>
           ))}
         </div>
       )}
-      {!base && (
-        <div className={wide ? "flex justify-end" : ""}>
-          <PosPrimaryButton type="submit" data-price-level-save="" disabled={busy} className={wide ? "max-w-60" : ""}>{t("items.save")}</PosPrimaryButton>
+      {wide ? !base && (
+        // One actions row at the foot of the pane: Archive at the left, Save at the right.
+        <div data-price-level-actions="" className="mt-auto flex items-center justify-between gap-3 border-t border-edge pt-3">
+          {archiveButton || <span />}
+          {saveButton}
         </div>
-      )}
-      {level && !base && (
-        <PosSecondaryButton type="button" data-price-level-archive="" disabled={busy} className={`mt-6 ${wide ? "min-w-40 max-w-60 self-start" : "w-full"}`}
-          onClick={archive}>{t("priceLevels.archive")}</PosSecondaryButton>
+      ) : (
+        <>
+          {saveButton && <div>{saveButton}</div>}
+          {archiveButton}
+        </>
       )}
     </form>
   );
@@ -194,9 +216,15 @@ function PriceLevelsDialog({ onClose }) {
     <WideDialog size="large" label={t("settings.prices")} onClose={onClose}>
       <SheetHeader title={t("priceLevels.title")} onClose={onClose} closeLabel={t("collect.close")} />
       {levels && (
-        <div ref={panesRef} data-price-levels-panes="" className="mt-4 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-6">
-          <LevelList wide levels={levels} selected={selected} onSelect={setChosen} onAdd={() => setChosen(NEW_LEVEL)} />
-          <LevelForm wide key={selected} level={level} levels={levels} draft={drafts[selected]} onDraft={(value) => setDraft(selected, value)} onSaved={done} onArchived={() => done(null)} />
+        // One height whichever level is chosen, so the dialog never jumps; a pane with more scrolls inside. The panes'
+        // own 4px keeps a focus ring from being cut.
+        <div ref={panesRef} data-price-levels-panes="" className="-mx-1 mt-3 grid h-[420px] max-h-[calc(100dvh-150px)] shrink-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[minmax(0,1fr)] gap-4">
+          <div data-price-levels-list-pane="" className="min-h-0 overflow-y-auto p-1">
+            <LevelList wide levels={levels} selected={selected} onSelect={setChosen} onAdd={() => setChosen(NEW_LEVEL)} />
+          </div>
+          <div data-price-levels-detail-pane="" className="min-h-0 overflow-y-auto p-1">
+            <LevelForm wide key={selected} level={level} levels={levels} draft={drafts[selected]} onDraft={(value) => setDraft(selected, value)} onSaved={done} onArchived={() => done(null)} />
+          </div>
         </div>
       )}
     </WideDialog>

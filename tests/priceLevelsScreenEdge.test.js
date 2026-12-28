@@ -86,6 +86,23 @@ async function checkRow(app, width, label) {
   assert.ok(row.left >= 0 && row.right <= width && row.scrollWidth <= width, `${label}: nothing overflows`);
 }
 
+// Wide: the actions row of the right pane (PL-7 F3). words: its buttons, left to right.
+async function actionsRow(app, width, words) {
+  const found = await app.evaluate(`(() => { const row = ${q("[data-price-level-actions]")}, at = row.getBoundingClientRect(), form = ${q("[data-price-level-form]")}.getBoundingClientRect();
+    return { divider: getComputedStyle(row).borderTopWidth, atBottom: form.bottom - at.bottom, left: at.left, right: at.right, buttons: [...row.querySelectorAll("button")].map((b) => { const r = b.getBoundingClientRect();
+      return { word: b.textContent.trim(), left: r.left, right: r.right, top: r.top, width: r.width, height: r.height, border: getComputedStyle(b).borderTopWidth, whole: b.scrollWidth <= b.clientWidth }; }) }; })()`);
+  const told = `${width}: ${JSON.stringify(found)}`;
+  assert.deepEqual(found.buttons.map((b) => b.word), words, told);
+  assert.ok(found.divider === "1px" && Math.abs(found.atBottom) < 2, told);
+  for (const b of found.buttons) assert.ok(b.width >= 159.5 && b.width <= 240.5 && b.height >= 47.5 && b.height <= 56.5 && b.whole, told);
+  assert.ok(Math.abs(found.buttons.at(-1).right - found.right) < 2, told);
+  if (words.length === 2) {
+    const [archive, save] = found.buttons;
+    assert.ok(Math.abs(archive.left - found.left) < 2 && archive.border === "2px", told);
+    assert.ok(Math.abs(archive.height - save.height) < 1 && Math.abs(archive.top - save.top) < 1 && archive.right < save.left, told);
+  }
+}
+
 // The suggestions of a new level: under Name and before Save, 48px high. One fills the field, which keeps
 // (on the phone) or takes back (from the keyboard) the focus, and nothing is made. Phone: a real press.
 async function checkSuggestions(app, width) {
@@ -98,7 +115,8 @@ async function checkSuggestions(app, width) {
     assert.ok(b.height >= 47.5 && b.height <= 48.5, `${width}: ${b.word} is ${b.height}px high`);
     assert.ok(b.size >= 17, `${width}: ${b.word} is ${b.size}px`);
     assert.ok(b.between, `${width}: ${b.word} between Name and Save`);
-    if (width >= 768) assert.ok(b.width >= 160 && b.width <= 240.5, `${width}: ${b.word} is ${b.width}px wide`);
+    // Wide they are the choice pills of the customer form, as wide as their word, in one row under Name.
+    if (width >= 768) assert.ok(b.width >= 47.5 && b.width <= 240.5, `${width}: ${b.word} is ${b.width}px wide`);
   }
   const held = await app.evaluate("window.__levelCount()");
   const field = () => app.evaluate(`((el) => ({ value: el.value, focused: el === document.activeElement }))(${q("[data-price-level-input]")})`);
@@ -252,7 +270,7 @@ test("wide 768, 1024 and 1280: two panes in one dialog, and the keyboard path", 
       await press.enter(app);
       await waitFor(() => app.evaluate(`${q("[data-price-level-input]")}.value === "Trade"`), `${width}: Enter selects`);
       assert.equal(await active(app), "row Trade");
-      for (const next of ["row Staff", "add", "input", "save", "archive", "Close"]) {
+      for (const next of ["row Staff", "add", "input", "archive", "save", "Close"]) {
         await press.tab(app);
         assert.equal(await active(app), next, `${width}: the Tab order`);
       }
@@ -260,6 +278,21 @@ test("wide 768, 1024 and 1280: two panes in one dialog, and the keyboard path", 
       for (const size of buttons) assert.ok(size >= 160 && size <= 240.5, `${width}: a button of ${size}px`);
       const right = await app.evaluate(`Math.abs(${q("[data-price-level-save]")}.getBoundingClientRect().right - ${q("[data-price-level-form]")}.getBoundingClientRect().right)`);
       assert.ok(right < 2, `${width}: Save at the right`);
+      // One actions row under a divider: Archive at the left edge, Save at the right, the same height.
+      await actionsRow(app, width, ["Archive", "Save"]);
+      // The dialog keeps its size whichever level is chosen; the base level is words with no actions.
+      const height = () => app.evaluate(`${q("[data-wide-dialog]")}.getBoundingClientRect().height`);
+      const held = await height();
+      await shot(app, `${width}-dialog-existing`);
+      await tapName(app, "Retail");
+      assert.deepEqual(await app.evaluate(`[${q("[data-price-level-base-name] p")}.textContent, !!${q("[data-price-level-input]")}, !!${q("[data-price-level-actions]")}]`), ["Retail", false, false], `${width}: the base level`);
+      assert.equal(await height(), held, `${width}: the base level, the same height`);
+      await shot(app, `${width}-dialog-base`);
+      await tap(app, "[data-price-level-add]");
+      await actionsRow(app, width, ["Save"]);
+      assert.equal(await height(), held, `${width}: a new level, the same height`);
+      await shot(app, `${width}-dialog-new`);
+      await tapName(app, "Trade");
 
       // Escape drops a typed name, with no question, and the focus returns to the Prices row.
       await typeName(app, "Half typed");
