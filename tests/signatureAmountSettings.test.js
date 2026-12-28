@@ -51,7 +51,8 @@ for (const width of [undefined, 1280]) {
   test(`${where}: a shop that never saved it shows the default, in the row before Prices`, async () => {
     const app = await openSettings({ width });
     assert.equal(shownAmount(app), "₵50.00");
-    assert.match(textOf(card(app, width)), /Signature amount\s*₵50\.00\s*Prices\s*$/);
+    // Each row says its hint right after its label, inside the one button.
+    assert.match(textOf(card(app, width)), /Signature amount\s*When a customer must sign for credit\.\s*₵50\.00\s*Prices\s*Sell at retail, wholesale or other prices\.\s*$/);
     assert.doesNotMatch(app.text(), /asks your customer to sign/, "the helper line is in the sheet only");
     assert.equal(await stored(), undefined, "opening Settings saves nothing");
   });

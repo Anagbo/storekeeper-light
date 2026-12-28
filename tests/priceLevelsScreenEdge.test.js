@@ -78,8 +78,13 @@ async function checkSizes(app, scope, width, label) {
 async function checkRow(app, width, label) {
   const row = await waitFor(() => app.evaluate(`(() => { const row = ${q("[data-prices-row]")}; if (!row) return null; row.scrollIntoView({ block: "center" });
     const b = row.querySelector("button"); const r = b.getBoundingClientRect(); const last = row.parentElement.lastElementChild === row;
-    return { height: r.height, left: r.left, right: r.right, last, text: b.textContent.trim(), size: parseFloat(getComputedStyle(b.querySelector("span")).fontSize), scrollWidth: document.documentElement.scrollWidth }; })()`), `${label}: the Prices row`);
+    const name = b.querySelector("[data-row-name]"), hint = b.querySelector("[data-row-hint]"), a = b.querySelector("[data-row-arrow]").getBoundingClientRect(), h = hint.getBoundingClientRect();
+    return { height: r.height, left: r.left, right: r.right, last, text: name.textContent, size: parseFloat(getComputedStyle(name).fontSize), hint: hint.textContent, hintSize: getComputedStyle(hint).fontSize,
+      under: h.top >= name.getBoundingClientRect().bottom - 0.5, before: h.right <= a.left + 0.5, off: Math.abs((a.top + a.bottom) / 2 - (r.top + r.bottom) / 2), arrowRight: r.right - a.right,
+      scrollWidth: document.documentElement.scrollWidth }; })()`), `${label}: the Prices row`);
   assert.equal(row.text, "Prices", label);
+  assert.deepEqual([row.hint, row.hintSize, row.under, row.before], ["Sell at retail, wholesale or other prices.", "13px", true, true], `${label}: ${JSON.stringify(row)}`);
+  assert.ok(row.off <= 1.5 && row.arrowRight <= 20, `${label}: the chevron at the right, centred (${JSON.stringify(row)})`);
   assert.ok(row.last, `${label}: the last row`);
   assert.ok(row.height >= 56, `${label}: ${row.height}px`);
   assert.ok(row.size >= 17, label);

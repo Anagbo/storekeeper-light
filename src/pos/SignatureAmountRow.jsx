@@ -76,10 +76,13 @@ export default function SignatureAmountRow({ amountPesewas, wide = false }) {
   }
   return (
     <div data-signature-amount-row="">
-      <button ref={rowRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`flex min-h-14 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${wide ? "py-2" : "px-4 py-3"}`}>
-        <span className={`min-w-0 font-name ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signatureAmount")}</span>
+      <button ref={rowRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`flex min-h-14 w-full min-w-0 items-center justify-between gap-x-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${wide ? "py-2" : "px-4 py-3"}`}>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span data-row-name="" className={`break-words font-name ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.signatureAmount")}</span>
+          <span data-row-hint="" className="break-words text-helper font-body leading-snug text-[#475569]">{t("settings.signatureAmountHint")}</span>
+        </span>
         {/* The amount and the arrow of a row that opens something (as MoMo payments) stay together. */}
-        <span className="ml-auto flex min-w-0 items-center gap-3">
+        <span className="flex shrink-0 items-center gap-3">
           <span data-signature-amount-value="" className="text-lg font-amount tabular-nums text-[#0F172A]">{amountPesewas > 0 ? formatGhs(amountPesewas) : t("settings.signatureAmountNever")}</span>
           <ChevronRight data-row-arrow="" size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
         </span>

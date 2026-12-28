@@ -510,9 +510,11 @@ const ENGLISH = Object.freeze({
   "settings.signatureAmount": "Signature amount",
   "settings.signatureAmountHelp": "Credit of this amount or more asks your customer to sign. Leave empty to never ask.",
   "settings.signatureAmountNever": "Never",
+  "settings.signatureAmountHint": "When a customer must sign for credit.",
   "settings.signatureAmountSaveFailed": "The signature amount could not be saved. Try again.",
   // Price levels (words approved 28 Dec 2026). Retail is shown for the base level, whose name is null.
   "settings.prices": "Prices",
+  "settings.pricesHint": "Sell at retail, wholesale or other prices.",
   "priceLevels.title": "Price levels",
   "priceLevels.add": "Add price level",
   "priceLevels.retail": "Retail",

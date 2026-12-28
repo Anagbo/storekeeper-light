@@ -243,7 +243,10 @@ export function PricesRow({ wide = false, onNavigate }) {
     <div data-prices-row="">
       <button ref={rowRef} type="button" aria-haspopup={wide ? "dialog" : undefined} onClick={() => (wide ? setOpen(true) : onNavigate?.("PriceLevels"))}
         className={`flex min-h-14 w-full min-w-0 items-center justify-between gap-x-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${wide ? "py-2" : "px-4 py-3"}`}>
-        <span className={`min-w-0 font-name ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.prices")}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span data-row-name="" className={`break-words font-name ${wide ? "text-[19px]" : "text-lg"}`}>{t("settings.prices")}</span>
+          <span data-row-hint="" className="break-words text-helper font-body leading-snug text-[#475569]">{t("settings.pricesHint")}</span>
+        </span>
         <ChevronRight data-row-arrow="" size={22} aria-hidden="true" className="shrink-0 text-[#475569]" />
       </button>
       {wide && open && <PriceLevelsDialog onClose={close} />}

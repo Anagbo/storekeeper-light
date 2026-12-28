@@ -70,7 +70,7 @@ test("owner: Prices is the last row of Preferences and opens the list; Back retu
   await seed(BASE);
   const app = await open({ screen: "SettingsProfitTools" });
   const card = elements(app).find((node) => node.type === "section" && node.props["aria-labelledby"] === "settings-preferences");
-  assert.match(textOf(card), /Signature amount\s*₵50\.00\s*Prices\s*$/);
+  assert.match(textOf(card), /Signature amount\s*When a customer must sign for credit\.\s*₵50\.00\s*Prices\s*Sell at retail, wholesale or other prices\.\s*$/);
   await click(app, rowButton(app));
   assert.equal(app.route, "PriceLevels");
   assert.ok(elements(app).some((node) => node.type === "section" && node.props["aria-label"] === "Prices"), "the screen is named Prices");

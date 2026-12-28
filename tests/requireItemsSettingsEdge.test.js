@@ -76,7 +76,14 @@ const SIGNATURE_ROW = `(() => {
     value: value.textContent, valueRight: value.getBoundingClientRect().right,
     // The arrow of a row that opens: after the amount, on its line, inside the row.
     arrow: (() => { const a = row.querySelector("[data-row-arrow]"); if (!a) return null; const b = a.getBoundingClientRect(), v = value.getBoundingClientRect(); return { width: b.width, left: b.left, right: b.right, off: Math.abs((b.top + b.bottom) / 2 - (v.top + v.bottom) / 2) }; })(),
-    sizes: [...row.querySelectorAll("span")].map((span) => parseFloat(getComputedStyle(span).fontSize)),
+    sizes: [...row.querySelectorAll("span")].filter((span) => !span.matches("[data-row-hint]") && !span.querySelector("[data-row-hint]")).map((span) => parseFloat(getComputedStyle(span).fontSize)),
+    // The hint of this row and of Prices: under the label, 13px, with the value and the arrow centred on the row.
+    hints: [row, document.querySelector("[data-prices-row] > button")].map((button) => {
+      const name = button.querySelector("[data-row-name]").getBoundingClientRect(), hint = button.querySelector("[data-row-hint]"), h = hint.getBoundingClientRect(), at = button.getBoundingClientRect();
+      const arrow = button.querySelector("[data-row-arrow]").getBoundingClientRect();
+      return { text: hint.textContent, size: getComputedStyle(hint).fontSize, under: h.top >= name.bottom - 0.5, inside: h.right <= arrow.left + 0.5 && h.left >= at.left, whole: hint.scrollWidth <= hint.clientWidth,
+        height: at.height, centred: Math.abs((arrow.top + arrow.bottom) / 2 - (at.top + at.bottom) / 2) };
+    }),
     // Signature amount is the row just before Prices, and Prices is the last row (contract 28 Dec 2026).
     beforePrices: Boolean(row.parentElement.nextElementSibling?.matches("[data-prices-row]")),
     pricesLast: Boolean(card.lastElementChild?.matches("[data-prices-row]"))
@@ -107,6 +114,8 @@ function checkRow(row, at) {
   assert.ok(row.arrow && row.arrow.width > 0, `${at}: the arrow is drawn`);
   assert.ok(row.arrow.left >= row.valueRight && row.arrow.right <= row.right + 0.5 && row.arrow.off <= 2, `${at}: the arrow is after the amount, on its line (${JSON.stringify(row.arrow)})`);
   assert.ok(row.sizes.every((size) => size >= 17), `${at}: 17px or larger (${row.sizes})`);
+  assert.deepEqual(row.hints.map((hint) => hint.text), ["When a customer must sign for credit.", "Sell at retail, wholesale or other prices."], `${at}: the hints`);
+  for (const hint of row.hints) assert.ok(hint.size === "13px" && hint.under && hint.inside && hint.whole && hint.height >= 56 && hint.centred <= 1.5, `${at}: ${JSON.stringify(hint)}`);
   assert.ok(row.scrollWidth <= row.innerWidth, `${at}: no sideways scroll`);
 }
 
