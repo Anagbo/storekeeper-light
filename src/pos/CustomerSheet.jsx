@@ -122,7 +122,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
   const rows = switches ? sale.choices : own.length > 1 ? sale.choices.filter((choice) => own.includes(choice.id)) : [];
   const hasRows = rows.length > 0;
   const levels = hasRows && (
-    <div role="group" aria-label={t("sale.sellingAt", { level: sale.level.name })} data-sale-levels="" className="flex flex-col gap-2">
+    <div role="group" aria-label={t("sale.sellingAt", { level: sale.level.name })} aria-describedby={held ? "sale-money-received" : undefined} data-sale-levels="" className="flex flex-col gap-2">
       {rows.map((choice, index) => {
         const on = choice.id === sale.level.id;
         return (
@@ -142,6 +142,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
           </button>
         );
       })}
+      {held && <p id="sale-money-received" data-money-received="" className="font-body text-helper text-[#475569]">{t("sale.moneyReceived")}</p>}
     </div>
   );
   // Edit contact and Remove: two equal buttons on the phone, together under the search on wide.

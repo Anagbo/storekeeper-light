@@ -117,6 +117,7 @@ test("without change_sale_price_level: no rows without a customer or for a retai
   await pick(app, "Ama");
   await openSheet(app);
   assert.deepEqual(rowNames(app), ["Retail", "Wholesale", "Distributor"]);
+  assert.equal(marked(app, "data-money-received").length, 0, "no money held, no reason line");
   await pick(app, "Ama");
   await openSheet(app);
   await closeSheet(app);
@@ -221,6 +222,11 @@ async function nothingMoves(app) {
   stays();
   await openSheet(app);
   assert.deepEqual(rows(app).map((node) => node.props.disabled), [true, false, true]);
+  // The reason is under the greyed rows and describes their group.
+  const reason = marked(app, "data-money-received")[0];
+  assert.equal(textOf(reason), "Money is already received for this sale. Prices stay the same.");
+  assert.match(reason.props.className, /text-helper/);
+  assert.equal(marked(app, "data-sale-levels")[0].props["aria-describedby"], reason.props.id);
   await row(app, "Retail");
   stays();
   await openEditor(app);
