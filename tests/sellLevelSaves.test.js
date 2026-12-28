@@ -106,6 +106,9 @@ test("a credit sale: the debt, the lines and the invoice use the charged price; 
   await app.settle();
   nodes(app).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   await settled(app);
+  // Esi buys at Retail and the sale is at Wholesale, so 34 asks as 17 does (PL-5c).
+  await app.tap("Keep Wholesale prices");
+  await settled(app);
   await app.tap(/^Save/);
   await settled(app);
   assert.equal(app.route, "CreditSaved", app.text());

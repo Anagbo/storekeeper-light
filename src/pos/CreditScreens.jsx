@@ -186,12 +186,30 @@ export function NewPerson({ params, onBack, onNavigate, onUpdateParams, onPick, 
     return () => { active = false; };
   }, [name, phone]);
 
+  // Price levels: in a sale the question of 17 is asked here too, before going on to 18.
+  const level = useSaleLevelQuestion(params);
+  // A second Next while the first is on its way does nothing.
+  const goingRef = useRef(false);
+
   function goOn(customer, extra = {}) {
     if (onPick) {
       onPick(customer, Boolean(extra.isNewCustomer));
       return;
     }
-    onNavigate(params.manualDebt ? "ManualDebtAmount" : "WhenWillTheyPay", { ...params, customer, ...extra });
+    const next = () => onNavigate(params.manualDebt ? "ManualDebtAmount" : "WhenWillTheyPay", { ...params, customer, ...extra });
+    // A person with no id yet cannot be the draft's customer: a Keep for them is remembered here, so Back from 18 and
+    // Next again does not ask a second time.
+    const unsaved = customer.id ? "" : customer.nameLower;
+    if (params.manualDebt || (unsaved && params.newPersonKeptLevel === unsaved)) {
+      next();
+      return;
+    }
+    if (goingRef.current) return;
+    goingRef.current = true;
+    void level.take(customer, (kept) => {
+      if (kept && unsaved) onUpdateParams?.({ newPersonKeptLevel: unsaved });
+      next();
+    });
   }
 
   function continueWithNewCustomer(event) {
@@ -263,6 +281,7 @@ export function NewPerson({ params, onBack, onNavigate, onUpdateParams, onPick, 
     <PosPage className={`flex flex-col gap-3 ${wide ? "" : BOTTOM_ROW_PAGE}`}>
       <ScreenHeader title={t("credit.newPerson")} onBack={wide ? onBack : undefined} />
       {form}
+      {level.question}
     </PosPage>
   );
 }

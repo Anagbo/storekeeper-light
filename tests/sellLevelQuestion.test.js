@@ -230,7 +230,6 @@ test("no money received: a split only filled in by the screen, or with all of it
   assert.equal(owed(app), "Owed₵10.00");
 });
 
-/* ITEM3
 // 34 New person, from 17.
 async function newPerson(app, name, levelId) {
   await app.tap(/New person$/);
@@ -344,7 +343,22 @@ test("the phone's back on 34's question is Keep", async () => {
   assert.deepEqual(lines(), [[1200, 1200]]);
 });
 
-ITEM3 */
+test("wide: 34 asks in the wide dialog too", async () => {
+  const app = await start({ width: 1024 });
+  nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
+  await settled(app);
+  await app.tap("Owe");
+  await app.tap("Next");
+  await settled(app);
+  await newPerson(app, "yaw", "w");
+  await submit(app);
+  assert.equal(marked(app, "data-wide-dialog").length, 1);
+  await answer(app, "Use Wholesale prices");
+  assert.equal(marked(app, "data-wide-dialog").length, 0);
+  assert.equal(app.route, "WhenWillTheyPay");
+  assert.equal(app.params.amountPesewas, 1000);
+});
+
 test("wide: the question is the wide dialog, and Use prices the sale again", async () => {
   const app = await start({ width: 1024 });
   nodes(app).find((node) => node.props?.["data-item-tile"] === "Milo").props.onClick();
