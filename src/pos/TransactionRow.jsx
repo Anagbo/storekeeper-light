@@ -57,9 +57,11 @@ export function TransactionRow({ row, onOpen, hidden = false }) {
           data-row-open=""
           aria-label={label}
           onClick={() => onOpen(row.id)}
-          className={`flex min-h-14 w-full min-w-0 flex-col gap-1.5 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left ${row.undone ? "text-[#475569]" : "text-[#0F172A]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
+          className={`flex min-h-14 w-full min-w-0 rounded-[18px] ${SECONDARY_FILL} px-[15px] py-[11px] text-left ${row.undone ? "text-[#475569]" : "text-[#0F172A]"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}
         >
-          {lines}
+          {/* The two lines are in a box of their own, never laid out by the button: before Chrome 133 a button is
+              align-items: flex-start by itself, and its lines shrink to their words. */}
+          <div className="flex w-full min-w-0 flex-col gap-1.5">{lines}</div>
         </button>
       </div>
     );
