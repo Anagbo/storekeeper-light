@@ -530,6 +530,10 @@ const ENGLISH = Object.freeze({
   "items.levelPrice": "{level} price",
   "items.levelPriceHint": "Empty means the {base} price.",
   "customers.priceLevel": "Price level",
+  // Price levels on Sell: the customer tile and its sheet (design sections 10 and 11).
+  "sale.customer": "Customer",
+  "sale.sellingAt": "Selling at {level}",
+  "sale.sellingFor": "Selling at {level} prices for {name}.",
   "settings.versionLine": "Version {version} ({commit})",
   "settings.momoPayments": "MoMo payments",
   "settings.momoSetUp": "Set up",

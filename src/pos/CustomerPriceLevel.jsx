@@ -7,7 +7,7 @@ import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { useOtherSellerChosen } from "./otherSeller.js";
 import { ChoiceChip } from "./PosComponents.jsx";
-import { priceLevelName } from "./priceLevelName.js";
+import { priceLevelChoices, priceLevelName } from "./priceLevelName.js";
 
 // Price level on the customer forms (34 New person, Edit contact): one choice among the levels in use, the base
 // level first. Only for manage_price_levels, with nobody else chosen on 87, and only in a shop with two or more
@@ -19,9 +19,7 @@ async function loadChoices(customerId) {
   const active = await levelsActive();
   if (!sellsAtLevels(active)) return null;
   const stored = customerId ? (await db.customers.get(customerId))?.priceLevelId : undefined;
-  const levels = active.map((level) => ({ id: level.id, name: priceLevelName(level) }));
-  if (!active.some((level) => level.isBase === true)) levels.unshift({ id: null, name: t("priceLevels.retail") });
-  return { levels, current: effectiveLevelId(stored, await db.priceLevels.toArray()) };
+  return { levels: priceLevelChoices(active), current: effectiveLevelId(stored, await db.priceLevels.toArray()) };
 }
 
 // customerId: the saved person, or nothing for a new one. typed: a choice kept from before (34's draft).

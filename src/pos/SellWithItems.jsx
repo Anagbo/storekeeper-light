@@ -4,6 +4,7 @@ import { formatGhs } from "../lib/money.js";
 import { saleLineCount } from "../lib/saleItems.js";
 import { saleStripPlacement } from "../config/saleStrip.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
+import CustomerTile from "./CustomerTile.jsx";
 import { PosPage } from "./PosComponents.jsx";
 import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
@@ -134,6 +135,8 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
         {topStrip && <div data-sale-strip-top="" className={typing ? "hidden" : "-mt-[14px]"}>{topStrip}</div>}
         {topNote}
         {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
+        {/* Price levels: the customer and the level of the sale, above the items; nothing in a shop with one level. */}
+        <CustomerTile />
         <ItemSearch query={sale.query} onChange={sale.setQuery} />
 
         <SellTiles sale={sale} tight onNewItem={() => onNavigate("NewItem")} />
