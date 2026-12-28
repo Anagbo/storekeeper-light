@@ -7,8 +7,12 @@ import { fileURLToPath } from "node:url";
 const sourceRoot = fileURLToPath(new URL("../src/", import.meta.url));
 
 // Each entry identifies one cap or fixed-width equivalent and where it is allowed.
-// sweep_30b point 33 (23 Dec 2026): the buttons of a wide dialog are as wide as the dialog, so no dialog is listed.
+// sweep_30b point 33 (23 Dec 2026): the buttons of a wide dialog are as wide as the dialog, so no dialog is listed
+// but the ones decided otherwise (sheet_no_back, the Signature amount dialog, 17's price level question).
 const allowed = {
+  "LeaveDraftDialog.jsx": [
+    ["wideDialog && narrowOnWide", "w-60", "wide price level question of 17 and 34, both answers (28 Dec 2026)"]
+  ],
   "LookRow.jsx": [
     ['wide ? "w-[208px]"', "w-[208px]", "wide Settings Colours and Excel look dropdowns and their My plan (beside the hint, wide_v2)"]
   ],
