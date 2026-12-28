@@ -41,7 +41,8 @@ export function useItemLevelPrices(itemId) {
   const manages = useCan("manage_price_levels");
   const alone = useOtherSellerChosen() === false;
   const allowed = manages && alone;
-  const data = useLiveQuery(() => (allowed ? loadLevelFields(itemId) : null), [allowed, itemId]) ?? null;
+  const found = useLiveQuery(() => (allowed ? loadLevelFields(itemId) : null), [allowed, itemId]);
+  const data = found?.levels ? found : null;
   // The saved values as first read (and as last saved): like the other fields, they are what typing is compared with.
   const [held, setHeld] = useState({});
   const [typed, setTyped] = useState({});

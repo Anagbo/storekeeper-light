@@ -32,7 +32,7 @@ export function useCustomerPriceLevel(customerId, typed) {
   const allowed = manages && alone;
   const data = useLiveQuery(() => (allowed ? loadChoices(customerId) : null), [allowed, customerId]) ?? null;
   const [choice, setChoice] = useState(typed);
-  if (!allowed || !data) return { levels: null, value: undefined, changed: undefined, choose: setChoice };
+  if (!allowed || !data?.levels) return { levels: null, value: undefined, changed: undefined, choose: setChoice };
   const value = data.levels.some((level) => level.id === choice) ? choice : data.current;
   return { levels: data.levels, value, changed: value === data.current ? undefined : value, choose: setChoice };
 }
@@ -40,7 +40,9 @@ export function useCustomerPriceLevel(customerId, typed) {
 // For the customers list: a person's level name, or "" at the base level (an archived or unknown level counts as
 // the base). customers: the saved records.
 export function useCustomerLevelName(customers) {
-  const levels = useLiveQuery(() => db.priceLevels.toArray(), []) ?? [];
+  const found = useLiveQuery(() => db.priceLevels.toArray(), []);
+  // Only a list is read: until the levels are loaded there is no tag.
+  const levels = Array.isArray(found) ? found : [];
   const stored = new Map(customers.map((customer) => [customer.id, customer.priceLevelId]));
   return (customerId) => {
     const id = effectiveLevelId(stored.get(customerId), levels);
