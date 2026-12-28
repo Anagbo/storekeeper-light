@@ -304,7 +304,13 @@ test("a 40-character name and GH₵12,345.00: the amount never wraps in the row 
   assert.equal(textOf(amount), `${screenMoney(1234500)}`);
   assert.match(amount.props.className, /whitespace-nowrap/);
   assert.match(byData(listColumn(app), "data-owed-total")[0].props.className, /whitespace-nowrap/);
-  assert.match(byData(listColumn(app), "data-party-name")[0].props.className, /line-clamp-2/);
+  // PL-9 (28 Dec 2026): on the Owed card the name is one line, cut with an ellipsis; the button still names it in full.
+  assert.match(byData(listColumn(app), "data-party-name")[0].props.className, /\btruncate\b/);
+  assert.ok(rowButton(app, LONG_NAME), "the whole name is in the row's accessible name");
+  // Only the row was decided: in the pane beside it the name is whole and may wrap.
+  const paneName = all(byData(detailColumn(app), "data-balance-card")[0]).find((node) => node?.type === "p" && textOf(node).includes(LONG_NAME));
+  assert.ok(paneName, "the whole name in the pane");
+  assert.doesNotMatch(paneName.props.className, /truncate|line-clamp|whitespace-nowrap/);
 });
 
 test("phone below 768 is unchanged: no columns, the phone rows with Collect, WhatsApp and Call", async () => {
