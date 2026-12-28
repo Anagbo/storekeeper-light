@@ -88,7 +88,11 @@ async function openSale(app, width) {
   await app.menuRow("Today");
   await waitFor(() => app.evaluate(SALE_ROW), "the sale of the four items");
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-sale-card]")`), "Sale recorded");
-  if (width > 340) await app.send("Emulation.setDeviceMetricsOverride", { width, height: 1600, deviceScaleFactor: 2, mobile: false });
+  if (width > 340) {
+    await app.send("Emulation.setDeviceMetricsOverride", { width, height: 1600, deviceScaleFactor: 2, mobile: false });
+    // The wide layout draws the screen anew, which reads the sale again: the phone's card, still there for a moment, is not it.
+    await waitFor(() => app.evaluate(`!!document.querySelector("[data-wide-content] [data-sale-card]")`), "Sale recorded on wide");
+  }
 }
 const EACH_LOAD = `const { applyPalette } = await import("./src/theme/applyPalette.js");
 const { applyRowStripe } = await import("./src/theme/rowStripe.js");
