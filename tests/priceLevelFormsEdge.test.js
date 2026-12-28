@@ -1,0 +1,218 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+
+// Price levels on the item form (Other prices), the customer forms (Price level) and the customers list (the
+// level tag), in real Edge: phones (340, 360) and wide (768, 1024, 1280). Targets 48px or more, text 17px or more
+// (the 13px helper line and the 15px tag apart), nothing wider than the page, and the wide keyboard path.
+const LONG = "Distributors of the northern region"; // close to the 40 characters a name may have
+const SEED = `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("d", ${JSON.stringify(LONG)}, 1), level("w", "Wholesale", 2), level("t", "Trade", 3), level("s", "Staff", 4)]);
+  await createProduct({ name: "Milo 400g", price: "12", cost: "9" });
+  await recordCreditSale({ amountPesewas: 500, name: "Ama Serwaa Mensah", customerPriceLevelId: "d" });
+  await recordCreditSale({ amountPesewas: 300, name: "Kofi" });
+  window.__prices = async () => (await db.itemPrices.toArray()).map((price) => price.priceLevelId + ":" + price.pricePesewas).sort().join(" ");
+  window.__levelOf = async (name) => (await db.customers.toArray()).find((customer) => customer.name === name)?.priceLevelId ?? "";`;
+const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
+const SHOTS = process.env.PRICE_SHOTS_DIR;
+
+async function shot(app, name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const { data } = await app.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(data, "base64"));
+}
+
+const q = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
+const there = (app, selector, label) => waitFor(() => app.evaluate(`!!${q(selector)}`), label);
+const scrollTo = (app, selector) => app.evaluate(`(${q(selector)}.scrollIntoView({ block: "center" }), true)`);
+async function tap(app, selector) {
+  await waitFor(() => app.evaluate(`(() => { const el = ${q(selector)}; if (!el || el.disabled) return false; el.click(); return true; })()`), selector);
+  await sleep(200);
+}
+async function key(app, name, code, text) {
+  await app.send("Input.dispatchKeyEvent", { type: "keyDown", key: name, code: name, windowsVirtualKeyCode: code, ...(text && { text }) });
+  await app.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code });
+  await sleep(150);
+}
+const tab = (app) => key(app, "Tab", 9);
+const enter = (app) => key(app, "Enter", 13, "\r");
+// What has the focus: a field's accessible name, else the button's words.
+const focused = (app) => app.evaluate(`(() => { const el = document.activeElement; return !el || el === document.body ? "body" : el.getAttribute("aria-label") || el.textContent.trim(); })()`);
+
+// Every visible target and text of `scope`, and the page's width.
+async function checkSizes(app, scope, width, label) {
+  const found = await app.evaluate(`(() => {
+    const scope = ${q(scope)};
+    const shown = (el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+    const small = [...scope.querySelectorAll("button, [data-money-field]")].filter(shown)
+      .filter((el) => el.getBoundingClientRect().height < 47.5).map((el) => (el.getAttribute("aria-label") || el.textContent || el.tagName) + " " + el.getBoundingClientRect().height);
+    const outside = [...scope.querySelectorAll("*")].filter(shown)
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).map((el) => el.tagName + " " + el.textContent.trim().slice(0, 30));
+    const texts = [];
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement;
+      if (!node.textContent.trim() || !shown(el) || el.closest(".sr-only")) continue;
+      texts.push({ text: node.textContent.trim().slice(0, 30), size: parseFloat(getComputedStyle(el).fontSize),
+        allowed: el.closest("[data-price-level-tag]") ? 15 : el.closest(".text-helper") ? 13 : 0 });
+    }
+    return { small, outside, texts, scrollWidth: document.documentElement.scrollWidth };
+  })()`);
+  assert.deepEqual(found.small, [], `${label}: targets 48px or more`);
+  assert.deepEqual(found.outside, [], `${label}: nothing outside the page`);
+  assert.ok(found.scrollWidth <= width, `${label}: no sideways scroll (${found.scrollWidth})`);
+  for (const { text, size, allowed } of found.texts) assert.ok(allowed ? size === allowed : size >= 17, `${label}: ${text} is ${size}px`);
+}
+
+async function checkSection(app, width) {
+  await there(app, "[data-other-prices]", `${width}: Other prices`);
+  await scrollTo(app, "[data-other-prices]");
+  await checkSizes(app, "[data-other-prices]", width, `${width}: Other prices`);
+  const drawn = await app.evaluate(`(() => { const box = ${q("[data-other-prices]")}; const helper = box.querySelector("[data-other-prices-helper]");
+    const fields = [...box.querySelectorAll("[data-level-price]")].map((label) => { const name = label.querySelector("span").getBoundingClientRect(), field = label.querySelector("[data-money-field]").getBoundingClientRect();
+      return { text: label.querySelector("span").textContent, nameBottom: name.bottom, left: field.left, right: field.right, top: field.top, height: field.height }; });
+    const whole = box.querySelector("[data-other-prices-fields]").getBoundingClientRect();
+    return { title: box.querySelector("h2, h3").textContent, helper: helper.textContent, size: parseFloat(getComputedStyle(helper).fontSize), fields, left: whole.left, right: whole.right }; })()`);
+  assert.equal(drawn.title, "Other prices", `${width}`);
+  assert.equal(drawn.helper, "Empty means the Retail price.");
+  assert.equal(drawn.size, 13);
+  assert.deepEqual(drawn.fields.map((field) => field.text), [`${LONG} price`, "Wholesale price", "Trade price", "Staff price"]);
+  for (const field of drawn.fields) {
+    assert.ok(field.height >= 55.5, `${width}: ${field.text} is ${field.height}px`);
+    assert.ok(field.nameBottom <= field.top + 0.5, `${width}: ${field.text} is above its field`);
+  }
+  const [first, second, third] = drawn.fields;
+  if (width < 768) {
+    for (const field of drawn.fields) assert.ok(Math.abs(field.left - drawn.left) < 1 && Math.abs(field.right - drawn.right) < 1, `${width}: full width`);
+    assert.ok(second.top > first.top && third.top > second.top, `${width}: stacked`);
+  } else {
+    assert.ok(Math.abs(first.top - second.top) < 1 && second.left > first.right, `${width}: two columns`);
+    assert.ok(third.top > first.top && Math.abs(third.left - first.left) < 1, `${width}: the next row`);
+    assert.ok(Math.abs(first.left - drawn.left) < 1 && Math.abs(second.right - drawn.right) < 1, `${width}: the section spans the form`);
+  }
+}
+
+// The tag of the customers list: only on the person not at the base level, 30px, at the right of the row, no wider
+// than 45% of it, its long name cut with an ellipsis.
+async function checkTags(app, width) {
+  await there(app, "[data-price-level-tag]", `${width}: the tag`);
+  const drawn = await app.evaluate(`(() => [...document.querySelectorAll("[data-owed-person]")].map((row) => {
+    const tag = row.querySelector("[data-price-level-tag]"), opener = row.querySelector("[data-person-open], [data-owed-row]");
+    if (!tag) return { label: opener.getAttribute("aria-label"), tag: null };
+    const name = tag.querySelector("span"), r = tag.getBoundingClientRect(), inside = opener.getBoundingClientRect(), style = getComputedStyle(opener);
+    return { label: opener.getAttribute("aria-label"), tag: { height: r.height, share: r.width / inside.width, gap: inside.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) - r.right,
+      size: parseFloat(getComputedStyle(name).fontSize), cut: getComputedStyle(name).textOverflow === "ellipsis" && name.scrollWidth > name.clientWidth, icon: !!tag.querySelector("svg") } };
+  }))()`);
+  const tagged = drawn.filter((row) => row.tag);
+  assert.equal(tagged.length, 1, `${width}: one tag`);
+  assert.match(tagged[0].label, /Ama Serwaa Mensah.*, Distributors of the northern region$/, `${width}: the row's name`);
+  assert.doesNotMatch(drawn.find((row) => !row.tag).label, /,/);
+  const { height, share, gap, size, cut, icon } = tagged[0].tag;
+  assert.ok(Math.abs(height - 30) < 0.5, `${width}: ${height}px high`);
+  assert.ok(share <= 0.451, `${width}: ${share} of the row`);
+  assert.ok(Math.abs(gap) < 1, `${width}: at the right edge (${gap}px)`);
+  assert.deepEqual([size, cut, icon], [15, true, true], `${width}: 15px, cut, with its icon`);
+  await checkSizes(app, "[data-owed-person]", width, `${width}: a row of the list`);
+}
+
+async function checkChoices(app, width, chosen) {
+  await there(app, "[data-customer-price-level]", `${width}: Price level`);
+  await scrollTo(app, "[data-customer-price-level]");
+  await checkSizes(app, "[data-customer-price-level]", width, `${width}: Price level`);
+  const drawn = await app.evaluate(`(() => { const box = ${q("[data-customer-price-level]")};
+    return { title: box.querySelector("span").textContent, names: [...box.querySelectorAll("button")].map((b) => b.textContent.trim()),
+      pressed: [...box.querySelectorAll("button[aria-pressed=true]")].map((b) => b.textContent.trim()), group: box.querySelector("[role=group]").getAttribute("aria-labelledby") === box.querySelector("span").id }; })()`);
+  assert.equal(drawn.title, "Price level");
+  assert.deepEqual(drawn.names, ["Retail", LONG, "Wholesale", "Trade", "Staff"], `${width}: the base first, then by order`);
+  assert.deepEqual(drawn.pressed, [chosen], `${width}`);
+  assert.equal(drawn.group, true);
+}
+
+test("phone 340 and 360: Other prices stacked, Price level on a new person and a contact, the tag", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const width of [340, 360]) {
+      await app.open("s", width, 780);
+      await app.tab("Items");
+      await app.click("Milo 400g");
+      await checkSection(app, width);
+      await shot(app, `${width}-item`);
+
+      await app.tab("Owed");
+      await checkTags(app, width);
+      await shot(app, `${width}-owed`);
+      await app.click("Add debt$");
+      await app.click("New person$");
+      await checkChoices(app, width, "Retail");
+      await shot(app, `${width}-new-person`);
+
+      await app.tab("Owed");
+      await app.click("^Open Ama");
+      await app.click("Edit contact");
+      await checkChoices(app, width, LONG);
+      await checkSizes(app, "[aria-labelledby=contact-editor-title]", width, `${width}: Edit contact`);
+      await shot(app, `${width}-contact`);
+    }
+  });
+});
+
+test("wide 768, 1024 and 1280: two columns, the keyboard path and the save, the tag and the contact dialog", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: { s: SEED } }, async (app) => {
+    for (const width of [768, 1024, 1280]) {
+      await app.open("s", width, 800);
+      await app.tab("Items");
+      await tap(app, "[data-item-row]");
+      await checkSection(app, width);
+      await shot(app, `${width}-item`);
+
+      // Tab: Price, then the level fields in order, then the cost. Enter in a field does not save.
+      await app.evaluate(`(document.querySelector("[data-items-pane] [data-money-field] input").focus(), true)`);
+      for (const next of [LONG, "Wholesale", "Trade", "Staff"]) {
+        await tab(app);
+        assert.equal(await focused(app), `${next} price, Ghana cedis`, `${width}: the Tab order`);
+      }
+      await tab(app);
+      assert.equal(await focused(app), "What you paid for one, Ghana cedis", `${width}: the cost after them`);
+      await app.evaluate(`(document.querySelector('[data-level-price="w"] input').focus(), true)`);
+      await app.type("10");
+      await enter(app);
+      assert.equal(await app.evaluate("window.__prices()"), "", `${width}: Enter in a field does not save`);
+      await app.evaluate(`(document.querySelector("[data-items-pane] button[type=submit]").focus(), true)`);
+      await enter(app);
+      await waitFor(async () => await app.evaluate("window.__prices()") === "w:1000", `${width}: saved from the keyboard`);
+      await waitFor(() => app.evaluate(`${q("[data-items-saved]")}.textContent === "Saved"`), `${width}: the quiet Saved line`);
+      assert.equal(await app.evaluate(`${q('[data-level-price="w"] input')}.value`), "10.00", `${width}: the pane stays on what was saved`);
+      assert.equal(await app.evaluate(`!!document.activeElement.closest("[data-items-pane]") || document.activeElement === document.body`), true, `${width}: the focus goes nowhere else`);
+
+      await app.tab("Owed");
+      await checkTags(app, width);
+      await shot(app, `${width}-owed`);
+      await app.click("^Open Ama");
+      await app.click("Edit contact");
+      await checkChoices(app, width, LONG);
+      await checkSizes(app, "[aria-labelledby=contact-editor-title]", width, `${width}: Edit contact`);
+      await shot(app, `${width}-contact`);
+      // From the keyboard: Enter on a choice chooses it, and the form is not saved until Save.
+      await app.evaluate(`(document.querySelector('[data-price-level-choice="base"]').focus(), true)`);
+      await tab(app);
+      assert.equal(await focused(app), LONG, `${width}: the choices follow each other`);
+      await tab(app);
+      assert.equal(await focused(app), "Wholesale");
+      await enter(app);
+      await waitFor(() => app.evaluate(`${q('[data-price-level-choice="w"]')}.getAttribute("aria-pressed") === "true"`), `${width}: Enter chooses`);
+      assert.equal(await app.evaluate(`window.__levelOf("Ama Serwaa Mensah")`), "d", `${width}: not saved yet`);
+      await app.evaluate(`(document.querySelector("[aria-labelledby=contact-editor-title] button[type=submit]").focus(), true)`);
+      await enter(app);
+      await waitFor(async () => await app.evaluate(`window.__levelOf("Ama Serwaa Mensah")`) === "w", `${width}: saved`);
+      await waitFor(() => app.evaluate(`!${q("#contact-editor-title")}`), `${width}: the dialog closes`);
+
+      await app.click("Add debt$");
+      await app.click("New person$");
+      await checkChoices(app, width, "Retail");
+      await shot(app, `${width}-new-person`);
+    }
+  });
+});
