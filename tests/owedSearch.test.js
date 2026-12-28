@@ -86,11 +86,14 @@ test("32 has the Search by name or phone field above the list, always visible, w
 test("17 and 32 share the one search field component, and the accessible name is Search by name or phone", () => {
   const owed = readFileSync(new URL("../src/pos/OwedScreens.jsx", import.meta.url), "utf8");
   const credit = readFileSync(new URL("../src/pos/CreditScreens.jsx", import.meta.url), "utf8");
+  // Price levels on Sell: 17's search and list are the picker the Sell customer sheet shows too.
+  const picker = readFileSync(new URL("../src/pos/CustomerPicker.jsx", import.meta.url), "utf8");
   const field = readFileSync(new URL("../src/pos/SearchField.jsx", import.meta.url), "utf8");
   assert.match(owed, /import SearchField from "\.\/SearchField\.jsx"/);
-  assert.match(credit, /import SearchField from "\.\/SearchField\.jsx"/);
+  assert.match(picker, /import SearchField from "\.\/SearchField\.jsx"/);
+  assert.match(credit, /<CustomerPicker/);
   assert.match(owed, /<SearchField /);
-  assert.match(credit, /<SearchField /);
+  assert.match(picker, /<SearchField /);
   assert.match(field, /aria-label=\{t\("credit\.searchLabel"\)\}/);
   assert.equal(posText("credit.searchLabel"), "Search by name or phone");
   // UI polish 4 (field_placeholders): the visible hint is the people search's "Find name or phone".
