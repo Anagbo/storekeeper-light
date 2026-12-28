@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { currentShopId } from "../db/shops.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { saleLineCount } from "../lib/saleItems.js";
+import { effectiveLevelId } from "../lib/itemPrice.js";
 
 // rules_global.layout_v2 point 6: the SALE-DRAFT STORE. The sale in progress lives here, not in the route
 // params, so it survives a tab switch, Back, Settings, the account sheet and every other trip away.
@@ -212,6 +213,30 @@ export function useSaleDraft() {
   useSyncExternalStore(subscribeAuth, currentOwnerKey);
   return getSaleDraft();
 }
+
+// THE CUSTOMER AND PRICE LEVEL of the sale in progress (price levels design, sections 8 and 10): a section of the
+// draft, so they last and end as it does. customerId null: no customer chosen. priceLevelId null: the base level.
+// Alone they are no sale in progress (no badge, no leave question). The level is resolved where it is read
+// (effectiveLevelId), so one archived meanwhile counts as the base without being rewritten here.
+const SALE_CUSTOMER = "saleCustomer";
+
+export function saleCustomerOf(source = getSaleDraft()) {
+  return { customerId: source[SALE_CUSTOMER]?.customerId ?? null, priceLevelId: source[SALE_CUSTOMER]?.priceLevelId ?? null };
+}
+
+// What each choice makes of the pair. Pure. levels: every level record held.
+// A customer brings their own level; removing them keeps the level; a level chosen by hand leaves the customer.
+export const withSaleCustomer = (customer, levels) => ({ customerId: customer.id, priceLevelId: effectiveLevelId(customer.priceLevelId, levels) });
+export const withoutSaleCustomer = (choice) => ({ ...choice, customerId: null });
+export const withSaleLevel = (choice, levelId) => ({ ...choice, priceLevelId: levelId ?? null });
+
+function patchSaleCustomer({ customerId, priceLevelId }) {
+  patchSaleDraft(SALE_CUSTOMER, { customerId: customerId ?? undefined, priceLevelId: priceLevelId ?? undefined });
+}
+
+export const chooseSaleCustomer = (customer, levels) => patchSaleCustomer(withSaleCustomer(customer, levels));
+export const removeSaleCustomer = () => patchSaleCustomer(withoutSaleCustomer(saleCustomerOf()));
+export const chooseSaleLevel = (levelId) => patchSaleCustomer(withSaleLevel(saleCustomerOf(), levelId));
 
 // The item lines the person added (not the Other amount line that follows the keypad).
 function itemLines(saleItems) {
