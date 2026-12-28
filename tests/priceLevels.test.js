@@ -9,6 +9,7 @@ import { addThing, updateThing } from "../src/db/envelope.js";
 import { baseLevelId, hasPriceLevels, levelsActive } from "../src/db/priceLevels.js";
 import { recordCashSale } from "../src/db/sales.js";
 import { effectiveLevelId, priceFor } from "../src/lib/itemPrice.js";
+import { repriceLines, repriceSaleParams } from "../src/lib/salePricing.js";
 import { pullOnce } from "../src/sync/pull.js";
 import { pushOnce, readSyncState, resetServerAwake, saveSyncState } from "../src/sync/push.js";
 import { eventFromWire, pulledThingFromWire } from "../src/sync/wire.js";
@@ -230,6 +231,23 @@ test("sale: with a level, the sale and every line carry it; without one, neither
   const stored = await database.transactions.get(plain.id);
   assert.equal("priceLevelId" in stored, false);
   assert.equal(/priceLevelId|priceSource/.test(stored.items_json), false);
+});
+
+test("sale: a repriced cart with a line too small to reprice saves lines that sum to the total shown", async () => {
+  const items = [{ id: "item-1", defaultPricePesewas: 1000 }, { id: "item-2", defaultPricePesewas: 800 }];
+  const book = {
+    levels: [{ id: "base", isBase: true }, { id: "whole" }],
+    itemPrices: items.map((item) => ({ productId: item.id, priceLevelId: "whole", pricePesewas: 400, deletedAt: null })),
+    products: new Map(items.map((item) => [item.id, item]))
+  };
+  const saleItems = [cart[0], { productId: "item-2", name: "Rice", quantityMilli: 1, unit: "kg", unitPricePesewas: 800 }];
+  const shown = repriceSaleParams({ amountPesewas: 1001, saleItems }, (held) => repriceLines(held, "whole", book));
+  assert.equal(shown.amountPesewas, 401);
+
+  const made = await recordCashSale({ amountPesewas: shown.amountPesewas, saleItems: shown.saleItems, priceLevelId: "whole" });
+  const saved = JSON.parse((await database.transactions.get(made.id)).items_json);
+  assert.deepEqual(saved.map((line) => [line.unitPricePesewas, line.total_amount]), [[400, 400], [800, 1]]);
+  assert.equal(saved.reduce((sum, line) => sum + line.total_amount, 0), shown.amountPesewas);
 });
 
 test("sale: a price source that is not one of the three is refused", async () => {

@@ -1,4 +1,5 @@
 import { effectiveLevelId, priceFor } from "./itemPrice.js";
+import { isTooSmallToSell } from "./quantity.js";
 import { normalizeSaleItems, totalSaleItemsPesewas } from "./saleItems.js";
 
 // Price levels on Sell (price levels design, sections 2 and 8): the one place a sale line gets its price. All pure.
@@ -18,22 +19,25 @@ export function linePricing(product, levelId, { levels, itemPrices } = EMPTY_PRI
 }
 
 // The cart at another level: every item line that was priced at a different one is priced again. A price typed by hand
-// ("manual") and the typed Other amount stay; so does a line whose item has no price at that level, with the level it
-// was priced at. Returns `lines` itself when nothing changes, or when the new total would be too large to add up.
+// ("manual") and the typed Other amount stay; so does a line whose item has no price at that level, and one too small
+// to sell at its new price (its total would round to 0, which add time refuses), each with the level it was priced at.
+// Returns `lines` itself when nothing changes, or when the new total would be too large to add up.
 export function repriceLines(lines, levelId, book) {
   const level = effectiveLevelId(levelId, book.levels);
   const base = baseIdOf(book.levels);
   let changed = false;
-  const next = lines.map((line) => {
-    if (!line.productId || line.priceSource === "manual" || (line.priceLevelId ?? base) === level) return line;
-    const pricing = linePricing(book.products.get(line.productId), levelId, book);
-    if (pricing.unitPricePesewas === null) return line;
-    changed = true;
-    const { priceLevelId: _level, priceSource: _source, ...rest } = line;
-    return { ...rest, ...pricing };
-  });
-  if (!changed) return lines;
   try {
+    const next = lines.map((line) => {
+      if (!line.productId || line.priceSource === "manual" || (line.priceLevelId ?? base) === level) return line;
+      const pricing = linePricing(book.products.get(line.productId), levelId, book);
+      if (pricing.unitPricePesewas === null) return line;
+      const { priceLevelId: _level, priceSource: _source, ...rest } = line;
+      const priced = { ...rest, ...pricing };
+      if (isTooSmallToSell(priced)) return line;
+      changed = true;
+      return priced;
+    });
+    if (!changed) return lines;
     const repriced = normalizeSaleItems(next);
     totalSaleItemsPesewas(repriced);
     return repriced;

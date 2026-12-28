@@ -111,6 +111,40 @@ test("no reprice gives a price of 0 or a total of 0 or less, at 1, 2, 10, half a
   }
 });
 
+// A book with Wholesale prices for Rice and Milo only.
+const wholeAt = (rice, milo = 1_000) => ({ ...BOOK, itemPrices: [price(RICE, WHOLE, rice), price(MILO, WHOLE, milo)] });
+
+test("a line too small to sell at the new price keeps its price and source; the rest of the cart reprices", () => {
+  // 0.001 kg: 800 and 500 a kg round to 1 pesewa, 499 rounds to 0, which add time refuses.
+  const cart = [line(RICE, null, 1), line(MILO, null, 2_000)];
+  const low = repriceLines(cart, WHOLE.id, wholeAt(499));
+  assert.equal(low[0].total_amount, 1);
+  assert.deepEqual(low[0], cart[0], "the price, level and source it had");
+  assert.deepEqual(told(low.slice(1)), [[1_000, 2_000, WHOLE.id, "level"]]);
+  assert.equal(totalSaleItemsPesewas(low), 2_001);
+  assert.deepEqual(told(repriceLines(cart, WHOLE.id, wholeAt(500))), [[500, 1, WHOLE.id, "level"], [1_000, 2_000, WHOLE.id, "level"]]);
+
+  const alone = [cart[0]];
+  assert.equal(repriceLines(alone, WHOLE.id, wholeAt(499)), alone, "nothing else to price: the same list");
+
+  // Back from a level where it did sell: 1 pesewa stays 1 pesewa when the base would give 0.
+  const cheapBase = { ...wholeAt(900), products: new Map([...BOOK.products, [RICE.id, { ...RICE, defaultPricePesewas: 400 }]]) };
+  const atWhole = [normalizeSaleItems([{ ...cart[0], unitPricePesewas: 900, priceLevelId: WHOLE.id }])[0]];
+  assert.equal(repriceLines(atWhole, BASE.id, cheapBase), atWhole);
+});
+
+test("half a piece at the cheapest price is 1 pesewa, never 0", () => {
+  const [half] = repriceLines([line(MILO, null, 500)], WHOLE.id, wholeAt(800, 1));
+  assert.deepEqual(told([half]), [[1, 1, WHOLE.id, "level"]]);
+});
+
+test("the largest quantity at a very large price is a whole number of pesewas", () => {
+  const [big] = repriceLines([line(RICE, null, 999_999_999)], WHOLE.id, wholeAt(9_000_000_001));
+  assert.equal(big.total_amount, 8_999_999_992_000_000);
+  assert.ok(Number.isSafeInteger(big.total_amount));
+  assert.equal(totalSaleItemsPesewas([big]), big.total_amount);
+});
+
 test("a screen's amount follows the cart only when it was the cart's total", () => {
   const reprice = (lines) => repriceLines(lines, WHOLE.id, BOOK);
   const saleItems = [line(MILO, null)];
