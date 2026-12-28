@@ -181,6 +181,83 @@ test("New person in the sheet saves the person and chooses them", async () => {
   assert.equal((await m.db.outbox.toArray()).filter((row) => row.table === "customers").length, 1);
 });
 
+// 55, Owe, Next: the customer step of a credit sale.
+async function toOwe(app) {
+  await app.tap(/^Next · /);
+  await app.tap("Owe");
+  await app.tap("Next");
+  await settled(app);
+  assert.equal(app.route, "WhoOwesYou");
+}
+const pickerRows = (app) => nodes(app).filter((node) => node.type === "button" && node.props["aria-pressed"] !== undefined && marked(app, "data-person-name").some((name) => [...walk(node)].includes(name)));
+const chosenRows = (app) => pickerRows(app).filter((node) => node.props["aria-pressed"] === true).map((node) => textOf(node));
+const next = (app) => app.button("Next");
+
+async function sellToAma(app) {
+  await openSheet(app);
+  await pick(app, "Ama");
+  await addMilo(app);
+}
+
+test("Owe opens with the sale's customer already chosen, also one who owes nothing, and saves as before", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start();
+  await sellToAma(app);
+  await toOwe(app);
+  assert.equal(chosenRows(app).length, 1);
+  assert.match(chosenRows(app)[0], /Ama/);
+  assert.equal(next(app).props.disabled, false);
+  await app.tap("Next");
+  await app.tap(/^Save/);
+  await settled(app);
+  const [debt] = await m.db.debts.toArray();
+  assert.equal(debt.customerId, "c-ama");
+  const [saleRecord] = (await m.db.transactions.toArray()).filter((row) => row.amountPesewas === 1200);
+  assert.equal(saleRecord.priceLevelId, undefined, "the level is not written on the sale in this part");
+  assert.deepEqual(draft(), {}, "the saved credit sale ends the draft");
+});
+
+test("another pick on Owe becomes the sale's customer and level", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  await seedCustomer("c-kofi", "Kofi");
+  const app = await start();
+  await sellToAma(app);
+  await toOwe(app);
+  await pick(app, "Kofi");
+  assert.deepEqual(draft(), { customerId: "c-kofi", priceLevelId: "level-base" });
+  assert.match(chosenRows(app)[0], /Kofi/);
+});
+
+test("with no customer on the draft Owe is as before: nothing chosen, and a pick is not put on the draft", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start();
+  await addMilo(app);
+  await toOwe(app);
+  assert.equal(chosenRows(app).length, 0);
+  assert.equal(next(app).props.disabled, true);
+  await pick(app, "Ama");
+  assert.deepEqual(draft(), {});
+});
+
+test("a sale to a customer at another level has the same lines and total as before", async () => {
+  await seedShop();
+  await seedCustomer("c-ama", "Ama", "w");
+  const app = await start();
+  const [milo] = await m.db.products.toArray();
+  await m.db.itemPrices.add({ id: "p-w", productId: milo.id, priceLevelId: "w", pricePesewas: 500, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
+  await sellToAma(app);
+  assert.equal(marked(app, "data-tile-price").map(textOf).join(), "₵12.00");
+  await app.payThroughReview("Cash");
+  await settled(app);
+  const [saleRecord] = await m.db.transactions.toArray();
+  assert.equal(saleRecord.amountPesewas, 1200);
+  assert.equal(saleRecord.priceLevelId, undefined);
+  assert.deepEqual(JSON.parse(saleRecord.items_json).map((line) => [line.unitPricePesewas, line.total_amount, line.priceLevelId, line.priceSource]), [[1200, 1200, undefined, undefined]]);
+});
+
 test("the draft keeps the customer through a trip away and back; a saved sale and Leave end it", async () => {
   await seedShop();
   await seedCustomer("c-ama", "Ama", "w");

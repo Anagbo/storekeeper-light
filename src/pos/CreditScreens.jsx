@@ -43,6 +43,7 @@ import { tidyPersonName } from "../lib/personName.js";
 import { loadRecentCreditReasons } from "../db/recentReasons.js";
 import { getCreditReasonCase } from "./creditDraft.js";
 import { DialogButtons } from "./WideDialog.jsx";
+import { chooseSaleCustomer, saleCustomerOf, useSaleDraft } from "./saleDraft.js";
 import { isModuleLoadError, requestSaveModules } from "./saveModules.js";
 import { askSellerFirst } from "../sync/sellingAs.js";
 
@@ -83,16 +84,28 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
   const [query, setQuery] = useState(params.customerSearch ?? "");
   const [selectedCustomer, setSelectedCustomer] = useState(params.selectedCustomer ?? params.customer ?? null);
   const amountOwedPesewas = getCreditAmountOwedPesewas(params);
+  // Price levels: a customer chosen on the Sell tile is already chosen here (a credit sale needs no second pick),
+  // and another pick here is the sale's customer from then on. With none on the draft this screen is as before,
+  // and a debt added from Owed is no sale.
+  const { customerId } = saleCustomerOf(useSaleDraft());
+  const saleCustomerId = params.manualDebt ? null : customerId;
+  const selected = picker.customers.find((customer) => customer.id === saleCustomerId) ?? selectedCustomer;
+
+  async function select(customer) {
+    setSelectedCustomer(customer);
+    onUpdateParams?.({ selectedCustomer: customer });
+    if (saleCustomerId) chooseSaleCustomer(customer, await db.priceLevels.toArray());
+  }
 
   const wideLayout = useLayoutContext().wide;
 
   function continueToPaymentDate() {
-    if (!selectedCustomer) return;
-    onNavigate(params.manualDebt ? "ManualDebtAmount" : "WhenWillTheyPay", { ...params, customer: selectedCustomer });
+    if (!selected) return;
+    onNavigate(params.manualDebt ? "ManualDebtAmount" : "WhenWillTheyPay", { ...params, customer: selected });
   }
 
   const nextButton = (
-    <PosPrimaryButton type="button" disabled={!selectedCustomer || loading} onClick={continueToPaymentDate}>
+    <PosPrimaryButton type="button" disabled={!selected || loading} onClick={continueToPaymentDate}>
       {t("credit.next")}
     </PosPrimaryButton>
   );
@@ -107,8 +120,9 @@ function WhoOwesYou({ params, onBack, onNavigate, onUpdateParams }) {
         picker={picker}
         query={query}
         onQuery={(next) => { setQuery(next); onUpdateParams?.({ customerSearch: next }); }}
-        selectedId={selectedCustomer?.id}
-        onSelect={(customer) => { setSelectedCustomer(customer); onUpdateParams?.({ selectedCustomer: customer }); }}
+        selectedId={selected?.id}
+        pinnedId={saleCustomerId}
+        onSelect={select}
         onNew={() => onNavigate("NewPerson", { ...params })}
       />
       {wideLayout ? <PosActionBar>{nextButton}</PosActionBar> : <PosBottomRow onBack={onBack}>{nextButton}</PosBottomRow>}
