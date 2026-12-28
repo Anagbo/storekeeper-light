@@ -17,7 +17,7 @@ import { LIST_STEP, LimitedList } from "./LimitedList.jsx";
 import { LockSheet } from "./OwnerLock.jsx";
 import { AddButton, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { priceLevelName } from "./priceLevelName.js";
-import { ScreenHeader, SheetHeader } from "./ScreenHeader.jsx";
+import { ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
 import SearchField from "./SearchField.jsx";
 import { PriceLevelTag } from "./Strips.jsx";
 
@@ -244,7 +244,7 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
         <section data-customer-list="" aria-label={t("customers.title")} className="flex min-w-0 flex-col gap-4">{list}</section>
         {nobody && (
           <section ref={paneRef} data-customer-detail="" aria-labelledby="customer-pane-title" className="flex min-w-0 flex-col gap-3 rounded-card border border-edge bg-white p-5">
-            <h2 id="customer-pane-title" className="text-[22px] font-title leading-tight text-[#0F172A]">{t("credit.newPerson")}</h2>
+            <SectionHeading id="customer-pane-title" className="p-0!">{t("credit.newPerson")}</SectionHeading>
             {newForm}
           </section>
         )}
@@ -252,7 +252,7 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
           // Another person replaces the form, and what was typed and not saved is dropped, as closing Edit contact does.
           <section data-customer-detail="" aria-labelledby="customer-pane-title" onClickCapture={() => setSaved(null)} onChangeCapture={() => setSaved(null)}
             className="min-w-0 rounded-card border border-edge bg-white p-5">
-            <h2 id="customer-pane-title" className="break-words text-[22px] font-title leading-tight text-[#0F172A]">{t("contact.title", { name: displayName(person.name) })}</h2>
+            <SectionHeading id="customer-pane-title" className="break-words p-0!">{t("contact.title", { name: displayName(person.name) })}</SectionHeading>
             <CustomerContactForm key={person.id} customer={person} onSave={onSaveCustomerContact} onSaved={() => setSaved(person.id)} extra={detailsButton} row />
             {saved === person.id && <p role="status" data-customer-saved="" className="mt-3 text-right text-[17px] font-name">{t("items.saved")}</p>}
           </section>

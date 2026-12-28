@@ -31,7 +31,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onClose }) {
   const wide = useWideDialogs();
   const switches = useCan("change_sale_price_level");
   const edits = useCan("manage_customers");
-  // Money received or entered for this sale: the prices and the level stay, for everyone.
+  // Money taken or entered for this sale: the prices and the level stay, for everyone.
   const held = useContext(SaleMoneyContext);
   const picker = useCreditCustomers();
   const [editing, setEditing] = useState(false);

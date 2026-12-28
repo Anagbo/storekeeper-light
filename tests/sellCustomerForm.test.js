@@ -250,7 +250,7 @@ test("wide: Sell opened from the side menu over a split with cash in it", async 
   await addMilo(app);
   await pick(app, "Ama");
   await enterCash(app);
-  await app.tap("Sell");
+  await app.tab("Sell");
   await settled(app);
   assert.equal(app.route, "SellWithItems");
   await nothingMoves(app);
