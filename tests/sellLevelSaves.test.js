@@ -78,6 +78,41 @@ test("Cash and MoMo keep the level on the sale and each line's level and source"
   assert.doesNotMatch(receipt, /Wholesale|Retail|cost|profit/i);
 });
 
+test("at Wholesale the lines add up to the total on Next, Review and pay, Split payment and the saved sale", async () => {
+  const app = await start();
+  // Put in at Retail (₵32.00), then priced again.
+  await add(app, "Milo");
+  await add(app, "Milo");
+  await add(app, "Sugar");
+  await atWholesale(app);
+  const cart = () => globalThis.__posSaleDraft.get().SellWithItems.saleItems;
+  const sum = (entries) => entries.reduce((total, line) => total + line.total_amount, 0);
+  assert.equal(sum(cart()), 2800);
+  assert.ok(app.button(/^Next · ₵28\.00$/), app.text());
+
+  await app.tap(/^Next · /);
+  await settled(app);
+  assert.equal(app.route, "ReviewAndPay");
+  assert.equal(app.params.amountPesewas, 2800);
+  assert.equal(sum(app.params.saleItems), 2800);
+  assert.match(app.text(), /₵28\.00/);
+  assert.doesNotMatch(app.text(), /₵32\.00/);
+
+  await app.tap(/Split payment$/);
+  await app.tap("Next");
+  await settled(app);
+  assert.equal(app.route, "SplitPayment");
+  assert.equal(app.params.amountPesewas, 2800);
+  assert.equal(sum(app.params.saleItems), 2800);
+  assert.match(app.text(), /Sale total₵28\.00/);
+
+  await app.tap(/^Done$/);
+  await settled(app);
+  const [saved] = await sales();
+  assert.deepEqual([saved.amountPesewas, saved.priceLevelId], [2800, WHOLE]);
+  assert.equal(sum(JSON.parse(saved.items_json)), 2800);
+});
+
 test("a keypad sale at a level keeps the level and has no lines", async () => {
   const app = await start();
   await atWholesale(app);

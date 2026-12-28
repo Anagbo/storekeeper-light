@@ -78,6 +78,39 @@ test("large quantities and a very large price stay whole pesewas; a total too la
   assert.equal(repriceLines(cart, WHOLE.id, dear), cart);
 });
 
+test("priced at one level with no row at the other: there the base price as fallback, and back the level price", () => {
+  // Milo has a row at Wholesale and, at Distributor, only one of 0; a third level has no row at all.
+  const NONE = { id: "0193a8c0-0000-7000-8000-000000000b04" };
+  const book = { ...BOOK, levels: [...BOOK.levels, NONE] };
+  const atWhole = repriceLines([line(MILO, null, 2_000)], WHOLE.id, book);
+  assert.deepEqual(told(atWhole), [[1_000, 2_000, WHOLE.id, "level"]]);
+  for (const other of [NONE, DIST]) {
+    const atOther = repriceLines(atWhole, other.id, book);
+    assert.deepEqual(told(atOther), [[1_200, 2_400, other.id, "fallback"]]);
+    assert.deepEqual(told(repriceLines(atOther, WHOLE.id, book)), told(atWhole));
+  }
+});
+
+test("no reprice gives a price of 0 or a total of 0 or less, at 1, 2, 10, half and the largest the pad takes", () => {
+  // Level prices of 0, below 0 and missing count as no price; 1 pesewa is the cheapest real one.
+  const books = [0, -500, null, undefined, 1].map((pesewas) => ({ ...BOOK, itemPrices: [price(MILO, WHOLE, pesewas), price(RICE, WHOLE, pesewas)] }));
+  // Pieces are whole (999,999 at most on 38); kg takes 3 decimals (999,999.999).
+  const sold = [[MILO, 1_000], [MILO, 2_000], [MILO, 10_000], [MILO, 999_999_000],
+    [RICE, 1_000], [RICE, 2_000], [RICE, 10_000], [RICE, 500], [RICE, 999_999_999]];
+  for (const book of books) {
+    for (const [product, quantityMilli] of sold) {
+      const [there] = repriceLines([line(product, null, quantityMilli)], WHOLE.id, book);
+      const [back] = repriceLines([there], BASE.id, book);
+      for (const entry of [there, back]) {
+        const at = `${product.name} x ${quantityMilli}: ${entry.unitPricePesewas} and ${entry.total_amount}`;
+        assert.ok(entry.unitPricePesewas > 0, at);
+        assert.ok(entry.total_amount > 0 && Number.isSafeInteger(entry.total_amount), at);
+      }
+      assert.equal(there.priceLevelId, WHOLE.id);
+    }
+  }
+});
+
 test("a screen's amount follows the cart only when it was the cart's total", () => {
   const reprice = (lines) => repriceLines(lines, WHOLE.id, BOOK);
   const saleItems = [line(MILO, null)];
