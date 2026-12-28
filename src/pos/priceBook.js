@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { db } from "../db/db.js";
+import { effectiveLevelId } from "../lib/itemPrice.js";
 import { EMPTY_PRICE_BOOK, linePricing } from "../lib/salePricing.js";
 import { saleCustomerOf, useSaleDraft } from "./saleDraft.js";
 
@@ -12,6 +13,12 @@ export async function loadPriceBook(database = db) {
   if (!levels.some((level) => level.isBase !== true)) return { ...EMPTY_PRICE_BOOK, levels };
   const [itemPrices, products] = await Promise.all([database.itemPrices.toArray(), database.products.toArray()]);
   return { levels, itemPrices, products: new Map(products.map((product) => [product.id, product])) };
+}
+
+// The level a sale saved now is made at: the draft's, as the tiles read it. undefined: the base level on a phone that
+// holds no record of it, so nothing is stored.
+export async function saleLevelForSave(database = db) {
+  return effectiveLevelId(saleCustomerOf().priceLevelId, await database.priceLevels.toArray()) ?? undefined;
 }
 
 // product -> its line price at the level of the sale in progress.

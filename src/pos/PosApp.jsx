@@ -51,7 +51,7 @@ import {
 import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
 import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, repriceSaleDraft, saleCustomerOf, saleDraftProgress, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
 import { useLiveQuery } from "dexie-react-hooks";
-import { loadPriceBook, PriceBookContext } from "./priceBook.js";
+import { loadPriceBook, PriceBookContext, saleLevelForSave } from "./priceBook.js";
 import { repriceLines } from "../lib/salePricing.js";
 import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
@@ -832,6 +832,7 @@ export default function PosApp() {
       continueAfterCredit(manualDebtResult.event, POS_ROUTES.ManualDebtSaved, { ...details, manualDebtResult });
       return;
     }
+    const priceLevelId = await saleLevelForSave();
     const creditResult = await withSaveModule("debts", ({ recordCreditSale }) => recordCreditSale({
       amountPesewas: details.amountPesewas,
       customerId: details.customer?.id || undefined,
@@ -849,6 +850,7 @@ export default function PosApp() {
       saleItems: details.saleItems,
       creditReason: getSaleCreditReason(details),
       customerPriceLevelId: details.customer?.priceLevelId,
+      priceLevelId,
       attemptId: details.attemptId
     }));
     continueAfterCredit(creditResult.saleTransaction, POS_ROUTES.CreditSaved, { ...details, creditResult });
@@ -856,6 +858,7 @@ export default function PosApp() {
 
   async function saveSplitSale(details) {
     const owePart = details.parts?.find((part) => part.paymentMethod === "owe");
+    const priceLevelId = await saleLevelForSave();
     if (owePart) {
       const paidParts = details.parts.filter((part) => part.paymentMethod !== "owe");
       const creditResult = await withSaveModule("debts", ({ recordCreditSale }) => recordCreditSale({
@@ -875,6 +878,7 @@ export default function PosApp() {
         // Wiring 18 split: the reason held in the draft is saved with the credit on Done on 16.
         creditReason: getSaleCreditReason(details),
         customerPriceLevelId: details.customer?.priceLevelId,
+        priceLevelId,
         attemptId: details.attemptId
       }));
       // Wiring 16 (11 Nov 2026): money received today (a Cash or MoMo part above zero) ends on 30;
@@ -890,7 +894,7 @@ export default function PosApp() {
       continueAfterCredit(creditResult.saleTransaction, POS_ROUTES.SaleRecorded, { transaction: creditResult.saleTransaction, creditResult });
       return;
     }
-    const transaction = await recordCashSale(details);
+    const transaction = await recordCashSale({ ...details, priceLevelId });
     afterRecordedSale(transaction);
   }
 
@@ -914,6 +918,7 @@ export default function PosApp() {
       momoReceivedPesewas: details.amountPesewas,
       saleItems: details.saleItems ?? [],
       parts: [{ paymentMethod: "momo", amountPesewas: details.amountPesewas, verification: details.verification }],
+      priceLevelId: await saleLevelForSave(),
       attemptId: details.attemptId
     });
     afterRecordedSale(transaction);

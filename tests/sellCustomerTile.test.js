@@ -229,7 +229,7 @@ test("Owe opens with the sale's customer already chosen, also one who owes nothi
   const [debt] = await m.db.debts.toArray();
   assert.equal(debt.customerId, "c-ama");
   const [saleRecord] = (await m.db.transactions.toArray()).filter((row) => row.amountPesewas === 1200);
-  assert.equal(saleRecord.priceLevelId, undefined, "the level is not written on the sale in this part");
+  assert.equal(saleRecord.priceLevelId, "w", "the sale keeps its level");
   assert.deepEqual(draft(), {}, "the saved credit sale ends the draft");
 });
 
@@ -270,7 +270,7 @@ test("a sale to a customer at another level takes the level's prices", async () 
   await settled(app);
   const [saleRecord] = await m.db.transactions.toArray();
   assert.equal(saleRecord.amountPesewas, 500);
-  assert.equal(saleRecord.priceLevelId, undefined);
+  assert.equal(saleRecord.priceLevelId, "w");
   assert.deepEqual(JSON.parse(saleRecord.items_json).map((line) => [line.unitPricePesewas, line.total_amount, line.priceLevelId, line.priceSource]), [[500, 500, "w", "level"]]);
 });
 
