@@ -35,7 +35,7 @@ function keepTitleShort(row) {
 // a level that is not the base one. Words only, never a button: what holds it is pressed, and names the level.
 export function PriceLevelTag({ name, selected = false, className = "" }) {
   return (
-    <span data-price-level-tag="" data-selected={selected ? "true" : "false"} className={`inline-flex h-[30px] min-w-0 max-w-[45%] items-center gap-1.5 rounded-full px-2.5 text-strip font-name ${selected ? "bg-[#0F172A] text-white" : "bg-[#F1F5F9] text-[#0F172A]"} ${className}`}>
+    <span data-price-level-tag="" data-selected={selected ? "true" : "false"} className={`inline-flex h-[30px] min-w-0 max-w-[45%] items-center gap-1.5 rounded-full px-2.5 text-strip font-name ${selected ? "bg-[#0F172A] text-white" : "bg-[#E2E8F0] text-[#0F172A]"} ${className}`}>
       <TagIcon size={15} aria-hidden="true" className="shrink-0" />
       <span className="truncate">{name}</span>
     </span>
