@@ -16,7 +16,13 @@ const SEEDS = {
   await db.itemPrices.add({ id: "p-w", productId: milo.id, priceLevelId: "w", pricePesewas: 1000, createdAt: 1, updatedAt: 1, deletedAt: null, shopId });
   await recordCreditSale({ amountPesewas: 500, name: "Ama", customerPriceLevelId: "w" });
   await recordCreditSale({ amountPesewas: 300, name: "Kofi" });
-  await recordCreditSale({ amountPesewas: 200, name: ${JSON.stringify(LONG)} });`
+  await recordCreditSale({ amountPesewas: 200, name: ${JSON.stringify(LONG)} });`,
+  // Two levels and not one saved customer.
+  nobody: `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("w", "Wholesale", 1)]);
+  await createProduct({ name: "Milo 400g", price: "12", cost: "9" });`
 };
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.PRICE_SHOTS_DIR;
@@ -102,8 +108,12 @@ test("phones 340 and 393: the level on the tiles and the total, a typed amount, 
       await reads(app, NEXT, "Next · ₵17.00", `${width}: Retail`);
       await reads(app, TILE_PRICE, "₵12.00", `${width}: Retail tile`);
       const before = await bar(app);
+      await shot(app, `${width}-tile`);
 
       await tap(app, "[data-customer-tile]");
+      await there(app, "[data-customer-sheet] [data-person-name]", `${width}: the sheet`);
+      await noSideways(app, width, `${width}: the sheet`);
+      await shot(app, `${width}-sheet`);
       await choose(app, "Ama");
       await gone(app, "[data-customer-sheet]", `${width}: a customer closes the sheet`);
       await reads(app, TILE_PRICE, "₵10.00", `${width}: Wholesale tile`);
@@ -120,6 +130,20 @@ test("phones 340 and 393: the level on the tiles and the total, a typed amount, 
       await reads(app, NEXT, "Next · ₵17.00", `${width}: back to Retail`);
       assert.deepEqual(await bar(app), before, `${width}: the bar after switching back`);
 
+      // The priced cart: Review and pay with the person at Wholesale, then back to Retail for 17's question.
+      await tap(app, "[data-customer-tile]");
+      await choose(app, "Ama");
+      await gone(app, "[data-customer-sheet]", `${width}: Ama again`);
+      await click(app, "^Next · ");
+      await noSideways(app, width, `${width}: Review and pay`);
+      await shot(app, `${width}-cart`);
+      await tap(app, '[aria-label="Close"]');
+      await tap(app, "[data-customer-tile]");
+      await tap(app, '[data-sale-level="base"]');
+      await tap(app, "[data-remove-customer]");
+      await tap(app, '[data-customer-sheet] [aria-label="Close"]');
+      await reads(app, NEXT, "Next · ₵17.00", `${width}: Retail again`);
+
       await click(app, "^Next · ");
       await click(app, "^Owe$");
       await click(app, "^Next$");
@@ -135,6 +159,30 @@ test("phones 340 and 393: the level on the tiles and the total, a typed amount, 
   });
 });
 
+test("340, no saved customers: the sheet and 17 each say their own line, whole", { skip, timeout: 420_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS }, async (app) => {
+    // The paragraph with these words: there, and not wider than its box.
+    const line = (words) => app.evaluate(`(() => { const el = [...document.querySelectorAll("p")].find((p) => p.textContent === ${JSON.stringify(words)});
+      return el ? el.scrollWidth <= el.clientWidth : null; })()`);
+    await app.open("nobody", 340, 700);
+    await there(app, "[data-item-tile]", "the items");
+    await tap(app, "[data-item-tile]");
+    await tap(app, "[data-customer-tile]");
+    await there(app, "[data-customer-sheet]", "the sheet");
+    await waitFor(async () => (await line("No customers yet. Add a new person to continue.")) === true, "the sheet's line");
+    await noSideways(app, 340, "the empty sheet");
+    await shot(app, "340-nobody-sheet");
+    await tap(app, '[data-customer-sheet] [aria-label="Close"]');
+
+    await click(app, "^Next · ");
+    await click(app, "^Owe$");
+    await click(app, "^Next$");
+    await waitFor(async () => (await line("No existing debtors yet. Add a new person to continue.")) === true, "17's line");
+    await noSideways(app, 340, "17 with nobody");
+    await shot(app, "340-nobody-owe");
+  });
+});
+
 test("wide 768 and 1280: the level changes the pane and the tiles, and 17's question is a dialog", { skip, timeout: 420_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     for (const width of [768, 1280]) {
@@ -143,15 +191,18 @@ test("wide 768 and 1280: the level changes the pane and the tiles, and 17's ques
       await tap(app, "[data-item-tile]");
       const paneSays = (amount, label) => waitFor(() => app.evaluate(`${q('section[aria-labelledby="this-sale"]')}.textContent.includes("${amount}")`), `${width} ${label}: ${amount} in the pane`);
       await paneSays("₵12.00", "Retail");
+      await shot(app, `${width}-tile`);
 
       await tap(app, "[data-customer-tile]");
       await there(app, "[data-wide-dialog] [data-person-name]", `${width}: the dialog`);
+      await shot(app, `${width}-sheet`);
       await choose(app, "Ama");
       await gone(app, "[data-wide-dialog]", `${width}: a customer closes it`);
       await reads(app, TILE_PRICE, "₵10.00", `${width}: Wholesale tile`);
       await paneSays("₵10.00", "Wholesale");
       await noSideways(app, width, `${width}: Sell`);
-      await shot(app, `${width}-wholesale`);
+      // Wide: the cart is the pane beside the tiles.
+      await shot(app, `${width}-cart`);
 
       await tap(app, "[data-customer-tile]");
       await tap(app, '[data-wide-dialog] [data-sale-level="base"]');
