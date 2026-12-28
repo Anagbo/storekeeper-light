@@ -1,6 +1,6 @@
 import { db } from "./db.js";
 import { addThing, updateThing } from "./envelope.js";
-import { createId } from "../lib/ids.js";
+import { createId, isRecordId } from "../lib/ids.js";
 
 // nameLower is a search aid only (target-data-model.md section 4): never a key. Two people may share
 // a name; a person is always found by id.
@@ -12,13 +12,15 @@ export function normalizeCustomerName(name) {
 // saved). Without one: a new person, always, even when someone with the same name exists; the app
 // asks first (rules_global.duplicate_person) and the answer decides which id is passed here.
 // An existing person keeps their name (renaming is updateCustomerProfile); a phone or Ghana Card
-// number given here is saved on them when it is new.
+// number given here is saved on them when it is new. priceLevelId (the person's price level, from 34) is
+// only for a new person: an existing one's level changes in updateCustomerProfile.
 export async function upsertCustomer({
   customerId,
   name = "",
   phone = "",
   ghanaCardNumber = "",
   replaceGhanaCardNumber = false,
+  priceLevelId,
   now = Date.now()
 }, database = db) {
   const cleanPhone = phone.trim();
@@ -46,6 +48,7 @@ export async function upsertCustomer({
     phone: cleanPhone,
     ghanaCardNumber: cleanGhanaCardNumber,
     totalDebtPesewas: 0,
+    ...(isRecordId(priceLevelId) && { priceLevelId }),
     createdAt: now,
     updatedAt: now
   };

@@ -240,6 +240,139 @@ test("a save that fails shows the form's failed line and writes nothing", async 
   assert.deepEqual([await stored(), await m.db.outbox.toArray()], [[], []]);
 });
 
+// --- The customer forms: Price level on 34 New person and on Edit contact.
+
+const choices = (app) => marked(app, "data-price-level-choice");
+const chosen = (app) => choices(app).filter((node) => node.props["aria-pressed"] === true).map((node) => textOf(node).trim());
+async function choose(app, name) {
+  choices(app).find((node) => textOf(node).trim() === name).props.onClick();
+  await app.settle();
+}
+const nameInput = (app) => elements(app).find((node) => node.type === "input" && node.props["data-person-name"] !== undefined);
+const theCustomer = async () => (await m.db.customers.toArray())[0];
+
+// 34, from Owed > Add debt > New person, with the name typed.
+async function toNewPerson(role = "owner") {
+  const app = await openAs(m, shopId, role);
+  app.restoreConsole();
+  await goTo(app, "NewPerson", { manualDebt: true });
+  await settled(app);
+  nameInput(app).props.onChange({ target: { value: "Ama" } });
+  await app.settle();
+  return app;
+}
+// 34 > 53 > 18 > Save.
+async function saveDebt(app) {
+  form(app).props.onSubmit({ preventDefault() {} });
+  await app.settle();
+  await app.keys(["2", "5"]);
+  elements(app).find((node) => node.type === "input" && node.props.placeholder === "What for?").props.onChange({ target: { value: "Rice" } });
+  await app.settle();
+  await app.tap(/^Next/);
+  await app.tap(/Save/);
+  await settled(app);
+}
+
+// A person who owes, then their page with Edit contact open.
+async function seedPerson(priceLevelId) {
+  const { customer, debt } = await m.debtLedger.recordManualDebt({ name: "Ama", amountPesewas: 500, customerPriceLevelId: priceLevelId });
+  await m.db.outbox.clear();
+  return { customerId: customer.id, customerName: customer.name, debtId: debt.id };
+}
+async function editContact(person, role = "owner") {
+  const app = await openAs(m, shopId, role);
+  app.restoreConsole();
+  await goTo(app, "DebtorDetail", { ...person, editContact: true });
+  await settled(app);
+  return app;
+}
+const saveContact = async (app) => {
+  elements(app).find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await settled(app);
+};
+// The level fields sent with the customer's changes: none when the level was not written.
+const levelWrites = async () => (await waiting("customers")).filter((row) => row.fields.includes("priceLevelId")).length;
+
+test("New person: the levels with the base first and chosen; the chosen one is saved on the person", async () => {
+  await seedShop();
+  const app = await toNewPerson();
+  assert.equal(textOf(marked(app, "data-customer-price-level")[0]).startsWith("Price level"), true);
+  assert.deepEqual(choices(app).map((node) => textOf(node).trim()), ["Retail", "Wholesale", "Distributor"]);
+  assert.deepEqual(chosen(app), ["Retail"]);
+  await choose(app, "Wholesale");
+  assert.deepEqual(chosen(app), ["Wholesale"]);
+  await saveDebt(app);
+  assert.equal((await theCustomer()).priceLevelId, "w");
+  assert.equal(await levelWrites(), 1);
+});
+
+test("New person: the base level left chosen is saved by its id; the choice survives Back from 53", async () => {
+  await seedShop();
+  let app = await toNewPerson();
+  await saveDebt(app);
+  assert.equal((await theCustomer()).priceLevelId, "level-base");
+
+  await m.db.customers.clear();
+  await m.db.debts.clear();
+  app = await toNewPerson();
+  await choose(app, "Distributor");
+  form(app).props.onSubmit({ preventDefault() {} });
+  await app.settle();
+  await app.phoneBack();
+  await settled(app);
+  assert.deepEqual(chosen(app), ["Distributor"]);
+});
+
+test("Edit contact: an archived level shows the base and is not rewritten; a different choice is saved", async () => {
+  await seedShop();
+  await seedLevels(level("old", "Old", 3, { archivedAt: 5 }));
+  const person = await seedPerson("old");
+  let app = await editContact(person);
+  assert.deepEqual(chosen(app), ["Retail"]);
+  await choose(app, "Retail");
+  await saveContact(app);
+  assert.equal((await theCustomer()).priceLevelId, "old");
+  assert.equal(await levelWrites(), 0);
+
+  app = await editContact(person);
+  await choose(app, "Wholesale");
+  await saveContact(app);
+  assert.equal((await theCustomer()).priceLevelId, "w");
+  assert.equal(await levelWrites(), 1);
+
+  app = await editContact(person);
+  assert.deepEqual(chosen(app), ["Wholesale"]);
+  await choose(app, "Retail");
+  await saveContact(app);
+  assert.equal((await theCustomer()).priceLevelId, "level-base");
+});
+
+test("a salesperson sees no Price level, and saving a person keeps the stored one", async () => {
+  await seedShop();
+  const person = await seedPerson("w");
+  const app = await editContact(person, "salesperson");
+  assert.equal(choices(app).length, 0);
+  const phone = elements(app).find((node) => node.type === "input" && node.props.maxLength === "30");
+  phone.props.onChange({ target: { value: "0241112223" } });
+  await app.settle();
+  await saveContact(app);
+  const saved = await theCustomer();
+  assert.equal(saved.priceLevelId, "w");
+  assert.match(saved.phone, /241112223$/);
+  assert.equal(await levelWrites(), 0);
+  await goTo(app, "NewPerson", { amountPesewas: 500 });
+  await settled(app);
+  assert.equal(choices(app).length, 0);
+});
+
+test("a one-level shop has no Price level field, and a new person has no level", async () => {
+  await seedLevels(BASE);
+  const app = await toNewPerson();
+  assert.equal(marked(app, "data-customer-price-level").length, 0);
+  await saveDebt(app);
+  assert.equal((await theCustomer()).priceLevelId, undefined);
+});
+
 test("wide: two columns in the Items pane; after Save the fields show what was saved and Cancel drops typing", async () => {
   await seedShop();
   const item = await seedItem();

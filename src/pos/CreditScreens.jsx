@@ -39,6 +39,7 @@ import { confirmDirectMomoParts, describeSplitPart, isLockedMomoRow, isUnconfirm
 import { CREDIT_REASON_MAX, reasonChipSelected, toggleReasonChip } from "../lib/creditReason.js";
 import { findDuplicatePerson, loadKnownCustomers } from "./duplicatePerson.js";
 import DuplicatePersonQuestion from "./DuplicatePersonQuestion.jsx";
+import CustomerPriceLevel, { useCustomerPriceLevel } from "./CustomerPriceLevel.jsx";
 import DateField from "./DateField.jsx";
 import { tidyPersonName } from "../lib/personName.js";
 import { loadRecentCreditReasons } from "../db/recentReasons.js";
@@ -231,6 +232,8 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
   const useThisPerson = useRef(null);
   const nameInput = useRef(null);
   const { wide } = useLayoutContext();
+  // Price level: part of the draft like the rest; the sale or debt save writes it on the new person.
+  const priceLevel = useCustomerPriceLevel(undefined, params.newPersonPriceLevel);
   const duplicateKey = duplicate ? `${duplicate.by}:${duplicate.person.id || duplicate.person.name}` : "";
   const renaming = Boolean(duplicate && keptAsNew === duplicateKey && duplicate.by === "name");
   const unresolved = Boolean(duplicate && keptAsNew !== duplicateKey) || renaming;
@@ -279,7 +282,8 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
       name: cleanName,
       nameLower: cleanName.toLowerCase(),
       phone: phone.trim(),
-      ghanaCardNumber: normalizeGhanaCardNumber(ghanaCardNumber)
+      ghanaCardNumber: normalizeGhanaCardNumber(ghanaCardNumber),
+      ...(priceLevel.value && { priceLevelId: priceLevel.value })
     }, { isNewCustomer: true });
   }
 
@@ -316,6 +320,7 @@ function NewPerson({ params, onBack, onNavigate, onUpdateParams }) {
           <TextInput fieldType="freeText" hint="ghanaCard" autoCapitalize="characters" maxLength="15" value={ghanaCardNumber} onChange={(event) => { const formatted = formatGhanaCard(event.target.value); setGhanaCardNumber(formatted); onUpdateParams?.({ newPersonGhanaCard: formatted }); }} {...fieldErrorProps(formErrors.field === "ghanaCard", "new-person-error")} className="h-14 w-full rounded-2xl border border-slate-500 px-3 text-lg" />
           <span className="text-helper font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
         </label>
+        <CustomerPriceLevel field={priceLevel} onChoose={(levelId) => onUpdateParams?.({ newPersonPriceLevel: levelId })} />
         {formErrors.message && <p id="new-person-error" role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message}</p>}
         {wide ? <PosActionBar><PosPrimaryButton type="submit">{t("credit.next")}</PosPrimaryButton></PosActionBar> : (
           <PosBottomRow onBack={onBack}>

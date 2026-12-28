@@ -810,6 +810,7 @@ export default function PosApp() {
         dueDate: details.dueDate ?? "",
         installmentPlan: details.installmentPlan ?? null,
         takenOn: details.takenOn ?? "",
+        customerPriceLevelId: details.customer?.priceLevelId,
         attemptId: details.attemptId,
         now: Date.now()
       }));
@@ -832,6 +833,7 @@ export default function PosApp() {
       ).join(", ") ?? "Sale",
       saleItems: details.saleItems,
       creditReason: getSaleCreditReason(details),
+      customerPriceLevelId: details.customer?.priceLevelId,
       attemptId: details.attemptId
     }));
     continueAfterCredit(creditResult.saleTransaction, POS_ROUTES.CreditSaved, { ...details, creditResult });
@@ -857,6 +859,7 @@ export default function PosApp() {
         saleItems: details.saleItems ?? [],
         // Wiring 18 split: the reason held in the draft is saved with the credit on Done on 16.
         creditReason: getSaleCreditReason(details),
+        customerPriceLevelId: details.customer?.priceLevelId,
         attemptId: details.attemptId
       }));
       // Wiring 16 (11 Nov 2026): money received today (a Cash or MoMo part above zero) ends on 30;

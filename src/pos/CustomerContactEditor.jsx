@@ -11,6 +11,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
 import { DialogButtons } from "./WideDialog.jsx";
+import CustomerPriceLevel, { useCustomerPriceLevel } from "./CustomerPriceLevel.jsx";
 
 export default function CustomerContactEditor({ customer, onClose, onSave }) {
   const [phone, setPhone] = useState(customer.phone ?? "");
@@ -19,6 +20,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
   useBackBlock(busy);
   useBackHandler(true, onClose);
   const [error, setError] = useState("");
+  const priceLevel = useCustomerPriceLevel(customer.customerId ?? customer.id);
   // The phone is checked on leaving the field and on Save; its message is under the field (PhoneField).
   const phoneCheck = usePhoneCheck(phone);
   // rules_global.form_errors: shown after Save with a problem, gone as soon as it is fixed.
@@ -40,7 +42,8 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
         customerId: customer.customerId ?? customer.id,
         name: customer.name,
         phone: phone.trim(),
-        ghanaCardNumber: normalizeGhanaCardNumber(ghanaCardNumber)
+        ghanaCardNumber: normalizeGhanaCardNumber(ghanaCardNumber),
+        ...(priceLevel.changed !== undefined && { priceLevelId: priceLevel.changed })
       });
       onClose();
     } catch (saveError) {
@@ -83,6 +86,7 @@ export default function CustomerContactEditor({ customer, onClose, onSave }) {
             />
             <span className="block text-helper font-body text-[#475569]">{t("credit.ghanaCardHint")}</span>
           </label>
+          <CustomerPriceLevel field={priceLevel} onChoose={() => setError("")} />
           {(formErrors.message || error) && <p id={formErrors.message ? "contact-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{formErrors.message || error}</p>}
           <DialogButtons noCancel>
             <PosPrimaryButton type="submit" disabled={busy}>{busy ? t("contact.saving") : t("contact.save")}</PosPrimaryButton>
