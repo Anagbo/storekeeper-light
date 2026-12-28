@@ -12,6 +12,19 @@ function pricedPesewas(price) {
 
 const newer = (left, right) => (left.updatedAt ?? 0) - (right.updatedAt ?? 0) || String(left.id).localeCompare(String(right.id));
 
+// Every record held for one item at one level, removed ones too, the one changed last first. Pure.
+export function levelPriceRecords(itemPrices, productId, levelId) {
+  return (itemPrices ?? [])
+    .filter((price) => price.productId === productId && price.priceLevelId === levelId)
+    .sort((left, right) => newer(right, left));
+}
+
+// The record that counts: of those not removed, the one changed last (two phones may each have made one). Pure.
+export function levelPriceRecord(itemPrices, productId, levelId) {
+  return levelPriceRecords(itemPrices, productId, levelId)
+    .find((price) => price.deletedAt === undefined || price.deletedAt === null);
+}
+
 // The price of an item at a price level: { pricePesewas, source }. Pure.
 // - the base level (or no level): the item's own price, source "level";
 // - a level with a price for the item: that price, source "level";
@@ -24,11 +37,7 @@ const newer = (left, right) => (left.updatedAt ?? 0) - (right.updatedAt ?? 0) ||
 export function priceFor(item, levelId, itemPrices, baseLevelId, levels) {
   const isBase = !levelId || levelId === baseLevelId || Boolean(levels) && !levels.some((level) => level.id === levelId);
   if (!isBase) {
-    const [record] = (itemPrices ?? [])
-      .filter((price) => price.productId === item?.id && price.priceLevelId === levelId &&
-        (price.deletedAt === undefined || price.deletedAt === null))
-      .sort((left, right) => newer(right, left));
-    const own = pricedPesewas(record?.pricePesewas);
+    const own = pricedPesewas(levelPriceRecord(itemPrices, item?.id, levelId)?.pricePesewas);
     if (own !== null) return { pricePesewas: own, source: "level" };
   }
   return { pricePesewas: itemPricePesewas(item), source: isBase ? "level" : "fallback" };

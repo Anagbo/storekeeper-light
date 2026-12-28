@@ -8,6 +8,7 @@ import { createId, isRecordId } from "../lib/ids.js";
 import { normalizeUnit, unitAllowsFraction } from "../lib/units.js";
 import { QUANTITY_SCALE } from "../lib/quantity.js";
 import { addStockCount, productIdsOfLines, recomputeOnHand } from "./onHand.js";
+import { normalizeLevelPrices, saveLevelPrices } from "./itemPrices.js";
 
 export function isSellableProduct(product) {
   return !isDeleted(product) && product.active !== false;
@@ -86,9 +87,14 @@ export function normalizeStockInput(stock) {
 }
 
 // The tables one item save needs, and the stock half of it, inside that same transaction: the on-hand
-// cache, then one count event for the typed number (none when it is what we already have).
-function productTables(stock) {
-  return stock ? [db.products, db.stockEvents, db.transactions] : [db.products];
+// cache, then one count event for the typed number (none when it is what we already have). The level prices
+// typed on the form (src/db/itemPrices.js) are saved there too: the item and its prices, or neither.
+function productTables(stock, levelPrices) {
+  return [
+    db.products,
+    ...(stock ? [db.stockEvents, db.transactions] : []),
+    ...(levelPrices.length ? [db.itemPrices, db.priceLevels] : [])
+  ];
 }
 
 async function saveStockOf(productId, stock) {
@@ -163,10 +169,12 @@ export async function createProduct(input) {
   const details = normalizeProductInput(input);
   assertCanSaveProduct(details);
   const stock = normalizeStockInput(input.stock);
-  return runTransactionWithTimeout(db, productTables(stock), async () => {
+  const levelPrices = normalizeLevelPrices(input.levelPrices);
+  return runTransactionWithTimeout(db, productTables(stock, levelPrices), async () => {
     await assertUniqueProductName(details.name);
     const id = await addThing(db.products, pendingProduct({ ...details, ...stock?.fields }));
     await saveStockOf(id, stock);
+    await saveLevelPrices(db, id, levelPrices);
     return db.products.get(id);
   });
 }
@@ -177,12 +185,14 @@ export async function updateProduct(productId, input) {
   const details = normalizeProductInput(input);
   assertCanSaveProduct(details);
   const stock = normalizeStockInput(input.stock);
-  return runTransactionWithTimeout(db, productTables(stock), async () => {
+  const levelPrices = normalizeLevelPrices(input.levelPrices);
+  return runTransactionWithTimeout(db, productTables(stock, levelPrices), async () => {
     const current = await db.products.get(productId);
     if (!current || isDeleted(current)) throw new TypeError("This item is no longer available.");
     await assertUniqueProductName(details.name, productId);
     await updateThing(db.products, productId, pendingProduct({ ...details, ...stock?.fields }, current));
     await saveStockOf(productId, stock);
+    await saveLevelPrices(db, productId, levelPrices);
     return db.products.get(productId);
   });
 }
