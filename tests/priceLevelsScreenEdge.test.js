@@ -10,7 +10,10 @@ const LONG = "Distributors of the northern region"; // close to the 40 character
 const SEED = `
   const shopId = await openFreshShop();
   const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
-  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("d", ${JSON.stringify(LONG)}, 1), level("t", "Trade", 2), level("s", "Staff", 3)]);`;
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("d", ${JSON.stringify(LONG)}, 1), level("t", "Trade", 2), level("s", "Staff", 3)]);
+  // A full disk for new levels, switched on and off by the test.
+  const noRoom = () => { throw new Error("no room"); };
+  window.__noRoom = (on) => { if (on) db.priceLevels.hook("creating", noRoom); else db.priceLevels.hook("creating").unsubscribe(noRoom); };`;
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const SHOTS = process.env.PRICE_SHOTS_DIR;
 const LIMIT = "You can have up to 5 price levels.";
@@ -93,7 +96,18 @@ async function walkThrough(app, width, scope, { back }) {
   await tap(app, "[data-price-level-add]");
   await waitFor(() => app.evaluate(`document.activeElement === ${q("[data-price-level-input]")}`), `${width}: the empty Name has the focus`);
   await checkSizes(app, scope, width, `${width}: a new level`);
+  // The two lines under Name: an empty Name, then a save that fails.
+  const line = (text) => waitFor(() => app.evaluate(`document.querySelector("[data-price-level-form] [role=alert]")?.textContent === ${JSON.stringify(text)}`), `${width}: ${text}`);
+  await tap(app, "[data-price-level-save]");
+  await line("Enter a name.");
+  await checkSizes(app, scope, width, `${width}: an empty Name`);
   await typeName(app, "Wholesale");
+  await app.evaluate(`window.__noRoom(true), true`);
+  await tap(app, "[data-price-level-save]");
+  await line("The price level could not be saved. Try again.");
+  await checkSizes(app, scope, width, `${width}: a failed save`);
+  await shot(app, `${width}-save-failed`);
+  await app.evaluate(`window.__noRoom(false), true`);
   await tap(app, "[data-price-level-save]");
   await listed(app, ["Retail", LONG, "Trade", "Staff", "Wholesale"]);
 

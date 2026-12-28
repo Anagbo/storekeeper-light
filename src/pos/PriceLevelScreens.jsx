@@ -5,7 +5,6 @@ import {
   activePriceLevelCount, archivePriceLevel, createPriceLevel, levelsActive, MAX_ACTIVE_PRICE_LEVELS, PRICE_LEVEL_NAME_MAX,
   priceLevelNameProblem, renamePriceLevel
 } from "../db/priceLevels.js";
-import { normalizeProductInput } from "../db/products.js";
 import { displayName } from "../lib/displayName.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { TextInput } from "./fields.jsx";
@@ -32,16 +31,6 @@ function useLevels() {
 }
 
 const levelLabel = (level) => (level.name ? displayName(level.name) : level.isBase ? t("priceLevels.retail") : "");
-
-// The New item form's line for an empty name, from the same check that form runs.
-function nameRequiredLine() {
-  try {
-    normalizeProductInput({ name: "", price: "" });
-    return "";
-  } catch (error) {
-    return error.message;
-  }
-}
 
 function LevelList({ levels, selected, onSelect, onAdd, wide = false }) {
   const full = activePriceLevelCount(levels) >= MAX_ACTIVE_PRICE_LEVELS;
@@ -78,7 +67,7 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
   const name = base ? levelLabel(level) : draft ?? level?.name ?? "";
   const baseName = t("priceLevels.retail");
   const problem = base ? null : priceLevelNameProblem(name, levels, { selfId: level?.id ?? null, baseName });
-  const formErrors = useFormErrors([["name", problem === "required" ? nameRequiredLine() : problem === "duplicate" ? t("priceLevels.duplicate") : ""]]);
+  const formErrors = useFormErrors([["name", problem === "required" ? t("priceLevels.nameRequired") : problem === "duplicate" ? t("priceLevels.duplicate") : ""]]);
   const errorId = "price-level-name-error";
 
   async function run(work, done) {
@@ -113,7 +102,9 @@ function LevelForm({ level, levels, draft, onDraft, onSaved, onArchived, wide = 
           onChange={(event) => { onDraft(event.target.value); setFailed(false); }} {...fieldErrorProps(Boolean(formErrors.message), errorId)}
           className={`h-14 w-full min-w-0 rounded-2xl border border-slate-500 px-3 text-lg ${base ? "bg-light-page" : ""}`} />
       </label>
-      {(formErrors.message || failed) && <p id={formErrors.message ? errorId : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{formErrors.message || t("save.tryAgain")}</p>}
+      {formErrors.message && <p id={errorId} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{formErrors.message}</p>}
+      {/* A failed save, drawn as the Signature amount sheet draws its own. */}
+      {!formErrors.message && failed && <p data-price-level-save-failed="" role="alert" className="rounded-xl bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t("priceLevels.saveFailed")}</p>}
       {!base && (
         <div className={wide ? "flex justify-end" : ""}>
           <PosPrimaryButton type="submit" data-price-level-save="" disabled={busy} className={wide ? "max-w-60" : ""}>{t("items.save")}</PosPrimaryButton>

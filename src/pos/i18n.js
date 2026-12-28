@@ -519,6 +519,8 @@ const ENGLISH = Object.freeze({
   "priceLevels.archive": "Archive",
   "priceLevels.limit": "You can have up to {max} price levels.",
   "priceLevels.duplicate": "A level with this name already exists.",
+  "priceLevels.nameRequired": "Enter a name.",
+  "priceLevels.saveFailed": "The price level could not be saved. Try again.",
   "settings.versionLine": "Version {version} ({commit})",
   "settings.momoPayments": "MoMo payments",
   "settings.momoSetUp": "Set up",

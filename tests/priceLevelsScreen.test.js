@@ -155,7 +155,7 @@ test("a name another level shows is refused under Name, also Retail, whatever th
   assert.equal((await m.db.priceLevels.get("t")).name, "Old");
 });
 
-test("an empty Name shows the New item form's line and saves nothing", async () => {
+test("an empty Name asks for a name, not an item name, and saves nothing", async () => {
   await seed(BASE, level("w", "Wholesale", 1));
   const app = await open();
   await tapRow(app, "Wholesale");
@@ -163,10 +163,35 @@ test("an empty Name shows the New item form's line and saves nothing", async () 
   assert.deepEqual(alerts(app), [], "no line before Save");
   await refused(app);
   assert.equal(app.route, "PriceLevel");
-  assert.deepEqual(alerts(app), ["Enter an item name."]);
+  assert.deepEqual(alerts(app), ["Enter a name."]);
   assert.deepEqual(await outbox(), []);
   await type(app, "Bulk");
   assert.deepEqual(alerts(app), []);
+});
+
+test("a failed save says the price level could not be saved, and keeps what was typed", async () => {
+  await seed(BASE, level("w", "Wholesale", 1));
+  const app = await open();
+  await tapRow(app, "Wholesale");
+  await type(app, "Bulk");
+  const full = () => { throw new Error("no room"); };
+  m.db.priceLevels.hook("updating", full);
+  const log = console.error;
+  console.error = () => {};
+  try {
+    await refused(app);
+  } finally {
+    console.error = log;
+    m.db.priceLevels.hook("updating").unsubscribe(full);
+  }
+  assert.equal(app.route, "PriceLevel");
+  assert.deepEqual(alerts(app), ["The price level could not be saved. Try again."]);
+  assert.equal(input(app).props.value, "Bulk");
+  assert.equal(input(app).props["aria-invalid"], undefined, "the name itself is not at fault");
+  assert.equal((await m.db.priceLevels.get("w")).name, "Wholesale");
+  assert.deepEqual(await outbox(), []);
+  await type(app, "Bulky");
+  assert.deepEqual(alerts(app), [], "typing takes the line away");
 });
 
 test("the base level: its Name is read only, with no Save and no Archive", async () => {
