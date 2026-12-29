@@ -400,15 +400,12 @@ const TILE_BATCH_SIZE = 24;
 const LATER_BATCH_SIZE = 96;
 
 // priceOf: Sell's price of an item at the sale's level; without it (Stock arrived) the item's own price.
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onLess, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, equalRows = false, badgeSign = "×", tight = false, priceOf, children }) {
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onLess, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", tight = false, priceOf, children }) {
   const edits = useCan("edit_items");
   const onNewItem = edits ? onNewItemAsked : undefined;
   const [tileLimit, setTileLimit] = useState(TILE_BATCH_SIZE);
   const largeGrid = deferOffscreen && products.length > TILE_BATCH_SIZE;
-  // equalRows (wide Stock arrived): every row is as tall as the tallest tile, so the rows would grow while batches
-  // come or while a long name scrolls near. There every tile is mounted at once, and the longest names stay drawn.
-  const allMounted = !largeGrid || equalRows || tileLimit >= products.length;
-  const drawn = largeGrid && equalRows ? new Set([...products].sort((a, b) => b.name.length - a.name.length).slice(0, TILE_BATCH_SIZE)) : null;
+  const allMounted = !largeGrid || tileLimit >= products.length;
   // Yield between batches so the first rows are usable while the rest of the catalog mounts.
   useEffect(() => {
     if (allMounted) return;
@@ -436,7 +433,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           onLess={onLess}
           badgeSign={badgeSign}
           tight={tight}
-          className={`${tileClassName}${drawn?.has(product) ? "" : offscreenClass}`}
+          className={`${tileClassName}${offscreenClass}`}
         />
       ))}
       {/* "+ New item" never sits alone in a half-width row: with an even number of item tiles
@@ -485,10 +482,30 @@ export function keepTileClear({ target }) {
   });
 }
 
-// sell_tiles_four point 2: what each Show more adds.
-const MORE_TILES = 8;
+// sell_tiles_four point 2, and stock_arrived_layout point 3: what each Show more adds.
+export const MORE_TILES = 8;
 // The phone: side by side while they fit, else one under the other. Rail and wide have them in the foot.
 const TILES_BUTTON = "grow basis-36";
+
+// Show more and Show less of the tiles of Sell and of Stock arrived. onMore, onLess: false when it is not there.
+export function MoreLess({ foot, onMore, onLess }) {
+  return (
+    <>
+      {onMore && (
+        <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={onMore} className={foot ? FOOT_BUTTON : TILES_BUTTON}>
+          {t("whatSells.showMore")}
+          <ChevronDown size={24} aria-hidden="true" />
+        </PosSecondaryButton>
+      )}
+      {onLess && (
+        <PosSecondaryButton type="button" data-sell-tiles-less="" onClick={onLess} className={foot ? FOOT_BUTTON : TILES_BUTTON}>
+          {t("sellItems.showLess")}
+          <ChevronUp size={24} aria-hidden="true" />
+        </PosSecondaryButton>
+      )}
+    </>
+  );
+}
 
 // The tiles of Sell (rules_global.sell_tiles_four): the few of useSellCart, and under the whole grid (so + New item
 // keeps its place) Show more for the next 8 and Show less to go back to the few. While something is typed in Find
@@ -511,22 +528,7 @@ export function SellTiles({ sale, foot = null, after = null, ...tiles }) {
   const more = !normalizedQuery && shown.length < products.length;
   const less = !normalizedQuery && openedIds !== null && shown.length > fewTiles.length;
   const showMore = () => setOpenedIds([...shown, ...products.filter((product) => !shown.includes(product)).slice(0, MORE_TILES)].map((product) => product.id));
-  const moreLess = (more || less) && (
-    <>
-      {more && (
-        <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={showMore} className={foot ? FOOT_BUTTON : TILES_BUTTON}>
-          {t("whatSells.showMore")}
-          <ChevronDown size={24} aria-hidden="true" />
-        </PosSecondaryButton>
-      )}
-      {less && (
-        <PosSecondaryButton type="button" data-sell-tiles-less="" onClick={() => setOpenedIds(null)} className={foot ? FOOT_BUTTON : TILES_BUTTON}>
-          {t("sellItems.showLess")}
-          <ChevronUp size={24} aria-hidden="true" />
-        </PosSecondaryButton>
-      )}
-    </>
-  );
+  const moreLess = (more || less) && <MoreLess foot={Boolean(foot)} onMore={more && showMore} onLess={less && (() => setOpenedIds(null))} />;
   // As the tiles: nothing of the foot while the items load or cannot be read.
   const ready = sale.result !== undefined && !sale.result.error;
   const newItem = edits && foot?.onNewItem, otherAmount = foot?.onOtherAmount;

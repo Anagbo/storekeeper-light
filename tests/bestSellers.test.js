@@ -158,5 +158,9 @@ test("Stock arrived (80) keeps A to Z in a shop with sales (useSellableProducts 
   const { default: StockArrived } = await loadJsx("src/pos/StockArrived.jsx");
   const view = render({ type: StockArrived, props: { params: {}, onBack() {}, onSaved() {}, onUpdateParams() {} } });
   await settle(view);
+  // rules_global.stock_arrived_layout: 4 at first on the phone.
+  assert.deepEqual(tileNames(view), ["Bread", "Oil", "Rice", "Sugar"]);
+  [...walk(view.tree)].find((node) => node.type === "button" && node.props?.["data-sell-tiles-toggle"] !== undefined).props.onClick();
+  await settle(view);
   assert.deepEqual(tileNames(view), ["Bread", "Oil", "Rice", "Sugar", "Water"]);
 });

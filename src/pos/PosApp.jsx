@@ -208,7 +208,7 @@ const TASK_COLUMN_ROUTES = new Set([
   POS_ROUTES.ManualDebtAmount, POS_ROUTES.ManualDebtSaved, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit,
   POS_ROUTES.MoMoChoice, POS_ROUTES.MoMoDirect, POS_ROUTES.PaymentSettings, POS_ROUTES.MoMoSetup,
   POS_ROUTES.MoMoPayment, POS_ROUTES.MoMoWaiting, POS_ROUTES.MoMoCode, POS_ROUTES.MoMoNotCompleted,
-  POS_ROUTES.BackupRestore, POS_ROUTES.StockArrived, POS_ROUTES.CountStock,
+  POS_ROUTES.BackupRestore, POS_ROUTES.CountStock,
   POS_ROUTES.MyPlan, POS_ROUTES.PlanPayMethod, POS_ROUTES.PlanPayCash, POS_ROUTES.PlanPayMoMo,
   POS_ROUTES.PlanPayPhone, POS_ROUTES.PlanPaymentResult,
   POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.AddShop,
@@ -1397,7 +1397,7 @@ export default function PosApp() {
   ) : route === POS_ROUTES.YouOweSuppliers ? (
     <YouOweSuppliers onBack={navigateBack} onNavigate={navigate} onPay={paySupplier} onSaveSupplier={can("record_expenses") ? saveSupplier : null} />
   ) : route === POS_ROUTES.StockArrived ? (
-    <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpdateParams={updateCurrentParams} />
+    <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpload={() => navigate(POS_ROUTES.UploadStock)} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.CountStock ? (
     <CountStock onBack={navigateBack} onSaved={returnToItemList} />
   ) : route === POS_ROUTES.UploadItems ? (

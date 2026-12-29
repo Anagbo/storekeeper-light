@@ -1,8 +1,27 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-// rules_global.sell_tiles_four point 14 (29 Dec 2026), the sale panel of rail and wide Sell: only the sale lines scroll,
-// between Customer and This sale above and the foot (Total to the helper line) below. In a window too low for two whole
-// lines between them the panel scrolls as a whole and only its button stays in view.
+// The panel at the right of the item tiles on rail and wide: the sale of Sell (rules_global.sell_tiles_four point 14,
+// 29 Dec 2026) and the delivery of Stock arrived (rules_global.stock_arrived_layout point 2). Only the lines scroll,
+// between what is above them (Customer and This sale) and the foot (Sell: Total to the helper line; Stock arrived: Arrived
+// on and Save). In a window too low for two whole lines between them the panel scrolls as a whole and only its last part,
+// with the button, stays in view.
+
+// sell_tiles_four point 11: the panel stays in view while the item list scrolls, on Sell its top level with the switch.
+// Its height is that of useSalePanelFit (here only until that is known): 8px stay free under it, so it takes 32 of the
+// page's 40px of padding. Only the box of the lines shrinks. Being sticky it is one layer: with a dialog of its own
+// open (the customer's) it goes over the tiles and the signed-in line.
+// In a window of 850px or less its parts stand closer, or at 800px two lines with their price levels would not fit.
+export const SALE_PANEL = "sticky top-3 -mb-8 flex max-h-[calc(100dvh-3.25rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-[20px] border border-edge bg-white px-[17px] py-(--panel-pad) [--panel-pad:17px] *:shrink-0 has-[[aria-modal]]:z-[60] [@media(max-height:850px)]:gap-2 [@media(max-height:850px)]:[--panel-pad:11px]";
+export const SALE_LINES = "space-y-2 [@media(max-height:850px)]:space-y-1";
+// Point 14: the lines scroll between the top of the panel and its foot. The padding is room for the focus lines.
+export const LINES_BOX = "-mx-1.5 -my-1 min-w-0 px-1.5 py-1";
+// In a low window the panel scrolls as a whole, under its button, which goes down to the panel's edge. What comes into
+// view (a line, the focus) stops above it (fit.pinned). The panel needs the same height both ways, or it would not
+// find back: the margin over the button takes away the padding that only this way has.
+const WHOLE = { panel: "scroll-pt-3", lines: "", button: "sticky -bottom-(--panel-pad) z-[1] -mx-[17px] [@media(max-height:850px)]:-mt-1 [@media(max-height:850px)]:pt-1 -mb-(--panel-pad) shadow-[0_-1px_0_var(--color-edge-soft)] bg-white px-[17px] pb-(--panel-pad)" };
+const LINES_ONLY = { panel: "", lines: "shrink! overflow-y-auto", button: "[@media(max-height:850px)]:pt-0" };
+// The classes of the panel, the box of the lines and the last part, for what useSalePanelFit gave.
+export const panelScrolls = (fit) => (fit.whole ? WHOLE : LINES_ONLY);
 
 const LINES_SEEN = 2;
 // Free under the panel.
@@ -11,8 +30,9 @@ const PANEL_GAP = 8;
 const LINE_GAP = 8;
 
 // What two lines need. The two lowest: a line with its levels unfolded does not count, it scrolls with the others.
+const LINE = "[data-sale-line], [data-stock-line]";
 function roomForLines(box) {
-  const lines = [...box.querySelectorAll("[data-sale-line]")];
+  const lines = [...box.querySelectorAll(LINE)];
   if (!lines.length) return box.scrollHeight;
   const heights = lines.map((line) => line.offsetHeight).sort((a, b) => a - b).slice(0, LINES_SEEN);
   const between = lines.length > 1 ? lines[1].offsetTop - lines[0].offsetTop - lines[0].offsetHeight : 0;
@@ -64,7 +84,7 @@ export function useLineInView(linesRef, cart) {
     const changed = cart.map((line) => last.get(line.productId) !== line.quantityMilli).lastIndexOf(true);
     if (changed < 0) return;
     globalThis.requestAnimationFrame?.(() => {
-      linesRef.current?.querySelectorAll?.("[data-sale-line]")[changed]?.scrollIntoView?.({ block: "nearest" });
+      linesRef.current?.querySelectorAll?.(LINE)[changed]?.scrollIntoView?.({ block: "nearest" });
     });
   });
 }

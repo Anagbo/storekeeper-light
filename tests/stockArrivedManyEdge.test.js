@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 
-// Upload run 2, ITEM 4: Stock arrived with many counted items draws only the tiles near the screen, as Sell does.
-// Nothing else changes: the tiles stand where they stand when every one is drawn (the way it was), in the same order,
-// and search, a tap far down, the typed lines and Back work as before.
+// Stock arrived with many counted items. It opens with 4 tiles on the phone and 12 on rail and wide, and Show more
+// (rules_global.stock_arrived_layout). A search has no limit, so there upload run 2, ITEM 4 still counts: only the tiles
+// near the screen are drawn, as on Sell, and they stand where they stand when every one is drawn.
 const ITEMS = 300;
 const LONG = "Extra long name of an item that arrived from the market in a very big carton with many small bottles";
 
@@ -28,7 +28,22 @@ for (const [width, height] of [[340, 700], [390, 844], [768, 1024], [1280, 800]]
       await app.open("many", width, height);
       await app.menuRow("Items");
       await app.click("^Stock arrived$");
-      await waitFor(() => app.evaluate(`${TILES}.length === ${ITEMS}`), "every tile");
+      const first = width < 768 ? 4 : 12;
+      const tilesAre = (count) => waitFor(() => app.evaluate(`${TILES}.length === ${count}`), `${count} tiles`);
+      await tilesAre(first);
+      await app.evaluate(`document.querySelector("[data-sell-tiles-toggle]").click()`);
+      await tilesAre(first + 8);
+      await app.evaluate(`document.querySelector("[data-sell-tiles-less]").click()`);
+      await tilesAre(first);
+
+      // A search has no limit: this one matches every item.
+      const field = `document.querySelector("main input[type=search], main input")`;
+      const search = async (words) => {
+        await app.evaluate(`(${field}.focus(), ${field}.select(), true)`);
+        await app.type(words);
+      };
+      await search("item");
+      await tilesAre(ITEMS);
       await app.evaluate(FRAMES);
 
       const drawn = await app.evaluate(DRAWN);
@@ -50,19 +65,22 @@ for (const [width, height] of [[340, 700], [390, 844], [768, 1024], [1280, 800]]
       await app.evaluate(`(${TILES}.at(-1).scrollIntoView({ block: "center" }), true)`);
       await sleep(300);
       assert.equal(await app.evaluate(`${TILES}.at(-1).firstElementChild.checkVisibility({ contentVisibilityAuto: true })`), true);
-      if (width >= 768) assert.equal(await app.evaluate(`new Set(${TILES}.map((tile) => Math.round(tile.getBoundingClientRect().height))).size`), 1, "wide: every row the same height, also far down");
       await app.click("^Item 299, ");
       await waitFor(() => app.evaluate(`!!document.querySelector('[data-stock-line="Item 299"]')`), "the line of the last item");
       assert.equal(await app.evaluate(`${TILES}.at(-1).querySelector("[data-count-badge]").textContent`), "+1");
 
-      // Search, and the line stays.
-      const field = `document.querySelector("main input[type=search], main input")`;
-      await app.evaluate(`(${field}.focus(), true)`);
-      await app.type("item 01");
-      await waitFor(() => app.evaluate(`${TILES}.length === 10`), "the ten that match");
+      // Another search, and the line stays.
+      await search("item 01");
+      await tilesAre(10);
       assert.equal(await app.evaluate(DRAWN), 10);
       await app.click("^Item 011, ");
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-line]").length === 2`), "two lines");
+
+      // Without a search: the first ones and the two with a line, A to Z.
+      await app.evaluate(`(() => { const input = ${field}; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ""); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+      const withLines = width < 768 ? ["Item 011", "Item 299"] : ["Item 299"];
+      await tilesAre(first + withLines.length);
+      assert.deepEqual((await app.evaluate(`${TILES}.map((tile) => tile.dataset.itemTile)`)).slice(first), withLines);
 
       // Back leaves the screen.
       await app.click("^Back$");

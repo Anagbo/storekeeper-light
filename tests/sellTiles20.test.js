@@ -239,11 +239,27 @@ test("the kept answer: a sale saved while Sell is open reads nothing again", asy
   assert.equal(await query(), first);
 });
 
-test("Stock arrived keeps every item and has no button", async () => {
+// rules_global.stock_arrived_layout point 3 (29 Dec 2026; before, 80 showed every item).
+test("Stock arrived: 4 items A to Z on the phone and every item with a line in its place; Show more, Show less, and a search over all", async () => {
+  const tins = Array.from({ length: 8 }, (_, index) => product({ id: productIdFor(index + 100), name: `Tin ${index + 1}`, defaultPricePesewas: 100 }));
+  await db.products.bulkAdd(tins.map((entry) => ({ ...entry, active: true, trackStock: true })));
   await db.transactions.bulkAdd(SALES());
   const { default: StockArrived } = await loadJsx("src/pos/StockArrived.jsx");
-  const view = render({ type: StockArrived, props: { params: {}, onBack() {}, onSaved() {}, onUpdateParams() {} } });
+  const view = render({ type: StockArrived, props: { params: { stockLines: [{ productId: item("Salt").id, quantity: "2", cost: "" }] }, onBack() {}, onSaved() {}, onUpdateParams() {} } });
   await settle(view);
-  assert.deepEqual(tiles(view), AZ);
+  const closed = [...AZ.slice(0, 4), "Salt"];
+  const all = [...AZ, ...tins.map(({ name }) => name)];
+  assert.deepEqual(tiles(view), closed);
+  assert.equal(lessButton(view), undefined);
+  press(view);
+  assert.deepEqual(tiles(view), all.slice(0, 13), "8 more than were there, in the order of the list");
+  type(view, "tin");
+  assert.deepEqual(tiles(view), tins.map(({ name }) => name));
+  assert.deepEqual([toggle(view), lessButton(view)], [undefined, undefined]);
+  type(view, "");
+  press(view);
+  assert.deepEqual(tiles(view), all);
   assert.equal(toggle(view), undefined);
+  pressLess(view);
+  assert.deepEqual(tiles(view), closed);
 });

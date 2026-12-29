@@ -6,6 +6,7 @@ import { formatGhs } from "../lib/money.js";
 import { AddButton, PaymentTile, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { posText as t } from "./startTexts.js";
+import { STUCK_ROWS } from "./ListFoot.jsx";
 import { ItemSearch, keepTileClear, OwnerNeedsItems, SellTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
@@ -13,7 +14,7 @@ import OverStockNotice from "./OverStockNotice.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { isDoneEnter } from "./sellKeyboard.js";
 import { TYPE_WEIGHTS } from "./theme.js";
-import { useLineInView, useSalePanelFit } from "./useSalePanel.js";
+import { LINES_BOX, panelScrolls, SALE_LINES, SALE_PANEL, useLineInView, useSalePanelFit } from "./useSalePanel.js";
 
 // Wide D9 (wide_layout.screens["20 and 55 Sell with items"], same_as_phone (d)): 20 and 55 on one screen.
 // Left: Find item, the item tiles, + New item and the Other amount tile. Right: "This sale" with the
@@ -48,25 +49,6 @@ function totalFontSize(text) {
 const PAY_TILE = "h-14 min-h-14! flex-row! justify-center gap-2! overflow-visible! whitespace-nowrap px-1! text-[17px]! [&_[data-tile-tick]]:right-0 [&_[data-tile-tick]]:-top-1";
 const PAY_ICON = 22;
 
-// sell_tiles_four point 12: the switch and Find item stay at the top of the item column, white so no tile shows
-// through. 6px more below than the column's gap: a tile's Less pill takes a tap 18px above its tile.
-const TOP_ROWS = "sticky top-0 z-[6] -mx-2 -mt-3 mb-1.5 flex flex-col gap-3 bg-white px-2 pt-3";
-
-// sell_tiles_four point 11: the sale panel stays in view while the item list scrolls, its top level with the switch.
-// Its height is that of useSalePanelFit (here only until that is known): 8px stay free under it, so it takes 32 of the
-// page's 40px of padding. Only the box of the lines shrinks. Being sticky it is one layer: with a dialog of its own
-// open (the customer's) it goes over the tiles and the signed-in line.
-// In a window of 850px or less its parts stand closer, or at 800px two lines with their price levels would not fit.
-const SALE_PANEL = "sticky top-3 -mb-8 flex max-h-[calc(100dvh-3.25rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-[20px] border border-edge bg-white px-[17px] py-(--panel-pad) [--panel-pad:17px] *:shrink-0 has-[[aria-modal]]:z-[60] [@media(max-height:850px)]:gap-2 [@media(max-height:850px)]:[--panel-pad:11px]";
-const LINES = "space-y-2 [@media(max-height:850px)]:space-y-1";
-// Point 14: the lines scroll between the top of the panel and its foot. The padding is room for the focus lines.
-const LINES_BOX = "-mx-1.5 -my-1 min-w-0 px-1.5 py-1";
-// In a low window the panel scrolls as a whole, under its button, which goes down to the panel's edge. What comes into
-// view (a line, the focus) stops above it (fit.pinned). The panel needs the same height both ways, or it would not
-// find back: the margin over the button takes away the padding that only this way has.
-const WHOLE = { panel: "scroll-pt-3", lines: "", button: "sticky -bottom-(--panel-pad) z-[1] -mx-[17px] [@media(max-height:850px)]:-mt-1 [@media(max-height:850px)]:pt-1 -mb-(--panel-pad) shadow-[0_-1px_0_var(--color-edge-soft)] bg-white px-[17px] pb-(--panel-pad)" };
-const LINES_ONLY = { panel: "", lines: "shrink! overflow-y-auto", button: "[@media(max-height:850px)]:pt-0" };
-
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
 // shop): no switch and no Other amount tile, the quiet tile above the tiles, and the sale goes on (Done,
@@ -100,7 +82,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
   const panelRef = useRef(null);
   const linesRef = useRef(null);
   const fit = useSalePanelFit(panelRef, linesRef);
-  const scrolls = fit.whole ? WHOLE : LINES_ONLY;
+  const scrolls = panelScrolls(fit);
   useLineInView(linesRef, cart);
   return (
     // The page is no scroll box of its own, or the sale panel would stick to it instead of to the area that scrolls.
@@ -111,7 +93,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={sellColumns(layout?.mode)}>
         <div className="flex min-w-0 flex-col gap-3">
           {itemsRequired && <OwnerNeedsItems />}
-          <div data-sell-stuck="" className={TOP_ROWS}>
+          <div data-sell-stuck="" className={STUCK_ROWS}>
             {!itemsRequired && result?.products?.length > 0 && <SellModeSwitch wide mode="items" onChange={onOtherAmount} />}
             <ItemSearch query={sale.query} onChange={sale.setQuery} />
           </div>
@@ -134,7 +116,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           <CardTitle as="h2" id="this-sale">{t("sellItems.thisSale")}</CardTitle>
           <div ref={linesRef} data-sale-lines="" className={`${LINES_BOX} ${scrolls.lines}`}>
             {cart.length > 0
-              ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} className={LINES} />
+              ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} className={SALE_LINES} />
               : <p className="text-[17px] text-slate-600">{t("sellItems.emptySale")}</p>}
           </div>
           {/* Total: label and amount side by side while they fit; a long amount wraps the label above it, and

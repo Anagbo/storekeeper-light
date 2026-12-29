@@ -1,5 +1,11 @@
-// The pinned foot under a list on rail and wide: Items (rules_global.items_page point 4) and Sell
-// (rules_global.sell_tiles_four point 13), both 29 Dec 2026. Rows of 48px buttons of one width; one alone takes its row.
+// The pinned foot under a list on rail and wide: Items (rules_global.items_page point 4), Sell
+// (rules_global.sell_tiles_four point 13) and Stock arrived (rules_global.stock_arrived_layout point 2), all 29 Dec 2026.
+// Rows of 48px buttons of one width; one alone takes its row.
+
+// What stays at the top of the item tiles on rail and wide (sell_tiles_four point 12; data-sell-stuck): the switch and
+// Find item, on Stock arrived only Find item. White, so no tile shows through. 6px more below than the column's gap: a
+// tile's Less pill takes a tap 18px above its tile.
+export const STUCK_ROWS = "sticky top-0 z-[6] -mx-2 -mt-3 mb-1.5 flex flex-col gap-3 bg-white px-2 pt-3";
 
 export const FOOT_BUTTON = "h-12 min-h-12! w-full whitespace-nowrap px-1! text-[17px]!";
 
