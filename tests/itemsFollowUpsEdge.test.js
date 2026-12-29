@@ -218,7 +218,7 @@ const MODE = `(() => {
   if (!group?.offsetParent) return null;
   const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, width: r.width, height: r.height }; };
   const [items, amount] = [...group.querySelectorAll("[role=radio]")];
-  return { mode: group.querySelector("[aria-checked=true]").textContent.trim(), tick: !!group.querySelector("[aria-checked=true] [data-chip-tick]"), search: !!group.nextElementSibling.querySelector("input"), items: box(items), amount: box(amount), below: box(group.nextElementSibling) };
+  return { mode: group.querySelector("[aria-checked=true]").textContent.trim(), tick: !!group.querySelector("[aria-checked=true] [data-chip-tick]"), search: !!group.nextElementSibling.querySelector("input"), items: box(items), amount: box(amount), below: box(group.nextElementSibling.matches("[data-sell-stuck]") ? group.nextElementSibling.querySelector("label") : group.nextElementSibling) };
 })()`;
 test("Sell at 1024 and 1280px: Items and Amount are two halves of what is below them, in both modes; they stay where they are there and at 340 and 360px (points 10 and 12)", { skip, timeout: 300_000 }, async () => {
   await inShops(async (app) => {
