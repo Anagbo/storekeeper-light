@@ -44,6 +44,12 @@ function totalFontSize(text) {
 
 const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight";
 
+// sell_tiles_four point 11: the sale panel stays in view while the item list scrolls. Taller than the window it
+// scrolls on its own: 16px above it, and below it the page's 40px of padding, so it does not move at the page's end.
+// Nothing in it shrinks. Being sticky it is one layer: with a dialog of its own open (the customer's) it goes over
+// the tiles and the signed-in line.
+const SALE_PANEL = "sticky top-4 flex max-h-[calc(100dvh-3.5rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-[20px] border border-edge bg-white p-[17px] *:shrink-0 has-[[aria-modal]]:z-[60]";
+
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
 // shop): no switch and no Other amount tile, the quiet tile above the tiles, and the sale goes on (Done,
@@ -75,7 +81,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
 
   const error = sale.error || pay.error;
   return (
-    <PosPage wide rail={layout?.mode === "rail"} className="flex flex-col gap-5 tabular-nums">
+    // The page is no scroll box of its own, or the sale panel would stick to it instead of to the area that scrolls.
+    <PosPage wide rail={layout?.mode === "rail"} className="flex flex-col gap-5 overflow-x-clip! overflow-y-visible! tabular-nums">
       {/* The sidebar's name of the page, as on 15 (rules_global.wide_v2 E). */}
       <ScreenHeader wide title={t("sell.title")} onBack={onBack} backProps={{ disabled: busy }} />
       {topNote}
@@ -102,7 +109,7 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           {result?.products?.length > 0 && <p className="text-helper text-slate-600">{t("sellItems.tapToAdd")}</p>}
         </div>
 
-        <section aria-labelledby="this-sale" className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-edge bg-white p-[17px]">
+        <section data-sale-panel="" aria-labelledby="this-sale" className={SALE_PANEL}>
           {/* Price levels: the customer and the level of the sale, first in the pane (design section 11). */}
           <CustomerTile onOpenChange={setChoosingCustomer} />
           <CardTitle as="h2" id="this-sale">{t("sellItems.thisSale")}</CardTitle>
