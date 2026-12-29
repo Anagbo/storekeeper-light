@@ -31,19 +31,21 @@ export const LAYOUT = `(() => {
   const bounds = box(area);
   const cut = [...main.querySelectorAll("*")].filter((el) => seen(el) && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).filter((el) => {
     const style = getComputedStyle(el);
-    const hidden = style.overflowX !== "visible" && style.display !== "inline" && el.scrollWidth > el.clientWidth + 1;
+    // The names left out are on two lines at most (rules_global.upload_items): there a long name ends in "…".
+    const shortened = style.textOverflow === "ellipsis" && el.closest("[data-left-out-names]");
+    const hidden = !shortened && style.overflowX !== "visible" && style.display !== "inline" && el.scrollWidth > el.clientWidth + 1;
     const out = [...el.childNodes].some((node) => {
       if (node.nodeType !== 3 || !node.textContent.trim()) return false;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const r = range.getBoundingClientRect();
+      const r = (shortened ? el : range).getBoundingClientRect();
       return r.left < bounds.left - 1 || r.right > bounds.right + 1;
     });
     return hidden || out;
   }).map((el) => el.textContent.trim().slice(0, 40));
   const small = [...main.querySelectorAll("button")].filter(seen).filter((el) => el.getBoundingClientRect().height < 47.5).map((el) => el.textContent.trim());
-  // Not the count tiles (a number over a word) and not the rows of the list of items.
-  const buttons = [...main.querySelectorAll("button")].filter((el) => seen(el) && el.textContent.trim() && !el.querySelector("[data-count-tile-label], [data-item-name]"));
+  // Not the count tiles (a number over a word), not the rows of the list of items and not the item tiles.
+  const buttons = [...main.querySelectorAll("button")].filter((el) => seen(el) && el.textContent.trim() && !el.querySelector("[data-count-tile-label], [data-item-name], [data-tile-name]"));
   return {
     pageWide: document.documentElement.scrollWidth, innerWidth, areaOver: area.scrollWidth - area.clientWidth,
     cut, small,
@@ -70,6 +72,33 @@ export function assertFits(layout, where) {
   assert.deepEqual(layout.twoLines, [], `${where}: buttons on two lines`);
   assert.deepEqual(layout.full, [], `${where}: words that touch the edge of their button`);
   assert.deepEqual(layout.small, [], `${where}: buttons under 48px`);
+}
+
+// The check list of 95 and 96.
+export async function assertCheck(app, where) {
+  const top = await app.evaluate(LAYOUT);
+  assertFits(top, where);
+  assert.equal(top.tiles.length, 4, where);
+  assert.equal(new Set(top.tiles.map(({ top: y }) => Math.round(y))).size, 1, `${where}: the four tiles are in one row`);
+  assert.equal(new Set(top.tiles.map(({ height }) => Math.round(height))).size, 1, `${where}: the four tiles have one height`);
+  for (const cells of top.columns) assert.deepEqual(cells, top.columns[0], `${where}: the columns are in line`);
+  // At the start, in the middle and at the end of the list. A phone less than 700px high pins Save alone.
+  const low = await app.evaluate("innerWidth < 768 && innerHeight < 700");
+  for (const part of [0, 0.5, 1]) {
+    const { pinned, bottomOfPage } = await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]"); area.scrollTop = (area.scrollHeight - area.clientHeight) * ${part}; return ${LAYOUT}; })()`);
+    assert.equal(pinned.buttons.length, low ? 1 : 2, where);
+    for (const button of pinned.buttons) assert.ok(button.top >= 0 && button.bottom <= bottomOfPage + 0.5, `${where}: a button is out of view at ${part} of the list (${button.top} to ${button.bottom} of ${bottomOfPage})`);
+  }
+  // Choose another file is there once; on the low phone it stands after the list, free above Save at the end.
+  const another = await app.evaluate(`(() => {
+    const found = [...document.querySelectorAll("main button")].filter((el) => el.textContent.trim() === "Choose another file");
+    const r = found[0].getBoundingClientRect();
+    return { count: found.length, pinned: !!found[0].closest("[data-pinned-bar]"), top: r.top, bottom: r.bottom, list: document.querySelector("[data-upload-list]").getBoundingClientRect().bottom, bar: document.querySelector("main [data-pinned-bar]").getBoundingClientRect().top };
+  })()`);
+  assert.deepEqual([another.count, another.pinned], [1, !low], where);
+  if (low) assert.ok(another.top >= another.list - 0.5 && another.bottom <= another.bar + 0.5, `${where}: after the list, above Save ${JSON.stringify(another)}`);
+  await app.evaluate(`(document.querySelector("[data-page-area]").scrollTop = 0, true)`);
+  return top;
 }
 
 // The open app at each size in turn, as a turned phone or a window that is made wider: what is open must stay open.

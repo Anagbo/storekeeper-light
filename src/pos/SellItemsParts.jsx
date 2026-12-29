@@ -485,7 +485,7 @@ export function keepTileClear({ target }) {
 // sell_tiles_four point 2, and stock_arrived_layout point 3: what each Show more adds.
 export const MORE_TILES = 8;
 // The phone: side by side while they fit, else one under the other. Rail and wide have them in the foot.
-const TILES_BUTTON = "grow basis-36";
+const TILES_BUTTON = "grow basis-36 whitespace-nowrap px-2!";
 
 // Show more and Show less of the tiles of Sell and of Stock arrived. onMore, onLess: false when it is not there.
 export function MoreLess({ foot, onMore, onLess }) {
