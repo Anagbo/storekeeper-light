@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
 import { basename } from "node:path";
 import { test } from "node:test";
 import { LIBRARY, workerList } from "../scripts/check-weight.mjs";
 import { buildApp, createSite, WORKER_READY } from "./helpers/builtApp.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { has, mainHas, RICE_SHOP, saleStillThere, startSale } from "./helpers/edgeSale.js";
+import { chooseFile, csv, newRows, openUpload, savedItems, shopItems, step, uploadFolder } from "./helpers/uploadScreen.js";
 
 // The screens that are not in the first load (src/pos/lazyScreens.jsx), in the production build in real Edge at 340px:
 // with no network after the first visit one screen of every group opens and the sale in progress stays; and a file that
@@ -133,6 +135,36 @@ test("no network after the first visit: Customers, a customer’s form, Prices, 
     await app.menuRow("Today");
     await mainHas(app, "₵5.00", "the sale in Today’s transactions");
   });
+});
+
+// Upload items (95): the screen, its reader and its save are files of their own, asked for when the screen is opened.
+const UPLOAD_FILES = `[...new Set(performance.getEntriesByType("resource").map(({ name }) => /\\/assets\\/(UploadItems|readUpload|saveUpload)-[^/]+\\.js$/.exec(name)?.[1]).filter(Boolean))].sort()`;
+
+test("no network after the first visit: a file is chosen, checked and saved on Upload items", { skip, timeout: 300_000 }, async () => {
+  const site = createSite(await theBuild());
+  const folder = uploadFolder();
+  try {
+    await withEdgeApp({ seeds: { shop: shopItems(7) }, site }, async (app) => {
+      await app.open("shop", 340, 740);
+      await app.visit();
+      await app.evaluate(WORKER_READY);
+      site.offline = true;
+      await app.visit();
+      await has(app, "[data-tab-bar]", "the app");
+      await app.tab("Items");
+      await has(app, "[data-upload-items]", "Items");
+      assert.deepEqual(await app.evaluate(UPLOAD_FILES), [], "nothing of the upload before it is opened");
+      await openUpload(app);
+      await chooseFile(app, folder.file("items.csv", csv([["Milo", "12.00", "8.00", "", "", ""], ...newRows(3)])));
+      await step(app, "check");
+      await app.click("^Save 3 items$");
+      await step(app, "saved");
+      assert.deepEqual(await app.evaluate(UPLOAD_FILES), ["UploadItems", "readUpload", "saveUpload"]);
+      assert.deepEqual((await savedItems(app))["New item 003"], { price: 2500, cost: 1800 });
+    });
+  } finally {
+    rmSync(folder.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  }
 });
 
 // Weight run 2: what is drawn over the app, and the phone request of a MoMo payment. The net for a route with no screen
