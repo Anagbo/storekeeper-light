@@ -10,6 +10,12 @@ const AMBER_SLIM = "rounded-[16px] border border-status-amber bg-status-amber-so
 
 const ROWS_SHOWN = 3;
 
+// rules_global.small_fixes_221 point 5, wide only: the items side by side, each in its own white box. At most three
+// equal columns, fewer when a box would go under 180px (the rest wrap), and a box is never wider than 320px, so
+// one or two items do not stretch across the card.
+const WIDE_ROWS = "grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(max(min(180px,100%),calc((100%_-_1rem)/3)),1fr))] gap-2";
+const WIDE_BOX = "min-h-12 max-w-[320px] rounded-[12px] bg-white px-3";
+
 // What Home needs to know about stock (rules_global.needs_attention_list): how many items are low, finished and both
 // together, and the rows of the card: finished first by name, then low by quantity divided by the warning level
 // (smallest first), then by name; at most 3.
@@ -24,7 +30,7 @@ export function stockAttention(products = []) {
 
 // Wiring 22: the amber Needs attention card, below Money spent. Same look as the Connect my shop notice, which is last on Home.
 // The title and the total sit across the card; under them one row per item (name, then its stock chip), not buttons,
-// and See low stock under the rows (beside them on wide).
+// and See low stock under the rows. On wide the rows are boxes side by side, See low stock at the end of them.
 // slim (rules_global.home_layout point 3, Home on the phone and wide): a slim banner with a warning icon beside the
 // title and a 1px border instead of 2px.
 export default function StockNotice({ attention, onNavigate, wide = false, slim = false }) {
@@ -40,9 +46,9 @@ export default function StockNotice({ attention, onNavigate, wide = false, slim 
         <span data-stock-total="" className={`shrink-0 text-[18px] font-amount tabular-nums ${AMBER_NOTICE_TEXT}`}>{attention.total}</span>
       </div>
       <div className={`flex min-w-0 ${wide ? "flex-row items-center justify-between gap-4" : "flex-col gap-2.5"}`}>
-        <ul className="flex min-w-0 flex-1 flex-col gap-1">
+        <ul className={wide ? WIDE_ROWS : "flex min-w-0 flex-1 flex-col gap-1"}>
           {attention.rows.map((product) => (
-            <li key={product.id} data-stock-row="" className="flex min-w-0 items-center justify-between gap-2">
+            <li key={product.id} data-stock-row="" className={`flex min-w-0 items-center justify-between gap-2${wide ? ` ${WIDE_BOX}` : ""}`}>
               <span data-stock-name="" className={`min-w-0 truncate text-[17px] font-name ${AMBER_NOTICE_TEXT}`}>{product.name}</span>
               <StockChip product={product} redWhenNone />
             </li>
