@@ -62,6 +62,36 @@ test("before and after: an item in two rows counts on, a row without a tick is n
   assert.deepEqual(rows.find(({ row }) => row === 4).reasons, ["This name is in the file twice"]);
 });
 
+// The two files the owner tries by hand after the items file of Upload items.
+const SHOP = [["Rice 5kg", 8500, 7000, "bag"], ["Cooking oil", 3250, 2700, "litre"], ["Sugar", 1800, 1450, "kg"], ["Eggs", 6000, 5200, "dozen"], ["Water", 300, 200, "bottle"], ["Biscuits", 500, 350, "pack"], ["Phone charger", 4500, 3000, "piece"], ["Candle", 200, 120, "piece"]]
+  .map(([name, defaultPricePesewas, cost_price_pesewas, unit]) => item(name, `Test ${name}`, { defaultPricePesewas, cost_price_pesewas, unit, trackStock: name !== "Phone charger" }));
+const ofShop = (lines) => uploadView(checkUploadText([HEADING, ...lines].join("\n"), { kind: "stock", items: SHOP }), { mayCost: true });
+
+test("the owner's good file: everything can be saved, with one new price", () => {
+  const { rows, counts } = ofShop(["Test Rice 5kg,10,72.00,", "Test Cooking oil,5.5,27.50,", "Test Sugar,20,15.00,", "Test Eggs,5,53.00,65.00", "Test Water,24,,", "Test Biscuits,20,3.50,", "Test Candle,50,1.20,"]);
+  assert.deepEqual(counts, { all: 7, ready: 6, changed: 1, leftOut: 0 });
+  assert.equal(countToSave(rows, firstTicks(rows)), 7);
+  assert.deepEqual(rows.filter(({ reasons }) => reasons.length).map(({ row, reasons }) => [row, reasons]), [[5, ["Price was ₵60.00, now ₵65.00"]]]);
+});
+
+test("the owner's file with problems: each row with its reason, and 4 of 10 to save", () => {
+  const { rows, counts } = ofShop(["Test Cooking oil,5.5,27.50,", "Test Rice 5kg,10,72.00,90.00", "Test Water,24,,", "Test Water,12,,", "Test Eggs,5,530.00,", "Test Candle,50,1.20,0.20", "Test Phone charger,5,30.00,", "Test Suger,20,15.00,", "Test Biscuits,many,3.50,", ",5,,"]);
+  assert.deepEqual(inFile(rows).map(({ row, group, reasons }) => [row, group, reasons[0] ?? ""]), [
+    [2, "ready", ""],
+    [3, "changed", "Price was ₵85.00, now ₵90.00"],
+    [4, "lookAgain", "This name is in the file twice"],
+    [5, "lookAgain", "This name is in the file twice"],
+    [6, "lookAgain", "Cost was ₵52.00, now ₵530.00"],
+    [7, "lookAgain", "Price was ₵2.00, now ₵0.20"],
+    [8, "leftOut", "You do not count this item yet"],
+    [9, "leftOut", "Not in your items. Did you mean Test Sugar?"],
+    [10, "leftOut", "Quantity is not clear"],
+    [11, "leftOut", "No name"]
+  ]);
+  assert.deepEqual(counts, { all: 10, ready: 5, changed: 1, leftOut: 4 });
+  assert.equal(countToSave(rows, firstTicks(rows)), 4);
+});
+
 test("without the right to costs nothing tells of a cost", () => {
   const { rows } = view(["Milo,24,85,", "Bread,1,,7", "Milk tinn,1,3,"], false);
   assert.deepEqual(rows.map(({ row, group, cost }) => [row, group, cost]), [[4, "leftOut", ""], [3, "changed", ""], [2, "ready", ""]]);
