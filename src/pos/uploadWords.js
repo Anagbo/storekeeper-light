@@ -29,6 +29,7 @@ export const FILE_WORDS = Object.freeze({
 });
 
 export const PROBLEM_WORDS = Object.freeze({
+  [PROBLEM_CODES.exampleRow]: () => t("upload.exampleRow"),
   [PROBLEM_CODES.nameMissing]: () => t("upload.noName"),
   [PROBLEM_CODES.nameTooLong]: () => t("upload.nameTooLong"),
   [PROBLEM_CODES.nameChangedByExcel]: () => t("upload.nameByExcel"),

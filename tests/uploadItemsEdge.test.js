@@ -148,13 +148,42 @@ test("Upload items, the whole way with real files", { skip: browser ? false : "n
         assert.equal(Object.keys(await savedItems(app)).length, 507);
       });
 
-      await t.test("the example file is refused for having no items, and Back on the list asks and goes to Choose file", async () => {
+      await t.test("the example file: unchanged both rows are left out and nothing can be saved; with an own row, or a price changed", async () => {
+        const SAYS = "This is an example row. Change it to your own item.";
+        const rows = () => app.evaluate(`[...document.querySelectorAll("[data-upload-row]")].map((row) => [row.dataset.uploadGroup, row.querySelector("[data-upload-reason]")?.textContent ?? ""])`);
+        const example = async (name, change) => {
+          await app.open("shop", 412, 915);
+          await openUpload(app);
+          await app.click("^Download example file$");
+          const [file] = await files(app);
+          assert.equal(file.name, "Upload items.csv");
+          await check(app, folder.file(name, change(file.text)));
+        };
+        await example("example.csv", (text) => text);
+        assert.deepEqual(await tileCounts(app), { all: "2", ready: "0", changed: "0", leftOut: "2" });
+        assert.deepEqual(await rows(), [["leftOut", `Row 2: ${SAYS}`], ["leftOut", `Row 3: ${SAYS}`]]);
+        assert.deepEqual(await app.evaluate(`[document.querySelector("[data-upload-save]").disabled, document.querySelector("#upload-nothing").textContent]`), [true, "Nothing to save"]);
+
+        await example("example-and-own.csv", (text) => `${text}Bread,5.00,,,,\r\n`);
+        assert.deepEqual(await tileCounts(app), { all: "3", ready: "1", changed: "0", leftOut: "2" });
+        await app.click("^Save 1 item$");
+        await step(app, "saved");
+        assert.equal(await text(app, "[data-upload-left-out] h3"), "2 rows left out");
+        assert.equal(await app.evaluate(`[...document.querySelectorAll("main button")].some((button) => /Download/.test(button.textContent))`), false, "nothing to download: only example rows");
+        const saved = await savedItems(app);
+        assert.deepEqual([saved.Bread?.price, saved["Rice 5 kg"], saved["Cooking oil 1 litre"]], [500, undefined, undefined]);
+
+        await example("example-changed.csv", (text) => text.replace("95.50", "99.00"));
+        assert.deepEqual(await tileCounts(app), { all: "2", ready: "1", changed: "0", leftOut: "1" });
+        await app.click("^Save 1 item$");
+        await step(app, "saved");
+        assert.equal((await savedItems(app))["Rice 5 kg"].price, 9900);
+      });
+
+      await t.test("a file without a filled row is refused; Back on the list asks and goes to Choose file", async () => {
         await app.open("shop", 412, 915);
         await openUpload(app);
-        await app.click("^Download example file$");
-        const [example] = await files(app);
-        assert.equal(example.name, "Upload items.csv");
-        await chooseFile(app, folder.file("example.csv", example.text));
+        await chooseFile(app, folder.file("headings.csv", `${HEADING.join(",")}\r\n,,,,,\r\n`));
         assert.equal(await refusal(app), "No items in this file");
         await check(app, comma);
         await app.click("^Back$");

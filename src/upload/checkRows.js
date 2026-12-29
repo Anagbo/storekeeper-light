@@ -142,16 +142,23 @@ function checkStockRow(row, shop, reader) {
 
 const LEFT_OUT = new Set([OUTCOMES.fitsTwo, OUTCOMES.notFound, OUTCOMES.notCounted]);
 
-// The checked rows of a file. `rows` are { row, values: { name, price, ... as text }, tooWide }.
+// An example row that was left unchanged: nothing else is said about it, and no other row is compared with it.
+const exampleRow = ({ row, name }) => ({
+  row, name, usable: false, outcome: null, itemId: null, values: null, changes: [],
+  problems: [{ code: PROBLEM_CODES.exampleRow }], notes: [], marks: []
+});
+
+// The checked rows of a file. `rows` are { row, values: { name, price, ... as text }, example, tooWide }.
 export function checkRows({ kind, rows, items, separator, marks: currency, findSimilar = true }) {
   const shop = shopItems(items, findSimilar);
   const named = rows.map((row) => {
     const { name, problem } = readName(row.values.name);
     return { ...row, name, nameProblem: problem, key: nameKey(name) };
   });
-  const byKey = group(named.filter(({ key }) => key), ({ key }) => key);
+  const byKey = group(named.filter(({ key, example }) => key && !example), ({ key }) => key);
 
   return named.map((row) => {
+    if (row.example) return exampleRow(row);
     const reader = rowReader(row.values, { separator, marks: currency });
     if (row.tooWide) reader.problems.push({ code: PROBLEM_CODES.rowTooWide });
     if (row.nameProblem) reader.problems.push(row.nameProblem);

@@ -20,7 +20,7 @@ import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
 import TickBox from "./TickBox.jsx";
 import { downloadExample, downloadLeftOut } from "./uploadDownloads.js";
-import { GROUPS, keptTicks, leftOutReasons, rowsOfTile, tickedChanges, TILES, uploadView, valuesLine } from "./uploadRows.js";
+import { downloadReasons, GROUPS, keptTicks, rowsLeftOut, rowsOfTile, tickedChanges, TILES, uploadView, valuesLine } from "./uploadRows.js";
 import { FILE_WORDS, SAVE_NOTE_WORDS, SAVE_WORDS } from "./uploadWords.js";
 
 // Wiring 95 Upload items (rules_global.upload_items): one screen, three steps. CHOOSE the file, CHECK its rows, SAVED.
@@ -215,7 +215,7 @@ function CheckButtons({ wide, rail, n, saving, reading, error, onSave, onChoose 
 const NAMES_SHOWN = 3;
 
 function Saved({ wide, result, headingRef, onDone, onDownload }) {
-  const { saved, leftOut, names, notes } = result;
+  const { saved, leftOut, names, notes, reasons } = result;
   return (
     <PosCard data-upload-saved="" className={`mx-auto w-full max-w-[640px] ${wide ? "p-6!" : ""}`}>
       <SectionHeading ref={headingRef} tabIndex={-1} className="flex min-w-0 items-center gap-3 p-0! outline-none">
@@ -227,9 +227,11 @@ function Saved({ wide, result, headingRef, onDone, onDownload }) {
         <div data-upload-left-out="" className="mt-4 border-t border-edge pt-4">
           <CardTitle>{countWords("leftOut", leftOut)}</CardTitle>
           {names.length > 0 && <p className="text-[17px] font-body text-[#475569] [overflow-wrap:anywhere]">{names.join(" · ")}</p>}
-          <PosSecondaryButton type="button" onClick={onDownload} className={`mt-3 ${buttonWidth(wide)} min-h-14! whitespace-nowrap px-2!`}>
-            <Download size={22} aria-hidden="true" className="shrink-0" />{t("upload.downloadLeftOut")}
-          </PosSecondaryButton>
+          {reasons.size > 0 && (
+            <PosSecondaryButton type="button" onClick={onDownload} className={`mt-3 ${buttonWidth(wide)} min-h-14! whitespace-nowrap px-2!`}>
+              <Download size={22} aria-hidden="true" className="shrink-0" />{t("upload.downloadLeftOut")}
+            </PosSecondaryButton>
+          )}
         </div>
       )}
     </PosCard>
@@ -359,8 +361,8 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
       if (!open.current) return;
       setUnknown(answer.problem?.code === SAVE_CODES.unknown);
       if (answer.ok) {
-        const out = read.rows.filter(({ usable }) => !usable);
-        setResult({ saved: answer.created + answer.changed, notes: answer.notes, leftOut: out.length, names: out.map(({ name }) => name).filter(Boolean).slice(0, NAMES_SHOWN), read });
+        const out = rowsLeftOut(view.rows);
+        setResult({ saved: answer.created + answer.changed, notes: answer.notes, leftOut: out.length, names: out.map(({ name }) => name).filter(Boolean).slice(0, NAMES_SHOWN), read, reasons: downloadReasons(out) });
         setStep("saved");
       } else if (answer.problem.code === SAVE_CODES.sameFile) setAsked(answer.problem);
       else if (answer.problem.code === SAVE_CODES.checkAgain) await checkAgain();
@@ -420,7 +422,7 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
           <CheckButtons wide={wide} rail={rail} n={n} saving={saving} reading={reading} error={error} onSave={() => void save()} onChoose={chooseAnother} />
         </>
       )}
-      {step === "saved" && <Saved wide={wide} result={result} headingRef={savedHeading} onDone={onDone} onDownload={() => downloadLeftOut(result.read, (row) => leftOutReasons(row).join(". "))} />}
+      {step === "saved" && <Saved wide={wide} result={result} headingRef={savedHeading} onDone={onDone} onDownload={() => downloadLeftOut(result.read, result.reasons)} />}
       {asked && (
         <LeaveDraftDialog
           question={saveWords({ ...asked, date: formatDate(asked.savedAt) })}

@@ -3,7 +3,7 @@ import test from "node:test";
 import { FILE_CODES, MARK_CODES, NOTE_CODES, OUTCOMES, PROBLEM_CODES, SAVE_CODES, SAVE_NOTE_CODES } from "../src/upload/codes.js";
 import { checkUploadText } from "../src/upload/readUpload.js";
 import { leftOutText } from "../src/pos/uploadDownloads.js";
-import { keptTicks, leftOutReasons, rowsOfTile, tickedChanges, uploadView, valuesLine } from "../src/pos/uploadRows.js";
+import { downloadReasons, keptTicks, leftOutReasons, rowsLeftOut, rowsOfTile, tickedChanges, uploadView, valuesLine } from "../src/pos/uploadRows.js";
 import { FILE_WORDS, MARK_WORDS, NOTE_WORDS, OUTCOME_WORDS, PROBLEM_WORDS, SAVE_NOTE_WORDS, SAVE_WORDS } from "../src/pos/uploadWords.js";
 
 // Upload items (95): the words of every code, the check list and the file of the rows left out, without a browser.
@@ -91,11 +91,23 @@ test("the ticks: every change of a ticked row, and after another reading only th
   assert.deepEqual([...keptTicks(new Set([2, 3]), before, now)], [3]);
 });
 
-const reasonOf = (row) => leftOutReasons(row).join(". ");
+const leftOutFile = (result) => leftOutText(result, downloadReasons(rowsLeftOut(view(result).rows)));
+
+test("example rows: left out with their reason and counted, but not in the file to download", () => {
+  const examples = ["Rice 5 kg,95.50,80.00,10,bag,2", "Cooking oil 1 litre,32.00,27.50,24,bottle,6"];
+  const { rows, counts, newItems } = view(read([...examples, "Milo,5,,,,", "Soap,x,,,,"]));
+  assert.deepEqual(rows.map(({ row, group, example }) => [row, group, example === true]), [[2, "leftOut", true], [3, "leftOut", true], [5, "leftOut", false], [4, "ready", false]]);
+  assert.deepEqual([counts, newItems], [{ all: 4, ready: 1, changed: 0, leftOut: 3 }, 1]);
+  assert.deepEqual(rows[0].reasons, ["This is an example row. Change it to your own item."]);
+  assert.deepEqual([rows[0].name, rows[0].price, rows[0].quantity], ["Rice 5 kg", "₵95.50", "10 bags"]);
+  assert.deepEqual([...downloadReasons(rowsLeftOut(rows))], [[5, "Price is not clear"]]);
+  const only = view(read(examples));
+  assert.deepEqual([only.counts.all, only.counts.leftOut, only.newItems, downloadReasons(rowsLeftOut(only.rows)).size], [2, 2, 0, 0]);
+});
 
 test("the rows left out: the columns of the file, the reason last, and safe in Excel", () => {
   const result = read(["Milo,5,A1", "=SUM(A1),x,A2", '"Big, tin",y,A3', ",5,-4"], [], "Item name,Selling price,Shelf");
-  assert.equal(leftOutText(result, reasonOf), [
+  assert.equal(leftOutFile(result), [
     "\ufeffItem name,Selling price,Shelf,Reason",
     "'=SUM(A1),x,A2,Price is not clear",
     '"Big, tin",y,A3,Price is not clear',
@@ -105,20 +117,20 @@ test("the rows left out: the columns of the file, the reason last, and safe in E
 });
 
 test("the rows left out are read again after correcting; the reason column is ignored and not doubled", () => {
-  const first = leftOutText(read(["=Tin;x", "Tea;5"], [], "Item name;Selling price"), reasonOf);
+  const first = leftOutFile(read(["=Tin;x", "Tea;5"], [], "Item name;Selling price"));
   assert.match(first, /^\ufeffItem name;Selling price;Reason\r\n/);
   // readUpload takes the byte order mark off before the text is read.
   const again = checkUploadText(first.slice(1), { kind: "items", items: [] });
   assert.equal(again.ok, true);
   assert.equal(again.rows[0].name, "=Tin");
-  assert.equal(leftOutText(again, reasonOf), first);
+  assert.equal(leftOutFile(again), first);
   const corrected = checkUploadText(first.slice(1).replace(";x;", ";7;"), { kind: "items", items: [] });
   assert.equal(corrected.rows[0].usable, true);
   assert.equal(corrected.rows[0].values.pricePesewas, 700);
 });
 
 test("a row with too many values is still refused when it comes back as it was", () => {
-  const first = leftOutText(read(["Milo,1,250"], [], "Item name,Selling price"), reasonOf);
+  const first = leftOutFile(read(["Milo,1,250"], [], "Item name,Selling price"));
   const again = checkUploadText(first, { kind: "items", items: [] });
   assert.equal(again.rows[0].usable, false);
   assert.deepEqual(leftOutReasons(again.rows[0]), ["Too many values in this row. Check for a comma in the price"]);

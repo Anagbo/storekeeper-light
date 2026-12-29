@@ -1,6 +1,6 @@
 import { DEFAULT_COUNTRY } from "../lib/countries.js";
 import { checkRows } from "./checkRows.js";
-import { FILE_CODES, SKIP_CODES } from "./codes.js";
+import { FILE_CODES } from "./codes.js";
 import { isFilled, readCsv } from "./csv.js";
 import { fingerprintRows } from "./fingerprint.js";
 import { MAX_UPLOAD_ROWS } from "./format.js";
@@ -14,7 +14,7 @@ const refused = (problem) => ({ ok: false, problem });
 
 // CSV text in, checked rows out. `items` are the shop's item records, `country` the shop's country and
 // `shopId` the shop they were read from. { ok: false, problem } refuses the whole file; else { ok: true,
-// kind, shopId, rows, skipped, fingerprint, source }. All of it is plain data and goes to saveUpload.js as
+// kind, shopId, rows, fingerprint, source }. All of it is plain data and goes to saveUpload.js as
 // it is; `source` is the cells, for checkAgain and leftOut.js. Nothing is saved and nothing is a sentence: see codes.js.
 // maxRows: only the measurement of a bigger file gives another one.
 export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUNTRY, shopId = null, maxRows = MAX_UPLOAD_ROWS }) {
@@ -26,23 +26,22 @@ export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUN
   const marks = currencyMarks(country);
   const fields = Object.keys(places);
   const isExample = exampleRowCheck(kind, fields, separator, marks);
-  const skipped = [];
-  const filled = [];
-  for (const { row, cells } of rows) {
+  // An unchanged example row stands in the list as left out; it is no row of the person, so it does not count for the
+  // most rows of a file nor for the fingerprint.
+  const filled = rows.map(({ row, cells }) => {
     const values = Object.fromEntries(fields.map((field) => [field, cells[places[field]] ?? ""]));
-    if (isExample(values)) skipped.push({ row, code: SKIP_CODES.example });
-    else filled.push({ row, values, cells, tooWide: isFilled(cells.slice(heading.length)) });
-  }
+    return { row, values, cells, example: isExample(values), tooWide: isFilled(cells.slice(heading.length)) };
+  });
+  const own = filled.filter(({ example }) => !example);
   if (!filled.length) return refused({ code: FILE_CODES.noRows });
-  if (filled.length > maxRows) return refused({ code: FILE_CODES.tooManyRows, count: filled.length, max: maxRows });
+  if (own.length > maxRows) return refused({ code: FILE_CODES.tooManyRows, count: own.length, max: maxRows });
 
   return {
     ok: true,
     kind,
     shopId,
     rows: checkRows({ kind, rows: filled, items, separator, marks }),
-    skipped,
-    fingerprint: fingerprintRows(kind, filled.map(({ values }) => plainRow(kind, values, separator, marks))),
+    fingerprint: fingerprintRows(kind, own.map(({ values }) => plainRow(kind, values, separator, marks))),
     source: { heading, rows: filled, separator, country }
   };
 }

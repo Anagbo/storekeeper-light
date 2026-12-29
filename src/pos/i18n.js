@@ -323,6 +323,7 @@ addTexts({
   "upload.tooManyRows": "Too many rows. Use at most {n} in one file",
   "upload.noRows": "No items in this file",
   "upload.row": "Row {row}: {reason}",
+  "upload.exampleRow": "This is an example row. Change it to your own item.",
   "upload.noName": "No name",
   "upload.nameTooLong": "Name is too long",
   "upload.nameTwice": "This name is in the file twice",

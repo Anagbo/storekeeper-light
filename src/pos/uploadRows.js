@@ -1,7 +1,7 @@
 import { formatGhs } from "../lib/money.js";
 import { formatQuantity } from "../lib/quantity.js";
 import { DEFAULT_UNIT } from "../lib/units.js";
-import { MARK_CODES, OUTCOMES } from "../upload/codes.js";
+import { MARK_CODES, OUTCOMES, PROBLEM_CODES } from "../upload/codes.js";
 import { currencyMarks, readMoney, readQuantityOfAnyUnit } from "../upload/numbers.js";
 import { readUnit } from "../upload/unitNames.js";
 import { posText as t } from "./i18n.js";
@@ -55,7 +55,8 @@ function shownRow(row, source, read, mayCost) {
   const base = { row: row.row, name: row.name, fields: [] };
   if (!row.usable) {
     const cells = cellsAsTyped(row, source, read.source);
-    return { ...base, group: "leftOut", reasons: leftOutReasons(row), ...cells, ...(!mayCost && { cost: "" }) };
+    const example = row.problems.some(({ code }) => code === PROBLEM_CODES.exampleRow);
+    return { ...base, group: "leftOut", example, reasons: leftOutReasons(row), ...cells, ...(!mayCost && { cost: "" }) };
   }
   const { values } = row;
   const changes = row.changes.filter(({ field }) => mayCost || field !== "cost");
@@ -96,6 +97,12 @@ export const rowsOfTile = (rows, tile) => (tile === "all" ? rows : rows.filter((
 export function valuesLine({ price, cost, quantity }) {
   return [price, cost && t("upload.costOf", { amount: cost }), quantity && t("upload.quantityOf", { quantity })].filter(Boolean).join(" · ");
 }
+
+// The rows of the list that a save leaves out, in the order of the file.
+export const rowsLeftOut = (rows) => rows.filter(({ group }) => group === "leftOut").sort((a, b) => a.row - b.row);
+
+// What Download rows left out gives of them: Map(row number -> its reasons). Not the example rows, which are no items.
+export const downloadReasons = (out) => new Map(out.filter(({ example }) => !example).map(({ row, reasons }) => [row, reasons.join(". ")]));
 
 // The ticks (row numbers) of an earlier reading that still stand: only on a row whose changes are the same.
 export function keptTicks(ticks, before, after) {

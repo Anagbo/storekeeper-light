@@ -16,11 +16,12 @@ export const FILE_CODES = Object.freeze({
   columnMissing: "column_missing", // { fields, headings }
   columnTwice: "column_twice", // { field, heading }
   tooManyRows: "too_many_rows", // { count, max }
-  noRows: "no_rows" // only the headings, empty rows or the example rows
+  noRows: "no_rows" // only the headings or empty rows
 });
 
 // The row is left out until the file is corrected.
 export const PROBLEM_CODES = Object.freeze({
+  exampleRow: "example_row", // an example row of the template, left unchanged: the only problem of its row
   nameMissing: "name_missing",
   nameTooLong: "name_too_long", // { length, max }
   nameChangedByExcel: "name_changed_by_excel", // looks like a date or like 1.23E+11
@@ -81,9 +82,4 @@ export const SAVE_CODES = Object.freeze({
 // Said about a file that was saved.
 export const SAVE_NOTE_CODES = Object.freeze({
   costsLeftOut: "costs_left_out" // { rows } the person may not set costs
-});
-
-// A row that is not counted at all.
-export const SKIP_CODES = Object.freeze({
-  example: "example_row" // an example row of the template, left unchanged
 });
