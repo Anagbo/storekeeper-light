@@ -254,6 +254,8 @@ const NUMBER_ALLOWED = [
   ["pos/receiptTemplates.js", "Number(year)", "digits of an ISO date"],
   ["pos/reminderLabel.js", "Number(lastReminderAt)", "a timestamp"],
   ["theme/rowStripe.js", "Math.min(MAX_STRIPE, Number(value))", "the stripe percentage from the build environment, checked as digits first (rules_global.row_stripes)"],
+  ["upload/numbers.js", "return { value: Number(pesewas) }", "a BigInt amount from the digits of a file, checked against the server's highest amount first; toPesewas would read 1,250 as 1.25"],
+  ["upload/numbers.js", "Number(BigInt(whole + number.fraction.padEnd(digits, \"0\")))", "a BigInt quantity from the digits of a file, not money, nine whole digits at most"],
   ["utils/runOut.js", "Number(daysLeft)", "a BigInt count of days, 14 or less, not money (rules_global.stock_leftovers)"],
   ["utils/runOut.js", "Number(rate.daysLeft)", "the same count of days for the exported Stock now, however long, not money"],
   ["utils/stockBatches.js", "Number((BigInt(totalPesewas) * BigInt(quantity)) / BigInt(quantityMilli))", "a BigInt part of a line total back to whole pesewas, never more than the safe total (rules_global.batch_engine)"],
