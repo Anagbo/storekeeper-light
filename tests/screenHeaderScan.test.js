@@ -57,6 +57,7 @@ const files = ["App.jsx", ...readdirSync(new URL("pos/", src), { recursive: true
 const NO_TITLE = [
   { key: "pos/DebtCollection.jsx CollectSplitPayment", reason: "the loading and error lines only; the screen is SplitPayment, with its own header" },
   { key: "pos/PosApp.jsx PosApp", reason: "the shell: the loading line, and the frame around a setup screen that has its own title" },
+  { key: "pos/LateOverlay.jsx LateOverlay", reason: "the loading line only, until the file of what it shows is here; that has its own title" },
   { key: "pos/SellWithItems.jsx SellWithItems", reason: "no new text: the Sell tab root has no visible title, only a screen reader heading" },
   { key: "pos/DebtCollection.jsx CollectionSheetError", reason: "no new text: the Collect sheet's loading and not-found line has no title, only its Close button" },
   { key: "pos/OwnerLock.jsx LockSheet", reason: "the frame only (phone sheet or wide dialog); each lock sheet draws its own SheetHeader inside it" },

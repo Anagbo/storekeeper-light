@@ -1005,7 +1005,7 @@ test("74, 77, 78: the same split; wrong PIN and locked stay the one red line", a
 });
 
 test("the generic red line offers support only when a support number is set", async () => {
-  const { AuthFailureLine } = await loadJsx("src/pos/AuthForm.jsx");
+  const { AuthFailureLine } = await loadJsx("tests/helpers/signInParts.jsx");
   const shared = [];
   const withNumber = render({ type: AuthFailureLine, props: { failure: { kind: "refused" }, id: "e", refused: "auth.refused.connect", supportNumber: "+233598368442", share: (args) => { shared.push(args); } } });
   const link = [...walk(withNumber.tree)].find((node) => node.props?.["data-support-link"] !== undefined);

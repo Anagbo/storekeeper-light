@@ -8,7 +8,7 @@ import { hasRole } from "./helpers/themeColours.js";
 // "If your shop’s server was reset…") are in the dark body colour, same size, 4px apart, no icon, inside
 // the same alert region so every line is announced. Other failures keep their one red line.
 
-const { AuthFailureLine } = await loadJsx("src/pos/AuthForm.jsx");
+const { AuthFailureLine } = await loadJsx("tests/helpers/signInParts.jsx");
 const FIRST = "Check the number and PIN, or try again in 15 minutes.";
 const REMOVED = "If you were removed from this shop, ask your owner.";
 const RESET = "If your shop’s server was reset, ask your owner.";

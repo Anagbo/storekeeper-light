@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,9 @@ const STARTS = ["src/main.jsx", "src/pos/PosApp.jsx", "src/pos/ShopPalette.jsx",
 const TEXT_FILES = ["src/pos/startTexts.js", "src/pos/i18n.js"];
 
 // Every file of src that comes with the first load: the static imports, followed from the starts.
-function firstLoad() {
+const firstLoad = () => comesWith(STARTS.map((file) => join(root, file)));
+
+function comesWith(starts) {
   const found = new Set();
   const add = (file) => {
     if (found.has(file) || !existsSync(file) || !/\.jsx?$/.test(file)) return;
@@ -23,7 +25,7 @@ function firstLoad() {
     const code = readFileSync(file, "utf8");
     for (const [, path] of code.matchAll(/(?:\bfrom|\bimport)\s*"(\.{1,2}\/[^"]+)"/g)) add(resolve(dirname(file), path));
   };
-  STARTS.forEach((file) => add(join(root, file)));
+  starts.forEach(add);
   return [...found];
 }
 
@@ -53,6 +55,17 @@ test("every text the first load uses is in startTexts.js", () => {
 test("startTexts.js has no text that only the later screens use", () => {
   const wrong = keysOf("src/pos/startTexts.js").filter((key) => !usedAtStart(key));
   assert.ok(wrong.length === 0, `move to i18n.js:\n${wrong.join("\n")}`);
+});
+
+// A later screen may hand a key to a part of the first load (Sign in gives AuthForm its refusal texts), so it must bring
+// the later texts itself, also when it calls posText nowhere.
+test("a later screen that names a later text brings i18n.js with it", () => {
+  const later = keysOf("src/pos/i18n.js");
+  const wrong = readdirSync(join(root, "src"), { recursive: true }).map((name) => join(root, "src", String(name)))
+    .filter((file) => /\.jsx?$/.test(file) && !files.includes(file) && !TEXT_FILES.includes(pathOf(file)))
+    .filter((file) => { const own = readFileSync(file, "utf8"); return later.some((key) => own.includes(`"${key}"`)); })
+    .filter((file) => !comesWith([file]).some((path) => pathOf(path) === "src/pos/i18n.js")).map(pathOf);
+  assert.ok(wrong.length === 0, `import i18n.js in:\n${wrong.join("\n")}`);
 });
 
 test("no key is in both files", () => {
