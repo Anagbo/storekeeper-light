@@ -269,9 +269,10 @@ const TIMES_100_ALLOWED = [
   ["pos/DebtCollection.jsx", "planProgress.progress * 100", "a percentage"],
   ["pos/ManualDebtScreens.jsx", "debt.installmentAmount) * 100", "a percentage"]
 ];
-// Every parseInt in src: none is an amount.
+// Every parseInt and parseFloat in src: none is an amount.
 const PARSE_ALLOWED = [
   ["pos/invoice/pdfWriter.js", "parseInt(part, 16)", "two hex digits of a colour of the invoice"],
+  ["pos/useSalePanel.js", "parseFloat(paddingTop) + parseFloat(paddingBottom)", "the padding of the box of the sale lines in px, as the browser computed it"],
   ["theme/colourMath.js", "parseInt(value.slice(i, i + 2), 16)", "two hex digits of a palette colour"]
 ];
 
