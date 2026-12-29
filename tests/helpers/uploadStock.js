@@ -62,6 +62,19 @@ export async function openUploadStock(app) {
   await step(app, "choose");
 }
 
+// The date field of 80 and of 96, and a day in it as the browser's own calendar gives it.
+export const DAY = `[data-field-exempt="arrivedOn"]`;
+const two = (n) => String(n).padStart(2, "0");
+export const typedDay = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+export const shownDay = (date) => `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()}`;
+export const daysAgo = (days) => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days); };
+export const setDay = (app, date) => app.evaluate(`(() => {
+  const input = document.querySelector(${JSON.stringify(DAY)});
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ${JSON.stringify(typedDay(date))});
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+})()`);
+
 export const typeInto = async (app, selector, text) => {
   await app.evaluate(`(() => { const input = document.querySelector(${JSON.stringify(selector)}); input.focus(); input.select?.(); return true; })()`);
   await app.type(text);

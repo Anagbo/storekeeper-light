@@ -107,6 +107,8 @@ addTexts({
   "stock.filterNone": "None left",
   "stock.noneInFilter": "No items here right now.",
   "stock.arrivedHint": "Tap what you got today.",
+  "stock.thisDelivery": "This delivery",
+  "stock.emptyDelivery": "Nothing in this delivery yet.",
   "stock.nothingCounted": "You are not counting any items yet. Open an item in Items and turn on Count how many I have.",
   "stock.paidForOne": "Paid for one",
   "stock.arrivedOn": "Arrived on",

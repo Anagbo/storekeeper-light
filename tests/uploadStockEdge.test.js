@@ -3,7 +3,7 @@ import { rmSync } from "node:fs";
 import test from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { chooseFile, csv, refusal, savedItems, step, text, tileCounts, uploadFolder } from "./helpers/uploadScreen.js";
-import { openStockArrived, openUploadStock, stockCsv, stockShop, typeInto } from "./helpers/uploadStock.js";
+import { daysAgo, openStockArrived, openUploadStock, setDay, shownDay, stockCsv, stockShop, typeInto } from "./helpers/uploadStock.js";
 
 // Upload stock (96) the whole way in a real browser, with real files: chosen, checked, saved and read back from the phone,
 // beside the same delivery typed on Stock arrived (80). The sizes are in uploadStockSizesEdge.test.js, no network in
@@ -69,11 +69,6 @@ const EACH_LOAD = `
   };
   window.__receive = (page) => applyPullPage(currentShopDatabase(), page);`;
 
-const two = (n) => String(n).padStart(2, "0");
-const daysAgo = (days) => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days); };
-const typedDay = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-const shownDay = (date) => `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()}`;
-
 const phone = (app) => app.evaluate("window.__phone()");
 const saveButton = (app) => text(app, "[data-upload-save]");
 const saveSays = (app, words) => waitFor(async () => (await saveButton(app)) === words, words);
@@ -82,14 +77,6 @@ const noQuestion = (app) => waitFor(() => app.evaluate(`!document.querySelector(
 const boxes = (app) => app.evaluate(`Object.fromEntries([...document.querySelectorAll("[data-upload-tick]")].map((box) => [box.dataset.uploadTick, box.getAttribute("aria-checked")]))`);
 const steps = (app) => app.evaluate(`Object.fromEntries([...document.querySelectorAll("[data-upload-row]")].map((row) => [row.dataset.uploadRow, row.querySelector("[data-before-after]")?.textContent ?? null]))`);
 const press = (app, selector) => app.evaluate(`(document.querySelector(${JSON.stringify(selector)}).click(), true)`);
-// A day in the browser's own date input, as its calendar gives it.
-const setDay = (app, selector, date) => app.evaluate(`(() => {
-  const input = document.querySelector(${JSON.stringify(selector)});
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ${JSON.stringify(typedDay(date))});
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  return true;
-})()`);
-const DAY = `[data-field-exempt="arrivedOn"]`;
 async function check(app, path) {
   await chooseFile(app, path);
   await step(app, "check");
@@ -113,7 +100,7 @@ test("Upload stock, the whole way with real files", options(600_000), async (t) 
         await app.open("more", 412, 915);
         const before = await phone(app);
         await openUploadStock(app);
-        await setDay(app, DAY, day);
+        await setDay(app, day);
         await check(app, path);
         assert.match(await text(app, "[data-upload-shop]"), new RegExp(`Arrived on ${shownDay(day)}$`));
         assert.deepEqual(await tileCounts(app), { all: "20", ready: "18", changed: "2", leftOut: "0" });
@@ -176,14 +163,14 @@ test("Upload stock, the whole way with real files", options(600_000), async (t) 
           if (cost) await typeInto(app, `${line} [data-line-cost] input`, cost);
           if (price) await typeInto(app, `${line} [data-line-price] input`, price);
         }
-        await setDay(app, `[data-arrived-on] ${DAY}`, day);
+        await setDay(app, day);
         await app.click("^Save · 4 items$");
         await waitFor(async () => (await phone(app)).came.length === 4, "the typed delivery");
         const typed = await after();
 
         await app.open("shop", 412, 915);
         await openUploadStock(app);
-        await setDay(app, DAY, day);
+        await setDay(app, day);
         await check(app, folder.file("same.csv", stockCsv(cells)));
         await saveSays(app, "Save 4 items");
         await app.click("^Save 4 items$");

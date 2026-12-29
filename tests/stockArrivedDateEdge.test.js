@@ -31,7 +31,8 @@ test("Stock arrived: the Arrived on row at 340 and 1280", { skip: !browser && "n
       await until(`document.querySelector('[data-item-filter="low"][aria-pressed="true"]')`, "39");
       await app.click("^Stock arrived$");
       await until(`document.querySelector("[data-item-tile]")`, "the item tiles");
-      assert.equal(await app.evaluate(`document.querySelector("[data-arrived-on]") === null`), true, `${width}: no row without a line`);
+      // Without a line: not on the phone; on rail and wide it is there from the start (stock_arrived_layout point 2).
+      assert.equal(await app.evaluate(`document.querySelector("[data-arrived-on]") === null`), width === 340, `${width}: the row without a line`);
       await app.click("^Sugar, ");
       await until(`document.querySelector("[data-arrived-on] input")`, "the Arrived on row");
       const found = await app.evaluate(`(() => {

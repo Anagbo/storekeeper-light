@@ -20,7 +20,7 @@ import { useLayoutContext } from "./layout.js";
 import { FootRow, ListFoot, STUCK_ROWS } from "./ListFoot.jsx";
 import MoneyField from "./MoneyField.jsx";
 import { BOTTOM_ROW_PAGE, PosBottomRow, PosPage, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
-import { ScreenHeader } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { sellColumns } from "./SellModeSwitch.jsx";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 import { ItemSearch, ItemTiles, keepTileClear, MORE_TILES, MoreLess, useSellableProducts } from "./SellItemsParts.jsx";
@@ -272,7 +272,8 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpload, o
   ));
   const helper = lines.length > 0 && showCost && <p data-paid-helper="" className="text-[17px] font-body text-[#0F172A]">{t("stock.paidHelper")}</p>;
   const problem = (formErrors.message || error) && <p id={formErrors.message ? "stock-arrived-error" : undefined} role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{formErrors.message || error}</p>;
-  const date = lines.length > 0 && (
+  // Rail and wide: from the start, and the day stays when the first item is tapped.
+  const date = (wide || lines.length > 0) && (
     <label data-arrived-on="" className="flex flex-wrap items-center justify-between gap-3">
       <span className="min-w-0 text-[17px] font-name">{t("stock.arrivedOn")}</span>
       <ArrivedOnInput value={arrivedOn} disabled={saving} onDay={(day) => onUpdateParams({ stockArrivedOn: day })} />
@@ -306,12 +307,15 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpload, o
       <ScreenHeader wide title={t("stock.arrived")} onBack={onBack} backProps={{ disabled: saving }} />
       <div data-stock-parts="" className="grid min-h-0 flex-1 items-start gap-6" style={sellColumns(mode)}>
         <div className="flex min-w-0 flex-col gap-3">{items}</div>
-        <section ref={panelRef} data-stock-panel="" aria-label={t("stock.arrived")} style={{ maxHeight: fit.maxHeight, scrollPaddingBottom: fit.pinned }} className={`${SALE_PANEL} ${scrolls.panel}`}>
-          <div ref={linesRef} data-stock-lines="" className={lines.length ? `${LINES_BOX} ${SALE_LINES} ${scrolls.lines}` : "hidden"}>{lineList}</div>
+        <section ref={panelRef} data-stock-panel="" aria-labelledby="this-delivery" style={{ maxHeight: fit.maxHeight, scrollPaddingBottom: fit.pinned }} className={`${SALE_PANEL} ${scrolls.panel}`}>
+          <CardTitle as="h2" id="this-delivery">{t("stock.thisDelivery")}</CardTitle>
+          <div ref={linesRef} data-stock-lines="" className={`${LINES_BOX} ${SALE_LINES} ${scrolls.lines}`}>
+            {lines.length > 0 ? lineList : <p data-stock-empty="" className="text-[17px] text-slate-600">{t("stock.emptyDelivery")}</p>}
+          </div>
           {helper}
           {/* The foot, always in view. The line over it is there both ways, so that it is as high (useSalePanel.js). */}
           <div data-stock-foot="" className={scrolls.button}>
-            <div className={`flex flex-col gap-3 ${lines.length ? `border-t pt-3 ${fit.whole ? "border-transparent" : "border-edge"}` : ""}`}>
+            <div className={`flex flex-col gap-3 border-t pt-3 ${fit.whole ? "border-transparent" : "border-edge"}`}>
               {problem}
               {date}
               {saveButton}
