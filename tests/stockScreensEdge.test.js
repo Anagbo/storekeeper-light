@@ -83,11 +83,12 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await until(`document.querySelectorAll("[data-stock-chip]").length === 5`, "all five chips");
       await check(`${width} 39`, 5);
       if (wide) {
-        // The four header buttons: one height, + New item never stretched, one row at 1280.
+        // The three header buttons (the starter list ends the list, rules_global.items_page point 4): one height, + New
+        // item never stretched, one row at 1280.
         // Opened from Home, so Back is there too (wide_v2 H).
         assert.equal(await app.evaluate(`document.querySelectorAll("[data-items-top] button[aria-label=Back]").length`), 1, `${width} 39: Back to Home`);
         const buttons = await app.evaluate(`[...document.querySelectorAll("[data-items-top] button:not([aria-label=Back])")].map((b) => { const r = b.getBoundingClientRect(); return { w: r.width, h: Math.round(r.height), t: Math.round(r.top) }; })`);
-        assert.equal(buttons.length, 4, `${width} 39: four header buttons`);
+        assert.equal(buttons.length, 3, `${width} 39: three header buttons`);
         assert.equal(new Set(buttons.map((b) => b.h)).size, 1, `${width} 39: one height (${JSON.stringify(buttons)})`);
         assert.ok(buttons.every((b) => b.w <= 240.5), `${width} 39: no stretched button (${JSON.stringify(buttons)})`);
         if (width === 1280) assert.equal(new Set(buttons.map((b) => b.t)).size, 1, `${width} 39: one row`);
@@ -117,11 +118,20 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
         if (wide) assert.ok(Math.abs(box.w - 240) <= 1, `${where}: Save is 240px (${JSON.stringify(box)})`);
         else assert.ok(Math.abs(box.full + beside) <= 1, `${where}: Save fills the column (${JSON.stringify(box)})`);
       };
-      await saveButton(`${width} 80`, wide ? 0 : 64);
-      if (wide) {
+      // 80 on rail and wide has two parts like Sell (rules_global.stock_arrived_layout point 2): Save fills the right one.
+      if (!wide) await saveButton(`${width} 80`, 64);
+      else {
+        const save = await app.evaluate(`(() => {
+          const button = [...document.querySelectorAll("main button")].find((b) => b.offsetParent && /^Save/.test(b.textContent)).getBoundingClientRect();
+          const line = document.querySelector("[data-stock-line]").getBoundingClientRect();
+          const tiles = Math.max(...[...document.querySelectorAll("[data-item-tile]")].map((tile) => tile.getBoundingClientRect().right));
+          return { h: button.height, bottom: button.bottom, beside: button.left - tiles, left: button.left - line.left, right: button.right - line.right };
+        })()`);
+        assert.ok(save.h >= 47.5 && save.bottom <= 900 && save.beside > 0 && Math.abs(save.left) <= 1 && Math.abs(save.right) <= 1, `${width} 80: Save in the right part, as wide as its lines (${JSON.stringify(save)})`);
         const tiles = await app.evaluate(`[...document.querySelectorAll("[data-item-tile]")].map((tile) => { const r = tile.getBoundingClientRect(); return { t: Math.round(r.top), h: Math.round(r.height) }; })`);
         assert.ok(new Set(tiles.map((tile) => tile.t)).size >= 2, `${width} 80: more than one row`);
-        assert.equal(new Set(tiles.map((tile) => tile.h)).size, 1, `${width} 80: every tile row the same height (${JSON.stringify(tiles)})`);
+        // As on Sell: the tiles of one row are equal; a row with a long name may be taller than the others.
+        assert.equal(new Set(tiles.map(({ t, h }) => `${t} ${h}`)).size, new Set(tiles.map(({ t }) => t)).size, `${width} 80: one height in each row (${JSON.stringify(tiles)})`);
       }
       // A kg number is the size of a piece's number.
       const sameSize = async (where, selector) => {

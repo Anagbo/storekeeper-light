@@ -99,7 +99,8 @@ test("group 1, Items: rows, Edit item, Delete item, the starter list, Stock arri
       assert.ok(keys.length >= 3, at("the − + and remove keys"));
       assertSecondaryTint(more ?? keys[1], at("the + key"));
       for (const key of keys) assert.ok(key.height >= 48, at(`${key.text} keeps 48px`));
-      assertHairline(await app.evaluate(lookOf("main section:has(button[aria-label])")), at("the Stock arrived lines panel"));
+      // Each line is a card of its own (29 Dec 2026, picture stock-0-stock-arrived).
+      assertHairline(await app.evaluate(lookOf("[data-stock-line]")), at("a line of Stock arrived"));
       // 81 Count stock.
       await app.open("shop", width, 800);
       await app.menuRow("Items", { menu: "^Open menu$|^Menu$" });

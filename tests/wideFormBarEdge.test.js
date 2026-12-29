@@ -179,7 +179,15 @@ test("the longest forms keep the main button in the window: 45 with 10 suppliers
   await run(async (app) => {
     await bothSizes(app, "data", { name: "45 Stock on credit", long: true, steps: ["tab:Home", "^Money spent", "type:10", "^Stock$", "^No$", "^Show all"], see: "/Stock on credit/" });
     assert.equal(await app.evaluate(`document.querySelectorAll("[data-supplier-id]:not([data-supplier-id=new])").length`), 10, "45: ten suppliers");
-    await bothSizes(app, "data", { name: "80 Stock arrived", long: true, steps: ["tab:Items", "^Stock arrived$", ...lines], see: "/Stock arrived/" });
+    // Two parts like Sell (rules_global.stock_arrived_layout point 2): Save is in the foot of the right one, no bar.
+    await bothSizes(app, "data", { name: "80 Stock arrived", steps: ["tab:Items", "^Stock arrived$", ...lines], see: "/Stock arrived/" }, async (at, where) => {
+      const save = await at.evaluate(`(() => {
+        const button = [...document.querySelectorAll("main button")].find((b) => b.getClientRects().length && /^Save/.test(b.textContent.trim()));
+        const r = button.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, window: innerHeight, onTop: button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) };
+      })()`);
+      assert.ok(save.top >= 0 && save.bottom <= save.window && save.bottom - save.top >= 55.5 && save.onTop, `${where}: Save is in the window, 56px, with nothing over it (${JSON.stringify(save)})`);
+    });
     assert.equal(await app.evaluate(`document.querySelectorAll("[data-stock-line]").length`), 10, "80: ten lines");
     await bothSizes(app, "data", { name: "81 Count stock", long: true, steps: ["tab:Items", "^Count stock$"], see: "/Count stock/" });
     await bothSizes(app, "data", { name: "53 How much do they owe", steps: ["tab:Owed", "Add debt$", "Ama Boateng", "^Next"], see: "/How much do they owe/" });
