@@ -93,13 +93,15 @@ const COLUMNS = {
   "pos/ProfitDetails.jsx": [["Item", "Quantity", "Sold", "Paid for one", "Profit"]], // point 9, as the next two
   "pos/RunningOutSoon.jsx": [["Item", "Days left", "Left"]],
   "pos/SellersCard.jsx": [["Seller", "Sales", "Amount"]],
+  "pos/UploadItems.jsx": [["Item name", "Selling price", "Cost", "Quantity"]],
   "pos/WhatSells.jsx": [["Item", "Sold", "Sales"], ["Item", "Left", "Last sold"]] // the second: Not sold in 30 days
 };
-const CONFIRMED = ["Seller", "Amount", "Name"];
+// Selling price and Cost: the column names of the items file, which the owner approved on 29 Dec 2026.
+const CONFIRMED = ["Seller", "Amount", "Name", "Selling price", "Cost"];
 // Words of the same card before: in its title, or on each of its rows.
 const SAME_CARD = ["How long", "Owing since", "Last visit", "Last sold"];
 
-test("the column headings are words of the app, except the three the owner confirmed", () => {
+test("the column headings are words of the app, except those the owner confirmed", () => {
   const found = sources.flatMap(([file, code]) => [
     ...[...code.matchAll(/(?:heads=\{|const heads = )\[(.*)\][};]/g)].map(([, heads]) => {
       // Nothing but words of the list, and what decides whether a column is there.
@@ -107,7 +109,8 @@ test("the column headings are words of the app, except the three the owner confi
       return [file, [...heads.matchAll(/t\("([\w.]+)"\)/g)].map(([, key]) => [key, posText(key)])];
     }),
     // The columns of a StripTable (src/pos/Strips.jsx): head: t("…") in each one that has a word.
-    ...[...code.matchAll(/(?:columns=\{|const columns = )(\[.*\])[};]/g)].filter(([, columns]) => /\bhead:/.test(columns)).map(([, columns]) => {
+    // On one line, or written out over several after a condition (Upload items).
+    ...[...code.matchAll(/(?:columns=\{|const columns = )(\[.*\])[};]/g), ...code.matchAll(/const columns = \w+\s*\?\s*(\[[^;]*?\n\s*\])\s*:/g)].filter(([, columns]) => /\bhead:/.test(columns)).map(([, columns]) => {
       const heads = [...columns.matchAll(/\bhead: t\("([\w.]+)"\)/g)].map(([, key]) => [key, posText(key)]);
       assert.equal(heads.length, columns.match(/\bhead:/g).length, `${file}: every heading comes from the words list`);
       return [file, heads];

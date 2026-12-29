@@ -49,10 +49,10 @@ function Problem({ children, className = "" }) {
 }
 
 // One of the two numbered steps of CHOOSE.
-function Step({ number, children }) {
+function Step({ nth, children }) {
   return (
     <div className="flex min-w-0 gap-2 not-first:mt-4 not-first:border-t not-first:border-edge not-first:pt-4">
-      <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-light text-[17px] font-button text-on-light">{number}</span>
+      <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-light text-[17px] font-button text-on-light">{nth}</span>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-3">{children}</div>
     </div>
   );
@@ -62,7 +62,7 @@ function Choose({ wide, reading, refusal, onChoose }) {
   return (
     <>
       <PosCard data-upload-choose="" className={`mx-auto w-full max-w-[640px] ${wide ? "p-6!" : ""}`}>
-        <Step number={1}>
+        <Step nth={1}>
           <div>
             <CardTitle as="h2">{t("upload.fillIn")}</CardTitle>
             <p className="text-[17px] font-body text-[#475569]">{t("upload.nameNeeded")}</p>
@@ -71,7 +71,7 @@ function Choose({ wide, reading, refusal, onChoose }) {
             <Download size={22} aria-hidden="true" className="shrink-0" />{t("upload.downloadExample")}
           </PosSecondaryButton>
         </Step>
-        <Step number={2}>
+        <Step nth={2}>
           <PosPrimaryButton type="button" disabled={reading} onClick={onChoose} className={wide ? "w-60! max-w-full" : ""}>
             <Upload size={22} aria-hidden="true" className="shrink-0" />{t("upload.chooseFile")}
           </PosPrimaryButton>
@@ -188,8 +188,8 @@ function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, t
       )}
       <div ref={boxRef} data-upload-list="" className="pb-3">
         {rows.length ? (
-          <LimitedList rows={rows} first={first} resetKey={`${listKey}|${tile}`} rowSelector="[data-strip]">{(shown) => (
-            <StripCard aria-label={t("upload.checkTitle")}><StripTable columns={columns} rows={shown.map(strip)} /></StripCard>
+          <LimitedList rows={rows} first={first} resetKey={`${listKey}|${tile}`} rowSelector="[data-strip]">{(shownRows) => (
+            <StripCard aria-label={t("upload.checkTitle")}><StripTable columns={columns} rows={shownRows.map(strip)} /></StripCard>
           )}</LimitedList>
         ) : <p className="rounded-xl border-2 border-edge-mid bg-white p-4 text-[17px] font-body">{t("stock.noneInFilter")}</p>}
       </div>

@@ -42,8 +42,14 @@ const allowed = {
     ['wide ? "h-12 w-40 shrink-0"', "w-40", "wide Home Collect-first row"],
     ['cardWide ? "h-[52px] w-48 shrink-0"', "w-48", "wide supplier card Pay"]
   ],
-  "SellItemsParts.jsx": [
-    ["const TILES_BUTTON", "max-w-[240px]", "wide Sell Show more and Show less"]
+  // Upload items (screen 95, 29 Dec 2026): every button of its wide layout is 240px. Show more and Show less of Sell are
+  // no longer listed: they share the pinned foot under the tiles.
+  "UploadItems.jsx": [
+    ["const buttonWidth = (wide)", "w-60", "wide Upload items Download example file, Tick all changes and Download rows left out"],
+    ["disabled={reading} onClick={onChoose}", "w-60", "wide Upload items Choose file"],
+    ["data-upload-save=", "w-60", "wide Upload items Save"],
+    ["const another =", "w-60", "wide Upload items Choose another file"],
+    ["onClick={onDone}", "w-60", "wide Upload items Done"]
   ],
   // Price levels (28 Dec 2026): the two actions of the right pane of the wide dialog are 160 to 240px (Add price level
   // is as wide as the list above it, PL-7); Remove and New person of the wide Sell dialog too.
