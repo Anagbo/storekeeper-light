@@ -20,6 +20,7 @@ function stepLine(line, steps) {
   return { ...line, quantityMilli: line.quantityMilli + steps * QUANTITY_SCALE };
 }
 import { SearchInput } from "./fields.jsx";
+import { FOOT_BUTTON, FootRow, ListFoot } from "./ListFoot.jsx";
 import StockChip, { stockText } from "./StockChip.jsx";
 import { AVATAR_TINT, DISABLED_ROW, SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT } from "./softTile.js";
 import { patchSaleDraft, setLineLevels } from "./saleDraft.js";
@@ -466,31 +467,37 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
   );
 }
 
-// sell_tiles_four point 12: a tile that takes the keyboard's focus is never left behind the rows that stay at the
-// top (data-sell-stuck, where they are sticky). Asked a frame later: the browser scrolls after the focus event.
+// sell_tiles_four points 12 and 13: a tile that takes the keyboard's focus is never left behind the rows that stay at
+// the top (data-sell-stuck, where they are sticky) or behind the foot. Asked a frame later: the browser scrolls after the
+// focus event.
 export function keepTileClear({ target }) {
-  if (!target.matches?.(":focus-visible")) return;
+  if (!target.matches?.(":focus-visible") || target.closest("[data-sell-foot]")) return;
   requestAnimationFrame(() => {
     const area = target.closest("[data-page-area]");
     if (!area) return;
-    const top = target.getBoundingClientRect().top;
+    const { top, bottom } = target.getBoundingClientRect();
     const under = Math.max(0, ...[...area.querySelectorAll("[data-sell-stuck]")]
       .filter((row) => getComputedStyle(row).position === "sticky")
       .map((row) => row.getBoundingClientRect().bottom - top));
+    const foot = area.querySelector("[data-sell-foot]");
     if (under > 0) area.scrollTop -= under + 8;
+    else if (foot && bottom > foot.getBoundingClientRect().top) area.scrollTop += bottom - foot.getBoundingClientRect().top + 8;
   });
 }
 
 // sell_tiles_four point 2: what each Show more adds.
 const MORE_TILES = 8;
-// Side by side while they fit, else one under the other; from 768px 240px at most, centred (point 9).
-const TILES_BUTTON = "grow basis-36 md:max-w-[240px]";
+// The phone: side by side while they fit, else one under the other. Rail and wide have them in the foot.
+const TILES_BUTTON = "grow basis-36";
 
 // The tiles of Sell (rules_global.sell_tiles_four): the few of useSellCart, and under the whole grid (so + New item
 // keeps its place) Show more for the next 8 and Show less to go back to the few. While something is typed in Find
 // item every match shows and there is no button. Closed each time Sell opens: the state lives here only. `sale` is
 // useSellCart's; the rest goes to ItemTiles.
-export function SellTiles({ sale, ...tiles }) {
+// foot (rail and wide, point 13): these two, + New item and + Other amount (when it has onOtherAmount) stand in the
+// pinned foot instead; `after` is the line between the last tile and the foot.
+export function SellTiles({ sale, foot = null, after = null, ...tiles }) {
+  const edits = useCan("edit_items");
   // The ids Show more has brought up, in the order they came, so no tile on screen moves; null while closed.
   const [openedIds, setOpenedIds] = useState(null);
   const { products, fewTiles, normalizedQuery } = sale;
@@ -504,24 +511,41 @@ export function SellTiles({ sale, ...tiles }) {
   const more = !normalizedQuery && shown.length < products.length;
   const less = !normalizedQuery && openedIds !== null && shown.length > fewTiles.length;
   const showMore = () => setOpenedIds([...shown, ...products.filter((product) => !shown.includes(product)).slice(0, MORE_TILES)].map((product) => product.id));
+  const moreLess = (more || less) && (
+    <>
+      {more && (
+        <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={showMore} className={foot ? FOOT_BUTTON : TILES_BUTTON}>
+          {t("whatSells.showMore")}
+          <ChevronDown size={24} aria-hidden="true" />
+        </PosSecondaryButton>
+      )}
+      {less && (
+        <PosSecondaryButton type="button" data-sell-tiles-less="" onClick={() => setOpenedIds(null)} className={foot ? FOOT_BUTTON : TILES_BUTTON}>
+          {t("sellItems.showLess")}
+          <ChevronUp size={24} aria-hidden="true" />
+        </PosSecondaryButton>
+      )}
+    </>
+  );
+  // As the tiles: nothing of the foot while the items load or cannot be read.
+  const ready = sale.result !== undefined && !sale.result.error;
+  const newItem = edits && foot?.onNewItem, otherAmount = foot?.onOtherAmount;
   return (
     <div className="flex flex-col gap-3" {...sale.pressHandlers}>
       <ItemTiles cart={sale.cart} products={normalizedQuery ? products : shown} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} onLess={sale.lessProduct} priceOf={sale.priceOf} deferOffscreen {...tiles} />
-      {(more || less) && (
-        <div data-sell-tiles-buttons="" className="flex flex-wrap justify-center gap-3">
-          {more && (
-            <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={showMore} className={TILES_BUTTON}>
-              {t("whatSells.showMore")}
-              <ChevronDown size={24} aria-hidden="true" />
-            </PosSecondaryButton>
+      {after}
+      {!foot && moreLess && <div data-sell-tiles-buttons="" className="flex flex-wrap justify-center gap-3">{moreLess}</div>}
+      {foot && ready && (newItem || otherAmount || moreLess) && (
+        <ListFoot sticks data-sell-foot="">
+          {(newItem || otherAmount) && (
+            <FootRow stacks>
+              {newItem && <AddButton onClick={newItem} className={`${FOOT_BUTTON} hover:bg-light-hover`}>{t("sellItems.newItem")}</AddButton>}
+              {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
+              {otherAmount && <AddButton data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={otherAmount} className={`${FOOT_BUTTON} hover:bg-light-hover`}>{t("sellItems.otherAmount")}</AddButton>}
+            </FootRow>
           )}
-          {less && (
-            <PosSecondaryButton type="button" data-sell-tiles-less="" onClick={() => setOpenedIds(null)} className={TILES_BUTTON}>
-              {t("sellItems.showLess")}
-              <ChevronUp size={24} aria-hidden="true" />
-            </PosSecondaryButton>
-          )}
-        </div>
+          {moreLess && <FootRow stacks data-sell-tiles-buttons="">{moreLess}</FootRow>}
+        </ListFoot>
       )}
     </div>
   );

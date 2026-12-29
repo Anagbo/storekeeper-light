@@ -15,6 +15,7 @@ import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
 import { LIST_STEP, LimitedList, ListButtons, listButtonSize, useLimit } from "./LimitedList.jsx";
+import { FOOT_BUTTON, FootRow, ListFoot } from "./ListFoot.jsx";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
@@ -126,25 +127,23 @@ function ListEnd({ onStarterList, onUpload }) {
 
 // The same on wide (point 4, 29 Dec 2026): a foot under the rows that never scrolls away, like the bar of the form beside
 // it. Show more and Show less, one alone as wide as the row; then the two buttons (edits). On the rail short, to fit 260px.
-const FOOT_ROW = "grid auto-cols-fr grid-flow-col gap-2";
-const FOOT_BUTTON = "h-12 min-h-12! w-full whitespace-nowrap px-1! text-[17px]!";
-function ListFoot({ limit, edits, rail, onStarterList, onUpload }) {
+function ItemsFoot({ limit, edits, rail, onStarterList, onUpload }) {
   if (!limit.more && !limit.less && !edits) return null;
   return (
-    <div data-items-foot="" className="flex shrink-0 flex-col gap-2">
+    <ListFoot data-items-foot="">
       {(limit.more || limit.less) && (
-        <div data-list-buttons="" className={FOOT_ROW}>
+        <FootRow data-list-buttons="">
           {limit.more && <PosSecondaryButton type="button" data-show-more="" onClick={limit.showMore} className={FOOT_BUTTON}>{t("whatSells.showMore")}</PosSecondaryButton>}
           {limit.less && <PosSecondaryButton type="button" data-show-less="" onClick={limit.showLess} className={FOOT_BUTTON}>{t("sellItems.showLess")}</PosSecondaryButton>}
-        </div>
+        </FootRow>
       )}
       {edits && (
-        <div data-list-end="" className={FOOT_ROW}>
+        <FootRow data-list-end="">
           <AddButton dashed plus={false} data-starter-list="" aria-label={t("items.starterList")} onClick={onStarterList} className={FOOT_BUTTON}>{t(rail ? "items.starterShort" : "items.starterList")}</AddButton>
           <AddButton dashed plus={false} data-upload-items="" onClick={onUpload} className={FOOT_BUTTON}>{!rail && <Upload size={22} aria-hidden="true" className="shrink-0" />}{t("upload.title")}</AddButton>
-        </div>
+        </FootRow>
       )}
-    </div>
+    </ListFoot>
   );
 }
 
@@ -1042,7 +1041,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
           )}
           {/* An open item may hold typed values, which the Undo's cost and price would make out of date. */}
           <StockUndoStrip className="shrink-0 rounded-2xl border border-edge px-3" askFirst={isRecordId(selected) ? askFirst : undefined} onSettled={reopenPane} />
-          {ready && filteredItems.length > 0 && <ListFoot limit={limit} edits={edits} rail={rail} onStarterList={() => setStarterOpen(true)} onUpload={() => askFirst(() => onNavigate("UploadItems"))} />}
+          {ready && filteredItems.length > 0 && <ItemsFoot limit={limit} edits={edits} rail={rail} onStarterList={() => setStarterOpen(true)} onUpload={() => askFirst(() => onNavigate("UploadItems"))} />}
         </section>}
         {edits && <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (

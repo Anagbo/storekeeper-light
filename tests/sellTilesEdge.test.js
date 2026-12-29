@@ -86,16 +86,15 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
           assert.ok(button.height >= 48, `${at}: ${button.text} is 48px or taller (${button.height})`);
           assert.ok(button.size >= 17, `${at}: its text is 17px or larger (${button.size})`);
           assert.equal(button.icon, 1, `${at}: its chevron`);
-          assert.ok(button.top >= page.grid.bottom, `${at}: below the tiles`);
-          if (width >= 768) assert.ok(button.width >= 159.5 && button.width <= 240.5, `${at}: 160 to 240px wide (${button.width})`);
+          // From 768px they are in the pinned foot (point 13, 29 Dec 2026; tests/sellFootSizesEdge.test.js).
+          if (width < 768) assert.ok(button.top >= page.grid.bottom, `${at}: below the tiles`);
+          else assert.ok(Math.abs(button.height - 48) < 0.5, `${at}: 48px in the foot (${button.height})`);
         }
         if (buttons.length) {
-          // sell_tiles_four point 9: the phone's buttons fill the width (side by side, or one under the other); from
-          // 768px they are centred under the tiles.
+          // The buttons fill the width at every size, side by side or one under the other.
           const left = Math.min(...buttons.map((button) => button.left));
           const right = Math.max(...buttons.map((button) => button.right));
-          if (width < 768) assert.ok(Math.abs(left - page.grid.left) < 1 && Math.abs(right - page.grid.right) < 1, `${at}: as wide as the tiles`);
-          else assert.ok(Math.abs((left + right) - (page.grid.left + page.grid.right)) < 2, `${at}: centred under the tiles`);
+          assert.ok(Math.abs(left - page.grid.left) < 1 && Math.abs(right - page.grid.right) < 1, `${at}: as wide as the tiles`);
         }
         return page;
       };
@@ -103,7 +102,7 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
       await app.open("tiles", width, height);
       await app.toSell();
       const closed = await state(isClosed, "closed, the four most sold");
-      assert.equal(closed.newItemInGrid, true, `${width}: New item is in the grid, after the tiles`);
+      assert.equal(closed.newItemInGrid, width < 768, `${width}: New item is in the grid, after the tiles, and in the foot from 768px`);
       await shot("1-closed", width);
 
       // Each press adds the next 8 after the tiles on screen; past 24 the grid mounts them in batches.
@@ -111,7 +110,7 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
       let shown = closed.tiles;
       for (const count of [12, 20, 28]) {
         await app.click("^Show more$");
-        const next = await state((page) => page.count === count && page.newItemInGrid && !!page.less, `${count} tiles`);
+        const next = await state((page) => page.count === count && page.newItemInGrid === (width < 768) && !!page.less, `${count} tiles`);
         assert.deepEqual(next.tiles.slice(0, shown.length), shown, `${width}: ${count}: the tiles on screen stay`);
         assert.equal(next.less.text, "Show less");
         assert.equal(next.toggle.text, "Show more");
@@ -123,7 +122,7 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
         shown = next.tiles;
       }
       await app.allItems();
-      const all = await state((page) => page.count === 200 && page.newItemInGrid, "every item");
+      const all = await state((page) => page.count === 200 && page.newItemInGrid === width < 768, "every item");
       assert.equal(all.toggle, null, `${width}: no Show more when every item shows`);
       assert.equal(all.less.text, "Show less");
       assert.deepEqual(all.tiles.slice(0, shown.length), shown);

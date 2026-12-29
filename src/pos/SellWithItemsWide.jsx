@@ -100,22 +100,14 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           <div onFocus={keepTileClear}>
             <SellTiles
               sale={sale}
-              onNewItem={() => onNavigate("NewItem")}
+              foot={{ onNewItem: () => onNavigate("NewItem"), onOtherAmount: itemsRequired ? undefined : onOtherAmount }}
+              // sweep_30b point 48: an empty shop has one hint only, the one that says how to add an item.
+              after={result?.products?.length > 0 && <p className="text-helper text-slate-600">{t("sellItems.tapToAdd")}</p>}
               gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
-              newItemClassName="hover:bg-light-hover"
               emptyClassName="col-span-full rounded-xl border-2 border-edge-mid bg-white p-3 text-[17px]"
               tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[17px]"
-            >
-              {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
-              {!itemsRequired && (
-                <AddButton size="tile" data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={onOtherAmount} className="hover:bg-light-hover">
-                  {t("sellItems.otherAmount")}
-                </AddButton>
-              )}
-            </SellTiles>
+            />
           </div>
-          {/* sweep_30b point 48: an empty shop has one hint only, the one that says how to add an item. */}
-          {result?.products?.length > 0 && <p className="text-helper text-slate-600">{t("sellItems.tapToAdd")}</p>}
         </div>
 
         <section data-sale-panel="" aria-labelledby="this-sale" className={SALE_PANEL}>
