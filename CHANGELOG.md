@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.1 (29 Dec 2026)
+
+- Home: Needs attention is a list of at most 3 items, one row each with its stock tag (finished items first, then the lowest against their warning level), in place of the line of counts and names; the total follows the title.
+- Home: the None left tag on Needs attention is red.
+- Home: See low stock opens None left when any item is finished, else the low ones.
+- Home, wide screens: See low stock is in the title row, and the items are boxes, three across or one per line, with names on up to two lines.
+- Items: the hint under How many I have now is For example 10, and under the low stock warning For example 5.
+- Sell: Show more adds the next 8 tiles instead of all of them, and Show less goes back to the first few.
+- Sell: the switch, the customer and Find item stay at the top while the items scroll (Find item alone on short phones and while the keyboard is up; the switch and Find item on wide screens).
+- Sell, wide screens: the sale panel stays in view while the item list scrolls.
+- Sell: when the customer list or a line's level choices cannot be opened, the screen says so and asks to close the app and open it again.
+- Phone fields: a saved customer number shows in the local form, and an Edit contact field left untouched keeps the number as it was stored.
+
 ## 2.2.0 (29 Dec 2026)
 
 - Price levels: Prices in Preferences (owner only) adds, renames and archives levels, at most 5 with unique names, and offers Wholesale and Distributor as names.
