@@ -1,0 +1,68 @@
+// Everything the reader can say about a file, as codes; the screens hold the words. A row code comes
+// as { code, field?, value? ... }: field is a column key of format.js, value is the cell as typed.
+
+// The whole file is refused.
+export const FILE_CODES = Object.freeze({
+  notCsv: "not_csv", // { name } the file name does not end in .csv
+  tooBig: "file_too_big", // { size, max } in bytes
+  empty: "file_empty", // no bytes, or only spaces
+  unreadable: "file_unreadable", // the phone could not read the file
+  excel: "file_is_excel", // starts with PK (xlsx or another zip)
+  pdf: "file_is_pdf",
+  notText: "file_not_text", // holds zero bytes
+  utf16: "file_utf16", // saved as "Unicode text"
+  quoteOpen: "quote_not_closed", // { row } a quote opens in that row and never closes
+  columnMissing: "column_missing", // { fields, headings }
+  columnTwice: "column_twice", // { field, heading }
+  tooManyRows: "too_many_rows", // { count, max }
+  noRows: "no_rows" // only the headings, empty rows or the example rows
+});
+
+// The row is left out until the file is corrected.
+export const PROBLEM_CODES = Object.freeze({
+  nameMissing: "name_missing",
+  nameTooLong: "name_too_long", // { length, max }
+  nameChangedByExcel: "name_changed_by_excel", // looks like a date or like 1.23E+11
+  nameTwice: "name_twice", // { rows } items file: the other rows with this name
+  rowTooWide: "row_too_wide", // filled cells after the last heading: a separator inside a cell without quotes
+  unclear: "number_unclear", // also 1.250 where it can mean two things
+  tooManyDecimals: "too_many_decimals",
+  negative: "number_negative",
+  tooHigh: "number_too_high",
+  noDecimals: "decimals_not_allowed", // { unit } a quantity or warning with decimals, not kg or litre
+  priceZero: "price_zero", // items file only
+  quantityMissing: "quantity_missing", // stock file only
+  quantityZero: "quantity_zero", // stock file only
+  unitUnknown: "unit_unknown"
+});
+
+// What a row without problems is. The last three are left out.
+export const OUTCOMES = Object.freeze({
+  new: "new",
+  same: "same",
+  changed: "changed",
+  arrived: "arrived", // stock file: found and counted
+  fitsTwo: "fits_two", // the name fits two or more items of the shop
+  notFound: "not_found", // stock file; with `closest` when one item is clearly close
+  notCounted: "not_counted" // stock file; the item has counting off
+});
+
+// Something in the row is not used; the row itself is.
+export const NOTE_CODES = Object.freeze({
+  quantityNotUsed: "quantity_not_used", // items file, the item exists already
+  warningNotUsed: "warning_not_used", // the item is not counted
+  unitNotUsed: "unit_not_used" // { value, unit } items file, the item exists with another unit
+});
+
+// Allowed, but worth a second look.
+export const MARK_CODES = Object.freeze({
+  priceBelowCost: "price_below_cost", // { pricePesewas, costPesewas }
+  farFromBefore: "far_from_before", // { field, from, to } 10 times higher or lower, or more
+  similarName: "similar_name", // { itemId, name } a new item, and the shop has one with nearly this name
+  nameTwice: "name_twice" // { rows } stock file: both rows are kept
+});
+
+// A row that is not counted at all.
+export const SKIP_CODES = Object.freeze({
+  example: "example_row" // an example row of the template, left unchanged
+});
