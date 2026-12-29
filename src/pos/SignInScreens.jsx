@@ -9,6 +9,7 @@ import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { isLocked } from "../sync/ownerLock.js";
 import { canReconnect, reconnectOwner } from "../sync/reconnect.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
+import { forgetOldValuesAfterSignIn } from "../upload/oldValues.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, SupportLink, TextLink, refusedField, useAuthPhone } from "./AuthForm.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
@@ -31,6 +32,13 @@ export { formatRecoveryCode, isFullRecoveryCode };
 // checked accessLostReason and emptied its secret fields.
 function showAccessLost(error, setFailure) {
   return noteAccessLost(error).catch(() => setFailure(authFailure(error)));
+}
+
+// 74, 77 and 78, once the server said yes: old costs kept for the undo of an upload go first when this person may not
+// see costs, whatever the shops do after that.
+async function openShopAfterSignIn(reply, options) {
+  await forgetOldValuesAfterSignIn();
+  return afterSignIn(reply, options);
 }
 
 // The number the form starts with: the last sign-in's. Not on a locked phone (rules_global.owner_lock point 4): 74
@@ -66,7 +74,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       setPin("");
       // Wiring 22: Home says who signed in. Noted before the shop opens, which remounts the app.
       noteJustSignedIn();
-      const result = await afterSignIn(reply);
+      const result = await openShopAfterSignIn(reply);
       // Wiring 90: the records question shows over this screen; its answer opens the shop.
       if (!result.opened && !result.question) onSignedIn?.();
     } catch (error) {
@@ -173,7 +181,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate, supportNumber = sup
       setCode("");
       holdRecoveryCode(reply.recoveryCode);
       codeHeld = Boolean(reply.recoveryCode);
-      const result = await afterSignIn(reply, { next: "RecoveryCode" });
+      const result = await openShopAfterSignIn(reply, { next: "RecoveryCode" });
       if (!result.opened && !result.question) onNavigate("RecoveryCode");
     } catch (error) {
       // The PIN is set and the new code is here, but the shop could not be opened: 76 first, then Sign in.
@@ -280,7 +288,7 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
       const next = reply.recoveryCode ? "RecoveryCode" : null;
       if (next) holdRecoveryCode(reply.recoveryCode);
       codeHeld = Boolean(next);
-      const result = await afterSignIn(reply, { next });
+      const result = await openShopAfterSignIn(reply, { next });
       if (!result.opened && !result.question) {
         if (next) onNavigate(next);
         else onSignedIn?.();

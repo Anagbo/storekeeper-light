@@ -12,10 +12,12 @@ import { exampleRowCheck } from "./template.js";
 
 const refused = (problem) => ({ ok: false, problem });
 
-// CSV text in, checked rows out. `items` are the shop's item records, `country` the shop's country.
-// { ok: false, problem } refuses the whole file; else { ok: true, kind, rows, skipped, fingerprint }.
-// Nothing is saved and nothing is a sentence: see codes.js.
-export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUNTRY }) {
+// CSV text in, checked rows out. `items` are the shop's item records, `country` the shop's country and
+// `shopId` the shop they were read from. { ok: false, problem } refuses the whole file; else { ok: true,
+// kind, shopId, rows, skipped, fingerprint, source }. All of it is plain data and goes to saveUpload.js as
+// it is; `source` is the cells, for checkAgain. Nothing is saved and nothing is a sentence: see codes.js.
+// maxRows: only the measurement of a bigger file gives another one.
+export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUNTRY, shopId = null, maxRows = MAX_UPLOAD_ROWS }) {
   const { separator, heading, rows, openQuoteRow } = readCsv(text, (cells) => countKnownHeadings(kind, cells));
   if (openQuoteRow !== null) return refused({ code: FILE_CODES.quoteOpen, row: openQuoteRow });
   const { places, problem } = placeHeadings(kind, heading);
@@ -32,15 +34,23 @@ export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUN
     else filled.push({ row, values, tooWide: isFilled(cells.slice(heading.length)) });
   }
   if (!filled.length) return refused({ code: FILE_CODES.noRows });
-  if (filled.length > MAX_UPLOAD_ROWS) return refused({ code: FILE_CODES.tooManyRows, count: filled.length, max: MAX_UPLOAD_ROWS });
+  if (filled.length > maxRows) return refused({ code: FILE_CODES.tooManyRows, count: filled.length, max: maxRows });
 
   return {
     ok: true,
     kind,
+    shopId,
     rows: checkRows({ kind, rows: filled, items, separator, marks }),
     skipped,
-    fingerprint: fingerprintRows(kind, filled.map(({ values }) => plainRow(kind, values, separator, marks)))
+    fingerprint: fingerprintRows(kind, filled.map(({ values }) => plainRow(kind, values, separator, marks))),
+    source: { rows: filled, separator, country }
   };
+}
+
+// The rows of a file that was read, checked against the items of another moment, in the same order. Without
+// the search for nearly the same names (similar_name, closest): it decides nothing and takes most of the time.
+export function checkAgain({ kind, source }, items) {
+  return checkRows({ kind, rows: source.rows, items, separator: source.separator, marks: currencyMarks(source.country), findSimilar: false });
 }
 
 // The same from a File the person chose.

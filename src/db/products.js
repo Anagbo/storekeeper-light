@@ -135,8 +135,8 @@ async function assertUniqueProductName(name, excludedId) {
   if (duplicate) throw new TypeError("An item with this name already exists.");
 }
 
-// A new item gets its UUID v7 id and createdAt here; an edit keeps both.
-function pendingProduct(details, current = {}) {
+// A new item gets its UUID v7 id and createdAt here; an edit keeps both. Also for src/upload/saveUpload.js.
+export function pendingProduct(details, current = {}) {
   const now = Date.now();
   // Data model 1F: onHandMilli is a cache maintained by src/db/stock.js, so an
   // edit never writes it.

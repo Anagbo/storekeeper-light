@@ -73,12 +73,17 @@ test("money is never a floating-point number: 0.1 + 0.2, 1.005, and every amount
   }
 });
 
+// The two files that write to the database (run 2); every other file here is the reader.
+const SAVES = ["oldValues.js", "saveUpload.js"];
+
 test("the reader never uses floats or the form's own number readers", () => {
   const folder = new URL("../src/upload/", import.meta.url);
   for (const name of readdirSync(folder)) {
     const code = readFileSync(new URL(name, folder), "utf8");
     assert.doesNotMatch(code, /parseFloat|toFixed|Math\.round|toPesewas|parseQuantityMilli|cleanQuantityText/, name);
+    if (SAVES.includes(name)) continue;
     assert.doesNotMatch(code, /from "(?:\.\.\/(?!lib\/)|[^.])/, `${name}: only this folder and src/lib are imported`);
+    assert.doesNotMatch(code, /from "\.\/(?:saveUpload|oldValues)\.js"/, `${name}: the reader does not need the database`);
   }
 });
 

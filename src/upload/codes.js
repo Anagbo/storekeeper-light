@@ -63,6 +63,26 @@ export const MARK_CODES = Object.freeze({
   nameTwice: "name_twice" // { rows } stock file: both rows are kept
 });
 
+// Why a checked file was not saved. Nothing of it was, except with `unknown`, where the phone cannot tell.
+export const SAVE_CODES = Object.freeze({
+  otherShop: "other_shop", // another shop is open now than when the file was read
+  notAllowed: "not_allowed", // { needs } the capability that is missing
+  sameFile: "same_file", // { uploadId, savedAt } saved before, on this phone or another; the owner may agree
+  checkAgain: "check_again", // { rows } the items changed since: these rows are not what the owner saw
+  nothingToSave: "nothing_to_save",
+  dateNotValid: "date_not_valid", // stock file: not a day from 60 days back to today
+  uploadIdUsed: "upload_id_used", // this uploadId saved something else before
+  storageFull: "storage_full",
+  timedOut: "save_timed_out", // cancelled at the time limit
+  unknown: "save_unknown", // past the time limit without an answer: try again with the SAME uploadId
+  failed: "save_failed" // any other error
+});
+
+// Said about a file that was saved.
+export const SAVE_NOTE_CODES = Object.freeze({
+  costsLeftOut: "costs_left_out" // { rows } the person may not set costs
+});
+
 // A row that is not counted at all.
 export const SKIP_CODES = Object.freeze({
   example: "example_row" // an example row of the template, left unchanged

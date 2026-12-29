@@ -49,7 +49,8 @@ function fill(record, field, value) {
   if (isMissing(record[field])) record[field] = typeof value === "function" ? value() : value;
 }
 
-function stampCommon(record, meta, now) {
+// Exported (with changedFields, nextClock and newThingWithClock) only for src/db/envelopeBulk.js.
+export function stampCommon(record, meta, now) {
   fill(record, "id", createId);
   fill(record, "shopId", meta.shopId);
   fill(record, "deviceId", meta.deviceId);
@@ -175,7 +176,7 @@ function sameValue(left, right) {
 // The merged fields whose value differs between `before` and `after`; for a new thing (no `before`),
 // every merged field it has (deletedAt: null included). `fields` limits the check to the keys being
 // written (an update); a put checks both records.
-function changedFields(tableName, before, after, fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)])) {
+export function changedFields(tableName, before, after,fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)])) {
   return [...fields].filter((field) => isClockedField(tableName, field) &&
     (before ? !sameValue(before[field], after[field]) : after[field] !== undefined));
 }
@@ -185,7 +186,7 @@ function changedFields(tableName, before, after, fields = new Set([...Object.key
 // record (so it is in every backup), never sent as a field: the push sends each changed field with
 // its own time as the change's `at`. A cache field or a local-only field has no clock, and a write
 // that does not change a value leaves its clock alone.
-function nextClock(clock, fields, t, d) {
+export function nextClock(clock, fields, t, d) {
   const next = { ...(clock ?? {}) };
   for (const field of fields) next[field] = { t, d };
   return next;
@@ -195,7 +196,7 @@ async function deviceIdOf(table) {
   return (await getMeta(table.db)).deviceId;
 }
 
-function newThingWithClock(table, record, deviceId) {
+export function newThingWithClock(table, record, deviceId) {
   const fields = changedFields(table.name, undefined, record);
   record.fieldClock = nextClock(record.fieldClock, fields, record.updatedAt, deviceId);
   return fields;

@@ -21,10 +21,10 @@ function group(entries, keyOf) {
 
 // The shop's items by compare key; deleted ones do not exist here (deletedAt as in src/db/envelope.js,
 // which is not imported: this folder has no database access).
-function shopItems(items) {
+function shopItems(items, findSimilar) {
   const live = items.filter((item) => item.deletedAt === undefined || item.deletedAt === null);
   const byKey = group(live, (item) => nameKey(item.name));
-  const findClosest = closestNameFinder([...byKey].map(([key, [item]]) => ({ key, item })));
+  const findClosest = findSimilar ? closestNameFinder([...byKey].map(([key, [item]]) => ({ key, item }))) : () => null;
   return {
     named: (key) => byKey.get(key) ?? [],
     closest: (name) => {
@@ -143,8 +143,8 @@ function checkStockRow(row, shop, reader) {
 const LEFT_OUT = new Set([OUTCOMES.fitsTwo, OUTCOMES.notFound, OUTCOMES.notCounted]);
 
 // The checked rows of a file. `rows` are { row, values: { name, price, ... as text }, tooWide }.
-export function checkRows({ kind, rows, items, separator, marks: currency }) {
-  const shop = shopItems(items);
+export function checkRows({ kind, rows, items, separator, marks: currency, findSimilar = true }) {
+  const shop = shopItems(items, findSimilar);
   const named = rows.map((row) => {
     const { name, problem } = readName(row.values.name);
     return { ...row, name, nameProblem: problem, key: nameKey(name) };

@@ -42,7 +42,9 @@ const RAW_IDB = /\bobjectStore\(/g;
 
 // The one writer. (The old sync in useSync.js and sw.js was removed in client sync 2.)
 const ALLOWED = new Map([
-  ["src/db/envelope.js", "the central writer"]
+  ["src/db/envelope.js", "the central writer"],
+  // Same envelope, clocks and outbox rows; tests/uploadSaveItems.test.js and uploadSaveStock.test.js compare them.
+  ["src/db/envelopeBulk.js", "the central writer for one save of many items (an upload)"]
 ]);
 
 function sourceFiles(dir) {

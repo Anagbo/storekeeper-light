@@ -1,0 +1,287 @@
+import { currentShopDatabase, resolveDatabase } from "../db/db.js";
+import { writeItemRecords } from "../db/envelopeBulk.js";
+import { getMeta, META_KEY } from "../db/meta.js";
+import { itemCostForEvent, soldMilliFor } from "../db/onHand.js";
+import { normalizeCostInput, normalizeProductInput, normalizeStockInput, pendingProduct } from "../db/products.js";
+import { runIdempotentSave } from "../db/saveAttempts.js";
+import { arrivedAtOf, dateLimits } from "../lib/arrivedOn.js";
+import { createId, isRecordId } from "../lib/ids.js";
+import { can } from "../sync/role.js";
+import { deriveOnHand, stockEventProblem } from "../utils/derivedStock.js";
+import { MARK_CODES, OUTCOMES, SAVE_CODES, SAVE_NOTE_CODES } from "./codes.js";
+import { UPLOAD_KINDS } from "./format.js";
+import { keepOldValues } from "./oldValues.js";
+import { checkAgain } from "./readUpload.js";
+
+// Saves the checked rows of a file (readUpload.js): one transaction, all of it or nothing. Still no words:
+// { ok: true, kind, uploadId, savedAt, created, changed, arrived, deliveryId, notes } or { ok: false, problem },
+// see SAVE_CODES. It never throws.
+//
+// - read: what readUpload gave, as it is, with the shopId of that moment;
+// - uploadId: createId() once per confirmation screen, the same for every tap and every try;
+// - ticked: the changes to existing items the owner ticked, [{ row, field }] with a field of the row's `changes`;
+// - agreedUploadId: the uploadId of the same_file answer the owner agreed to. Only that one: when the file was
+//   saved once more in the meantime, by another tab for example, the answer comes again.
+//
+// Every record it makes or changes carries uploadId and uploadFingerprint as plain fields, so they travel inside
+// `payload` and `changes`, where the server keeps them.
+
+class UploadRefused extends Error {
+  constructor(code, details = {}) {
+    super(`The upload was not saved: ${code}.`);
+    this.name = "UploadRefused";
+    this.problem = { code, ...details };
+  }
+}
+
+const refuse = (code, details) => { throw new UploadRefused(code, details); };
+
+// Dexie wraps it: in a failed bulk write, or when the transaction could not be finished.
+const isStorageFull = (error) => Boolean(error) &&
+  (error.name === "QuotaExceededError" || isStorageFull(error.inner) || (error.failures ?? []).some(isStorageFull));
+
+const CODE_OF_ERROR = Object.freeze({
+  SaveAttemptMismatchError: SAVE_CODES.uploadIdUsed,
+  SaveTimeoutError: SAVE_CODES.timedOut,
+  SaveOutcomeUnknownError: SAVE_CODES.unknown
+});
+
+function problemOf(error) {
+  if (error instanceof UploadRefused) return error.problem;
+  if (isStorageFull(error)) return { code: SAVE_CODES.storageFull };
+  if (Object.hasOwn(CODE_OF_ERROR, error?.name)) return { code: CODE_OF_ERROR[error.name] };
+  console.error("The upload could not be saved.", error);
+  return { code: SAVE_CODES.failed };
+}
+
+function assertMay(...names) {
+  for (const needs of names) if (!can(needs)) refuse(SAVE_CODES.notAllowed, { needs });
+}
+
+// The same file was saved before: the newest record that says so, with the time it was given the fingerprint.
+function assertNotSavedBefore(records, savedAtOf, { fingerprint }, agreedUploadId) {
+  let last = null;
+  for (const record of records) {
+    if (record.uploadFingerprint !== fingerprint) continue;
+    const savedAt = savedAtOf(record);
+    if (!last || savedAt > last.savedAt) last = { uploadId: record.uploadId, savedAt };
+  }
+  if (last && last.uploadId !== agreedUploadId) refuse(SAVE_CODES.sameFile, last);
+}
+
+// What the owner saw of a row and decided on. Not the nearly equal names, which are only a hint.
+const seenOf = ({ row, usable, outcome, itemId, itemIds = [], values, changes, marks }) => JSON.stringify([
+  row, usable, outcome, itemId, [...itemIds].sort(), values, changes, marks.filter(({ code }) => code !== MARK_CODES.similarName)
+]);
+
+// The rows against the items of this moment: a sync may have brought other ones since the file was read.
+function assertStillTrue(read, products) {
+  const now = checkAgain(read, products);
+  const rows = read.rows.filter((row, index) => seenOf(row) !== seenOf(now[index])).map(({ row }) => row);
+  if (rows.length) refuse(SAVE_CODES.checkAgain, { rows });
+}
+
+// Map(row -> fields). A tick on a change that is not there is a mistake of the caller.
+function ticksOf(read, ticked, allowed) {
+  const changeable = new Map(read.rows.map(({ row, changes }) => [row, changes.map(({ field }) => field)]));
+  const ticks = new Map();
+  for (const { row, field } of ticked) {
+    if (!allowed.includes(field) || !changeable.get(row)?.includes(field)) throw new TypeError("Only a change of the file can be ticked.");
+    ticks.set(row, [...(ticks.get(row) ?? []), field]);
+  }
+  return ticks;
+}
+
+const checkedEvent = (event) => {
+  if (stockEventProblem(event)) throw new TypeError(`The stock event is not valid: ${stockEventProblem(event)}.`);
+  return event;
+};
+
+const oldValuesOf = (item) => ({
+  productId: item.id,
+  pricePesewas: item.defaultPricePesewas ?? null,
+  costPesewas: item.cost_price_pesewas ?? null,
+  lowStockAtMilli: item.lowStockAtMilli ?? null,
+  trackStock: item.trackStock === true
+});
+
+// The one path of both kinds. `records({ stamp, products, byId, mayCost })` gives { added, edited, events,
+// deliveryId, costRows }; `needs` are the capabilities, `findBefore` looks for the same file.
+async function saveUpload({ kind, read, uploadId, content, tables, now, needs, findBefore, records }, database) {
+  if (read?.ok !== true || read.kind !== kind) throw new TypeError("Only a file that was read can be saved.");
+  if (!isRecordId(uploadId)) throw new TypeError("An upload needs an id.");
+  // No amount in the content: it is kept in the settings as text.
+  const attempt = { kind, fingerprint: read.fingerprint, ...content };
+  return runIdempotentSave({ db: database, tables: [...tables, database.meta], attemptId: uploadId, content: attempt, now }, async () => {
+    const meta = (await database.meta.get(META_KEY)) ?? (await getMeta(database));
+    if (read.shopId !== meta.shopId) refuse(SAVE_CODES.otherShop);
+    assertMay(...needs);
+    const products = await database.products.toArray();
+    await findBefore(products);
+    assertStillTrue(read, products);
+
+    const mayCost = can("set_costs");
+    const stamp = { uploadId, uploadFingerprint: read.fingerprint };
+    const { added = [], edited = [], events = [], deliveryId = null, costRows } = await records({
+      stamp, mayCost, byId: new Map(products.map((item) => [item.id, item]))
+    });
+    if (!added.length && !edited.length && !events.length) refuse(SAVE_CODES.nothingToSave);
+    // An item that only gets another on-hand is not changed by the upload: no name of it, no old values.
+    const changed = edited.filter(({ changes }) => Object.keys(changes).length > 0);
+    for (const { changes } of changed) Object.assign(changes, stamp);
+    await writeItemRecords(database, { meta, now, added, edited, events });
+    await keepOldValues(database, {
+      uploadId, kind, savedAt: now, deliveryId,
+      before: changed.map(({ current }) => ({ ...oldValuesOf(current), ...(!mayCost && { costPesewas: null }) })),
+      createdItemIds: added.map(({ id }) => id),
+      stockEventIds: events.map(({ id }) => id)
+    });
+    return {
+      ok: true, kind, uploadId, savedAt: now, created: added.length, changed: changed.length,
+      arrived: kind === UPLOAD_KINDS.stock ? events.length : 0, deliveryId,
+      notes: costRows.length ? [{ code: SAVE_NOTE_CODES.costsLeftOut, rows: costRows }] : []
+    };
+  });
+}
+
+const tickText = (ticked) => ticked.map(({ row, field }) => `${row} ${field}`).sort();
+
+// A new item as createProduct makes it, with its opening count. mayCost false: no cost field at all, as the form.
+function newItem({ name, values }, { stamp, mayCost, now }) {
+  const { pricePesewas, costPesewas, unit, quantityMilli, lowStockAtMilli } = values;
+  const counted = quantityMilli !== null;
+  const { fields, countedQuantityMilli } = normalizeStockInput(counted
+    ? { trackStock: true, unit, lowStockAtMilli, countedQuantityMilli: quantityMilli }
+    : { trackStock: false });
+  const details = normalizeProductInput({ name, pricePesewas, ...(mayCost && { costPricePesewas: costPesewas }) });
+  // The unit is kept on an item that is not counted too.
+  const item = Object.assign(pendingProduct({ ...details, unit, ...fields }), stamp, { createdAt: now, updatedAt: now });
+  if (!counted) return { item, event: null };
+  item.onHandMilli = countedQuantityMilli;
+  // Counted with none: no event, as in addStockCount.
+  if (countedQuantityMilli === 0) return { item, event: null };
+  const cost = itemCostForEvent(item);
+  return {
+    item,
+    event: checkedEvent({
+      productId: item.id, kind: "count", countedQuantityMilli, signedQuantityMilli: countedQuantityMilli, opening: true,
+      ...(cost !== null && { unitCostPesewas: cost }), note: "", createdAt: now, ...stamp
+    })
+  };
+}
+
+// The ticked changes of an existing item as fields of its record. Its quantity is never one of them.
+function itemChanges({ name, values, changes }, fields, mayCost) {
+  const to = Object.fromEntries(changes.filter(({ field }) => fields.includes(field)).map((change) => [change.field, change.to]));
+  const record = {};
+  if ("price" in to) record.defaultPricePesewas = normalizeProductInput({ name, pricePesewas: to.price }).defaultPricePesewas;
+  if ("cost" in to && mayCost) record.cost_price_pesewas = normalizeCostInput({ costPricePesewas: to.cost });
+  if ("warning" in to) {
+    record.lowStockAtMilli = normalizeStockInput({ trackStock: true, unit: values.unit, lowStockAtMilli: to.warning }).fields.lowStockAtMilli;
+  }
+  return record;
+}
+
+// Items file: every usable new item, and of the existing ones only the ticked changes ("price", "cost", "warning").
+export async function saveItemsUpload({ read, uploadId, ticked = [], agreedUploadId = null, now = Date.now() }, database = currentShopDatabase()) {
+  const shop = resolveDatabase(database);
+  try {
+    const ticks = ticksOf(read, ticked, ["price", "cost", "warning"]);
+    const counts = read.rows.some(({ usable, outcome, values }) => usable && outcome === OUTCOMES.new && values.quantityMilli !== null);
+    return await saveUpload({
+      kind: UPLOAD_KINDS.items, read, uploadId, now,
+      content: { ticked: tickText(ticked) },
+      tables: [shop.products, shop.stockEvents],
+      needs: ["edit_items", ...(counts ? ["count_stock"] : [])],
+      findBefore: (products) => assertNotSavedBefore(products, (item) => item.fieldClock?.uploadFingerprint?.t ?? item.updatedAt, read, agreedUploadId),
+      records({ stamp, mayCost, byId }) {
+        const made = { added: [], edited: [], events: [], costRows: [] };
+        for (const row of read.rows) {
+          if (!row.usable) continue;
+          const isNew = row.outcome === OUTCOMES.new;
+          const fields = ticks.get(row.row) ?? [];
+          if (!mayCost && (isNew ? row.values.costPesewas !== null : fields.includes("cost"))) made.costRows.push(row.row);
+          if (isNew) {
+            const { item, event } = newItem(row, { stamp, mayCost, now });
+            made.added.push(item);
+            if (event) made.events.push(event);
+            continue;
+          }
+          const changes = itemChanges(row, fields, mayCost);
+          if (Object.keys(changes).length) made.edited.push({ current: byId.get(row.itemId), changes });
+        }
+        return made;
+      }
+    }, shop);
+  } catch (error) {
+    return { ok: false, problem: problemOf(error) };
+  }
+}
+
+// The start of the day (null for today, as Stock arrived saves it). A day that does not exist, a later one or one
+// more than 60 days back is refused, where the form's save would quietly take today.
+function arrivedAtOfFile(arrivedOn, now) {
+  if (arrivedOn === dateLimits(new Date(now)).max) return null;
+  const arrivedAt = arrivedAtOf(String(arrivedOn), new Date(now));
+  if (arrivedAt === null || dateLimits(new Date(arrivedAt)).max !== arrivedOn) refuse(SAVE_CODES.dateNotValid);
+  return arrivedAt;
+}
+
+// Stock file: one delivery with one "in" event per usable row, as recordStockArrived writes them. The cost of a row
+// becomes the item's cost (of two rows, the last one's); a new selling price only when ticked ("price"), also in a
+// row without a cost. arrivedOn: the delivery date as yyyy-mm-dd, always given.
+export async function saveStockUpload({ read, uploadId, arrivedOn, ticked = [], agreedUploadId = null, now = Date.now() }, database = currentShopDatabase()) {
+  const shop = resolveDatabase(database);
+  try {
+    const arrivedAt = arrivedAtOfFile(arrivedOn, now);
+    const ticks = ticksOf(read, ticked, ["price"]);
+    let held = [];
+    return await saveUpload({
+      kind: UPLOAD_KINDS.stock, read, uploadId, now,
+      content: { ticked: tickText(ticked), arrivedOn },
+      tables: [shop.products, shop.stockEvents, shop.transactions],
+      needs: ["edit_items", "receive_stock"],
+      // The events of the file's own items: read once, also for the on-hand. The file named them the last time
+      // too, on whichever phone that was, so no other event and no sale is looked at.
+      async findBefore() {
+        const productIds = [...new Set(read.rows.map(({ itemId }) => itemId).filter(Boolean))];
+        held = await shop.stockEvents.where("productId").anyOf(productIds).toArray();
+        assertNotSavedBefore(held, ({ createdAt }) => createdAt, read, agreedUploadId);
+      },
+      async records({ stamp, mayCost, byId }) {
+        const deliveryId = createId();
+        const items = new Map();
+        const events = [];
+        const costRows = [];
+        for (const row of read.rows) {
+          if (!row.usable) continue;
+          const { itemId: productId, values } = row;
+          if (!items.has(productId)) items.set(productId, { current: byId.get(productId), changes: {} });
+          const { current, changes } = items.get(productId);
+          if (!mayCost && values.costPesewas !== null) costRows.push(row.row);
+          Object.assign(changes, itemChanges(row, ticks.get(row.row) ?? [], mayCost));
+          if (mayCost && values.costPesewas !== null) changes.cost_price_pesewas = normalizeCostInput({ costPricePesewas: values.costPesewas });
+          // An empty cost: the item's own cost at this row, which an earlier row of the file may have set.
+          const cost = itemCostForEvent({ ...current, ...changes });
+          events.push(checkedEvent({
+            id: createId(), productId, kind: "in", signedQuantityMilli: values.quantityMilli, deliveryId,
+            ...(arrivedAt !== null && { arrivedAt }), ...(cost !== null && { unitCostPesewas: cost }),
+            note: "", createdAt: now, ...stamp
+          }));
+        }
+        const productIds = [...items.keys()];
+        const onHand = !productIds.length ? new Map() : deriveOnHand({
+          productIds, stockEvents: [...held, ...events], soldByProduct: await soldMilliFor(productIds, shop)
+        });
+        const edited = [...items].map(([productId, { current, changes }]) => ({
+          current,
+          changes: Object.fromEntries(Object.entries(changes).filter(([field, value]) => current[field] !== value)),
+          onHandMilli: onHand.get(productId)
+        }));
+        return { edited, events, deliveryId, costRows };
+      }
+    }, shop);
+  } catch (error) {
+    return { ok: false, problem: problemOf(error) };
+  }
+}
