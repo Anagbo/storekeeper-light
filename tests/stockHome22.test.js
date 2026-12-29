@@ -29,7 +29,7 @@ test("one row per item: the name and its tag, the total, and one button (the row
   assert.equal(card.total, "3");
   assert.equal(card.buttons.length, 1);
   assert.equal(textOf(card.buttons[0]), "See low stock");
-  assert.match(card.text, /^Needs attention3/);
+  assert.match(card.text, /^Needs attention\u00a03/);
 });
 
 test("low items only: See low stock opens 39 on Low stock", async () => {

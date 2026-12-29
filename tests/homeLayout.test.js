@@ -146,7 +146,7 @@ test("Needs attention is drawn only when something needs attention, as the slim 
     assert.match(banner.props.className, /(^|\s)border(\s|$)/, `${placement}: a 1px border`);
     assert.doesNotMatch(banner.props.className, /border-2/);
     assert.ok(one(banner, "data-stock-notice-icon"), `${placement}: the warning icon`);
-    assert.equal(textOf(banner), "Needs attention1Yam1 leftSee low stock", `${placement}: the title, the total, the row`);
+    assert.equal(textOf(banner), "Needs attention\u00a01Yam1 leftSee low stock", `${placement}: the title, the total, the row`);
     const button = nodes(banner).find((node) => node.type === "button");
     assert.equal(textOf(button), "See low stock");
     button.props.onClick();
