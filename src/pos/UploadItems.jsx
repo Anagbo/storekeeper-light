@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleCheck, Download, Upload } from "lucide-react";
 import { currentShopDatabase } from "../db/db.js";
 import { getMeta } from "../db/meta.js";
@@ -14,7 +14,7 @@ import { posText as t } from "./i18n.js";
 import { useLayoutContext } from "./layout.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { useLeaveGuard } from "./leaveGuard.js";
-import { LIST_STEP, LimitedList } from "./LimitedList.jsx";
+import { LimitedList } from "./LimitedList.jsx";
 import { BOTTOM_ROW_PAGE, PosCard, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, PosStatusTag } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
@@ -100,30 +100,25 @@ function RowLine({ row, id, withValues }) {
   return withValues ? <span data-upload-values="" className="text-[#0F172A]">{valuesLine(row)}</span> : null;
 }
 
-// How many rows fill the page above the pinned buttons on wide; 5 on the phone, as every list.
-const ROW_PX = 56;
-function useRowsInView(wide) {
-  const [box, setBox] = useState(null);
-  const [rows, setRows] = useState(LIST_STEP);
-  useLayoutEffect(() => {
-    const area = box?.closest("[data-page-area]");
-    if (!wide || !area || typeof ResizeObserver !== "function") return undefined;
-    const read = () => {
-      const top = box.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop;
-      const bar = area.querySelector("[data-pinned-bar]")?.offsetHeight ?? 0;
-      setRows(Math.max(LIST_STEP, Math.ceil((area.clientHeight - top - bar) / ROW_PX)));
-    };
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, [box, wide]);
-  return [setBox, wide ? rows : LIST_STEP];
+// rules_global.upload_items point 2: this list is read through before it is saved, so it shows 20 rows at first and 20
+// more each time, on every size.
+const CHECK_ROWS = 20;
+
+// A phone window less than 700px high: only Save stays pinned there.
+const SHORT_WINDOW_PX = 700;
+const isShort = () => globalThis.window?.innerHeight < SHORT_WINDOW_PX;
+function useShortWindow() {
+  const [short, setShort] = useState(isShort);
+  useEffect(() => {
+    const read = () => setShort(isShort());
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  return short;
 }
 
 function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, table, wide }) {
   const [tile, setTile] = useState("all");
-  const [boxRef, first] = useRowsInView(wide);
   const rows = rowsOfTile(view.rows, tile);
   const tiles = TILES.map((id) => [id, t(id === "all" ? "stock.filterAll" : `upload.${id}`)]);
 
@@ -186,9 +181,9 @@ function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, t
       {tile === "changed" && rows.length > 0 && (
         <PosSecondaryButton type="button" data-tick-all="" disabled={locked} onClick={onTickAll} className={`${buttonWidth(wide)} shrink-0`}>{t("upload.tickAll")}</PosSecondaryButton>
       )}
-      <div ref={boxRef} data-upload-list="" className="pb-3">
+      <div data-upload-list="" className="pb-3">
         {rows.length ? (
-          <LimitedList rows={rows} first={first} resetKey={`${listKey}|${tile}`} rowSelector="[data-strip]">{(shownRows) => (
+          <LimitedList rows={rows} first={CHECK_ROWS} step={CHECK_ROWS} resetKey={`${listKey}|${tile}`} rowSelector="[data-strip]">{(shownRows) => (
             <StripCard aria-label={t("upload.checkTitle")}><StripTable columns={columns} rows={shownRows.map(strip)} /></StripCard>
           )}</LimitedList>
         ) : <p className="rounded-xl border-2 border-edge-mid bg-white p-4 text-[17px] font-body">{t("stock.noneInFilter")}</p>}
@@ -204,13 +199,18 @@ function CheckButtons({ wide, rail, n, saving, reading, error, onSave, onChoose 
       {saving ? t("items.saving") : countWords("save", n)}
     </PosPrimaryButton>
   );
-  const another = <PosSecondaryButton key="another" type="button" disabled={saving || reading} onClick={onChoose} className={`${wide ? "w-60" : "w-full"} min-h-14! whitespace-nowrap`}>{t("upload.chooseAnother")}</PosSecondaryButton>;
+  const another = <PosSecondaryButton key="another" type="button" disabled={saving || reading} onClick={onChoose} className={`${wide ? "w-60" : "w-full shrink-0"} min-h-14! whitespace-nowrap`}>{t("upload.chooseAnother")}</PosSecondaryButton>;
+  // On a low phone the two would leave the rows too little: Choose another file then ends the list.
+  const afterList = useShortWindow() && !wide;
   return (
-    <PosPinnedBar className={`flex flex-col gap-2 pt-3 ${rail ? "-mx-5! px-5!" : ""}`}>
-      {error && <Problem>{error}</Problem>}
-      {nothing && <p id="upload-nothing" className={`text-helper font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("upload.nothingToSave")}</p>}
-      <div className={wide ? "flex justify-end gap-3" : "flex flex-col gap-2"}>{wide ? [another, save] : [save, another]}</div>
-    </PosPinnedBar>
+    <>
+      {afterList && another}
+      <PosPinnedBar className={`flex flex-col gap-2 pt-3 ${rail ? "-mx-5! px-5!" : ""}`}>
+        {error && <Problem>{error}</Problem>}
+        {nothing && <p id="upload-nothing" className={`text-helper font-body text-[#475569] ${wide ? "text-right" : "text-center"}`}>{t("upload.nothingToSave")}</p>}
+        <div className={wide ? "flex justify-end gap-3" : "flex flex-col gap-2"}>{wide ? [another, save] : afterList ? save : [save, another]}</div>
+      </PosPinnedBar>
+    </>
   );
 }
 

@@ -12,8 +12,9 @@ export const LIST_STEP = 5;
 // again at 5. start: how many showed when a row was opened, for Back. hasMore and onLoadMore: a list that loads in
 // pages; the next page is asked only when every loaded row shows. rowSelector finds a row inside listRef.
 // first: how many show before Show more, for a list with a height of its own (wide Items); 5 everywhere else. The
-// state is null until a tap, so the list follows `first` when the window changes.
-export function useLimit(count, { resetKey = "", start = null, first = LIST_STEP, hasMore = false, onLoadMore, rowSelector = "li" } = {}) {
+// state is null until a tap, so the list follows `first` when the window changes. step: how many each Show more adds,
+// for the one list that is read through to its end (the check list of Upload items); 5 everywhere else.
+export function useLimit(count, { resetKey = "", start = null, first = LIST_STEP, step = LIST_STEP, hasMore = false, onLoadMore, rowSelector = "li" } = {}) {
   const [state, setState] = useState({ key: resetKey, shown: start });
   const shown = (state.key === resetKey ? state.shown : null) ?? first;
   useEffect(() => {
@@ -38,8 +39,8 @@ export function useLimit(count, { resetKey = "", start = null, first = LIST_STEP
   const visible = Math.min(shown, count);
   const showMore = () => {
     if (shown >= count) onLoadMore?.();
-    else if (!hasMore && count <= shown + LIST_STEP) focusFrom.current = shown;
-    setState({ key: resetKey, shown: visible + LIST_STEP });
+    else if (!hasMore && count <= shown + step) focusFrom.current = shown;
+    setState({ key: resetKey, shown: visible + step });
   };
   const showLess = () => setState({ key: resetKey, shown: null });
   return { shown, listRef, showMore, showLess, more: count > shown || hasMore, less: visible > first };

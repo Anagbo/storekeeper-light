@@ -18,12 +18,21 @@ async function assertCheck(app, where) {
   assert.equal(new Set(top.tiles.map(({ top: y }) => Math.round(y))).size, 1, `${where}: the four tiles are in one row`);
   assert.equal(new Set(top.tiles.map(({ height }) => Math.round(height))).size, 1, `${where}: the four tiles have one height`);
   for (const cells of top.columns) assert.deepEqual(cells, top.columns[0], `${where}: the columns are in line`);
-  // At the start, in the middle and at the end of the list.
+  // At the start, in the middle and at the end of the list. A phone less than 700px high pins Save alone.
+  const low = await app.evaluate("innerWidth < 768 && innerHeight < 700");
   for (const part of [0, 0.5, 1]) {
     const { pinned, bottomOfPage } = await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]"); area.scrollTop = (area.scrollHeight - area.clientHeight) * ${part}; return ${LAYOUT}; })()`);
-    assert.equal(pinned.buttons.length, 2, where);
+    assert.equal(pinned.buttons.length, low ? 1 : 2, where);
     for (const button of pinned.buttons) assert.ok(button.top >= 0 && button.bottom <= bottomOfPage + 0.5, `${where}: a button is out of view at ${part} of the list (${button.top} to ${button.bottom} of ${bottomOfPage})`);
   }
+  // Choose another file is there once; on the low phone it stands after the list, free above Save at the end.
+  const another = await app.evaluate(`(() => {
+    const found = [...document.querySelectorAll("main button")].filter((el) => el.textContent.trim() === "Choose another file");
+    const r = found[0].getBoundingClientRect();
+    return { count: found.length, pinned: !!found[0].closest("[data-pinned-bar]"), top: r.top, bottom: r.bottom, list: document.querySelector("[data-upload-list]").getBoundingClientRect().bottom, bar: document.querySelector("main [data-pinned-bar]").getBoundingClientRect().top };
+  })()`);
+  assert.deepEqual([another.count, another.pinned], [1, !low], where);
+  if (low) assert.ok(another.top >= another.list - 0.5 && another.bottom <= another.bar + 0.5, `${where}: after the list, above Save ${JSON.stringify(another)}`);
   await app.evaluate(`(document.querySelector("[data-page-area]").scrollTop = 0, true)`);
   return top;
 }
@@ -55,6 +64,20 @@ test("Upload items at every size: choose, refused, check and saved", { skip: bro
         assert.equal(columns[0].length, isTable(size) ? 6 : 2, `${size}: a table from 1280px, two lines below it`);
         if (width >= 768) for (const { width: w } of pinned.buttons) assert.ok(w <= 241, `${size}: a wide button is ${w}px`);
         await picture(app, `check-124-${size}`);
+        // 20 rows at first, 20 more with each Show more, on every size.
+        const rowsAre = (count) => waitFor(() => app.evaluate(`document.querySelectorAll("[data-upload-row]").length === ${count}`), `${size}: ${count} rows`);
+        await rowsAre(20);
+        for (const count of [40, 60]) {
+          await app.evaluate(`document.querySelector("[data-show-more]").click()`);
+          await rowsAre(count);
+        }
+        if (width < 768) {
+          await app.evaluate(`(document.querySelector("[data-page-area]").scrollTop = 1e6, true)`);
+          await picture(app, `check-124-${size}-end`);
+        }
+        await app.evaluate(`document.querySelector("[data-show-less]").click()`);
+        await rowsAre(20);
+        await app.evaluate(`(document.querySelector("[data-page-area]").scrollTop = 0, true)`);
       });
       // Look again: the box, the words and the tag in one row, first under Ready.
       await atEverySize(app, async (size) => {
