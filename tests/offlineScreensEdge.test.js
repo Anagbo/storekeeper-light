@@ -43,7 +43,9 @@ const PAGE = `(() => {
   return { sideways: document.documentElement.scrollWidth > innerWidth, bar: !!document.querySelector("[data-tab-bar]")?.offsetParent || getComputedStyle(document.querySelector("[data-tab-bar]") ?? main).position === "fixed", empty: !main?.innerText.trim() };
 })()`;
 
-// One build for the whole file.
+// One build for the whole file. Phone request is off in the app until it is set up on the server; it is on here, so that
+// its screens (56 to 59) can be opened.
+process.env.VITE_ENABLE_MOMO_PHONE_REQUEST = "true";
 let built = null;
 const theBuild = () => (built ??= buildApp());
 
@@ -51,7 +53,7 @@ test("every script and style of the build is in the offline list of every phone;
   const files = await theBuild();
   const everyPhone = new Set(workerList(files.get("/sw.js").toString("utf8")).filter(({ onDemand }) => !onDemand).map(({ url }) => `/${url}`));
   const code = [...files.keys()].filter((path) => /^\/assets\/.+\.(js|css)$/.test(path));
-  for (const chunk of ["peopleGroup", "CreditScreens", "settingsGroup", "creditGroup"]) assert.ok(code.some((path) => basename(path).startsWith(`${chunk}-`)), `${chunk} is a file of its own`);
+  for (const chunk of ["peopleGroup", "CreditScreens", "settingsGroup", "creditGroup", "MoMoRequestScreens", "AccessLost", "ShopSwitcher", "LocalRecordsQuestion", "PlannedScreen", "i18n"]) assert.ok(code.some((path) => basename(path).startsWith(`${chunk}-`)), `${chunk} is a file of its own`);
   assert.deepEqual(code.filter((path) => !everyPhone.has(path) && !LIBRARY.test(basename(path))), [], "not kept on the phone");
 });
 
@@ -130,6 +132,113 @@ test("no network after the first visit: Customers, a customer’s form, Prices, 
     await gone("[data-customer-form]");
     await app.menuRow("Today");
     await mainHas(app, "₵5.00", "the sale in Today’s transactions");
+  });
+});
+
+// Weight run 2: what is drawn over the app, and the phone request of a MoMo payment. The net for a route with no screen
+// (PlannedScreen) has no way to be opened in the app; it is in the offline list above, and tests/plannedScreenAndBoundary.
+const OWNER_AUTH = (shops) => `{ key: "auth", refreshToken: "r-1", refreshExpiresAt: Date.now() + 9e8, userId: "u-1", role: "owner", shopIds: ${shops}, phone: "+233244123456", name: "Ama" }`;
+const OVERLAY_SEEDS = {
+  removed: `
+    const shopId = await openFreshShop();
+    const { appDb } = await import("./src/db/appDb.js");
+    await appDb.meta.put({ key: "accessLost", reason: "removed_from_shop", shopId, shopName: "Kejetia shop", userId: "u-1", at: Date.now() });`,
+  twoShops: `
+    const shopId = await openFreshShop();
+    const shops = await import("./src/db/shops.js");
+    await shops.saveShopName("Kejetia shop");
+    const other = await shops.createShop("Adum shop");
+    await rememberShopAccounts([shopId, other.id], { userId: "u-1", role: "owner" }, { replace: true });`,
+  question: `
+    const shopId = await openFreshShop();
+    await recordCashSale({ amountPesewas: 700 });
+    const shops = await import("./src/db/shops.js");
+    const server = await shops.createShop("Adum shop");
+    const { appDb } = await import("./src/db/appDb.js");
+    await appDb.meta.put(${OWNER_AUTH("[server.id]")});
+    await rememberShopAccounts([server.id], { userId: "u-1", role: "owner" }, { replace: true });
+    await shops.markPendingChoice(shopId);
+    await shops.closeShop();`,
+  phoneRequest: `${RICE_SHOP} await setPreference("paystackPayoutNumber", "0244123456");`
+};
+const openShops = async (app) => {
+  await app.openMenu();
+  await waitFor(() => app.evaluate(`(() => { const row = document.querySelector('button[data-account-row="shop"]'); row?.click(); return !!row; })()`), "the shop row of the account sheet");
+};
+const OVERLAYS = {
+  AccessLost: { seed: "removed", open: (app) => has(app, "[data-access-lost] [data-access-lost-try-again]", "You were removed") },
+  ShopSwitcher: { seed: "twoShops", open: async (app) => { await openShops(app); await has(app, "[data-shop-switcher]", "Your shops"); } },
+  LocalRecordsQuestion: { seed: "question", open: (app) => has(app, "[data-local-records-question]", "the records question") },
+  MoMoRequestScreens: {
+    seed: "phoneRequest",
+    open: async (app) => {
+      await startSale(app);
+      await app.click("^Next · ");
+      await app.click("^MoMo$");
+      await app.click("^Next$");
+      await app.click("^Phone request");
+      await app.shows("^ ?Send request$");
+    }
+  }
+};
+const came = (app, file) => app.evaluate(`performance.getEntriesByType("resource").some(({ name }) => name.includes("/assets/${file}-"))`);
+const SIDEWAYS = "document.documentElement.scrollWidth > innerWidth";
+
+test("no network after the first visit: access lost, Your shops, the records question and a MoMo phone request open", { skip, timeout: 300_000 }, async () => {
+  const site = createSite(await theBuild());
+  await withEdgeApp({ seeds: OVERLAY_SEEDS, site }, async (app) => {
+    for (const [file, { seed, open }] of Object.entries(OVERLAYS)) {
+      site.offline = false;
+      await app.forgetApp();
+      await app.open(seed, 340, 740);
+      await app.visit();
+      await app.evaluate(WORKER_READY);
+      site.offline = true;
+      await app.visit();
+      await open(app);
+      assert.ok(await came(app, file), `${file} came when it was shown`);
+      assert.equal(await app.evaluate(SIDEWAYS), false, `${file}: nothing sideways`);
+      assert.equal(await app.evaluate(`document.body.textContent.includes(${JSON.stringify(NOT_REACHED)})`), false, file);
+    }
+  });
+});
+
+test("access lost and Your shops, when their file does not come: the known words over the whole screen, then Try again brings them", { skip, timeout: 300_000 }, async () => {
+  const site = createSite(await theBuild());
+  await withEdgeApp({ seeds: OVERLAY_SEEDS, site }, async (app) => {
+    const start = async (seed, file) => {
+      site.missing = () => false;
+      await app.forgetApp();
+      await app.open(seed, 340, 740);
+      site.missing = (path) => path === "/sw.js" || basename(path).startsWith(`${file}-`);
+      await app.visit();
+    };
+    const covered = async () => {
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-late-cover]")?.textContent.includes(${JSON.stringify(NOT_REACHED)})`), "the words");
+      assert.ok(await app.evaluate(`[[10, 10], [innerWidth / 2, innerHeight / 2], [innerWidth / 2, innerHeight - 10]].every(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-late-cover]"))`), "nothing below can be tapped");
+      assert.equal(await app.evaluate(SIDEWAYS), false, "nothing sideways");
+    };
+    const arrives = () => { site.missing = (path) => path === "/sw.js"; };
+
+    // Your shops: Go back closes it, and the app is as it was.
+    await start("twoShops", "ShopSwitcher");
+    await openShops(app);
+    await covered();
+    await app.click("^Go back$");
+    await waitFor(() => app.evaluate(`!document.querySelector("[data-late-cover]")`), "the app again");
+    await openShops(app);
+    await covered();
+    arrives();
+    await app.click("^Try again$");
+    await has(app, "[data-shop-switcher]", "Your shops");
+
+    // Access lost: no Go back, because there is nothing this person may go back to.
+    await start("removed", "AccessLost");
+    await covered();
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-late-cover] button")].map((button) => button.textContent)`), ["Try again"]);
+    arrives();
+    await app.click("^Try again$");
+    await has(app, "[data-access-lost] [data-access-lost-try-again]", "You were removed");
   });
 });
 
