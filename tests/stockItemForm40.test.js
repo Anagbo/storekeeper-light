@@ -61,6 +61,17 @@ test("whole numbers for a piece; a decimal left from kg is a problem the owner i
   assert.equal(itemStockProblems(form.values)[0][1], "Use a whole number for this unit.");
 });
 
+// rules_global.small_fixes_221 point 1: a bare 1 in the empty warning field reads like a saved value.
+test("the empty warning field shows For example 5 as its hint, on a new item and on edit", async () => {
+  for (const item of [undefined, product({ trackStock: true, onHandMilli: 3000 })]) {
+    const form = await show(item);
+    if (!item) form.turn(true);
+    const low = form.get("data-stock-low");
+    assert.equal(low.props.value, "");
+    assert.equal(low.props.placeholder, "For example 5", item ? "edit" : "new");
+  }
+});
+
 test("edit: the saved number shows; unchanged it is not sent, changed it is; off sends off only", async () => {
   const { itemStockInput, itemStockValues } = await loadJsx(STOCK_FIELDS);
   const item = product({ trackStock: true, onHandMilli: 3000, lowStockAtMilli: 5000 });

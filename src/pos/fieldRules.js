@@ -24,7 +24,8 @@ export const PLACEHOLDER_EXCEPTIONS = Object.freeze({
   // textKey null: no placeholder at all.
   shopAddress: Object.freeze({ type: "freeText", textKey: null, rule: "Settings 47: Shop address (rules_global.receipt_identity) has no example text; the helper “Shown on your receipts and invoices.” is under it" }),
   stockCount: Object.freeze({ type: "quantity", textKey: null, rule: "Count stock 81: an empty box means not counted, so no example number; the unit is shown in the box" }),
-  priceLevelName: Object.freeze({ type: "freeText", textKey: null, rule: "Price levels: the level’s Name has no approved example text" })
+  priceLevelName: Object.freeze({ type: "freeText", textKey: null, rule: "Price levels: the level’s Name has no approved example text" }),
+  lowStockWarning: Object.freeze({ type: "quantity", textKey: "placeholder.lowStock", rule: "Edit item 40 and New item 41, the low stock warning: a bare 1 reads like a saved value (rules_global.small_fixes_221)" })
 });
 
 // Not placeholders (the rule's list), each written as the element's FIRST attribute:
