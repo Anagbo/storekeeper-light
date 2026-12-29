@@ -46,7 +46,7 @@ for (const [file, name, props, title] of SCREENS) {
 const cardTitle = (tree) => [...walk(tree)].find((node) => typeof node.type === "string" && node.props?.["data-card-title"] !== undefined);
 
 for (const [file, props, words] of [
-  ["StockNotice", { attention: { low: 1, none: 0, names: ["Coffee"] }, onNavigate: noop }, "Needs attention"],
+  ["StockNotice", { attention: { low: 1, none: 0, total: 1, rows: [{ id: "coffee", name: "Coffee", trackStock: true, unit: "piece", onHandMilli: 1000, lowStockAtMilli: 3000 }] }, onNavigate: noop }, "Needs attention"],
   ["ConnectNotice", { onNavigate: noop }, "Your shop is only on this phone."]
 ]) {
   test(`${file}: "${words}" is the shared card title, the notice's own name`, async () => {
