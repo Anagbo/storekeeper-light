@@ -32,7 +32,7 @@ export function stockAttention(products = []) {
 }
 
 // Wiring 22: the amber Needs attention card, below Money spent. Same look as the Connect my shop notice, which is last on Home.
-// The title and the total sit across the card; under them one row per item (name, then its stock chip), not buttons,
+// The title with the total right after it; under them one row per item (name, then its stock chip), not buttons,
 // and See low stock under the rows. On wide See low stock is in the title row and the rows are boxes below it.
 // slim (rules_global.home_layout point 3, Home on the phone and wide): a slim banner with a warning icon beside the
 // title and a 1px border instead of 2px.
@@ -56,8 +56,12 @@ export default function StockNotice({ attention, onNavigate, wide = false, slim 
     <section data-stock-notice="" data-slim={slim ? "" : undefined} aria-labelledby="stock-notice-title" className={`flex flex-col ${slim ? "gap-2" : "gap-3"} ${look}`}>
       <div className="flex min-w-0 items-center gap-2.5">
         {slim && <AlertTriangle data-stock-notice-icon="" size={22} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${AMBER_NOTICE_TEXT}`} />}
-        <CardTitle as="h2" id="stock-notice-title" className="flex-1">{t("stock.attention")}</CardTitle>
-        <span data-stock-total="" className={`shrink-0 text-[18px] font-amount tabular-nums ${AMBER_NOTICE_TEXT}`}>{attention.total}</span>
+        {/* The total follows the title's last word: a title that wraps takes its number with it. */}
+        <div className="min-w-0 flex-1">
+          <CardTitle as="h2" id="stock-notice-title" className="inline">{t("stock.attention")}</CardTitle>
+          {"\u00a0"}
+          <span data-stock-total="" className={`ml-1 text-[18px] font-amount tabular-nums ${AMBER_NOTICE_TEXT}`}>{attention.total}</span>
+        </div>
         {wide && seeLow}
       </div>
       <div className="flex min-w-0 flex-col gap-2.5">

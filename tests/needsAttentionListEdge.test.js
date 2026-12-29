@@ -7,7 +7,8 @@ import { ENV } from "./helpers/lookChecks.js";
 // rules_global.needs_attention_list point 8, real Edge, 340, 768, 1032, 1280 (sidebar open and folded) and 1440px
 // with very long item names (one of them without a space): nothing overflows, the tag is whole, See low stock is 48px
 // or taller and 160 to 240px wide on wide.
-// rules_global.small_fixes_221 point 5: on wide See low stock is in the title row after the total, and the items are
+// The total sits right after the words Needs attention, phone and wide.
+// rules_global.small_fixes_221 point 5: on wide See low stock is at the right of the title row, and the items are
 // white boxes over the whole card: three equal columns when each gets 230px, otherwise one per line, never two and
 // one; one or two items keep a column's width. The phone keeps plain rows one under the other, the button below.
 // NEEDS_ATTENTION_SHOTS_DIR=<folder> saves the pictures.
@@ -90,8 +91,10 @@ test("340 to 1440px: very long item names, nothing overflows; three boxes in one
       assert.ok(look.card.right <= look.innerWidth, `${width}: the card is inside the screen`);
       assert.equal(look.outside, 0, `${width}: nothing sticks out of the card`);
       assert.equal(look.total.text, "4", `${width}: the total`);
-      if (wide) assert.ok(look.title.right <= look.total.left + 0.5 && look.total.right <= look.button.left + 0.5 && look.card.right - look.button.right <= 20 && look.button.bottom <= look.list.top + 0.5, `${at}: title, total, then See low stock at the card's right, above the boxes`);
-      else assert.ok(look.card.right - look.total.right <= 20 && look.button.top >= look.list.bottom, `${at}: the total is at the card's right, the button under the rows`);
+      const gap = look.total.left - look.title.right;
+      assert.ok(gap >= 4 && gap <= 16 && look.total.top < look.title.bottom && look.total.bottom > look.title.top, `${at}: the total right after the title, on its line (${gap}px)`);
+      if (wide) assert.ok(look.total.right <= look.button.left + 0.5 && look.card.right - look.button.right <= 20 && look.button.bottom <= look.list.top + 0.5, `${at}: See low stock at the card's right, above the boxes`);
+      else assert.ok(look.button.top >= look.list.bottom, `${at}: the button under the rows`);
       if (wide) assert.ok(look.card.width - look.list.width <= 40, `${at}: the boxes have the card's width (${look.list.width}px of ${look.card.width}px)`);
       assert.deepEqual(look.rows.map((row) => row.tag.text), ["None left", "1234.5 kg left", "4 left"], `${width}: three rows in order`);
       for (const [index, row] of look.rows.entries()) {
