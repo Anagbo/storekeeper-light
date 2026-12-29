@@ -18,7 +18,7 @@ test("the exception is listed once and served by the shared placeholder function
   // shopAddress: Settings 47’s Shop address has no example (rules_global.receipt_identity, 15 Dec 2026).
   // currentPrice: Stock arrived 80’s New selling price shows the item’s current price (rules_global.cost_price_check).
   // priceLevelName: a price level's Name has no approved example text, so no placeholder.
-  assert.deepEqual(Object.keys(PLACEHOLDER_EXCEPTIONS), ["settingsShopName", "addShopName", "currentPrice", "levelPrice", "shopAddress", "stockCount", "priceLevelName", "lowStockWarning"]);
+  assert.deepEqual(Object.keys(PLACEHOLDER_EXCEPTIONS), ["settingsShopName", "addShopName", "currentPrice", "levelPrice", "shopAddress", "stockCount", "priceLevelName", "lowStockWarning", "countNow"]);
   assert.equal(PLACEHOLDER_EXCEPTIONS.settingsShopName.type, "shopName");
   assert.equal(fieldPlaceholder("shopName", { exception: "settingsShopName" }), "My shop");
   assert.equal(fieldPlaceholder("shopName"), "For example: Ama’s Provisions", "every other shop name field keeps the example");

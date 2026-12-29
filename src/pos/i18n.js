@@ -1334,6 +1334,7 @@ const ENGLISH = Object.freeze({
   "placeholder.note": "Add a note (optional)",
   "placeholder.quantity": "1",
   "placeholder.lowStock": "For example 5",
+  "placeholder.countNow": "For example 10",
   "money.fieldName": "{label}, {currency}",
   "placeholder.freeText.creditReason": "For example: Rice, school fees",
   "placeholder.freeText.whatFor": "What for?",

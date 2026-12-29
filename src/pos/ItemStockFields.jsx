@@ -69,7 +69,7 @@ export default function ItemStockFields({ values, onChange, pane = false, errorF
           <label className="block">
             <span className="mb-1 block text-lg font-name">{t("stock.haveNow")}</span>
             <span className={BOX}>
-              <QuantityInput inputMode={inputMode} data-stock-count="" value={values.count} onChange={(event) => set({ count: cleanQuantityText(event.target.value, values.unit) })} {...fieldErrorProps(errorField === "count", errorId)} className={INPUT} />
+              <QuantityInput placeholderException="countNow" inputMode={inputMode} data-stock-count=""value={values.count} onChange={(event) => set({ count: cleanQuantityText(event.target.value, values.unit) })} {...fieldErrorProps(errorField === "count", errorId)} className={INPUT} />
               <span className="shrink-0 text-[17px] font-body text-[#475569]">{t(`stock.unit.${values.unit}`).toLowerCase()}</span>
             </span>
           </label>

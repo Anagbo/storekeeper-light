@@ -72,6 +72,18 @@ test("the empty warning field shows For example 5 as its hint, on a new item and
   }
 });
 
+// rules_global.small_fixes_221 point 6: the same for How many I have now.
+test("the empty How many I have now field shows For example 10 as its hint, on a new item and on edit", async () => {
+  for (const item of [undefined, product({ trackStock: true, onHandMilli: 3000 })]) {
+    const form = await show(item);
+    if (item) form.type("data-stock-count", "");
+    else form.turn(true);
+    const count = form.get("data-stock-count");
+    assert.equal(count.props.value, "", item ? "edit" : "new");
+    assert.equal(count.props.placeholder, "For example 10", item ? "edit" : "new");
+  }
+});
+
 test("edit: the saved number shows; unchanged it is not sent, changed it is; off sends off only", async () => {
   const { itemStockInput, itemStockValues } = await loadJsx(STOCK_FIELDS);
   const item = product({ trackStock: true, onHandMilli: 3000, lowStockAtMilli: 5000 });
