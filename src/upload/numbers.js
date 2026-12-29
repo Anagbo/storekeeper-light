@@ -1,6 +1,6 @@
 import { getCountry } from "../lib/countries.js";
 import { QUANTITY_SCALE } from "../lib/quantity.js";
-import { unitAllowsFraction } from "../lib/units.js";
+import { DEFAULT_UNIT, unitAllowsFraction } from "../lib/units.js";
 import { PROBLEM_CODES } from "./codes.js";
 import { MAX_MONEY_PESEWAS, MAX_QUANTITY_WHOLE_DIGITS } from "./format.js";
 
@@ -46,8 +46,9 @@ export function splitNumber(text, separator, threeDecimals = false) {
   }
   if (!fraction) return problem(PROBLEM_CODES.unclear);
   if (fraction.length === 3) {
+    // 1,250 kg can be 1.25 kg from a scale or 1,250 kg: only the file's own decimal sign is clear.
+    if (threeDecimals) return sign === decimal ? { whole: parts[0], fraction } : problem(PROBLEM_CODES.unclear);
     if (sign === thousands && isGrouped(parts)) return { whole: parts.join(""), fraction: "" };
-    if (sign === decimal && threeDecimals) return { whole: parts[0], fraction };
     return problem(PROBLEM_CODES.unclear);
   }
   return { whole: parts[0], fraction };
@@ -90,7 +91,8 @@ export function readMoney(cell, separator, marks) {
   return { value: Number(pesewas) };
 }
 
-// Whole thousandths (quantityMilli) of `unit`; null for an empty cell. Decimals only for kg and litre.
+// Whole thousandths (quantityMilli) of `unit`; null for an empty cell. Decimals only for kg and litre, but
+// 5.00 pieces is 5: Excel writes it so in a column with two decimals.
 export function readQuantity(cell, separator, unit) {
   const text = String(cell ?? "").trim();
   if (!text) return { value: null };
@@ -98,10 +100,19 @@ export function readQuantity(cell, separator, unit) {
   const fractionAllowed = unitAllowsFraction(unit);
   const number = splitNumber(text, separator, fractionAllowed);
   if (number.problem) return number;
-  if (number.fraction && !fractionAllowed) return problem(PROBLEM_CODES.noDecimals);
-  if (number.fraction.length > QUANTITY_DECIMALS) return problem(PROBLEM_CODES.tooManyDecimals);
+  const fraction = fractionAllowed ? number.fraction : number.fraction.replace(/^0+$/, "");
+  if (fraction && !fractionAllowed) return problem(PROBLEM_CODES.noDecimals);
+  if (fraction.length > QUANTITY_DECIMALS) return problem(PROBLEM_CODES.tooManyDecimals);
   const whole = number.whole.replace(/^0+(?=\d)/, "") || "0";
   if (whole.length > MAX_QUANTITY_WHOLE_DIGITS) return problem(PROBLEM_CODES.tooHigh);
   const digits = String(QUANTITY_SCALE).length - 1;
-  return { value: Number(BigInt(whole + number.fraction.padEnd(digits, "0"))) };
+  return { value: Number(BigInt(whole + fraction.padEnd(digits, "0"))) };
+}
+
+// A quantity whose unit is not known (yet): it has a problem only when it has one in every unit.
+export function readQuantityOfAnyUnit(cell, separator) {
+  const weighed = readQuantity(cell, separator, "kg");
+  if (!weighed.problem) return weighed;
+  const counted = readQuantity(cell, separator, DEFAULT_UNIT);
+  return counted.problem ? weighed : counted;
 }

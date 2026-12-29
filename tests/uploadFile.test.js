@@ -54,6 +54,7 @@ test("what is not text is refused with its own code", () => {
     ["UTF-16 big-endian without a mark", utf16("Item name\tQuantity", true), "file_utf16"]
   ];
   for (const [what, bytes, code] of cases) assert.deepEqual(decodeUpload(bytes), { problem: { code } }, what);
+  assert.equal(decodeUpload(ascii("PK,Item name\n1,Milo")).text, "PK,Item name\n1,Milo", "a text that starts with the letters PK is no Excel file");
 });
 
 test("UTF-8 strictly, otherwise Windows-1252; the mark in front is removed", () => {

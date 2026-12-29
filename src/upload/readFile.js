@@ -19,7 +19,8 @@ function isUtf16(bytes) {
 // Excel writes for a plain CSV); both never fail on what is left after the checks.
 export function decodeUpload(bytes) {
   if (!bytes.length) return refuse(FILE_CODES.empty);
-  if (startsWith(bytes, 0x50, 0x4b)) return refuse(FILE_CODES.excel);
+  // All four bytes: a text file may start with the letters PK.
+  if (startsWith(bytes, 0x50, 0x4b, 0x03, 0x04)) return refuse(FILE_CODES.excel);
   if (startsWith(bytes, 0x25, 0x50, 0x44, 0x46)) return refuse(FILE_CODES.pdf);
   if (isUtf16(bytes)) return refuse(FILE_CODES.utf16);
   if (bytes.includes(0)) return refuse(FILE_CODES.notText);

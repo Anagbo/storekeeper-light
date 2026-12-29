@@ -3,6 +3,7 @@ import test from "node:test";
 import { parseCells } from "../src/upload/csv.js";
 import { UPLOAD_COLUMNS } from "../src/upload/format.js";
 import { checkUploadText } from "../src/upload/readUpload.js";
+import { templateText } from "../src/upload/template.js";
 
 // Upload rules 2, 3 and 4: the separator, the headings, and which rows count.
 
@@ -64,13 +65,22 @@ test("a missing or a double heading refuses the file", () => {
     ["Item name,Cost\nMilo,5", "stock", { code: "column_missing", fields: ["quantity"], headings: ["Quantity"] }],
     ["Milo,5", "stock", { code: "column_missing", fields: ["name", "quantity"], headings: ["Item name", "Quantity"] }],
     ["Item name,Cost,cost \nMilo,5,6", "items", { code: "column_twice", field: "cost", heading: "Cost" }],
-    ["Item name,Quantity,New selling price,Selling price\nMilo,5,6,7", "stock", null],
     ["Item name,Shelf,Shelf\nMilo,5,6", "items", null]
   ];
   for (const [text, kind, problem] of cases) {
     const result = check(text, kind);
     assert.deepEqual(problem ? result : result.ok, problem ? { ok: false, problem } : true, text);
   }
+});
+
+test("a file from the other template is refused before anything else is said about it", () => {
+  const wrong = (heading) => ({ ok: false, problem: { code: "wrong_kind", heading } });
+  assert.deepEqual(check(templateText("stock"), "items"), wrong("New selling price"));
+  assert.deepEqual(check(templateText("items", ";"), "stock"), wrong("Selling price"));
+  assert.deepEqual(check("Item name, new  SELLING price \nMilo,5", "items"), wrong("New selling price"));
+  assert.deepEqual(check("Item name,Low stock warning\nMilo,5", "stock"), wrong("Low stock warning"), "not that Quantity is missing");
+  assert.deepEqual(check("Item name,Quantity,New selling price,Selling price\nMilo,5,6,7", "stock"), wrong("Selling price"));
+  assert.equal(check("Item name,Quantity,Unit\nMilo,5,pcs", "stock").ok, true, "a Unit column alone says nothing");
 });
 
 test("the headings are the ones that were agreed", () => {

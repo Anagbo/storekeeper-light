@@ -31,6 +31,13 @@ export const UPLOAD_COLUMNS = Object.freeze({
   ])
 });
 
+// Headings that say the file is made from the other template. Unit is not one of them: a stock file may
+// carry it, and it is ignored there.
+export const OTHER_TEMPLATE_HEADINGS = Object.freeze({
+  items: Object.freeze(["New selling price"]),
+  stock: Object.freeze(["Selling price", "Low stock warning"])
+});
+
 export function uploadColumns(kind) {
   if (!Object.hasOwn(UPLOAD_COLUMNS, kind)) throw new TypeError(`Unknown upload kind: ${String(kind)}.`);
   return UPLOAD_COLUMNS[kind];

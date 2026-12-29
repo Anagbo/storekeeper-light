@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { currencyMarks, readMoney, readQuantity } from "../src/upload/numbers.js";
+import { currencyMarks, readMoney, readQuantity, readQuantityOfAnyUnit } from "../src/upload/numbers.js";
+import { checkUploadText } from "../src/upload/readUpload.js";
 import { readUnit } from "../src/upload/unitNames.js";
 import { UNITS } from "../src/lib/units.js";
 
@@ -113,10 +114,21 @@ test("quantities: three decimals for kg and litre with the file's decimal sign, 
     ["1.250", "piece", UNCLEAR, 1_250_000, UNCLEAR],
     ["2.5", "piece", NONE, NONE, NONE],
     ["2,5", "bag", NONE, NONE, NONE],
+    // Decimals that are all zero are a whole number; three of them still follow rule 6.
+    ["5.00", "piece", 5000, 5000, 5000],
+    ["5,00", "piece", 5000, 5000, 5000],
+    ["5.0", "bag", 5000, 5000, 5000],
+    ["1,250.00", "piece", 1_250_000, 1_250_000, 1_250_000],
+    ["5.000", "piece", UNCLEAR, 5_000_000, UNCLEAR],
+    ["5.01", "piece", NONE, NONE, NONE],
     ["2.5", "kg", 2500, 2500, 2500],
     ["2,25", "litre", 2250, 2250, 2250],
-    ["1.250", "kg", 1250, 1_250_000, UNCLEAR],
-    ["1,250", "kg", 1_250_000, 1250, UNCLEAR],
+    ["5.00", "kg", 5000, 5000, 5000],
+    // Weighed: one sign and three digits only with the file's decimal sign, never 1,000 times too high.
+    ["1.250", "kg", 1250, UNCLEAR, UNCLEAR],
+    ["1,250", "kg", UNCLEAR, 1250, UNCLEAR],
+    ["1,250", "litre", UNCLEAR, 1250, UNCLEAR],
+    ["1,250,000", "kg", 1_250_000_000, UNCLEAR, 1_250_000_000],
     ["0.125", "litre", 125, UNCLEAR, UNCLEAR],
     ["0,125", "litre", UNCLEAR, 125, UNCLEAR],
     ["1,250.125", "kg", 1_250_125, 1_250_125, 1_250_125],
@@ -128,6 +140,27 @@ test("quantities: three decimals for kg and litre with the file's decimal sign, 
   for (const [text, unit, ...expected] of cases) {
     assert.deepEqual([",", ";", "\t"].map((separator) => quantity(text, separator, unit)), expected, `${text} ${unit}`);
   }
+});
+
+test("a quantity whose unit is not known has a problem only when it has one in every unit", () => {
+  const read = (text, separator) => {
+    const result = readQuantityOfAnyUnit(text, separator);
+    return result.problem ?? result.value;
+  };
+  assert.deepEqual(["1,250", "1.250", "2.5", "", "-3", "x"].map((text) => read(text, ",")), [1_250_000, 1250, 2500, null, "number_negative", UNCLEAR]);
+  assert.deepEqual(["1,250", "1.250"].map((text) => read(text, ";")), [1250, 1_250_000]);
+  // A stock row whose item is not there says only that.
+  const [row] = checkUploadText('Item name,Quantity\nMilo,"1,250"', { kind: "stock" }).rows;
+  assert.deepEqual([row.outcome, row.problems], ["not_found", []]);
+  const [unknown] = checkUploadText('Item name,Quantity,Unit\nMilo,"1,250",box', { kind: "items" }).rows;
+  assert.deepEqual(unknown.problems.map(({ code }) => code), ["unit_unknown"]);
+});
+
+test("the fingerprint stays the same when Excel writes 1250 as 1,250 or 5 as 5.00", () => {
+  const print = (quantity) => checkUploadText(`Item name,Quantity\nMilo,${quantity}`, { kind: "stock" }).fingerprint;
+  assert.equal(print('"1,250"'), print("1250"));
+  assert.equal(print("5.00"), print("5"));
+  assert.notEqual(print("1.250"), print("1250"));
 });
 
 test("units: the 8 codes, plurals and the fixed list; an unknown word is never a guess", () => {

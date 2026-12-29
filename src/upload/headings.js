@@ -1,5 +1,5 @@
 import { FILE_CODES } from "./codes.js";
-import { uploadColumns } from "./format.js";
+import { OTHER_TEMPLATE_HEADINGS, uploadColumns } from "./format.js";
 import { oneLine } from "./names.js";
 
 const headingKey = (text) => oneLine(text).toLowerCase();
@@ -14,6 +14,9 @@ export function countKnownHeadings(kind, cells) {
 // Where each known column is: { places: { name: 0, ... } }, or { problem }. Other columns are ignored.
 export function placeHeadings(kind, cells) {
   const columns = uploadColumns(kind);
+  // First: a file from the other template often misses a column too, and that would send the owner to add it.
+  const other = OTHER_TEMPLATE_HEADINGS[kind].find((heading) => cells.some((cell) => headingKey(cell) === headingKey(heading)));
+  if (other) return { problem: { code: FILE_CODES.wrongKind, heading: other } };
   const fields = fieldsByHeading(kind);
   const places = {};
   for (const [index, cell] of cells.entries()) {

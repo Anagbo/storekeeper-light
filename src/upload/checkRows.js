@@ -2,7 +2,7 @@ import { itemPricePesewas } from "../lib/itemPrice.js";
 import { DEFAULT_UNIT } from "../lib/units.js";
 import { MARK_CODES, NOTE_CODES, OUTCOMES, PROBLEM_CODES } from "./codes.js";
 import { closestNameFinder, nameKey, readName } from "./names.js";
-import { readMoney, readQuantity } from "./numbers.js";
+import { readMoney, readQuantity, readQuantityOfAnyUnit } from "./numbers.js";
 import { readUnit } from "./unitNames.js";
 
 const FAR_TIMES = 10;
@@ -73,8 +73,9 @@ function rowReader(values, { separator, marks }) {
     problems,
     refuse: (code, field, details = {}) => problems.push({ code, field, ...details }),
     money: (field) => keep(field, readMoney(values[field], separator, marks)),
+    // unit null: not known, so nothing is judged that depends on it.
     quantity: (field, unit) => {
-      const read = readQuantity(values[field], separator, unit);
+      const read = unit === null ? readQuantityOfAnyUnit(values[field], separator) : readQuantity(values[field], separator, unit);
       return keep(field, read, read.problem === PROBLEM_CODES.noDecimals ? { unit } : {});
     }
   };
@@ -109,7 +110,7 @@ function checkItemsRow(row, shop, reader) {
 
   // With an unknown unit the decimals are not judged: the unit is the one thing to correct.
   const newUnit = unit ?? DEFAULT_UNIT;
-  const readAs = unit === undefined ? "kg" : newUnit;
+  const readAs = unit === undefined ? null : newUnit;
   const quantity = reader.quantity("quantity", readAs);
   let warning = null;
   if (hasText(values.quantity)) warning = reader.quantity("warning", readAs);
@@ -126,7 +127,7 @@ function checkStockRow(row, shop, reader) {
   const [item] = found;
   const unit = found.length === 1 ? item.unit ?? DEFAULT_UNIT : null;
   // Without one item there is no unit, so the decimals are not judged.
-  const quantity = reader.quantity("quantity", unit ?? "kg");
+  const quantity = reader.quantity("quantity", unit);
   if (!hasText(values.quantity)) reader.refuse(PROBLEM_CODES.quantityMissing, "quantity");
   else if (quantity === 0) reader.refuse(PROBLEM_CODES.quantityZero, "quantity", { value: values.quantity.trim() });
 

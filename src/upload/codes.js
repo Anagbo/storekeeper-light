@@ -7,7 +7,8 @@ export const FILE_CODES = Object.freeze({
   tooBig: "file_too_big", // { size, max } in bytes
   empty: "file_empty", // no bytes, or only spaces
   unreadable: "file_unreadable", // the phone could not read the file
-  excel: "file_is_excel", // starts with PK (xlsx or another zip)
+  wrongKind: "wrong_kind", // { heading } made from the other template: items for stock, or stock for items
+  excel: "file_is_excel", // starts with the four bytes of a zip (xlsx)
   pdf: "file_is_pdf",
   notText: "file_not_text", // holds zero bytes
   utf16: "file_utf16", // saved as "Unicode text"

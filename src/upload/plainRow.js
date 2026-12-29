@@ -1,16 +1,16 @@
 import { uploadColumns } from "./format.js";
 import { nameKey, readName } from "./names.js";
-import { readMoney, readQuantity } from "./numbers.js";
+import { readMoney, readQuantityOfAnyUnit } from "./numbers.js";
 import { readUnit } from "./unitNames.js";
 
 const lowerText = (cell) => String(cell ?? "").trim().toLowerCase();
 
 // What a cell says without looking at the shop's items: 12.5 and 12.50 are equal, and a cell that cannot
-// be read is its own text. A quantity is read as kg, so that no unit is needed.
+// be read is its own text. A quantity is read without its unit, so that no item is needed.
 function plainValue(field, cell, separator, marks) {
   if (field === "name") return nameKey(readName(cell).name);
   if (field === "unit") return readUnit(cell) === undefined ? lowerText(cell) : readUnit(cell);
-  const read = field === "price" || field === "cost" ? readMoney(cell, separator, marks) : readQuantity(cell, separator, "kg");
+  const read = field === "price" || field === "cost" ? readMoney(cell, separator, marks) : readQuantityOfAnyUnit(cell, separator);
   return read.problem ? lowerText(cell) : read.value;
 }
 
