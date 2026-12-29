@@ -69,6 +69,8 @@ export function useLineLevels(cart) {
   useEffect(() => {
     if (open === null) return undefined;
     panel.current?.parentElement?.scrollIntoView?.({ block: "nearest" });
+    // A line taller than the box it scrolls in (five levels, in the sale panel of a low window): its levels come first.
+    panel.current?.scrollIntoView?.({ block: "nearest" });
     if (typeof window === "undefined" || !window.addEventListener) return undefined;
     // Escape folds the line, and goes no further: the sale sheet behind it stays. A question open over the line
     // answers its own Escape.

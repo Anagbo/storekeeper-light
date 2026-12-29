@@ -87,7 +87,9 @@ for (const [width, height] of [[768, 1024], [960, 1440], [1280, 800], [1280, 600
       await sleep(300);
       const top = await toListEnd(app);
       assert.ok(top.top >= 0 && top.bottom <= top.innerHeight + 0.5, `${at}: 15 lines: the panel is within the window (${top.top} to ${top.bottom})`);
-      assert.ok(top.inner > 0, `${at}: 15 lines: the panel scrolls on its own`);
+      // Point 14 (29 Dec 2026): only the lines scroll, the panel itself in the low window alone.
+      assert.equal(top.inner > 0, !room, `${at}: 15 lines: ${room ? "only the lines scroll" : "the panel scrolls on its own"}`);
+      assert.ok(top.doneInView && (!room || top.totalInView), `${at}: 15 lines: Done${room ? " and Total are" : " is"} in view unscrolled`);
       await shot(app, `${at}-15-lines`);
       const end = await toListEnd(app, true);
       assert.ok(end.doneInView, `${at}: 15 lines: Done is reached`);

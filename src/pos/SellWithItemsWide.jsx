@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CustomerTile from "./CustomerTile.jsx";
 import SellModeSwitch, { sellColumns } from "./SellModeSwitch.jsx";
 import { Banknote, Check, Smartphone, Split, UserRound } from "lucide-react";
@@ -13,6 +13,7 @@ import OverStockNotice from "./OverStockNotice.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { isDoneEnter } from "./sellKeyboard.js";
 import { TYPE_WEIGHTS } from "./theme.js";
+import { useLineInView, useSalePanelFit } from "./useSalePanel.js";
 
 // Wide D9 (wide_layout.screens["20 and 55 Sell with items"], same_as_phone (d)): 20 and 55 on one screen.
 // Left: Find item, the item tiles, + New item and the Other amount tile. Right: "This sale" with the
@@ -52,10 +53,19 @@ const PAY_ICON = 22;
 const TOP_ROWS = "sticky top-0 z-[6] -mx-2 -mt-3 mb-1.5 flex flex-col gap-3 bg-white px-2 pt-3";
 
 // sell_tiles_four point 11: the sale panel stays in view while the item list scrolls, its top level with the switch.
-// Taller than the window it scrolls on its own: 12px above it, and below it the page's 40px of padding, so it does
-// not move at the page's end. Nothing in it shrinks. Being sticky it is one layer: with a dialog of its own open
-// (the customer's) it goes over the tiles and the signed-in line.
-const SALE_PANEL = "sticky top-3 flex max-h-[calc(100dvh-3.25rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-[20px] border border-edge bg-white p-[17px] *:shrink-0 has-[[aria-modal]]:z-[60]";
+// Its height is that of useSalePanelFit (here only until that is known): 8px stay free under it, so it takes 32 of the
+// page's 40px of padding. Only the box of the lines shrinks. Being sticky it is one layer: with a dialog of its own
+// open (the customer's) it goes over the tiles and the signed-in line.
+// In a window of 850px or less its parts stand closer, or at 800px two lines with their price levels would not fit.
+const SALE_PANEL = "sticky top-3 -mb-8 flex max-h-[calc(100dvh-3.25rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-[20px] border border-edge bg-white px-[17px] py-(--panel-pad) [--panel-pad:17px] *:shrink-0 has-[[aria-modal]]:z-[60] [@media(max-height:850px)]:gap-2 [@media(max-height:850px)]:[--panel-pad:11px]";
+const LINES = "space-y-2 [@media(max-height:850px)]:space-y-1";
+// Point 14: the lines scroll between the top of the panel and its foot. The padding is room for the focus lines.
+const LINES_BOX = "-mx-1.5 -my-1 min-w-0 px-1.5 py-1";
+// In a low window the panel scrolls as a whole, under its button, which goes down to the panel's edge. What comes into
+// view (a line, the focus) stops above it (fit.pinned). The panel needs the same height both ways, or it would not
+// find back: the margin over the button takes away the padding that only this way has.
+const WHOLE = { panel: "scroll-pt-3", lines: "", button: "sticky -bottom-(--panel-pad) z-[1] -mx-[17px] [@media(max-height:850px)]:-mt-2 -mb-(--panel-pad) shadow-[0_-1px_0_var(--color-edge-soft)] bg-white px-[17px] pb-(--panel-pad)" };
+const LINES_ONLY = { panel: "", lines: "shrink! overflow-y-auto", button: "[@media(max-height:850px)]:pt-0" };
 
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
@@ -87,6 +97,11 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
   }, [background, doneDisabled, paymentMethod, total, largeAmount.open, choosingCustomer]);
 
   const error = sale.error || pay.error;
+  const panelRef = useRef(null);
+  const linesRef = useRef(null);
+  const fit = useSalePanelFit(panelRef, linesRef);
+  const scrolls = fit.whole ? WHOLE : LINES_ONLY;
+  useLineInView(linesRef, cart);
   return (
     // The page is no scroll box of its own, or the sale panel would stick to it instead of to the area that scrolls.
     <PosPage wide rail={layout?.mode === "rail"} className="flex flex-col gap-5 overflow-x-clip! overflow-y-visible! tabular-nums">
@@ -113,21 +128,23 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           </div>
         </div>
 
-        <section data-sale-panel="" aria-labelledby="this-sale" className={SALE_PANEL}>
+        <section ref={panelRef} data-sale-panel="" aria-labelledby="this-sale" style={{ maxHeight: fit.maxHeight, scrollPaddingBottom: fit.pinned }} className={`${SALE_PANEL} ${scrolls.panel}`}>
           {/* Price levels: the customer and the level of the sale, first in the pane (design section 11). */}
           <CustomerTile onOpenChange={setChoosingCustomer} />
           <CardTitle as="h2" id="this-sale">{t("sellItems.thisSale")}</CardTitle>
-          {cart.length > 0
-            ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} />
-            : <p className="text-[17px] text-slate-600">{t("sellItems.emptySale")}</p>}
+          <div ref={linesRef} data-sale-lines="" className={`${LINES_BOX} ${scrolls.lines}`}>
+            {cart.length > 0
+              ? <StackedSaleLines cart={cart} onUpdateCart={sale.updateCart} onQuantity={sale.openQuantity} products={result?.products} className={LINES} />
+              : <p className="text-[17px] text-slate-600">{t("sellItems.emptySale")}</p>}
+          </div>
           {/* Total: label and amount side by side while they fit; a long amount wraps the label above it, and
               the amount shrinks (never below 28px) so it is never clipped. */}
-          <div data-sale-total="" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t-2 border-edge-soft pt-3">
+          <div data-sale-total="" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t-2 border-edge-soft pt-3 [@media(max-height:850px)]:pt-2">
             <strong className="text-[21px] font-name text-[#0F172A]">{t("review.total")}</strong>
             <output aria-live="polite" className="ml-auto whitespace-nowrap text-right text-[#0F172A]" style={{ fontSize: totalFontSize(formatGhs(total)), fontWeight: TYPE_WEIGHTS.amountBig, lineHeight: 1.15 }}>{formatGhs(total)}</output>
           </div>
           <p id="items-how-paid" className="text-[17px] font-name text-slate-600">{t("review.howPaid")}</p>
-          <div role="group" aria-labelledby="items-how-paid" className="grid grid-cols-2 gap-3">
+          <div role="group" aria-labelledby="items-how-paid" className="grid grid-cols-2 gap-3 [@media(max-height:850px)]:gap-2">
             {/* one_path_select_first 2 (ITEM 26): the shared PaymentTile, as on 55; a tap only selects. */}
             {paymentChoices.map(({ value, label, icon: Icon }) => (
               <PaymentTile
@@ -150,15 +167,18 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
             </AddButton>
           </div>
           <OverStockNotice {...sale.tapped} />
-          {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{error}</p>}
-          {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
-          <SaveAttemptNotice saveAttempt={pay.saveAttempt} busy={busy} onTryAgain={() => void pay.saveSale(true)} />
-          <div className="flex flex-col gap-2 pt-2">
-            {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
-            <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-14 enabled:hover:bg-primary-pressed">
-              {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={24} aria-hidden="true" /> {t("sell.done")}</> : t("credit.next")}
-            </PosPrimaryButton>
-            <p id="items-done-why" className="min-h-[26px] text-center text-helper text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>
+          {/* What went wrong stays in view with the button. */}
+          <div data-sale-button="" className={`flex flex-col gap-3 pt-2 ${scrolls.button}`}>
+            {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{error}</p>}
+            {/* one_path_select_first 4 (ITEM 25): the “not sure it saved” notice with Try again, as on 15. */}
+            <SaveAttemptNotice saveAttempt={pay.saveAttempt} busy={busy} onTryAgain={() => void pay.saveSale(true)} />
+            <div className="flex flex-col gap-2 [@media(max-height:850px)]:gap-1">
+              {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
+              <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-14 enabled:hover:bg-primary-pressed">
+                {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={24} aria-hidden="true" /> {t("sell.done")}</> : t("credit.next")}
+              </PosPrimaryButton>
+              <p id="items-done-why" className="min-h-[26px] text-center text-helper text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>
+            </div>
           </div>
         </section>
       </div>

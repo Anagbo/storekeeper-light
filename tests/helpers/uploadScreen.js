@@ -92,7 +92,7 @@ export const savedItems = (app) => app.evaluate(`(async () => {
   return Object.fromEntries(found.filter((item) => !item.deletedAt).map((item) => [item.name, { price: item.defaultPricePesewas, cost: item.cost_price_pesewas ?? null }]));
 })()`);
 
-const PICTURES = fileURLToPath(new URL("../../agent-handoff/pictures/upload3/", import.meta.url));
+const PICTURES = fileURLToPath(new URL("../../agent-handoff/pictures/upload3b/", import.meta.url));
 
 // Only when they are asked for: $env:UPLOAD_PICTURES = "1".
 export async function picture(app, name) {
