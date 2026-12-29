@@ -396,18 +396,24 @@ const ItemTile = memo(function ItemTile({ product, unitPrice, inSaleLine, edits,
 });
 
 const TILE_BATCH_SIZE = 24;
+const LATER_BATCH_SIZE = 96;
 
 // priceOf: Sell's price of an item at the sale's level; without it (Stock arrived) the item's own price.
-export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onLess, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, badgeSign = "×", tight = false, priceOf, children }) {
+export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, onLess, onNewItem: onNewItemAsked, gridClassName, newItemClassName, emptyClassName, tileClassName = "", deferOffscreen = false, equalRows = false, badgeSign = "×", tight = false, priceOf, children }) {
   const edits = useCan("edit_items");
   const onNewItem = edits ? onNewItemAsked : undefined;
   const [tileLimit, setTileLimit] = useState(TILE_BATCH_SIZE);
   const largeGrid = deferOffscreen && products.length > TILE_BATCH_SIZE;
-  const allMounted = !largeGrid || tileLimit >= products.length;
+  // equalRows (wide Stock arrived): every row is as tall as the tallest tile, so the rows would grow while batches
+  // come or while a long name scrolls near. There every tile is mounted at once, and the longest names stay drawn.
+  const allMounted = !largeGrid || equalRows || tileLimit >= products.length;
+  const drawn = largeGrid && equalRows ? new Set([...products].sort((a, b) => b.name.length - a.name.length).slice(0, TILE_BATCH_SIZE)) : null;
   // Yield between batches so the first rows are usable while the rest of the catalog mounts.
   useEffect(() => {
     if (allMounted) return;
-    const timer = setTimeout(() => setTileLimit(tileLimit + TILE_BATCH_SIZE), 0);
+    // After the first rows a batch is larger: each one lays the whole grid out again, so 2,000 items in batches of 24
+    // took 16 s on a slow phone.
+    const timer = setTimeout(() => setTileLimit(tileLimit + (tileLimit < LATER_BATCH_SIZE ? TILE_BATCH_SIZE : LATER_BATCH_SIZE)), 0);
     return () => clearTimeout(timer);
   }, [allMounted, tileLimit]);
   // Leave room outside the paint containment for the cart badge on the tile's corner.
@@ -429,7 +435,7 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
           onLess={onLess}
           badgeSign={badgeSign}
           tight={tight}
-          className={`${tileClassName}${offscreenClass}`}
+          className={`${tileClassName}${drawn?.has(product) ? "" : offscreenClass}`}
         />
       ))}
       {/* "+ New item" never sits alone in a half-width row: with an even number of item tiles
