@@ -157,7 +157,7 @@ test("20: the summary button above a full-width Next that does not move (340, 36
       await app.open("many", width, height);
       await app.toSell();
       await addItem(app, "Item 01");
-      await app.click("^Show more$");
+      await app.allItems();
       await waitFor(() => app.evaluate(`!!document.querySelector('[data-item-tile="Item 30"]')`), `${at}: the whole list`);
       await sleep(300);
       const place = await app.evaluate(`(() => {
