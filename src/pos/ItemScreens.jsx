@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Check, Search, Trash2 } from "lucide-react";
+import { Check, Search, Trash2, Upload } from "lucide-react";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { createProduct, normalizeProductInput, removeProduct, updateProduct, addStarterProducts } from "../db/products.js";
@@ -14,7 +14,7 @@ import { formatPesewasText } from "../lib/parsePesewas.js";
 import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
-import { LIST_STEP, LimitedList, ListButtons, listButtonSize } from "./LimitedList.jsx";
+import { LIST_STEP, LimitedList, ListButtons, listButtonSize, useLimit } from "./LimitedList.jsx";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
@@ -23,6 +23,7 @@ import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
+import TickBox from "./TickBox.jsx";
 import StockUndoStrip from "./StockUndoStrip.jsx";
 import { SECONDARY_DISABLED, SECONDARY_FILL, SECONDARY_TINT, SOFT_TILE } from "./softTile.js";
 import CostPriceWarning from "./CostPriceWarning.jsx";
@@ -91,20 +92,58 @@ function noItemsText(query, filter) {
 
 const NO_PRODUCTS = [];
 
-// rules_global.items_page point 3: a shop with no items has this one centred panel and nothing else to press. Two buttons
-// of one width: stacked on the phone, beside each other on wide. Without edit_items only the words.
-function NoItemsPanel({ edits, wide = false, inert, onStarterList, onNewItem }) {
+// rules_global.items_page point 3: a shop with no items has this one centred panel and nothing else to press. Three
+// buttons of one width: beside each other from 1280px (sidebar), stacked below it, 340px wide at most on the rail.
+// Without edit_items only the words.
+function NoItemsPanel({ edits, wide = false, rail = false, inert, onStarterList, onUpload, onNewItem }) {
+  const buttons = !wide ? "gap-3" : rail ? "mx-auto w-full max-w-[340px] gap-3" : "grid-cols-3 gap-3";
   return (
     <div data-items-none="" inert={inert || undefined} aria-hidden={inert || undefined} className="flex flex-1 flex-col justify-center">
       <div data-items-none-panel="" className={`mx-auto flex w-full max-w-[700px] flex-col rounded-[20px] border border-edge bg-white text-center ${wide ? "gap-6 p-8" : "gap-4 p-4"}`}>
         <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>
         {edits && (
-          <div data-items-none-buttons="" className={`grid ${wide ? "grid-cols-[repeat(2,240px)] justify-center gap-4" : "gap-3"}`}>
-            <PosSecondaryButton type="button" onClick={onStarterList} className="min-h-14!">{t("items.starterList")}</PosSecondaryButton>
+          <div data-items-none-buttons="" className={`grid ${buttons}`}>
+            <PosSecondaryButton type="button" onClick={onStarterList} className="min-h-14! whitespace-nowrap px-2!">{t("items.starterList")}</PosSecondaryButton>
+            <PosSecondaryButton type="button" data-upload-items="" onClick={onUpload} className="min-h-14! whitespace-nowrap px-2!"><Upload size={22} aria-hidden="true" className="shrink-0" />{t("upload.title")}</PosSecondaryButton>
             <PosPrimaryButton type="button" onClick={onNewItem}><span aria-hidden="true">+</span> {t("items.new")}</PosPrimaryButton>
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// The end of the list on the phone, however many items there are (rules_global.items_page point 4): dashed, as wide as the
+// list, after Show more. Not under a filter's or a search's empty line.
+function ListEnd({ onStarterList, onUpload }) {
+  return (
+    <div data-list-end="" className="flex shrink-0 flex-col gap-2">
+      <AddButton dashed plus={false} data-starter-list="" onClick={onStarterList}>{t("items.starterList")}</AddButton>
+      <AddButton dashed plus={false} data-upload-items="" onClick={onUpload}><Upload size={22} aria-hidden="true" className="shrink-0" />{t("upload.title")}</AddButton>
+    </div>
+  );
+}
+
+// The same on wide (point 4, 29 Dec 2026): a foot under the rows that never scrolls away, like the bar of the form beside
+// it. Show more and Show less, one alone as wide as the row; then the two buttons (edits). On the rail short, to fit 260px.
+const FOOT_ROW = "grid auto-cols-fr grid-flow-col gap-2";
+const FOOT_BUTTON = "h-12 min-h-12! w-full whitespace-nowrap px-1! text-[17px]!";
+function ListFoot({ limit, edits, rail, onStarterList, onUpload }) {
+  if (!limit.more && !limit.less && !edits) return null;
+  return (
+    <div data-items-foot="" className="flex shrink-0 flex-col gap-2">
+      {(limit.more || limit.less) && (
+        <div data-list-buttons="" className={FOOT_ROW}>
+          {limit.more && <PosSecondaryButton type="button" data-show-more="" onClick={limit.showMore} className={FOOT_BUTTON}>{t("whatSells.showMore")}</PosSecondaryButton>}
+          {limit.less && <PosSecondaryButton type="button" data-show-less="" onClick={limit.showLess} className={FOOT_BUTTON}>{t("sellItems.showLess")}</PosSecondaryButton>}
+        </div>
+      )}
+      {edits && (
+        <div data-list-end="" className={FOOT_ROW}>
+          <AddButton dashed plus={false} data-starter-list="" aria-label={t("items.starterList")} onClick={onStarterList} className={FOOT_BUTTON}>{t(rail ? "items.starterShort" : "items.starterList")}</AddButton>
+          <AddButton dashed plus={false} data-upload-items="" onClick={onUpload} className={FOOT_BUTTON}>{!rail && <Upload size={22} aria-hidden="true" className="shrink-0" />}{t("upload.title")}</AddButton>
+        </div>
+      )}
     </div>
   );
 }
@@ -123,14 +162,13 @@ function ItemRow({ edits, onOpen, className, ...props }) {
 const ITEM_NAME = "line-clamp-2 break-words font-name leading-snug";
 
 // The rows of wide Items fill the height of the window (sweep_30b point U30(6)): how many fit in `box`, the element
-// that scrolls, above Show more; 5 at least (rules_global.list_limit). No ResizeObserver (tests): 5.
+// that scrolls, above ListFoot; 5 at least (rules_global.list_limit). No ResizeObserver (tests): 5.
 const ITEM_ROW_PX = 82;
-const SHOW_MORE_PX = 76;
 function useRowsThatFit(box) {
   const [rows, setRows] = useState(LIST_STEP);
   useLayoutEffect(() => {
     if (!box || typeof ResizeObserver !== "function") return undefined;
-    const read = () => setRows(Math.max(LIST_STEP, Math.floor((box.clientHeight - SHOW_MORE_PX) / ITEM_ROW_PX)));
+    const read = () => setRows(Math.max(LIST_STEP, Math.floor(box.clientHeight / ITEM_ROW_PX)));
     read();
     const observer = new ResizeObserver(read);
     observer.observe(box);
@@ -167,7 +205,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
       <PosPage className="flex flex-col gap-3">
         <ScreenHeader title={t("items.title")} onBack={onBack} wide={wide} />
         {!edits && <ViewOnlyNote />}
-        <NoItemsPanel edits={edits} wide={wide} onStarterList={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })} onNewItem={() => onNavigate("NewItem")} />
+        <NoItemsPanel edits={edits} wide={wide} onStarterList={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })} onUpload={() => onNavigate("UploadItems")} onNewItem={() => onNavigate("NewItem")} />
       </PosPage>
     );
   }
@@ -219,9 +257,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
       ) : (
         <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
-      {/* rules_global.button_system.open_text_sweep: "+ Add from starter list" is the add look. It ends the list, however
-          many items there are (rules_global.items_page point 4), so it is not under a filter's or a search's empty line. */}
-      {edits && filteredItems.length > 0 && <AddButton data-starter-list="" onClick={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })}>{t("items.starterList")}</AddButton>}
+      {edits && filteredItems.length > 0 && <ListEnd onStarterList={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })} onUpload={() => onNavigate("UploadItems")} />}
       {/* The phone bottom bar (as 56 and 63), in the page column (PosPinnedBar): it sticks to the bottom of the
           page area, directly above the tab bar, and the list's end scrolls clear above it. */}
       {products.length > 0 && (
@@ -563,9 +599,7 @@ function StarterList({ grouped = false, params, onBack, onAdd, onCompleteSetup }
     const checked = selected.has(name.toLowerCase());
     return (
       <button key={name} type="button" aria-pressed={checked} onClick={() => toggle(name)} className={`flex min-h-14 items-center gap-3 rounded-2xl ${STARTER_ROW} px-3 text-left text-lg font-name`}>
-        <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500 bg-white"}`}>
-          {checked && <Check size={21} aria-hidden="true" />}
-        </span>{name}
+        <TickBox checked={checked} />{name}
       </button>
     );
   }
@@ -796,9 +830,7 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
             const checked = selected.has(item.name.toLowerCase());
             return (
               <button key={item.name} type="button" aria-pressed={checked} onClick={() => toggle(item)} className={`flex min-h-14 items-center gap-3 rounded-2xl ${STARTER_ROW} px-3 text-left text-lg font-name`}>
-                <span data-tick-box="" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-[3px] ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500 bg-white"}`}>
-                  {checked && <Check size={21} aria-hidden="true" />}
-                </span>
+                <TickBox checked={checked} />
                 <span className="min-w-0 flex-1 break-words">{item.name}</span>
               </button>
             );
@@ -878,7 +910,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
   const rail = mode !== "sidebar";
   const [rowsBox, setRowsBox] = useState(null);
-  const rowsThatFit = useRowsThatFit(rowsBox);
+  const limit = useLimit(filteredItems.length, { first: useRowsThatFit(rowsBox), resetKey: `${filter}|${query}`, rowSelector: "[data-item-row]" });
   const ready = Boolean(result) && !result.error;
   const count = ready ? products.length : null;
   const noItems = count === 0;
@@ -932,10 +964,6 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
               {counts && <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>}
             </>
           )}
-          {/* At every item count (rules_global.items_page point 4). */}
-          {edits && products.length > 0 && <PosSecondaryButton type="button" aria-label={t("items.starterList")} onClick={() => setStarterOpen(true)} className="whitespace-nowrap">
-            {rail ? t("items.starterShort") : t("items.starterList")}
-          </PosSecondaryButton>}
           {/* Wide: + New item is the one solid green primary button; while a form is open Save is, and New item is a
               secondary one (rules_global.wide_v2 J). Called, not a tag: the same button stays, with its focus. */}
           {edits && result && (formOpen ? PosSecondaryButton : PosPrimaryButton)({
@@ -947,11 +975,11 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
       </div>
       {!edits && <ViewOnlyNote className="mx-auto w-full max-w-[640px] shrink-0" />}
       {noItems && !formOpen ? (
-        <NoItemsPanel wide edits={edits} inert={blocked} onStarterList={() => setStarterOpen(true)} onNewItem={() => select("new")} />
+        <NoItemsPanel wide rail={rail} edits={edits} inert={blocked} onStarterList={() => setStarterOpen(true)} onUpload={() => onNavigate("UploadItems")} onNewItem={() => select("new")} />
       ) : (
       // wide_v2 G: view only is one 640px list, centred in the content area. The first item of a shop is typed in the
       // form alone, as wide as the panel it was opened from.
-      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 gap-6 ${edits && !noItems ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : noItems ? "minmax(0, 700px)" : rail ? "260px minmax(0, 1fr)" : "clamp(340px, 36%, 400px) minmax(0, 1fr)" }}>
+      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 gap-6 ${edits && !noItems ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : noItems ? "minmax(0, 700px)" : rail ? "260px minmax(0, 1fr)" : "clamp(360px, 36%, 400px) minmax(0, 1fr)" }}>
         {!noItems && <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
           {result && <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
@@ -964,9 +992,10 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
           ) : result.error ? (
             <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{result.error}</p>
           ) : filteredItems.length ? (
-            <div ref={setRowsBox} data-items-rows="" className="-m-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
-              <LimitedList rows={filteredItems} first={rowsThatFit} resetKey={`${filter}|${query}`} rowSelector="[data-item-row]">{(shownRows) => (
-              shownRows.map((item) => {
+            // The focus also comes from Show more, which asks for no scrolling (useLimit).
+            <div ref={setRowsBox} data-items-rows="" onFocus={(event) => event.target.scrollIntoView?.({ block: "nearest" })} className="-m-1 scroll-py-1 min-h-0 flex-1 overflow-y-auto p-1">
+              <div ref={limit.listRef} className="flex flex-col gap-2">
+              {filteredItems.slice(0, limit.shown).map((item) => {
                 const current = selected === item.id;
                 const warns = seesCost && warnsOfCost(item);
                 const name = <strong data-item-name="" className={`${ITEM_NAME} text-[18px] text-[#0F172A]`}>{item.name}</strong>;
@@ -1005,14 +1034,15 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
                     {warns && <CostPriceWarning plain className="basis-full pb-2" />}
                   </ItemRow>
                 );
-              })
-)}</LimitedList>
+              })}
+              </div>
             </div>
           ) : (
             <p className="rounded-xl border-2 border-edge-mid bg-white p-4 text-[17px] font-body">{noItemsText(query, filter)}</p>
           )}
           {/* An open item may hold typed values, which the Undo's cost and price would make out of date. */}
           <StockUndoStrip className="shrink-0 rounded-2xl border border-edge px-3" askFirst={isRecordId(selected) ? askFirst : undefined} onSettled={reopenPane} />
+          {ready && filteredItems.length > 0 && <ListFoot limit={limit} edits={edits} rail={rail} onStarterList={() => setStarterOpen(true)} onUpload={() => askFirst(() => onNavigate("UploadItems"))} />}
         </section>}
         {edits && <div data-items-detail="" className="flex min-h-0 min-w-0 flex-col">
           {selected === "new" ? (

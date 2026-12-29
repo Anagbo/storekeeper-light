@@ -251,7 +251,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
 // `name`: the accessible name where it says more than the word.
 export const TABS = Object.freeze([
   { route: "Home", label: "nav.home", icon: HomeIcon, covers: ["Home", "TodaysTransactions", "CollectPayment"], side: "left" },
-  { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems"], side: "left" },
+  { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems", "UploadItems"], side: "left" },
   { route: "Sell", label: "nav.sell", icon: ShoppingCart, covers: ["Sell", "SellWithItems", "ReviewAndPay"], side: "centre" },
   { route: "TodaysTransactions", label: "nav.today", name: "transactions.title", icon: ReceiptText, covers: ["TodaysTransactions"], side: "right" },
   { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound, covers: ["PeopleWhoOweYou"], side: "right" },
@@ -598,14 +598,15 @@ const ADD_SIZES = {
 
 // pressed (split_payment_look, 21 Nov 2026): a choice tile with a selected state (Split payment on 19)
 // stays dashed and gets the green fill of the tiles beside it; aria-pressed is set either way.
-export function AddButton({ children, plus = true, size = "standard", role, checked = false, pressed, className = "", ...props }) {
+// dashed: only the two buttons that end the list of Items (rules_global.items_page point 4, 29 Dec 2026).
+export function AddButton({ children, plus = true, size = "standard", role, checked = false, pressed, dashed = false, className = "", ...props }) {
   const radio = role === "radio";
   const layout = radio ? "min-h-[60px] w-full justify-start px-3.5 py-2 text-left" : ADD_SIZES[size];
   // rules_global.visual_system point 13 (17 Dec 2026): no dashed buttons. An add button is a secondary
   // button (the tint, no outline); chosen (the Split tile pressed, a chosen "+ New supplier" row) it is the
   // selected look of every tile: mint, 2px #03543F border and the tick. Disabled is the disabled grey.
   const selected = (radio && checked) || Boolean(pressed);
-  const look = selected ? "border-primary-alt bg-light text-on-light" : `border-transparent ${SECONDARY_TINT}`;
+  const look = selected ? "border-primary-alt bg-light text-on-light" : `border-transparent ${SECONDARY_TINT} ${dashed ? "border-dashed" : ""}`;
   return (
     <button
       type="button"
