@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { FILE_CODES, MARK_CODES, NOTE_CODES, OUTCOMES, PROBLEM_CODES, SAVE_CODES, SAVE_NOTE_CODES } from "../src/upload/codes.js";
+import { checkUploadText } from "../src/upload/readUpload.js";
+import { leftOutText } from "../src/pos/uploadDownloads.js";
+import { keptTicks, leftOutReasons, rowsOfTile, tickedChanges, uploadView, valuesLine } from "../src/pos/uploadRows.js";
+import { FILE_WORDS, MARK_WORDS, NOTE_WORDS, OUTCOME_WORDS, PROBLEM_WORDS, SAVE_NOTE_WORDS, SAVE_WORDS } from "../src/pos/uploadWords.js";
+
+// Upload items (95): the words of every code, the check list and the file of the rows left out, without a browser.
+
+const HEADING = "Item name,Selling price,Cost,Quantity,Unit,Low stock warning";
+const product = (id, name, more = {}) => ({ id, name, unit: "piece", defaultPricePesewas: 1000, ...more });
+const read = (lines, items = [], heading = HEADING) => checkUploadText([heading, ...lines].join("\n"), { kind: "items", items });
+const view = (result, mayCost = true) => uploadView(result, { mayCost });
+const problemWords = (code, field = "price") => PROBLEM_WORDS[code]({ code, field });
+
+test("no code of the upload is without words, and the ones that show nothing are these", () => {
+  const silent = [];
+  for (const [codes, words] of [[FILE_CODES, FILE_WORDS], [PROBLEM_CODES, PROBLEM_WORDS], [OUTCOMES, OUTCOME_WORDS], [NOTE_CODES, NOTE_WORDS], [MARK_CODES, MARK_WORDS], [SAVE_CODES, SAVE_WORDS], [SAVE_NOTE_CODES, SAVE_NOTE_WORDS]]) {
+    assert.deepEqual(Object.keys(words).sort(), Object.values(codes).sort());
+    silent.push(...Object.keys(words).filter((code) => words[code] === null));
+  }
+  // The outcomes are the tags; unit_not_used has no line; date_not_valid is Upload stock's.
+  assert.deepEqual(silent.sort(), ["arrived", "changed", "date_not_valid", "new", "same", "unit_not_used"]);
+});
+
+test("the words of the codes that were left to this run", () => {
+  for (const code of ["number_negative", "number_too_high", "too_many_decimals", "number_unclear"]) {
+    assert.deepEqual(["price", "cost", "quantity", "warning"].map((field) => problemWords(code, field)),
+      ["Price is not clear", "Cost is not clear", "Quantity is not clear", "Warning is not clear"], code);
+  }
+  assert.equal(problemWords("decimals_not_allowed", "quantity"), "Use a whole number for the quantity");
+  assert.equal(problemWords("decimals_not_allowed", "warning"), "Warning is not clear");
+  for (const code of ["file_is_excel", "file_is_pdf", "file_not_text", "file_utf16", "quote_not_closed"]) {
+    assert.equal(FILE_WORDS[code]({ code }, "items"), "This is not a CSV file. In Excel, choose Save as, then CSV", code);
+  }
+  assert.equal(FILE_WORDS.file_unreadable({}, "items"), "Could not read this file. Try again.");
+  assert.equal(FILE_WORDS.wrong_kind({}, "items"), "This is a stock file. Use Upload stock.");
+  assert.equal(FILE_WORDS.wrong_kind({}, "stock"), "This is an items file. Use Upload items.");
+  for (const code of ["save_failed", "save_timed_out", "upload_id_used"]) assert.equal(SAVE_WORDS[code]({}), "Could not save. Nothing was changed. Try again.", code);
+});
+
+const ITEMS = [
+  product("i1", "Milo", { cost_price_pesewas: 800, trackStock: true, lowStockAtMilli: 2000 }),
+  product("i2", "Rice"),
+  product("i3", "Sugar"),
+  product("i4", "Gari")
+];
+
+test("the order of the list, the counts of the tiles and the lines", () => {
+  const { rows, counts, newItems } = view(read([
+    "Bread,5,,,,",
+    "Gari,,,,,",
+    "Milo,12,9,,,3",
+    "Soap,abc,x,,,",
+    "Tea,5,9,,,",
+    ",5,,,,"
+  ], ITEMS));
+  assert.deepEqual(rows.map(({ row, group }) => [row, group]), [[5, "leftOut"], [7, "leftOut"], [6, "lookAgain"], [4, "changed"], [2, "ready"], [3, "same"]]);
+  assert.deepEqual(counts, { all: 6, ready: 2, changed: 1, leftOut: 2 });
+  assert.equal(newItems, 2);
+  assert.deepEqual(rowsOfTile(rows, "ready").map(({ row }) => row), [6, 2]);
+  const [soap, noName, tea, milo, bread, gari] = rows;
+  assert.deepEqual(soap.reasons, ["Price is not clear", "Cost is not clear"]);
+  assert.deepEqual([soap.price, soap.cost], ["abc", "x"], "a value that is not clear is shown as it was typed");
+  assert.deepEqual(noName.reasons, ["No name"]);
+  assert.deepEqual(tea.reasons, ["Price is below cost"]);
+  assert.deepEqual(milo.reasons, ["Price was ₵10.00, now ₵12.00", "Cost was ₵8.00, now ₵9.00", "Warning was 2, now 3"]);
+  assert.deepEqual(milo.fields, ["price", "cost", "warning"]);
+  assert.equal(valuesLine(bread), "₵5.00");
+  assert.deepEqual(gari.reasons, []);
+});
+
+test("without the right to costs: no cost, no word of it, and a changed cost is no change", () => {
+  const costOnly = view(read(["Milo,10,9,,,"], ITEMS), false);
+  assert.equal(costOnly.rows[0].group, "same");
+  assert.equal(costOnly.rows[0].cost, "");
+  assert.equal(costOnly.counts.changed, 0);
+  // 7.00 is below the saved cost: a mark that would tell how high it is.
+  const [cheap] = view(read(["Milo,7,,,,"], ITEMS), false).rows;
+  assert.equal(cheap.group, "changed");
+  assert.deepEqual(cheap.reasons, ["Price was ₵10.00, now ₵7.00"]);
+});
+
+test("the ticks: every change of a ticked row, and after another reading only the rows that are the same", () => {
+  const lines = ["Milo,12,9,,,", "Rice,11,,,,"];
+  const before = view(read(lines, ITEMS)).rows;
+  assert.deepEqual(tickedChanges(before, new Set([2])), [{ row: 2, field: "price" }, { row: 2, field: "cost" }]);
+  assert.deepEqual(tickedChanges(before, new Set()), []);
+  const now = view(read(lines, [{ ...ITEMS[0], defaultPricePesewas: 1100 }, ...ITEMS.slice(1)])).rows;
+  assert.deepEqual([...keptTicks(new Set([2, 3]), before, now)], [3]);
+});
+
+const reasonOf = (row) => leftOutReasons(row).join(". ");
+
+test("the rows left out: the columns of the file, the reason last, and safe in Excel", () => {
+  const result = read(["Milo,5,A1", "=SUM(A1),x,A2", '"Big, tin",y,A3', ",5,-4"], [], "Item name,Selling price,Shelf");
+  assert.equal(leftOutText(result, reasonOf), [
+    "\ufeffItem name,Selling price,Shelf,Reason",
+    "'=SUM(A1),x,A2,Price is not clear",
+    '"Big, tin",y,A3,Price is not clear',
+    ",5,'-4,No name",
+    ""
+  ].join("\r\n"));
+});
+
+test("the rows left out are read again after correcting; the reason column is ignored and not doubled", () => {
+  const first = leftOutText(read(["=Tin;x", "Tea;5"], [], "Item name;Selling price"), reasonOf);
+  assert.match(first, /^\ufeffItem name;Selling price;Reason\r\n/);
+  // readUpload takes the byte order mark off before the text is read.
+  const again = checkUploadText(first.slice(1), { kind: "items", items: [] });
+  assert.equal(again.ok, true);
+  assert.equal(again.rows[0].name, "=Tin");
+  assert.equal(leftOutText(again, reasonOf), first);
+  const corrected = checkUploadText(first.slice(1).replace(";x;", ";7;"), { kind: "items", items: [] });
+  assert.equal(corrected.rows[0].usable, true);
+  assert.equal(corrected.rows[0].values.pricePesewas, 700);
+});
+
+test("a row with too many values is still refused when it comes back as it was", () => {
+  const first = leftOutText(read(["Milo,1,250"], [], "Item name,Selling price"), reasonOf);
+  const again = checkUploadText(first, { kind: "items", items: [] });
+  assert.equal(again.rows[0].usable, false);
+  assert.deepEqual(leftOutReasons(again.rows[0]), ["Too many values in this row. Check for a comma in the price"]);
+});

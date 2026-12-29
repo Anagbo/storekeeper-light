@@ -15,7 +15,7 @@ const refused = (problem) => ({ ok: false, problem });
 // CSV text in, checked rows out. `items` are the shop's item records, `country` the shop's country and
 // `shopId` the shop they were read from. { ok: false, problem } refuses the whole file; else { ok: true,
 // kind, shopId, rows, skipped, fingerprint, source }. All of it is plain data and goes to saveUpload.js as
-// it is; `source` is the cells, for checkAgain. Nothing is saved and nothing is a sentence: see codes.js.
+// it is; `source` is the cells, for checkAgain and leftOut.js. Nothing is saved and nothing is a sentence: see codes.js.
 // maxRows: only the measurement of a bigger file gives another one.
 export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUNTRY, shopId = null, maxRows = MAX_UPLOAD_ROWS }) {
   const { separator, heading, rows, openQuoteRow } = readCsv(text, (cells) => countKnownHeadings(kind, cells));
@@ -31,7 +31,7 @@ export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUN
   for (const { row, cells } of rows) {
     const values = Object.fromEntries(fields.map((field) => [field, cells[places[field]] ?? ""]));
     if (isExample(values)) skipped.push({ row, code: SKIP_CODES.example });
-    else filled.push({ row, values, tooWide: isFilled(cells.slice(heading.length)) });
+    else filled.push({ row, values, cells, tooWide: isFilled(cells.slice(heading.length)) });
   }
   if (!filled.length) return refused({ code: FILE_CODES.noRows });
   if (filled.length > maxRows) return refused({ code: FILE_CODES.tooManyRows, count: filled.length, max: maxRows });
@@ -43,7 +43,7 @@ export function checkUploadText(text, { kind, items = [], country = DEFAULT_COUN
     rows: checkRows({ kind, rows: filled, items, separator, marks }),
     skipped,
     fingerprint: fingerprintRows(kind, filled.map(({ values }) => plainRow(kind, values, separator, marks))),
-    source: { rows: filled, separator, country }
+    source: { heading, rows: filled, separator, country }
   };
 }
 
