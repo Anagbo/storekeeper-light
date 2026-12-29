@@ -36,6 +36,7 @@ export const ALLOW = {
   "Home.jsx rows.slice(0, shown)": "the compact card: what fits, five at most",
   "Home.jsx rows": "the hidden measuring copy of the compact card",
   "Home.jsx rows.slice(0, HOME_LATEST_ROWS)": "Latest: three rows",
+  "StockNotice.jsx attention.rows": "Needs attention: three rows at most, cut in stockAttention",
   "TransactionTable.jsx rows": "the callers cut the rows (checked in the scan)",
   // Charts.
   "ColumnChart.jsx rows": "charts: columns, labels and the screen reader copy (the shown list is limited)",
