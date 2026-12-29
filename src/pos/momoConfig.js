@@ -38,6 +38,9 @@ export const MOMO_CONFIG = Object.freeze({
   defaultNetwork: "MTN"
 });
 
+// The networks of a phone request (56) and of the payout account (60).
+export const NETWORKS = ["MTN", "Telecel", "AirtelTigo"];
+
 export const PHONE_REQUEST_ENABLED = FEATURE_FLAGS.ENABLE_MOMO_PHONE_REQUEST && MOMO_CONFIG.phoneRequestFeeValid;
 
 // A MoMo method the merchant can use right now: phone only while Phone request is on.

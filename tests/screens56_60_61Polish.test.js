@@ -6,13 +6,14 @@ import { loadJsx, render, textOf } from "./helpers/renderJsx.js";
 // The two 63 fixes, applied the same way to 60, 56 and 61 (owner: "fix them the same way").
 // Network row: three equal columns clipped "AirtelTigo" at 320 and 360. Fee text: the contract
 // and prototype only show a real fee (GH₵0.25 is an example), never a zero fee.
-const source = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../src/pos/MoMoRequestScreens.jsx", import.meta.url), "utf8"); // 56
+const configSource = readFileSync(new URL("../src/pos/momoConfig.js", import.meta.url), "utf8");
 const settingsSource = readFileSync(new URL("../src/pos/MoMoSettings.jsx", import.meta.url), "utf8"); // 60
 
-async function load(env) {
+async function load(env, file = "MoMoScreens") {
   const error = console.error;
   console.error = () => {};
-  try { return await loadJsx("src/pos/MoMoScreens.jsx", env); } finally { console.error = error; }
+  try { return await loadJsx(`src/pos/${file}.jsx`, env); } finally { console.error = error; }
 }
 const ON = (fee) => ({ VITE_ENABLE_MOMO_PHONE_REQUEST: "true", ...(fee === undefined ? {} : { VITE_MOMO_PHONE_REQUEST_FEE_PESEWAS: fee }) });
 
@@ -42,12 +43,13 @@ for (const [label, file, screen, next] of [["60", settingsSource, "MoMoSetup", n
 }
 
 test("60 and 56 keep the same network labels", () => {
-  assert.match(source, /const NETWORKS = \["MTN", "Telecel", "AirtelTigo"\]/);
+  assert.match(configSource, /const NETWORKS = \["MTN", "Telecel", "AirtelTigo"\]/);
+  for (const file of [source, settingsSource]) assert.match(file, /import \{[^}]*\bNETWORKS\b[^}]*\} from "\.\/momoConfig\.js"/);
 });
 
 // ---- 56 fee line -------------------------------------------------------------------------------
 async function screen56(env) {
-  const { MoMoPayment } = await load(env);
+  const { MoMoPayment } = await load(env, "MoMoRequestScreens");
   const view = render({ type: MoMoPayment, props: { params: { amountPesewas: 1300 }, onBack() {}, onNavigate() {} } });
   return textOf(view.tree);
 }

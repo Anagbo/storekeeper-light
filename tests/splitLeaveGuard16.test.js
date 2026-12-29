@@ -214,7 +214,7 @@ test("16 with no received MoMo: Back and the phone back do not ask", async () =>
 });
 
 test("59 Cancel sale uses PosApp's navigate to Home, the path the question guards", () => {
-  const screens = readFileSync("src/pos/MoMoScreens.jsx", "utf8");
+  const screens = readFileSync("src/pos/MoMoRequestScreens.jsx", "utf8");
   const app = readFileSync("src/pos/PosApp.jsx", "utf8");
   assert.match(screens, /onClick=\{\(\) => onNavigate\("Home", \{ toStart: true \}\)\}>Cancel sale</);
   assert.match(app, /<MoMoNotCompleted params=\{routeState\.params\} onPayAnotherWay=\{returnToOrigin\} onBack=\{navigateBack\} onNavigate=\{navigate\} \/>/);

@@ -57,7 +57,7 @@ async function card53Html(from) {
 }
 
 async function pages() {
-  const momo = await quiet(() => loadJsx("src/pos/MoMoScreens.jsx", { VITE_ENABLE_MOMO_PHONE_REQUEST: "true", VITE_MOMO_PHONE_REQUEST_FEE_PESEWAS: "125" }));
+  const momo = await quiet(() => loadJsx("src/pos/MoMoRequestScreens.jsx", { VITE_ENABLE_MOMO_PHONE_REQUEST: "true", VITE_MOMO_PHONE_REQUEST_FEE_PESEWAS: "125" }));
   const plan = await quiet(() => loadJsx("src/pos/PlanScreens.jsx", { VITE_ENABLE_MOMO_PHONE_REQUEST: "true", VITE_MOMO_PHONE_REQUEST_FEE_PESEWAS: "125" }));
   const expiry = new Date(Date.now() + 12 * 86_400_000).toISOString();
   return [

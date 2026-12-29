@@ -231,6 +231,7 @@ test("63 opened from Settings (not from 62) with no number: the switch stays off
 });
 
 test("no screen tells the owner a Menu then Settings path", () => {
-  const source = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /Menu 203A|Settings first/);
+  for (const file of ["MoMoScreens.jsx", "MoMoRequestScreens.jsx"]) {
+    assert.doesNotMatch(readFileSync(new URL(`../src/pos/${file}`, import.meta.url), "utf8"), /Menu 203A|Settings first/, file);
+  }
 });

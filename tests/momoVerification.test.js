@@ -17,7 +17,7 @@ after(async () => {
   await db.delete();
 });
 
-const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+const momoSource = ["MoMoScreens", "MoMoRequestScreens"].map((file) => readFileSync(new URL(`../src/pos/${file}.jsx`, import.meta.url), "utf8")).join("");
 const saleRecordedSource = readFileSync(new URL("../src/pos/SaleRecorded.jsx", import.meta.url), "utf8");
 const collectionSource = readFileSync(new URL("../src/pos/DebtCollection.jsx", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../src/pos/PosApp.jsx", import.meta.url), "utf8");

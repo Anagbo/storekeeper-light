@@ -18,6 +18,8 @@ export const screenLoaders = {
   records: () => import("./recordsGroup.js"),
   signIn: () => import("./signInGroup.js"),
   setupCard: () => import("./SetupChecklistCard.jsx"),
+  // The phone request of a MoMo payment (56 to 59): off until it is set up, so no sale waits for it.
+  momoRequest: () => import("./MoMoRequestScreens.jsx"),
   // Drawn over the app, each on its own occasion (LateOverlay.jsx), and the net for a route with no screen.
   accessLost: () => import("./AccessLost.jsx"),
   shops: () => import("./ShopSwitcher.jsx"),

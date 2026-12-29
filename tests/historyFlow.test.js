@@ -7,7 +7,7 @@ const read = (file) => readFileSync(new URL(`../src/pos/${file}`, import.meta.ur
 const creditSource = read("CreditScreens.jsx");
 const installmentSource = read("InstallmentSplitPayment.jsx");
 const appSource = read("PosApp.jsx");
-const momoSource = read("MoMoScreens.jsx");
+const momoSource = read("MoMoRequestScreens.jsx");
 const entry = (current, params = {}) => ({ current, params });
 const slice = (source, start, end) => {
   const from = source.indexOf(start);

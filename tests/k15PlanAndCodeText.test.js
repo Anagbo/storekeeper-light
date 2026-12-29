@@ -16,7 +16,7 @@ beforeEach(async () => {
   await db.planPayments.clear();
 });
 
-const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+const momoSource = readFileSync(new URL("../src/pos/MoMoRequestScreens.jsx", import.meta.url), "utf8");
 const planSource = readFileSync(new URL("../src/pos/PlanScreens.jsx", import.meta.url), "utf8");
 const between = (source, start, end) => {
   const from = source.indexOf(`export function ${start}`);

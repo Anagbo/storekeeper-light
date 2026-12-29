@@ -90,7 +90,7 @@ test("POS user-facing source uses the GH₵ formatter boundary", () => {
 });
 
 test("critical WP5 screens use responsive widths and touch-sized primary controls", () => {
-  for (const file of ["MoMoScreens.jsx", "PlanScreens.jsx", "CreditScreens.jsx", "SplitPayment.jsx", "DebtCollection.jsx"]) {
+  for (const file of ["MoMoScreens.jsx", "MoMoRequestScreens.jsx", "PlanScreens.jsx", "CreditScreens.jsx", "SplitPayment.jsx", "DebtCollection.jsx"]) {
     const contents = readFileSync(`${posDirectory}\\${file}`, "utf8");
     assert.doesNotMatch(contents, /min-w-\[(?:4|5)\d{2}px\]/, `${file} has a viewport-breaking minimum width`);
     assert.match(contents, /min-h-(?:11|12|14|16|\[68px\])/, `${file} lacks a touch-sized control`);

@@ -231,7 +231,7 @@ test("screen 19 Today and Next cycle controls only toggle local payment state", 
 });
 
 test("MoMo screens 56 and 57 match the prototype layout contract", () => {
-  const source = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/pos/MoMoRequestScreens.jsx", import.meta.url), "utf8");
   const paymentSource = source.slice(source.indexOf("export function MoMoPayment"), source.indexOf("export function MoMoWaiting"));
   const waitingSource = source.slice(source.indexOf("export function MoMoWaiting"), source.indexOf("export function MoMoCode"));
 

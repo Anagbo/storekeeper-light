@@ -252,7 +252,7 @@ test("62: My MoMo number is grouped like the shop country's example", async () =
 
 test("Waiting for customer: the number is grouped, not shown as typed", async () => {
   globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
-  const text = await screenText("MoMoWaiting", { params: { phone: "+233244123456", amountPesewas: 500 }, onCancel() {} });
+  const text = await screenText("MoMoWaiting", { params: { phone: "+233244123456", amountPesewas: 500 }, onCancel() {} }, {}, "src/pos/MoMoRequestScreens.jsx");
   assertGrouped(text, "+233244123456");
 });
 

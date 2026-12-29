@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+const momoSource = ["MoMoScreens", "MoMoRequestScreens"].map((file) => readFileSync(new URL(`../src/pos/${file}.jsx`, import.meta.url), "utf8")).join("");
 const planSource = readFileSync(new URL("../src/pos/PlanScreens.jsx", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../src/pos/PosApp.jsx", import.meta.url), "utf8");
 function section(source, start, end) {

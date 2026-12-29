@@ -1,11 +1,11 @@
 // 63 MoMo payments and 60 Receive MoMo payments, Settings screens: loaded with the other Settings screens when one is
-// opened (lazyScreens.jsx). The MoMo screens of a sale or a payment are in MoMoScreens.jsx.
+// opened (lazyScreens.jsx). The MoMo screens of a sale or a payment are in MoMoScreens.jsx and
+// MoMoRequestScreens.jsx.
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { setPreference } from "../db/preferences.js";
 import { formatGhs } from "../lib/money.js";
-import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, saveReceivingNumber } from "./momoConfig.js";
-import { NETWORKS } from "./MoMoScreens.jsx";
+import { MOMO_CONFIG, NETWORKS, PHONE_REQUEST_ENABLED, RECEIVING_NETWORKS, getMerchantMomoSettings, maskPhoneNumber, normalizeReceivingNumber, saveReceivingNumber } from "./momoConfig.js";
 import { ChoiceChip, PosActionBar, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";

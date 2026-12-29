@@ -13,7 +13,7 @@ after(async () => {
   await db.delete();
 });
 
-const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+const momoSource = ["MoMoScreens", "MoMoRequestScreens"].map((file) => readFileSync(new URL(`../src/pos/${file}.jsx`, import.meta.url), "utf8")).join("");
 const planSource = readFileSync(new URL("../src/pos/PlanScreens.jsx", import.meta.url), "utf8");
 function section(source, start, end) {
   const from = source.indexOf(`export function ${start}`);

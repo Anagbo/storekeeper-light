@@ -18,7 +18,7 @@ beforeEach(async () => {
 });
 
 const read = (file) => readFileSync(new URL(`../src/pos/${file}`, import.meta.url), "utf8");
-const momoSource = read("MoMoScreens.jsx");
+const momoSource = read("MoMoScreens.jsx") + read("MoMoRequestScreens.jsx");
 const section = (start, end) => {
   const from = momoSource.indexOf(`export function ${start}`);
   const to = momoSource.indexOf(`export function ${end}`);

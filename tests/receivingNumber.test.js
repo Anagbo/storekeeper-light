@@ -20,7 +20,7 @@ beforeEach(async () => {
   await db.shop.clear();
 });
 
-const momoSource = readFileSync(new URL("../src/pos/MoMoScreens.jsx", import.meta.url), "utf8");
+const momoSource = ["MoMoScreens", "MoMoRequestScreens"].map((file) => readFileSync(new URL(`../src/pos/${file}.jsx`, import.meta.url), "utf8")).join("");
 const momoSettingsSource = readFileSync(new URL("../src/pos/MoMoSettings.jsx", import.meta.url), "utf8");
 const settingsSource = readFileSync(new URL("../src/pos/SettingsScreens.jsx", import.meta.url), "utf8");
 function section(source, start, end) {

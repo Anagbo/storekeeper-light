@@ -62,7 +62,7 @@ export const ALLOW = {
   "LineLevelChoice.jsx choices": "choices: the price levels of one cart line, five active at most",
   "CustomersScreen.jsx tags": "one customer's price levels, five active at most",
   "MoMoScreens.jsx steps": "fixed steps",
-  "MoMoScreens.jsx NETWORKS": "choices",
+  "MoMoRequestScreens.jsx NETWORKS": "choices",
   "MoMoSettings.jsx RECEIVING_NETWORKS": "choices",
   "MoMoSettings.jsx tapOptions": "choices",
   "MoMoSettings.jsx NETWORKS": "choices",

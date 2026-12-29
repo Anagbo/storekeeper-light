@@ -12,7 +12,7 @@ after(async () => {
 });
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const momoSource = read("src/pos/MoMoScreens.jsx");
+const momoSource = read("src/pos/MoMoScreens.jsx") + read("src/pos/MoMoRequestScreens.jsx");
 const part = (source, start, end) => {
   const from = source.indexOf(start);
   const to = source.indexOf(end, from + start.length);
