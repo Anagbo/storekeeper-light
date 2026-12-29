@@ -133,7 +133,8 @@ const sources = readdirSync(root, { recursive: true })
 
 // A white box with the corner of a strip that is no field and no button: these are none of a list.
 const BOXES = {
-  "pos/Home.jsx": 2 // the Money in and Spent tiles in the hero
+  "pos/Home.jsx": 2, // the Money in and Spent tiles in the hero
+  "pos/StockArrived.jsx": 1 // a line of the delivery: a card with its fields (picture stock-0-stock-arrived)
 };
 
 test("no other file draws a strip: the corner, the text, the tint and the line are used in the module only", () => {
