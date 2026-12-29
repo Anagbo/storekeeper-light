@@ -17,7 +17,12 @@ export const screenLoaders = {
   credit: () => import("./creditGroup.js"),
   records: () => import("./recordsGroup.js"),
   signIn: () => import("./signInGroup.js"),
-  setupCard: () => import("./SetupChecklistCard.jsx")
+  setupCard: () => import("./SetupChecklistCard.jsx"),
+  // Drawn over the app, each on its own occasion (LateOverlay.jsx), and the net for a route with no screen.
+  accessLost: () => import("./AccessLost.jsx"),
+  shops: () => import("./ShopSwitcher.jsx"),
+  recordsQuestion: () => import("./LocalRecordsQuestion.jsx"),
+  planned: () => import("./PlannedScreen.jsx")
 };
 
 const files = new Map();

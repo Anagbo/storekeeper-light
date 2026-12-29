@@ -23,8 +23,15 @@ export default class PosErrorBoundary extends Component {
     error?.askAgain?.();
   }
 
+  // Frame: what the message is drawn in (LateOverlay.jsx covers the screen with it); a page has none.
   render() {
-    if (this.state.error?.screenNotLoaded === true) {
+    if (!this.state.error) return this.props.children;
+    const { Frame } = this.props;
+    return Frame ? <Frame>{this.message()}</Frame> : this.message();
+  }
+
+  message() {
+    if (this.state.error.screenNotLoaded === true) {
       return (
         <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6" role="alert">
           <NotReachedLine />
@@ -35,29 +42,25 @@ export default class PosErrorBoundary extends Component {
         </main>
       );
     }
-    if (this.state.error) {
-      const buttonClass = "min-h-12 rounded-xl border-2 border-status-red-900 bg-white px-4 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-red-900";
-      return (
-        <main className="mx-auto w-full max-w-3xl px-4 py-6" role="alert">
-          <section className="rounded-2xl border-2 border-status-red-900 bg-status-red-100 p-4 text-status-red-950">
-            <CardTitle as="h1" tone="text-status-red-950">{t("money.screenError")}</CardTitle>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {this.props.onBack && (
-                <button type="button" onClick={() => this.props.onBack()} className={buttonClass}>
-                  {t("money.goBack")}
-                </button>
-              )}
-              {!this.state.retried && (
-                <button type="button" onClick={() => this.setState({ error: null, retried: true })} className={buttonClass}>
-                  {t("money.retry")}
-                </button>
-              )}
-            </div>
-          </section>
-        </main>
-      );
-    }
-
-    return this.props.children;
+    const buttonClass = "min-h-12 rounded-xl border-2 border-status-red-900 bg-white px-4 text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-red-900";
+    return (
+      <main className="mx-auto w-full max-w-3xl px-4 py-6" role="alert">
+        <section className="rounded-2xl border-2 border-status-red-900 bg-status-red-100 p-4 text-status-red-950">
+          <CardTitle as="h1" tone="text-status-red-950">{t("money.screenError")}</CardTitle>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {this.props.onBack && (
+              <button type="button" onClick={() => this.props.onBack()} className={buttonClass}>
+                {t("money.goBack")}
+              </button>
+            )}
+            {!this.state.retried && (
+              <button type="button" onClick={() => this.setState({ error: null, retried: true })} className={buttonClass}>
+                {t("money.retry")}
+              </button>
+            )}
+          </div>
+        </section>
+      </main>
+    );
   }
 }

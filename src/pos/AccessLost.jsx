@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { countUnsentSales, withShopDatabase } from "../db/shops.js";
-import { clearAccessLost, getAccessLost, loadAccessLost, subscribeAccessLost } from "../sync/accessLost.js";
+import { clearAccessLost } from "../sync/accessLost.js";
 import { continueInNewShop, signOutAfterAccessLost, tryAgainAccess } from "../sync/accessLostActions.js";
 import { getAuthState } from "../sync/auth.js";
 import { useBackHandler } from "./browserBack.js";
@@ -11,6 +11,7 @@ import { ScreenHeader } from "./ScreenHeader.jsx";
 import { gotNoAnswer, reachProblem } from "./serverReach.js";
 import { SOFT_TILE } from "./softTile.js";
 import { POS_THEME } from "./theme.js";
+import { useAccessLost } from "./useAccessLost.js";
 import { useOnline } from "./useOnline.js";
 
 // Wiring 92 You were removed / moved (AccessLost, approved 6 Dec 2026). A full-screen state with no
@@ -24,13 +25,6 @@ import { useOnline } from "./useOnline.js";
 // layout only (the white 640px panel with its action bar, wide_v2 D).
 
 const nothing = () => {};
-
-// The kept state (null when none), read once per app start.
-export function useAccessLost() {
-  const state = useSyncExternalStore(subscribeAccessLost, getAccessLost, getAccessLost);
-  useEffect(() => { void loadAccessLost(); }, []);
-  return state;
-}
 
 // Pure: the title, the line and the unsent note of a state, in the approved words.
 export function accessLostTexts(lost, unsent = 0) {

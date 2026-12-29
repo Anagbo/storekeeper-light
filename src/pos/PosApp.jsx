@@ -66,9 +66,8 @@ import ResendProgressLine from "./ResendProgressLine.jsx";
 import { switchShop } from "../sync/shopSwitch.js";
 import { hasUnsavedInput } from "./unsavedInput.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
-import ShopSwitcher from "./ShopSwitcher.jsx";
-import LocalRecordsQuestion from "./LocalRecordsQuestion.jsx";
-import AccessLost, { useAccessLost } from "./AccessLost.jsx";
+import { useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
+import { useAccessLost } from "./useAccessLost.js";
 import LocalRecordsNote from "./LocalRecordsNote.jsx";
 import { createBrowserBack, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
@@ -81,7 +80,7 @@ import { posText as t } from "./i18n.js";
 import { spentSavedNotice, stockSavedNotice } from "./expenseNotice.js";
 import { PosBottomNav, PosHeader, PosPage, PosSideNav, TaskColumnContext } from "./PosComponents.jsx";
 import { PageBackContext } from "./ScreenHeader.jsx";
-import PlannedScreen from "./PlannedScreen.jsx";
+import LateOverlay from "./LateOverlay.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import Sell from "./Sell.jsx";
 import { hasLockPin, isLocked, lock, useIsLocked } from "../sync/ownerLock.js";
@@ -167,6 +166,10 @@ const ForgotPin = lazyScreen("signIn", "ForgotPin");
 const ChoosePin = lazyScreen("signIn", "ChoosePin");
 const ReconnectShop = lazyScreen("signIn", "ReconnectShop");
 const RecoveryCode = lazyScreen("signIn", "RecoveryCode");
+const AccessLost = lazyScreen("accessLost", "default");
+const ShopSwitcher = lazyScreen("shops", "default");
+const LocalRecordsQuestion = lazyScreen("recordsQuestion", "default");
+const PlannedScreen = lazyScreen("planned", "default");
 
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
 // 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.
@@ -535,6 +538,7 @@ export default function PosApp() {
   // Wiring 92: while access is lost the full-screen state covers the app, which stays as it was below
   // (inert) so that access coming back returns the person to where they were.
   const accessLost = useAccessLost();
+  const recordsQuestion = useLocalRecordsQuestion();
   const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed();
   // The Menu exists only in the phone layout: growing the window past 768px closes an open drawer.
   useEffect(() => { if (layout.wide) setMenuOpen(false); }, [layout.wide]);
@@ -1533,11 +1537,13 @@ export default function PosApp() {
       {lockSheet === "set" && <SetLockPin onCancel={() => setLockSheet(null)} />}
       {lockSheet === "unlock" && <UnlockPhone onCancel={() => setLockSheet(null)} onUnlocked={unlocked} onForgot={forgotLockPin} />}
       {shopsOpen && ownerShops.canSwitch && (
-        <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />
+        <LateOverlay onBack={() => setShopsOpen(false)}>
+          <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />
+        </LateOverlay>
       )}
       <WhatsAppOfflineSheet />
       {/* Wiring 90: the owner's records question after a sign-in, over any screen. */}
-      <LocalRecordsQuestion />
+      {recordsQuestion && <LateOverlay><LocalRecordsQuestion /></LateOverlay>}
       {/* Wiring 87: who is selling, on a shared phone only. */}
       {sellerList.shared && sellingAs.asking && !pinSeller && (
         <WhoIsSelling sellers={sellerList.sellers} onChoose={(seller) => openSellerPin(seller.userId)} onClose={closeWhoIsSelling} />
@@ -1557,7 +1563,11 @@ export default function PosApp() {
       )}
     </div>
     {/* Wiring 92: full-screen, no menu; Sign out (and Try again when signed out) opens Sign in (74). */}
-    <AccessLost onSignIn={(phone) => { if (route !== POS_ROUTES.SignIn) navigate(POS_ROUTES.SignIn, { phone }); }} />
+    {accessLost && (
+      <LateOverlay covers>
+        <AccessLost onSignIn={(phone) => { if (route !== POS_ROUTES.SignIn) navigate(POS_ROUTES.SignIn, { phone }); }} />
+      </LateOverlay>
+    )}
     </>
     </SaleMoneyContext.Provider>
     </LeaveGuardContext.Provider>

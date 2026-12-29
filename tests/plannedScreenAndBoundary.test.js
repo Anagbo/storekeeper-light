@@ -75,6 +75,8 @@ test("the error boundary source never prints error.message", () => {
 
 test("PosApp uses the PlannedScreen file and keeps no copy of it", () => {
   const app = readFileSync(new URL("../src/pos/PosApp.jsx", import.meta.url), "utf8");
-  assert.match(app, /import PlannedScreen from "\.\/PlannedScreen\.jsx"/);
+  // Loaded only when it is shown (weight run 2): no declared route reaches it.
+  assert.match(app, /const PlannedScreen = lazyScreen\("planned", "default"\);/);
+  assert.match(readFileSync(new URL("../src/pos/lazyScreens.jsx", import.meta.url), "utf8"), /planned: \(\) => import\("\.\/PlannedScreen\.jsx"\)/);
   assert.doesNotMatch(app, /function PlannedScreen\(/);
 });
