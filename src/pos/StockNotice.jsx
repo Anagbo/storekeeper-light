@@ -11,10 +11,11 @@ const AMBER_SLIM = "rounded-[16px] border border-status-amber bg-status-amber-so
 const ROWS_SHOWN = 3;
 
 // rules_global.small_fixes_221 point 5, wide only: the items side by side, each in its own white box. At most three
-// equal columns, fewer when a box would go under 180px (the rest wrap), and a box is never wider than 320px, so
-// one or two items do not stretch across the card.
-const WIDE_ROWS = "grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(max(min(180px,100%),calc((100%_-_1rem)/3)),1fr))] gap-2";
-const WIDE_BOX = "min-h-12 max-w-[320px] rounded-[12px] bg-white px-3";
+// equal columns, fewer when a box would go under 240px (the rest wrap), and a box is never wider than 320px, so
+// one or two items do not stretch across the card. A long name takes two lines there, then an ellipsis.
+const WIDE_ROWS = "grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(max(min(240px,100%),calc((100%_-_1rem)/3)),1fr))] gap-2";
+const WIDE_BOX = "min-h-12 max-w-[320px] rounded-[12px] bg-white px-3 py-1";
+const WIDE_NAME = "line-clamp-2 leading-snug [overflow-wrap:anywhere]";
 
 // What Home needs to know about stock (rules_global.needs_attention_list): how many items are low, finished and both
 // together, and the rows of the card: finished first by name, then low by quantity divided by the warning level
@@ -49,7 +50,7 @@ export default function StockNotice({ attention, onNavigate, wide = false, slim 
         <ul className={wide ? WIDE_ROWS : "flex min-w-0 flex-1 flex-col gap-1"}>
           {attention.rows.map((product) => (
             <li key={product.id} data-stock-row="" className={`flex min-w-0 items-center justify-between gap-2${wide ? ` ${WIDE_BOX}` : ""}`}>
-              <span data-stock-name="" className={`min-w-0 truncate text-[17px] font-name ${AMBER_NOTICE_TEXT}`}>{product.name}</span>
+              <span data-stock-name="" className={`min-w-0 ${wide ? WIDE_NAME : "truncate"} text-[17px] font-name ${AMBER_NOTICE_TEXT}`}>{product.name}</span>
               <StockChip product={product} redWhenNone />
             </li>
           ))}

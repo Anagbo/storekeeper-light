@@ -41,16 +41,16 @@ const LOOK = `(() => {
     rows: [...card.querySelectorAll("[data-stock-row]")].map((row) => {
       const name = row.querySelector("[data-stock-name]");
       const tag = row.querySelector("[data-stock-chip]");
-      return { height: box(row).height, left: box(row).left, right: box(row).right, width: box(row).width, top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom, fill: getComputedStyle(row).backgroundColor, name: { ...box(name), cut: name.scrollWidth > name.clientWidth, ellipsis: getComputedStyle(name).textOverflow, size: parseFloat(getComputedStyle(name).fontSize) }, tag: { ...box(tag), text: tag.textContent, size: parseFloat(getComputedStyle(tag).fontSize), whole: tag.scrollWidth <= tag.clientWidth } };
+      return { height: box(row).height, left: box(row).left, right: box(row).right, width: box(row).width, top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom, fill: getComputedStyle(row).backgroundColor, name: { ...box(name), cut: name.scrollWidth > name.clientWidth || name.scrollHeight > name.clientHeight, ellipsis: getComputedStyle(name).textOverflow, clamp: getComputedStyle(name).webkitLineClamp, lines: Math.round(name.clientHeight / parseFloat(getComputedStyle(name).lineHeight)), size: parseFloat(getComputedStyle(name).fontSize) }, tag: { ...box(tag), text: tag.textContent, size: parseFloat(getComputedStyle(tag).fontSize), whole: tag.scrollWidth <= tag.clientWidth } };
     })
   };
 })()`;
 
 const WHITE = "rgb(255, 255, 255)";
 
-test("340, 768, 800 and 1280px: very long item names, nothing overflows; boxes side by side on wide", { skip, timeout: 600_000 }, async () => {
+test("340, 768, 800, 1280 and 1440px: very long item names, nothing overflows; boxes side by side on wide", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds, env: ENV }, async (app) => {
-    for (const [width, height] of [[340, 740], [768, 1024], [800, 1100], [1280, 800]]) {
+    for (const [width, height] of [[340, 740], [768, 1024], [800, 1100], [1280, 800], [1440, 900]]) {
       const wide = width > 340;
       await app.open("owner", width, height);
       await app.toHome();
@@ -69,19 +69,23 @@ test("340, 768, 800 and 1280px: very long item names, nothing overflows; boxes s
       assert.ok(look.card.right - look.total.right <= 20, `${width}: the total is at the card's right`);
       assert.deepEqual(look.rows.map((row) => row.tag.text), ["None left", "1234.5 kg left", "4 left"], `${width}: three rows in order`);
       for (const [index, row] of look.rows.entries()) {
-        assert.ok(wide ? row.height >= 48 && row.height < 56 : row.height < 40, `${width}: row ${index} is one line (${row.height}px)`);
+        assert.ok(wide ? row.height >= 48 && row.height < 60 : row.height < 40, `${width}: row ${index}: its height (${row.height}px)`);
         assert.equal(row.fill === WHITE, wide, `${width}: row ${index}: a white box on wide only (${row.fill})`);
         assert.ok(row.tag.right <= row.right + 0.5 && row.right <= look.card.right + 0.5, `${width}: row ${index}: the tag stays in its row`);
-        if (wide) assert.ok(row.width <= 320.5 && row.right <= look.button.left + 0.5, `${width}: row ${index}: ${row.width}px wide, before the button`);
+        if (wide) assert.ok(row.width >= 239.5 && row.width <= 320.5 && row.right <= look.button.left + 0.5, `${width}: row ${index}: ${row.width}px wide, before the button`);
         assert.ok(row.tag.whole && row.name.right <= row.tag.left + 0.5, `${width}: row ${index}: the tag is whole, beside the name`);
         assert.ok(row.name.size >= 17 && row.tag.size >= 17, `${width}: row ${index}: 17px`);
-        assert.equal(row.name.ellipsis, "ellipsis");
+        if (wide) assert.equal(row.name.clamp, "2", `${width}: row ${index}: two lines at most, then an ellipsis`);
+        else assert.equal(row.name.ellipsis, "ellipsis");
+        assert.ok(row.name.lines <= (wide ? 2 : 1), `${width}: row ${index}: ${row.name.lines} lines`);
       }
       assert.ok(look.rows[1].name.cut, `${width}: the longest name is cut`);
       assert.ok(look.button.height >= 48, `${width}: the button is ${look.button.height}px`);
       if (width > 340) assert.ok(look.button.width >= 160 && look.button.width <= 240, `${width}: the button is ${look.button.width}px wide`);
       if (!wide) assert.ok(look.rows.every((row, index) => index === 0 || row.top >= look.rows[index - 1].bottom), `${width}: the rows are under each other`);
-      if (width === 1280) {
+      // At 1280 the card has no room for three 240px boxes beside the button, so the third goes under the first two.
+      if (width === 1280) assert.ok(Math.abs(look.rows[1].top - look.rows[0].top) < 0.5 && look.rows[2].top >= look.rows[0].bottom, `${width}: two boxes, then one`);
+      if (width === 1440) {
         assert.ok(look.rows.every((row) => Math.abs(row.top - look.rows[0].top) < 0.5), `${width}: the three boxes are in one row`);
         assert.ok(look.button.top < look.rows[0].bottom && look.button.bottom > look.rows[0].top, `${width}: the button is in the same row`);
       }
@@ -99,7 +103,9 @@ test("768, 800 and 1280px: one item's box keeps its own width", { skip, timeout:
       const look = await app.evaluate(LOOK);
       assert.equal(look.rows.length, 1);
       const [row] = look.rows;
-      assert.ok(row.width <= 320.5 && row.width < look.card.width * 0.6, `${width}: the box is ${row.width}px of a ${look.card.width}px card`);
+      assert.ok(row.width >= 239.5 && row.width <= 320.5 && row.width < look.card.width * 0.6, `${width}: the box is ${row.width}px of a ${look.card.width}px card`);
+      assert.equal(row.name.lines, 2, `${width}: the long name takes two lines`);
+      assert.equal(row.tag.text, "None left");
       assert.ok(row.tag.whole && row.name.cut && row.tag.right <= row.right + 0.5, `${width}: the name is cut, the tag stays in the box`);
       assert.equal(look.outside, 0, `${width}: nothing sticks out of the card`);
       assert.ok(look.scrollWidth <= look.innerWidth, `${width}: the page is not wider than the screen`);
