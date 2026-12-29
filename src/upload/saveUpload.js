@@ -245,7 +245,8 @@ export async function saveStockUpload({ read, uploadId, arrivedOn, ticked = [], 
       // too, on whichever phone that was, so no other event and no sale is looked at.
       async findBefore() {
         const productIds = [...new Set(read.rows.map(({ itemId }) => itemId).filter(Boolean))];
-        held = await shop.stockEvents.where("productId").anyOf(productIds).toArray();
+        // One request an item: anyOf walks the events one by one, which is much slower for a file of 500 items.
+        held = (await Promise.all(productIds.map((productId) => shop.stockEvents.where("productId").equals(productId).toArray()))).flat();
         assertNotSavedBefore(held, ({ createdAt }) => createdAt, read, agreedUploadId);
       },
       async records({ stamp, mayCost, byId }) {
