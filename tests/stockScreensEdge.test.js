@@ -77,7 +77,8 @@ test("stock screens at 340, 390, 768 and 1280", { skip: !browser && "no browser"
       await check(`${width} Home`);
 
       await app.click("^See low stock$");
-      await until(`document.querySelector('[data-item-filter="low"][aria-pressed="true"]')`, "39 on Low stock");
+      // Rice is finished, so 39 opens on None left (rules_global.needs_attention_list point 1).
+      await until(`document.querySelector('[data-item-filter="none"][aria-pressed="true"]')`, "39 on None left");
       await app.click("^All$");
       await until(`document.querySelectorAll("[data-stock-chip]").length === 5`, "all five chips");
       await check(`${width} 39`, 5);
