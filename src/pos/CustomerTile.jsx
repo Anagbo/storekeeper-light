@@ -67,7 +67,10 @@ export default function CustomerTile({ onOpenChange }) {
   // The sheet has one history entry: the phone's Back closes it.
   useBackHandler(showing, () => setOpen(false));
   // rules_global.chunk_room: the sheet is not needed before Sell, so its file is asked for when it is first opened.
-  const CustomerSheet = useLazyPart("credit", "CustomerSheet", showing);
+  // rules_global.small_fixes_221: one that does not arrive is said under the tile. The browser may keep a failed file
+  // for as long as the page is open, so the advice is to close the app. Closed here, the next tap asks again.
+  const [failed, setFailed] = useState(false);
+  const CustomerSheet = useLazyPart("credit", "CustomerSheet", showing, () => { setOpen(false); setFailed(true); });
   useEffect(() => {
     if (wasOpen.current && !covered) tileRef.current?.focus?.({ preventScroll: true });
     wasOpen.current = covered;
@@ -104,7 +107,7 @@ export default function CustomerTile({ onOpenChange }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={customerTileName(sale)}
-        onClick={() => { setSaid(""); setOpen(true); }}
+        onClick={() => { setSaid(""); setFailed(false); setOpen(true); }}
         className={`flex h-12 w-full min-w-0 shrink-0 items-center gap-2 rounded-[14px] border-2 pl-3 pr-2 text-left text-[17px] font-name text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${sale.isBase ? "border-edge bg-white" : SELECTED_TILE_COLOURS}`}
       >
         <UserRound size={20} aria-hidden="true" className="shrink-0" />
@@ -112,6 +115,7 @@ export default function CustomerTile({ onOpenChange }) {
         <PriceLevelTag name={sale.level.name} selected={!sale.isBase} className="shrink-0" />
       </button>
       <p className="sr-only" role="status" aria-live="polite" data-sale-said="">{said}</p>
+      {failed && <p role="alert" data-customer-failed="" className="shrink-0 rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950">{t("sale.customerListFailed")}</p>}
       {CustomerSheet && (
         // A field of the sheet is not Sell's own: its focus stays here, so Sell hides nothing for it.
         <div className="contents" onFocus={(event) => event.stopPropagation()} onBlur={(event) => event.stopPropagation()}>

@@ -536,6 +536,7 @@ const ENGLISH = Object.freeze({
   "customers.salesStartAt": "Sales start at",
   // Price levels on Sell: the customer tile and its sheet (design sections 10 and 11).
   "sale.customer": "Customer",
+  "sale.customerListFailed": "Could not open. Close the app and open it again.",
   "sale.sellingAt": "Selling at {level}",
   "sale.sellingFor": "Selling at {level} prices for {name}.",
   // Under the greyed level choices while money is held (words approved 28 Dec 2026).

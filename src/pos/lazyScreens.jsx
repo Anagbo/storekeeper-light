@@ -54,14 +54,18 @@ export function lazyScreen(group, name) {
 
 // A part of a screen that is already showing (the setup card on Home): asked for only while it is wanted, null until it
 // is here. The screen never waits for it, and one that does not arrive is left out; the next visit asks again.
-export function useLazyPart(group, name, wanted) {
+// onFail: for a part the person asked for by a tap, so the screen can say that it did not arrive.
+export function useLazyPart(group, name, wanted, onFail) {
   const [, setArrived] = useState(false);
   const Part = files.get(group)?.[name] ?? null;
   const missing = wanted && Part === null;
   useEffect(() => {
     if (!missing) return undefined;
     let live = true;
-    loadFile(group).then(() => { if (live) setArrived(true); }, (error) => console.warn(error.message));
+    loadFile(group).then(() => { if (live) setArrived(true); }, (error) => {
+      console.warn(error.message);
+      if (live) onFail?.();
+    });
     return () => { live = false; };
   }, [missing, group]);
   return wanted ? Part : null;
