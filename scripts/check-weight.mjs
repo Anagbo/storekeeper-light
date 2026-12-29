@@ -19,7 +19,9 @@ const SELL_MARKS = ["data-sell-tiles-toggle", "data-sale-strip", "data-tab-bar"]
 // The spreadsheet library: the one chunk that may be bigger than the others.
 export const LIBRARY = /^exceljs/;
 
-export const LIMITS_KB = { entry: 200, beforeSell: 300, chunk: 100, sellFonts: 60 };
+// About 5 kB above what the build weighs (29 Dec 2026: entry 173, before Sell 274, PosApp 94), so that room is not lost
+// unnoticed. Lower them again when the app gets lighter; never raise them.
+export const LIMITS_KB = { entry: 178, beforeSell: 280, chunk: 99, sellFonts: 60 };
 
 const kb = (bytes) => (bytes / 1000).toFixed(2);
 const nameOf = (file) => basename(file).replace(/-[\w-]{8}\.js$/, "");
