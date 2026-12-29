@@ -124,7 +124,8 @@ test("no network after the first visit: Customers, a customer’s form, Prices, 
     // Opened again, still with no network: both are kept.
     await app.visit();
     await openAma();
-    assert.equal(await app.evaluate(`${q("[data-customer-form] input")}.value.replace(/\\D/g, "")`), "233241234567", "the customer’s phone is kept");
+    // Stored as +233…; the field shows it in the local form (rules_global.small_fixes_221 point 3).
+    assert.equal(await app.evaluate(`${q("[data-customer-form] input")}.value`), "0241234567", "the customer’s phone is kept");
     await app.evaluate("history.back(), true");
     await gone("[data-customer-form]");
     await app.menuRow("Today");
