@@ -460,6 +460,21 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
   );
 }
 
+// sell_tiles_four point 12: a tile that takes the keyboard's focus is never left behind the rows that stay at the
+// top (data-sell-stuck, where they are sticky). Asked a frame later: the browser scrolls after the focus event.
+export function keepTileClear({ target }) {
+  if (!target.matches?.(":focus-visible")) return;
+  requestAnimationFrame(() => {
+    const area = target.closest("[data-page-area]");
+    if (!area) return;
+    const top = target.getBoundingClientRect().top;
+    const under = Math.max(0, ...[...area.querySelectorAll("[data-sell-stuck]")]
+      .filter((row) => getComputedStyle(row).position === "sticky")
+      .map((row) => row.getBoundingClientRect().bottom - top));
+    if (under > 0) area.scrollTop -= under + 8;
+  });
+}
+
 // sell_tiles_four point 2: what each Show more adds.
 const MORE_TILES = 8;
 // Side by side while they fit, else one under the other; from 768px 240px at most, centred (point 9).

@@ -10,7 +10,7 @@ import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
 import { isOverStock } from "./useStockOf.js";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, OwnerNeedsItems, SELECTED_TILE_COLOURS, SellTiles, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, keepTileClear, OwnerNeedsItems, SELECTED_TILE_COLOURS, SellTiles, useSellCart } from "./SellItemsParts.jsx";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";
 import { useTypingOnSell } from "./typingOnSell.js";
@@ -23,6 +23,15 @@ import { useChargeSheet } from "./useChargeSheet.js";
 // background: drawn under the Review and pay sheet (layout_v2 point 8 step b), inert (PosApp passes handlers
 // that do nothing).
 // strip: the strip after a sale (layout_v2 point 9), above the bar; PosApp passes it only while it shows.
+
+// sell_tiles_four point 12: on a screen 700px high or more the switch, the customer and Find item stay under the shop
+// bar; on a shorter one, and while the keyboard is up, Find item alone. White, so no tile shows through; the 8px above
+// are for the switch's tick. 6px more below than the page's gap: a tile's Less pill takes a tap 18px above its tile,
+// and nothing may lie over that. With the customer's sheet in them the rows go over the bar.
+const STUCK = "top-0 z-[6] -mx-4 -mt-2 bg-white px-4 pt-2 sm:-mx-6 sm:px-6";
+const TOP_ROWS = `contents [@media(min-height:700px)]:sticky [@media(min-height:700px)]:mb-1.5 [@media(min-height:700px)]:flex [@media(min-height:700px)]:flex-col [@media(min-height:700px)]:gap-3 has-[[aria-modal]]:z-[60] ${STUCK}`;
+const FIND_ROW = `[@media(max-height:699px)]:sticky [@media(max-height:699px)]:mb-1.5 ${STUCK}`;
+const FIND_ROW_TYPING = `sticky mb-1.5 ${STUCK}`;
 
 // How long the over-stock notice of a tap stays over the tiles.
 const OVER_STOCK_NOTICE_MS = 5000;
@@ -134,12 +143,19 @@ export default function SellWithItems({ params = {}, itemsRequired = false, onAm
             while Find item has focus, as the bottom one does with its bar. */}
         {topStrip && <div data-sale-strip-top="" className={typing ? "hidden" : "-mt-[14px]"}>{topStrip}</div>}
         {topNote}
-        {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
-        {/* Price levels: the customer and the level of the sale, above the items; nothing in a shop with one level. */}
-        <CustomerTile />
-        <ItemSearch query={sale.query} onChange={sale.setQuery} />
+        {itemsRequired && <OwnerNeedsItems />}
+        <div data-sell-stuck="" className={typing ? "contents" : TOP_ROWS}>
+          {!itemsRequired && result?.products?.length > 0 && <SellModeSwitch mode="items" onChange={onAmount} className={typing ? "hidden!" : ""} />}
+          {/* Price levels: the customer and the level of the sale, above the items; nothing in a shop with one level. */}
+          <CustomerTile />
+          <div data-sell-stuck="" className={typing ? FIND_ROW_TYPING : FIND_ROW}>
+            <ItemSearch query={sale.query} onChange={sale.setQuery} />
+          </div>
+        </div>
 
-        <SellTiles sale={sale} tight onNewItem={() => onNavigate("NewItem")} />
+        <div onFocus={keepTileClear}>
+          <SellTiles sale={sale} tight onNewItem={() => onNavigate("NewItem")} />
+        </div>
 
         {/* The tap that added one more than there is: the notice of How many? (38), under the tiles so none moves, and
             kept in view above the bar. There it can lie over tiles, so it takes no tap and goes by itself. */}

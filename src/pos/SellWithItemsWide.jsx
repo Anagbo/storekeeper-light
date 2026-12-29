@@ -6,7 +6,7 @@ import { formatGhs } from "../lib/money.js";
 import { AddButton, PaymentTile, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { posText as t } from "./i18n.js";
-import { ItemSearch, OwnerNeedsItems, SellTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
+import { ItemSearch, keepTileClear, OwnerNeedsItems, SellTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
@@ -44,11 +44,15 @@ function totalFontSize(text) {
 
 const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight";
 
-// sell_tiles_four point 11: the sale panel stays in view while the item list scrolls. Taller than the window it
-// scrolls on its own: 16px above it, and below it the page's 40px of padding, so it does not move at the page's end.
-// Nothing in it shrinks. Being sticky it is one layer: with a dialog of its own open (the customer's) it goes over
-// the tiles and the signed-in line.
-const SALE_PANEL = "sticky top-4 flex max-h-[calc(100dvh-3.5rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-[20px] border border-edge bg-white p-[17px] *:shrink-0 has-[[aria-modal]]:z-[60]";
+// sell_tiles_four point 12: the switch and Find item stay at the top of the item column, white so no tile shows
+// through. 6px more below than the column's gap: a tile's Less pill takes a tap 18px above its tile.
+const TOP_ROWS = "sticky top-0 z-[6] -mx-2 -mt-3 mb-1.5 flex flex-col gap-3 bg-white px-2 pt-3";
+
+// sell_tiles_four point 11: the sale panel stays in view while the item list scrolls, its top level with the switch.
+// Taller than the window it scrolls on its own: 12px above it, and below it the page's 40px of padding, so it does
+// not move at the page's end. Nothing in it shrinks. Being sticky it is one layer: with a dialog of its own open
+// (the customer's) it goes over the tiles and the signed-in line.
+const SALE_PANEL = "sticky top-3 flex max-h-[calc(100dvh-3.25rem)] min-w-0 flex-col gap-3 overflow-y-auto rounded-[20px] border border-edge bg-white p-[17px] *:shrink-0 has-[[aria-modal]]:z-[60]";
 
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
 // itemsRequired: rules_global.sell_items_first 4 (a salesperson, the owner's setting on, an item in the
@@ -88,23 +92,28 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
       {topNote}
       <div data-sell-items-wide="" className="grid min-h-0 flex-1 items-start gap-6" style={sellColumns(layout?.mode)}>
         <div className="flex min-w-0 flex-col gap-3">
-          {itemsRequired ? <OwnerNeedsItems /> : result?.products?.length > 0 && <SellModeSwitch wide mode="items" onChange={onOtherAmount} />}
-          <ItemSearch query={sale.query} onChange={sale.setQuery} />
-          <SellTiles
-            sale={sale}
-            onNewItem={() => onNavigate("NewItem")}
-            gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
-            newItemClassName="hover:bg-light-hover"
-            emptyClassName="col-span-full rounded-xl border-2 border-edge-mid bg-white p-3 text-[17px]"
-            tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[17px]"
-          >
-            {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
-            {!itemsRequired && (
-              <AddButton size="tile" data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={onOtherAmount} className="hover:bg-light-hover">
-                {t("sellItems.otherAmount")}
-              </AddButton>
-            )}
-          </SellTiles>
+          {itemsRequired && <OwnerNeedsItems />}
+          <div data-sell-stuck="" className={TOP_ROWS}>
+            {!itemsRequired && result?.products?.length > 0 && <SellModeSwitch wide mode="items" onChange={onOtherAmount} />}
+            <ItemSearch query={sale.query} onChange={sale.setQuery} />
+          </div>
+          <div onFocus={keepTileClear}>
+            <SellTiles
+              sale={sale}
+              onNewItem={() => onNavigate("NewItem")}
+              gridClassName="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"
+              newItemClassName="hover:bg-light-hover"
+              emptyClassName="col-span-full rounded-xl border-2 border-edge-mid bg-white p-3 text-[17px]"
+              tileClassName="hover:brightness-95 [&_[data-tile-name]]:text-[17px] [&_[data-tile-price]]:text-[17px] [&_[data-count-badge]]:text-[17px]"
+            >
+              {/* Wiring 20 "Wide Other amount tile": what Back does on phone 20 (opens 15, the cart is kept). */}
+              {!itemsRequired && (
+                <AddButton size="tile" data-other-amount="" aria-label={t("sellItems.otherAmount")} onClick={onOtherAmount} className="hover:bg-light-hover">
+                  {t("sellItems.otherAmount")}
+                </AddButton>
+              )}
+            </SellTiles>
+          </div>
           {/* sweep_30b point 48: an empty shop has one hint only, the one that says how to add an item. */}
           {result?.products?.length > 0 && <p className="text-helper text-slate-600">{t("sellItems.tapToAdd")}</p>}
         </div>
