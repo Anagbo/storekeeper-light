@@ -45,6 +45,13 @@ export function formatPhoneForDisplay(value, country = currentShopCountry()) {
   return groups.map((length) => local.slice(start, (start += length))).join(" ");
 }
 
+// A saved number as a form field shows it (rules_global.small_fixes_221): the country's local form without
+// the grouping ("+233241234567" → "0241234567"). A number that fails the rule is shown as it was saved.
+export function phoneForField(value, country = currentShopCountry()) {
+  const shown = formatPhoneForDisplay(value, country);
+  return isValidPhone(value, country) ? shown.replace(/ /g, "") : shown;
+}
+
 // A saved number that passes the rule (not empty, not a bad old number).
 export function hasUsablePhone(value, country = currentShopCountry()) {
   return typeof value === "string" && Boolean(value.trim()) && isValidPhone(value, country);

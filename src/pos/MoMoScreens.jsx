@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Banknote, Check, Clock3, Copy, Send, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { secondsUntil } from "../lib/countdown.js";
-import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
+import { formatPhoneForDisplay, phoneForField } from "../lib/phoneNumber.js";
 import { MOMO_CONFIG, PHONE_REQUEST_ENABLED, getMerchantMomoSettings, recordMomoLastUsed } from "./momoConfig.js";
 import { getMomoAmountPesewas } from "./paymentAmount.js";
 import { ChoiceChip, PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
@@ -208,7 +208,8 @@ export function MoMoPayment({ params = {}, onBack, onNavigate, onUpdateParams })
   // draft_survives_trip_away: the customer's network and number are also kept in the route params, so
   // 58 and Back, or Back to 60 and forward again, show them.
   const [network, setNetwork] = useState(params.requestNetwork ?? "MTN");
-  const [phone, setPhone] = useState(params.requestPhone ?? params.customer?.phone ?? params.phone ?? "");
+  // A saved number shows in the local form (small_fixes_221); one typed here comes back as typed.
+  const [phone, setPhone] = useState(params.requestPhone ?? phoneForField(params.customer?.phone ?? params.phone ?? ""));
   const paymentAmountPesewas = getMomoAmountPesewas(params);
   // The contract never shows a zero fee: the fee shows only with Phone request on and a fee above zero.
   const showFee = PHONE_REQUEST_ENABLED && MOMO_CONFIG.phoneRequestFeePesewas > 0;

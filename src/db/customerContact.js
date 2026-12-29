@@ -3,7 +3,8 @@ import { updateCustomerProfile } from "./debtLedger.js";
 export async function saveCustomerContact({
   customerId,
   name,
-  phone = "",
+  // No default: a phone that is not given is kept as saved (an untouched field, small_fixes_221).
+  phone,
   ghanaCardNumber = "",
   priceLevelId,
   allowedPriceLevelIds,

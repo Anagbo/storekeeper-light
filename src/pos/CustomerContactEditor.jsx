@@ -4,6 +4,7 @@ import { formatGhanaCard } from "../utils/formatters.js";
 import { PhoneFieldMessage, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosPrimaryButton } from "./PosComponents.jsx";
 import { PhoneInput, TextInput } from "./fields.jsx";
+import { phoneForField } from "../lib/phoneNumber.js";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
@@ -18,7 +19,10 @@ import CustomerPriceLevel, { useCustomerPriceLevel } from "./CustomerPriceLevel.
 // onSaved: after a save that worked. onBusy: told while a save runs. extra: a second action (See details), under
 // Save contact; with `row` (the wide Customers pane) both are on one row under a thin divider, extra at the left.
 export function CustomerContactForm({ customer, onSave, onSaved, onBusy, extra = null, row = false }) {
-  const [phone, setPhone] = useState(customer.phone ?? "");
+  // rules_global.small_fixes_221: the field shows the local form. While it still says what it showed (at the start,
+  // or at the last save), no phone is sent, so the stored number is left exactly as it is.
+  const [shownPhone, setShownPhone] = useState(() => phoneForField(customer.phone ?? ""));
+  const [phone, setPhone] = useState(shownPhone);
   const [ghanaCardNumber, setGhanaCardNumber] = useState(formatGhanaCard(customer.ghanaCardNumber ?? ""));
   const [busy, setBusy] = useState(false);
   useBackBlock(busy);
@@ -45,10 +49,11 @@ export function CustomerContactForm({ customer, onSave, onSaved, onBusy, extra =
       await onSave({
         customerId: customer.customerId ?? customer.id,
         name: customer.name,
-        phone: phone.trim(),
+        phone: phone === shownPhone ? undefined : phone.trim(),
         ghanaCardNumber: normalizeGhanaCardNumber(ghanaCardNumber),
         ...priceLevel.changes
       });
+      setShownPhone(phone);
       onSaved?.();
     } catch (saveError) {
       console.error("Could not save customer contact details.", saveError);
