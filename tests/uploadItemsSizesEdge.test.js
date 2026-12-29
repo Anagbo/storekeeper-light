@@ -56,6 +56,14 @@ test("Upload items at every size: choose, refused, check and saved", { skip: bro
         if (width >= 768) for (const { width: w } of pinned.buttons) assert.ok(w <= 241, `${size}: a wide button is ${w}px`);
         await picture(app, `check-124-${size}`);
       });
+      // Look again: the box, the words and the tag in one row, first under Ready.
+      await atEverySize(app, async (size) => {
+        await app.evaluate(`document.querySelector('[data-upload-tile="ready"]').click()`);
+        await waitFor(() => app.evaluate(`document.querySelector("[data-upload-row]")?.dataset.uploadGroup === "lookAgain"`), "the Look again rows");
+        assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-upload-tick]")].map((box) => box.getAttribute("aria-checked"))`), ["true", "true", "true", "false", "false"], size);
+        await assertCheck(app, `check, ready ${size}`);
+        await picture(app, `check-ready-${size}`);
+      });
       const changed = async () => {
         await app.evaluate(`document.querySelector('[data-upload-tile="changed"]').click()`);
         await waitFor(() => app.evaluate(`!!document.querySelector("[data-tick-all]")`), "Tick all changes");

@@ -41,6 +41,8 @@ const saveWords = (problem) => (SAVE_WORDS[problem.code] ?? SAVE_WORDS[SAVE_CODE
 
 // A wide button is 240px at most; on the phone it takes the width there is.
 const buttonWidth = (wide) => (wide ? "w-60 max-w-full" : "w-full");
+// Long words in 240px, with an icon.
+const downloadButton = (wide) => `${buttonWidth(wide)} min-h-14! gap-1.5! whitespace-nowrap px-2! text-[17px]!`;
 
 function Problem({ children, className = "" }) {
   return <p role="alert" data-upload-problem="" className={`rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950 ${className}`}>{children}</p>;
@@ -65,7 +67,7 @@ function Choose({ wide, reading, refusal, onChoose }) {
             <CardTitle as="h2">{t("upload.fillIn")}</CardTitle>
             <p className="text-[17px] font-body text-[#475569]">{t("upload.nameNeeded")}</p>
           </div>
-          <PosSecondaryButton type="button" onClick={() => downloadExample(KIND)} className={`${buttonWidth(wide)} min-h-14! gap-1.5! whitespace-nowrap px-2! text-[17px]!`}>
+          <PosSecondaryButton type="button" onClick={() => downloadExample(KIND)} className={downloadButton(wide)}>
             <Download size={22} aria-hidden="true" className="shrink-0" />{t("upload.downloadExample")}
           </PosSecondaryButton>
         </Step>
@@ -77,7 +79,7 @@ function Choose({ wide, reading, refusal, onChoose }) {
           {!reading && refusal && <Problem className="w-full">{refusal}</Problem>}
         </Step>
       </PosCard>
-      <p className="text-center text-[17px] font-body text-[#475569]">{t("upload.nothingSavedYet")}</p>
+      <p className="text-center text-balance text-[17px] font-body text-[#475569]">{t("upload.nothingSavedYet")}</p>
     </>
   );
 }
@@ -228,7 +230,7 @@ function Saved({ wide, result, headingRef, onDone, onDownload }) {
           <CardTitle>{countWords("leftOut", leftOut)}</CardTitle>
           {names.length > 0 && <p className="text-[17px] font-body text-[#475569] [overflow-wrap:anywhere]">{names.join(" · ")}</p>}
           {reasons.size > 0 && (
-            <PosSecondaryButton type="button" onClick={onDownload} className={`mt-3 ${buttonWidth(wide)} min-h-14! whitespace-nowrap px-2!`}>
+            <PosSecondaryButton type="button" onClick={onDownload} className={`mt-3 ${downloadButton(wide)}`}>
               <Download size={22} aria-hidden="true" className="shrink-0" />{t("upload.downloadLeftOut")}
             </PosSecondaryButton>
           )}
