@@ -4,7 +4,7 @@ import { displayName } from "../lib/displayName.js";
 import { CURRENCY_SCREEN_SYMBOLS, CURRENCY_SYMBOLS } from "../lib/countries.js";
 import { formatGhs } from "../lib/money.js";
 import { formatTime } from "../lib/formatDate.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { describeHomeTableRow, describeTransactionRow } from "./transactionFeed.js";
 

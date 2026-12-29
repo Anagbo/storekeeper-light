@@ -3,7 +3,7 @@ import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { localDateString } from "../utils/installments.js";
 import { hasUsablePhone } from "../lib/phoneNumber.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { AddButton, PosStatusTag } from "./PosComponents.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 import { PriceLevelTag } from "./Strips.jsx";

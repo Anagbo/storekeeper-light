@@ -1,7 +1,7 @@
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { getDebtAdjustmentReasonLabel } from "../utils/customerDebtHistory.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { getTransactionTimestamp } from "./money.js";
 import { isUndoableCashSale, isViewableSale } from "./saleView.js";
 import { addedToDebtGivenPesewas, isDebtPaymentRecord, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { PosPage } from "./PosComponents.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import { POS_THEME } from "./theme.js";

@@ -54,8 +54,8 @@ test("no > used as an arrow in src/pos (JSX text or string literals)", () => {
 });
 
 test("no i18n string contains a chevron or a >", () => {
-  const entries = [...readFileSync(join(root, "src/pos/i18n.js"), "utf8").matchAll(/^\s*"([\w.]+)":\s*"((?:[^"\\]|\\.)*)",?\s*$/gm)].map(([, key, value]) => [key, value]);
-  assert.ok(entries.length > 500, `the scan reads the strings (${entries.length})`);
+  const entries = [...["src/pos/startTexts.js", "src/pos/i18n.js"].map((path) => readFileSync(join(root, path), "utf8")).join("").matchAll(/^\s*"([\w.]+)":\s*"((?:[^"\\]|\\.)*)",?\s*$/gm)].map(([, key, value]) => [key, value]);
+  assert.ok(entries.length > 1400, `the scan reads the strings (${entries.length})`);
   assert.equal(posText("home.seeAll"), "See all", "the strings read here are the ones the app shows");
   const bad = entries.filter(([, value]) => CHEVRONS.test(value) || value.includes(">"));
   assert.deepEqual(bad, []);

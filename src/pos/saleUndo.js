@@ -6,7 +6,7 @@ import { useCan } from "../sync/role.js";
 import { askSellerFirst } from "../sync/sellingAs.js";
 import { localDateString } from "../utils/installments.js";
 import { useBackBlock } from "./browserBack.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { clearLastSale, getLastSale } from "./saleDraft.js";
 import { isUndoableCashSale } from "./saleView.js";
 import { useOtherSellerChosen } from "./otherSeller.js";

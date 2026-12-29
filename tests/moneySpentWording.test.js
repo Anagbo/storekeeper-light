@@ -6,7 +6,7 @@ import { posText } from "../src/pos/i18n.js";
 // Owner decision 28 Nov 2026: "Spent money" became "Money spent" (it parallels "Money in"). No visible
 // string may still read "Spent money". ("Spent GH₵x saved." in expenseNotice.js is a separate sentence.)
 
-const source = readFileSync(new URL("../src/pos/i18n.js", import.meta.url), "utf8");
+const source = ["startTexts", "i18n"].map((file) => readFileSync(new URL(`../src/pos/${file}.js`, import.meta.url), "utf8")).join("");
 const keys = [...source.matchAll(/^\s*"([\w.]+)":\s*"/gm)].map((match) => match[1]);
 
 test("i18n: no visible string equals or starts with \"Spent money\"", () => {

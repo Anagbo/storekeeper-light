@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { formatTime } from "../lib/formatDate.js";
 import { formatGhs } from "../lib/money.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { loadLastSaleToday } from "./lastSale.js";
 
 const METHOD_LABELS = {

@@ -1,7 +1,7 @@
 import { formatQuantity } from "../lib/quantity.js";
 import { onHandOf } from "../lib/stockLevel.js";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { isOverStock } from "./useStockOf.js";
 
 // More of a counted item is being sold than there is. It never blocks. On How many? (38) while the number is typed,

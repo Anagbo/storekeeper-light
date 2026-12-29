@@ -120,7 +120,7 @@ test("the column headings are words of the app, except the three the owner confi
   for (const [file, heads] of found) (tables[file] ??= []).push(heads.map(([, word]) => word));
   assert.deepEqual(tables, COLUMNS);
   // On another screen: another file shows the same key.
-  const others = sources.filter(([file]) => !(file in COLUMNS) && file !== "pos/i18n.js").map(([, code]) => code).join("\n");
+  const others = sources.filter(([file]) => !(file in COLUMNS) && !["pos/i18n.js", "pos/startTexts.js"].includes(file)).map(([, code]) => code).join("\n");
   for (const [key, word] of found.flatMap(([, heads]) => heads)) {
     if (CONFIRMED.includes(word) || SAME_CARD.includes(word)) continue;
     assert.ok(others.includes(`"${key}"`), `${word} is on another screen`);

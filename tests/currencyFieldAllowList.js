@@ -10,5 +10,5 @@ export const CURRENCY_ALLOW_FILES = Object.freeze({
   "src/pos/wiring.json": "the contract text"
 });
 
-// i18n strings (src/pos/i18n.js) that may hold a symbol: none of them is a field label or placeholder.
+// i18n strings (src/pos/startTexts.js and i18n.js) that may hold a symbol: none of them is a field label or placeholder.
 export const CURRENCY_ALLOW_I18N_KEYS = Object.freeze({});

@@ -5,7 +5,7 @@ import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { useIsLocked } from "../sync/ownerLock.js";
 import { useIsOwner } from "../sync/role.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useSellerList } from "./sellingAsHooks.js";
 
 // The person the phone is signed in as: as on Settings, an owner without a kept name is known by the number, a

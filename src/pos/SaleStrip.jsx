@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { saleStripPlacement } from "../config/saleStrip.js";
 import { formatGhs } from "../lib/money.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { getSaleReceiptText, isReceiptTemplatesEnabled } from "./receiptTemplates.js";
 import { CopyReceiptButton, ReceiptFailedLine, SendReceiptButton, useReceiptActions } from "./ReceiptActions.jsx";
 import { setLastSaleReceiptFailed } from "./saleDraft.js";

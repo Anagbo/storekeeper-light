@@ -1,4 +1,4 @@
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { SECONDARY_DISABLED } from "./softTile.js";
 
 // D11: "Still saving…" after the save timeout, and the unknown-result message with

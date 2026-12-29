@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useCan } from "../../sync/role.js";
-import { posText as t } from "../i18n.js";
+import { posText as t } from "../startTexts.js";
 import { PosSecondaryButton } from "../PosComponents.jsx";
 import { loadInvoiceSheet } from "./loadInvoice.js";
 

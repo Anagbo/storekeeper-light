@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SECONDARY_DISABLED, SECONDARY_FILL, SHEET_EDGE } from "./softTile.js";
 import WideDialog, { useWideDialogs } from "./WideDialog.jsx";

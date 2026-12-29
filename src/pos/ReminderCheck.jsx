@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { recordReminderSent } from "../db/reminders.js";
 import { useBackHandler } from "./browserBack.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { LeaveButton } from "./PosComponents.jsx";
 import { needsReminderCheck, reminderAgainText } from "./reminderLabel.js";
 import { CardTitle, SheetHandle } from "./ScreenHeader.jsx";

@@ -1,5 +1,5 @@
 import { formatGhs } from "../lib/money.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 // 45: the calm message Home shows after stock is saved (never the word "Expense").
 // Nothing paid now, part paid now, or all paid now; the amounts come from the saved record.

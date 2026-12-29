@@ -13,7 +13,7 @@ import OverStockNotice from "./OverStockNotice.jsx";
 import { useStockOf } from "./useStockOf.js";
 import { DEFAULT_UNIT, normalizeUnit, unitAllowsFraction, unitLabel } from "../lib/units.js";
 import { amountTextToPesewas, COUNT_KEYPAD, MONEY_KEYPAD, pressAmountKey, QUANTITY_KEYPAD } from "./amountKeypad.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import AmountKeypad from "./AmountKeypad.jsx";
 import { PosCard, PosPage, PosPrimaryButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { useLayoutContext } from "./layout.js";

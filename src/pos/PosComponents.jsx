@@ -3,7 +3,7 @@ import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIco
 import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { useIsLocked } from "../sync/ownerLock.js";
 import { useCanCheck, useIsOwner } from "../sync/role.js";

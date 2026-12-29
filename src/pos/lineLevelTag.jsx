@@ -3,7 +3,7 @@ import { customerLevels } from "../lib/customerLevels.js";
 import { useCan } from "../sync/role.js";
 import CouldNotOpen from "./CouldNotOpen.jsx";
 import { useSaleCustomer } from "./CustomerTile.jsx";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useLazyPart } from "./lazyScreens.jsx";
 import { SaleMoneyContext, saleLineLevelsOf, useSaleDraft } from "./saleDraft.js";
 import { LineLevelPill, PriceLevelTag } from "./Strips.jsx";

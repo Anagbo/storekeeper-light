@@ -13,7 +13,7 @@ import { screenMoney } from "./helpers/money.js";
 // card, full width, 52px, the "other" look, disabled until an amount is typed.
 
 const source = readFileSync(new URL("../src/pos/ManualDebtScreens.jsx", import.meta.url), "utf8");
-const i18n = readFileSync(new URL("../src/pos/i18n.js", import.meta.url), "utf8");
+const i18n = ["startTexts", "i18n"].map((file) => readFileSync(new URL(`../src/pos/${file}.js`, import.meta.url), "utf8")).join("");
 const inDays = (days) => {
   const date = new Date();
   date.setDate(date.getDate() + days);

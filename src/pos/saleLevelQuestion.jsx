@@ -6,7 +6,7 @@ import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
 import { useCan } from "../sync/role.js";
 import { useBackHandler } from "./browserBack.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { getHeldPaymentPesewas } from "./paymentAmount.js";
 import { priceLevelChoices } from "./priceLevelName.js";

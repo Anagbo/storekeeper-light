@@ -1,6 +1,6 @@
 import { formatQuantity } from "../lib/quantity.js";
 import { onHandOf, stockLevel } from "../lib/stockLevel.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 const LOOKS = {
   ok: "bg-light-tile text-[#0F172A]",

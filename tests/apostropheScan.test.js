@@ -38,7 +38,7 @@ function findBadApostrophes(text) {
 
 test("no ´ (U+00B4) and no backtick used as an apostrophe anywhere in the app's text", () => {
   const files = appFiles();
-  assert.ok(files.includes("src/pos/i18n.js") && files.includes("src/pos/Home.jsx") && files.includes("src/pos/AccountSheet.jsx"), "the scan covers i18n, Home and the account sheet");
+  assert.ok(files.includes("src/pos/i18n.js") && files.includes("src/pos/startTexts.js") && files.includes("src/pos/Home.jsx") && files.includes("src/pos/AccountSheet.jsx"), "the scan covers i18n, Home and the account sheet");
   const problems = files.flatMap((file) => findBadApostrophes(readFileSync(join(root, file), "utf8")).map((hit) => `${file}:${hit.line} ${hit.kind} ${hit.text}`));
   assert.deepEqual(problems, []);
 });

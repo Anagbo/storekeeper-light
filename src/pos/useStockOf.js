@@ -2,7 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/db.js";
 import { onHandOf, stockLevel } from "../lib/stockLevel.js";
 import { formatQuantity } from "../lib/quantity.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 // The items with these ids as saved now (for what they have left); [] while loading or when the read
 // fails, because selling never waits for stock.

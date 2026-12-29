@@ -6,7 +6,7 @@ import { BOTTOM_ROW_PAGE, PosCard, PosPage, PosPrimaryButton } from "./PosCompon
 import SellBar from "./SellBar.jsx";
 import { useChargeSheet } from "./useChargeSheet.js";
 import { SECONDARY_TINT } from "./softTile.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { getSellKeyAction } from "./sellKeyboard.js";
 import { PHONE_LAYOUT } from "./layout.js";
 import { TYPE_WEIGHTS } from "./theme.js";

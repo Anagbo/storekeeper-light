@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { isSaveOutcomeUnknown, isSaveTimeout } from "../lib/saveAttempt.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import { useSaveAttempt } from "./useSaveAttempt.js";
 import { useBackBlock } from "./browserBack.js";

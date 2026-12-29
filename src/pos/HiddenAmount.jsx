@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from "lucide-react";
 import { formatGhs, formatMoneySymbol } from "../lib/money.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { SECONDARY_DISABLED } from "./softTile.js";
 
 // rules_global.hide_amounts: the one rendering every hidden shop figure on Home (22) and My money (33)

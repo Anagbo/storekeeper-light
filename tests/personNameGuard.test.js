@@ -13,7 +13,7 @@ import { test } from "node:test";
 
 const ROOTS = ["src/pos", "src/utils", "src/lib"];
 const FILES = ROOTS.flatMap((root) => readdirSync(new URL(`../${root}/`, import.meta.url))
-  .filter((file) => /\.(jsx|js)$/.test(file) && file !== "i18n.js")
+  .filter((file) => /\.(jsx|js)$/.test(file) && !["i18n.js", "startTexts.js"].includes(file))
   .map((file) => `${root}/${file}`));
 
 // A person's stored name: customerName / supplierName (any case style), display_name, or .name on an

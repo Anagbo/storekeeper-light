@@ -9,7 +9,7 @@ import { levelsActive, sellsAtLevels } from "../db/priceLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
 import { loadKnownCustomers } from "./duplicatePerson.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useLazyPart } from "./lazyScreens.jsx";
 import { priceLevelChoices } from "./priceLevelName.js";
 import { chooseSaleCustomer, chooseSaleLevel, saleCustomerOf, useSaleDraft } from "./saleDraft.js";

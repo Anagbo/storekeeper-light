@@ -227,5 +227,5 @@ test("the dead AddDebt screen, its route and its POS_LINKS entries are gone", ()
   assert.equal(POS_LINKS.some((link) => link.from === "AddDebt" || link.to === "AddDebt"), false);
   assert.equal(existsSync(new URL("../src/pos/AddDebt.jsx", import.meta.url)), false);
   assert.doesNotMatch(read("src/pos/PosApp.jsx"), /AddDebt\b/);
-  assert.doesNotMatch(read("src/pos/i18n.js"), /planned\.titles\.AddDebt/);
+  assert.doesNotMatch(read("src/pos/startTexts.js") + read("src/pos/i18n.js"), /planned\.titles\.AddDebt/);
 });

@@ -1,5 +1,5 @@
 import { Component } from "react";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
 import { NotReachedLine } from "./TimedLoading.jsx";

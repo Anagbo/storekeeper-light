@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Lock, LockOpen, LogIn, LogOut, Settings, TrendingUp, UserRound, Users } from "lucide-react";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { rowsFor } from "./ownerRoutes.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { switchSeller } from "../sync/sellingAs.js";

@@ -8,7 +8,7 @@ import {
 } from "../lib/money.js";
 import { formatDate } from "../lib/formatDate.js";
 import { debtPersonName } from "../lib/debtName.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 function timestampOf(record) {
   const timestamp = record.createdAt;

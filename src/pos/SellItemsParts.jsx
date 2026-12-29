@@ -26,7 +26,7 @@ import { patchSaleDraft, setLineLevels } from "./saleDraft.js";
 import { overStockLine } from "./useStockOf.js";
 import { useLinePricing } from "./priceBook.js";
 import { useLineLevels } from "./lineLevelTag.jsx";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useCan } from "../sync/role.js";
 
 // The parts of Sell with items (20) shared by the phone screen and the wide D9 screen: the cart, the

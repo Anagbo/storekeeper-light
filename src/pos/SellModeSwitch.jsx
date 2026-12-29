@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { CHIP_FRAME, CHIP_TICK, TickBadge, VIEW_SELECTED_LOOK } from "./PosComponents.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 

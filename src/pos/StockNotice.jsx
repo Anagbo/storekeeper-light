@@ -1,5 +1,5 @@
 import { countStockLevels, onHandOf, stockLevel } from "../lib/stockLevel.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { CardTitle } from "./ScreenHeader.jsx";
 import StockChip from "./StockChip.jsx";
 import { AlertTriangle } from "lucide-react";

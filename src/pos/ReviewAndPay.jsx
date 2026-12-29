@@ -8,7 +8,7 @@ import { AddButton, PaymentTile, PosCard, PosPage, PosPrimaryButton, SplitIcons,
 import { ScreenHeader, SectionHeading, SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
 import { useLayoutContext } from "./layout.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";
 import { formatQuantity } from "../lib/quantity.js";

@@ -6,7 +6,7 @@
 import { COUNTRIES, DEFAULT_COUNTRY, shopCountryFields } from "../lib/countries.js";
 import { formatMoneyAmount } from "../lib/formatGhs.js";
 import { currentShopCountry } from "../db/shopState.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { PLACEHOLDER_EXCEPTIONS } from "./fieldRules.js";
 
 export const FIELD_TYPES = Object.freeze([

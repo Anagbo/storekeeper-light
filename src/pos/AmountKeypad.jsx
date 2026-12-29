@@ -1,6 +1,6 @@
 import { Delete } from "lucide-react";
 import { AMOUNT_KEYPAD_DIGIT_KEYS, AMOUNT_KEYPAD_LAST_ROW } from "./amountKeypad.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { TYPE_WEIGHTS } from "./theme.js";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "./softTile.js";
 

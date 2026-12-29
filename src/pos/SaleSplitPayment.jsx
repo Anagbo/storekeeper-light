@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { isSaveOutcomeUnknown } from "../lib/saveAttempt.js";
 import { useLargeAmountConfirm } from "./LargeAmountConfirm.jsx";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { setOfflineChooser } from "../lib/openWhatsApp.js";
 import { useBackHandler } from "./browserBack.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { copyReceiptText } from "./receiptShare.js";
 import { LeaveButton, PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, SheetHandle } from "./ScreenHeader.jsx";

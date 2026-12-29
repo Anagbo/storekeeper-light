@@ -78,7 +78,7 @@ test("(c) no currency symbol or code by hand in a field label, placeholder or co
     const lines = withoutComments(readFileSync(new URL(`../${path}`, import.meta.url), "utf8")).split("\n");
     lines.forEach((line, index) => {
       if (!SIGN.test(line)) return;
-      if (path === "src/pos/i18n.js") {
+      if (path === "src/pos/i18n.js" || path === "src/pos/startTexts.js") {
         const key = /^\s*"([^"]+)":/.exec(line)?.[1];
         if (key && Object.hasOwn(CURRENCY_ALLOW_I18N_KEYS, key)) return;
       }

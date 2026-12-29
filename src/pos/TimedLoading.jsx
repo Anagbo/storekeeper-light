@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LOADING_LIMIT_MS } from "../lib/loadingLimit.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { PosPrimaryButton } from "./PosComponents.jsx";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
 

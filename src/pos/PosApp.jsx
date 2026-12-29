@@ -76,7 +76,7 @@ import Home from "./Home.jsx";
 import AccountSheet from "./AccountSheet.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
 import WhatsAppOfflineSheet from "./WhatsAppOfflineSheet.jsx";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { spentSavedNotice, stockSavedNotice } from "./expenseNotice.js";
 import { PosBottomNav, PosHeader, PosPage, PosSideNav, TaskColumnContext } from "./PosComponents.jsx";
 import { PageBackContext } from "./ScreenHeader.jsx";

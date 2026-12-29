@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { formatGhs } from "../lib/money.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { LeaveButton, PosPrimaryButton } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
 import { QUESTION_EDGE } from "./softTile.js";

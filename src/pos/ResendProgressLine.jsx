@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, CloudOff, CloudUpload } from "lucide-react";
 import { RESEND_DONE_MS } from "../hooks/useResendProgress.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 const formatCount = (count = 0) => String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const looks = {

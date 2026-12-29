@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useResendProgress } from "../hooks/useResendProgress.js";
 import { useSyncStatus } from "../hooks/useSyncStatus.js";
 import { useShopConnection } from "../sync/connection.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useOnline } from "./useOnline.js";
 
 // rules_global.sync_status (sign-in mock, 30 Nov 2026): what the header shows next to the shop name,

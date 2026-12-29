@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { displayName } from "../lib/displayName.js";
 import { getAuthState } from "../sync/auth.js";
 import { pendingNotice, subscribeNotice, takeNotice } from "../sync/signInNotice.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 // Wiring 22 "Signed-in confirmation": a green-tick line over the top of whatever screen the person lands
 // on, for SIGNED_IN_MS, then gone. It lies over the page (taps go through), so nothing moves when it comes

@@ -15,7 +15,7 @@ import {
 } from "../lib/money.js";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { HOME_TWO_COLUMN_MIN_PX, PHONE_LAYOUT } from "./layout.js";
 import {
   getUrgentCustomerDebts,

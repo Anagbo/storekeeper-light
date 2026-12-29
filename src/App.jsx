@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
-import { posText as t } from "./pos/i18n.js";
+import { posText as t } from "./pos/startTexts.js";
 import { PosPrimaryButton } from "./pos/PosComponents.jsx";
 import { ScreenHeader } from "./pos/ScreenHeader.jsx";
 import { NotReachedLine } from "./pos/TimedLoading.jsx";

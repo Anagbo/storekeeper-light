@@ -1,6 +1,6 @@
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { displayName } from "../lib/displayName.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 // rules_global.reminders wording: "today HH:mm", "yesterday HH:mm", else "dd/mm/yyyy HH:mm", counted
 // in calendar days on this device; times through formatTime, dates through formatDate. It says when

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
 import { useBackHandler } from "./browserBack.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { SaleLines } from "./SellItemsParts.jsx";
 
 // Wiring 20 SALE SHEET (12 Dec 2026), phone only: "This sale" rises from the Next bar (it is drawn inside

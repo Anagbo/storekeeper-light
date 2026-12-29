@@ -9,7 +9,7 @@ import { PosPage } from "./PosComponents.jsx";
 import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
 import { isOverStock } from "./useStockOf.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { ItemSearch, keepTileClear, OwnerNeedsItems, SELECTED_TILE_COLOURS, SellTiles, useSellCart } from "./SellItemsParts.jsx";
 import SaleSheet from "./SaleSheet.jsx";
 import { hasItemLine } from "./useRequireItems.js";

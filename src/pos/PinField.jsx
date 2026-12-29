@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { SECONDARY_TINT } from "./softTile.js";
 
 // Wiring 74 to 78 (sign-in mock, 30 Nov 2026): six PIN boxes with a Show / Hide toggle (48px, one

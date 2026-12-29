@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Banknote, Check, Pencil, Smartphone, UserRound, X } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { formatPesewasText, parseAmountToPesewas } from "../lib/parsePesewas.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { PosActionBar, PosPage, PosPrimaryButton, PosSecondaryButton, PosBottomRow, BOTTOM_ROW_PAGE } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { useLayoutContext } from "./layout.js";

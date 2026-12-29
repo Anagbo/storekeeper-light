@@ -8,7 +8,7 @@ import { NOT_BUILT_YET } from "./helpers/notBuiltYet.js";
 // Sign-in item 7: the wording of 74 to 79, the Home 22 notice and the header chips is the wiring's,
 // word for word (curly quotes in the rules), and the screens' labels and intro tiles are the mock's.
 
-const i18nSource = readFileSync(new URL("../src/pos/i18n.js", import.meta.url), "utf8");
+const i18nSource = ["startTexts", "i18n"].map((file) => readFileSync(new URL(`../src/pos/${file}.js`, import.meta.url), "utf8")).join("");
 const keys = [...i18nSource.matchAll(/^\s*"([a-zA-Z0-9.]+)":/gm)].map((match) => match[1]);
 const sample = { date: "{}", count: "{}", name: "{}", done: "{}", total: "{}" };
 const values = keys.map((key) => posText(key, sample));

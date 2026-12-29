@@ -1,4 +1,4 @@
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 
 // rules_global.small_fixes_221 points 2 and 7: a tap whose lazy file did not arrive says so where it was tapped.
 // The browser may keep a failed file for as long as the page is open, so the advice is to close the app.

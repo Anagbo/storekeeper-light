@@ -11,7 +11,7 @@
 import { useSyncExternalStore } from "react";
 import { rememberShopAccounts } from "../db/shopAccounts.js";
 import { clearPendingChoice, getShopRecord, openShop, parkShop, saveShopName, unparkShop, withShopDatabase } from "../db/shops.js";
-import { posText as t } from "../pos/i18n.js";
+import { posText as t } from "../pos/startTexts.js";
 import { addShop, getAuthState } from "./auth.js";
 import { startShopSync, stopShopSync } from "./engine.js";
 import { limit } from "./role.js";

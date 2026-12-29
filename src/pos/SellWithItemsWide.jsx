@@ -5,7 +5,7 @@ import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
 import { AddButton, PaymentTile, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { ItemSearch, keepTileClear, OwnerNeedsItems, SellTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
 import { useItemsSaleSave } from "./useItemsSaleSave.js";
 import SaveAttemptNotice from "./SaveAttemptNotice.jsx";

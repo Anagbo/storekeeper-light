@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { dismissBeforeNotes, loadBeforeNote } from "../db/shops.js";
 import { useIsOwner } from "../sync/role.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
 
 // Wiring 91 Records from before (salesperson) (LocalRecordsNote, approved 5 Dec 2026): a soft amber

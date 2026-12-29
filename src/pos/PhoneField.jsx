@@ -2,7 +2,7 @@ import { useState } from "react";
 import { currentShopCountry } from "../db/shopState.js";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
 import { isValidPhone, nationalPhoneDigits, phoneExample } from "../lib/phoneNumber.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./startTexts.js";
 import { useLayoutContext } from "./layout.js";
 
 // One behaviour for every phone field (New supplier, New person, the contact editor), phone and wide.
