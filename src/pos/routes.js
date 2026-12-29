@@ -67,6 +67,7 @@ export const POS_ROUTES = Object.freeze({
   ,NotSent: "NotSent"
   ,StockArrived: "StockArrived"
   ,CountStock: "CountStock"
+  ,UploadItems: "UploadItems"
   ,ItemDeliveries: "ItemDeliveries"
   ,MoreDetails: "MoreDetails"
   ,WhatSells: "WhatSells"
@@ -202,6 +203,9 @@ export const POS_LINKS = Object.freeze([
   { from: "MyItems", action: "editItem", to: "EditItem" },
   { from: "MyItems", action: "stockArrived", to: "StockArrived" },
   { from: "MyItems", action: "countStock", to: "CountStock" },
+  { from: "MyItems", action: "uploadItems", to: "UploadItems" },
+  { from: "UploadItems", action: "back", to: "MyItems", via: "history" },
+  { from: "UploadItems", action: "done", to: "MyItems" },
   { from: "StockArrived", action: "save", to: "MyItems" },
   { from: "CountStock", action: "save", to: "MyItems" },
   { from: "EditItem", action: "delete", to: "DeleteItem" },
@@ -408,11 +412,12 @@ export function replaceRoute(state, route, params = {}) {
 // tap no longer has a draft to protect. There is no bar on wide screens (the sidebar).
 export const BOTTOM_BAR_ROUTES = [
   POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.Home,
-  POS_ROUTES.MyMoney, POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment
+  POS_ROUTES.MyMoney, POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment, POS_ROUTES.UploadItems
 ];
 
-export function showsBottomBar(route) {
-  return BOTTOM_BAR_ROUTES.includes(route);
+// Wiring 95: the check list of Upload items has its two pinned buttons where the bar was.
+export function showsBottomBar(route, params) {
+  return BOTTOM_BAR_ROUTES.includes(route) && !(route === POS_ROUTES.UploadItems && params?.uploadStep === "check");
 }
 
 // With nothing behind the screen (a tab root, or the first screen after a reload) Back goes to Sell.
@@ -855,7 +860,7 @@ const SIDE_SECTIONS = Object.freeze({
   TodaysTransactions: "TodaysTransactions",
   MyMoney: "MyMoney", YouOweSuppliers: "MyMoney",
   MoreDetails: "MoreDetails", WhatSells: "MoreDetails", HowMyStockFared: "MoreDetails", CustomersAndSellers: "MoreDetails",
-  MyItems: "MyItems", EditItem: "MyItems", NewItem: "MyItems", DeleteItem: "MyItems", CountStock: "MyItems",
+  MyItems: "MyItems", EditItem: "MyItems", NewItem: "MyItems", DeleteItem: "MyItems", CountStock: "MyItems", UploadItems: "MyItems",
   YourStarterList: "MyItems", YourStarterListGrouped: "MyItems",
   SettingsProfitTools: "SettingsProfitTools", BackupRestore: "SettingsProfitTools", MyPlan: "SettingsProfitTools", PlanPayMethod: "SettingsProfitTools",
   PlanPayCash: "SettingsProfitTools", PlanPayMoMo: "SettingsProfitTools", PlanPayPhone: "SettingsProfitTools", PlanPaymentResult: "SettingsProfitTools",

@@ -1,7 +1,7 @@
 // The first-run setup: 21 How do you want to sell?, 35 What do you sell? and More categories. Loaded when they are opened
 // (lazyScreens.jsx, with the starter item names they show). 37 and 38, which Sell itself uses, are in SetupScreens.jsx.
 import { useEffect, useState } from "react";
-import { Calculator, Check, List, Search } from "lucide-react";
+import { Calculator, List, Search } from "lucide-react";
 import { getPreference, saveSellMode } from "../db/preferences.js";
 import { getMoreCategoryGroups, getPopularCategories, isSomethingElseOnly, searchStarterCategories, shouldGroupStarterList, STARTER_CATEGORIES } from "../db/starterItems.js";
 import { SECONDARY_TINT } from "./softTile.js";
@@ -11,6 +11,7 @@ import { ChoiceChip, LeaveButton, TickBadge, PosActionBar, PosPage, PosPrimaryBu
 import { useLayoutContext } from "./layout.js";
 import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { useBackBlock } from "./browserBack.js";
+import TickBox from "./TickBox.jsx";
 
 // Soft look run 3 (rules_global.visual_system points 2 and 3): a sell-mode tile is the tint at rest; chosen it
 // keeps its green fill with the 2px dark-green border and a tick. A 2px frame and 1px more padding keep the inside
@@ -129,9 +130,7 @@ function CategoryTile({ category, checked, disabled, onToggle }) {
       onClick={() => onToggle(category.id)}
       className={`flex min-h-[76px] items-center gap-2 rounded-2xl border-2 px-[13px] text-left text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-ring ${checked ? MODE_CHOSEN : MODE_REST}`}
     >
-      <span data-tick-box="" className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border-2 ${checked ? "border-primary bg-primary text-on-primary" : "border-slate-500"}`}>
-        {checked && <Check size={19} aria-hidden="true" />}
-      </span>
+      <TickBox small checked={checked} />
       {category.name}
     </button>
   );

@@ -13,6 +13,8 @@ export const screenLoaders = {
   money: () => import("./MyMoney.jsx"),
   settings: () => import("./settingsGroup.js"),
   items: () => import("./itemsGroup.js"),
+  // Its reader and its save are files of their own (src/upload), asked for by the screen.
+  upload: () => import("./UploadItems.jsx"),
   people: () => import("./peopleGroup.js"),
   credit: () => import("./creditGroup.js"),
   records: () => import("./recordsGroup.js"),

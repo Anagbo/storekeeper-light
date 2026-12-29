@@ -140,6 +140,7 @@ const PlanPaymentResult = lazyScreen("settings", "PlanPaymentResult");
 const ItemScreens = lazyScreen("items", "ItemScreens");
 const StockArrived = lazyScreen("items", "StockArrived");
 const CountStock = lazyScreen("items", "CountStock");
+const UploadItems = lazyScreen("upload", "default");
 const HowDoYouWantToSell = lazyScreen("items", "HowDoYouWantToSell");
 const WhatDoYouSell = lazyScreen("items", "WhatDoYouSell");
 const MoreCategories = lazyScreen("items", "MoreCategories");
@@ -1393,6 +1394,8 @@ export default function PosApp() {
     <StockArrived params={routeState.params} onBack={navigateBack} onSaved={finishStock} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.CountStock ? (
     <CountStock onBack={navigateBack} onSaved={returnToItemList} />
+  ) : route === POS_ROUTES.UploadItems ? (
+    <UploadItems params={routeState.params} shopName={shopName} onBack={navigateBack} onDone={() => returnToItemList()} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.ItemDeliveries ? (
     <ItemDeliveries key={routeState.params.itemId} itemId={routeState.params.itemId} onBack={navigateBack} />
   ) : route === POS_ROUTES.MoreDetails ? (
@@ -1535,7 +1538,7 @@ export default function PosApp() {
         </div>
       </div>
       {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
-      {!layout.wide && showsBottomBar(route) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
+      {!layout.wide && showsBottomBar(route, routeState.params) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
       {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && lockRow !== "unlock" && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {lockSheet === "set" && <SetLockPin onCancel={() => setLockSheet(null)} />}
