@@ -16,12 +16,20 @@ const BUTTONS = `(() => {
     const range = document.createRange();
     range.selectNodeContents(el);
     const words = range.getBoundingClientRect();
-    return { left: round(r.left), right: round(r.right), top: round(r.top), bottom: round(r.bottom), width: round(r.width), height: round(r.height), text: el.textContent.trim(), icon: !!el.querySelector("svg"), border: getComputedStyle(el).borderTopStyle, inside: words.left >= r.left + 1 && words.right <= r.right - 1 };
+    return { left: round(r.left), right: round(r.right), top: round(r.top), bottom: round(r.bottom), width: round(r.width), height: round(r.height), text: el.textContent.trim(), icon: !!el.querySelector("svg"), border: getComputedStyle(el).borderTopStyle, inside: words.left >= r.left + 1 && words.right <= r.right - 1, spare: Math.min(words.left - r.left, r.right - words.right) };
   };
   const all = (selector) => [...document.querySelectorAll(selector)].map(box);
   const rowsBox = document.querySelector("[data-items-rows]");
   const foot = document.querySelector("[data-items-foot]");
+  // What would be free at each side of the starter list button with its long words.
+  const starter = document.querySelector("[data-items-foot] [data-starter-list]");
+  const pen = document.createElement("canvas").getContext("2d");
+  if (starter) { const look = getComputedStyle(starter); pen.font = look.fontWeight + " " + look.fontSize + " " + look.fontFamily; }
+  const list = document.querySelector("[data-items-list]");
   return {
+    longWords: starter && pen.measureText("Add from starter list").width, longFree: starter && (starter.getBoundingClientRect().width - pen.measureText("Add from starter list").width) / 2,
+    listWidth: list && round(list.getBoundingClientRect().width),
+    labelLines: [...document.querySelectorAll("main [data-count-tile-label]")].map((el) => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => round(r.top / 4))).size; }),
     end: all("[data-list-end] button"), more: all("main [data-list-buttons] button"),
     foot: foot && box(foot), rowsBox: rowsBox && box(rowsBox), rows: all("main [data-item-row]"),
     panel: all("[data-items-none-buttons] button"), pageBottom: round(document.querySelector("[data-page-area]").getBoundingClientRect().bottom),
@@ -54,7 +62,7 @@ test("Items with 0, 1 and 7 items: where the buttons are", { skip: browser ? fal
         await waitFor(() => app.evaluate(`!!document.querySelector("[data-upload-items]")`), where);
         assertFits(await app.evaluate(LAYOUT), where);
         if (count < 7) await picture(app, `items-${count}-${size}`);
-        const { end, more, foot, panel, starters } = await app.evaluate(BUTTONS);
+        const { end, more, foot, panel, starters, longWords, longFree, listWidth, labelLines } = await app.evaluate(BUTTONS);
         assert.equal(starters, 0, `${where}: the starter list is nowhere else`);
         if (count === 0) {
           assert.equal(foot, null, where);
@@ -65,8 +73,13 @@ test("Items with 0, 1 and 7 items: where the buttons are", { skip: browser ? fal
           return;
         }
         const rail = width >= 768 && !isTable(size);
-        assert.deepEqual(end.map(({ text, border, icon }) => [text, border, icon]), [[rail ? "Starter list" : "Add from starter list", "dashed", false], ["Upload items", "dashed", !rail]], where);
+        // The short words where the long ones would have less than 12px free at each side.
+        assert.deepEqual(end.map(({ text, border, icon }) => [text, border, icon]), [[width >= 768 && longFree < 12 ? "Starter list" : "Add from starter list", "dashed", false], ["Upload items", "dashed", !rail]], `${where}: ${longFree}px free`);
         if (width >= 768) {
+          console.log(`${where}: list ${listWidth}px, the long words ${Math.round(longWords * 10) / 10}px, ${Math.round(longFree * 10) / 10}px free at each side: ${end[0].text}`);
+          assert.ok(end[0].spare >= 12, `${where}: 12px at each side of ${end[0].text}`);
+          if (rail) assert.equal(listWidth, width >= 1000 ? 340 : 260, `${where}: the list`);
+          if (width >= 1000) assert.deepEqual(new Set(labelLines), new Set([1]), `${where}: the count tiles' words on one line`);
           assertFootRow(end, foot, where);
           if (count === 1) assert.equal(more.length, 0, `${where}: no row for Show more`);
           return;

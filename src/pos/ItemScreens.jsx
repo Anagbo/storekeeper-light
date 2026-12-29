@@ -126,11 +126,25 @@ function ListEnd({ onStarterList, onUpload }) {
 }
 
 // The same on wide (point 4, 29 Dec 2026): a foot under the rows that never scrolls away, like the bar of the form beside
-// it. Show more and Show less, one alone as wide as the row; then the two buttons (edits). On the rail short, to fit 260px.
+// it. Show more and Show less, one alone as wide as the row; then the two buttons (edits). On the rail without the icon.
+// The starter list has its short words where the long ones would have less than 12px free at each side: the width of the
+// foot decides, not the window's (point 4). No ResizeObserver (tests): the short ones on the rail.
+const STARTER_WORDS_PX = 164;
+const STARTER_FOOT_PX = 2 * (STARTER_WORDS_PX + 2 * 12) + 8;
 function ItemsFoot({ limit, edits, rail, onStarterList, onUpload }) {
+  const [foot, setFoot] = useState(null);
+  const [short, setShort] = useState(rail);
+  useLayoutEffect(() => {
+    if (!foot || typeof ResizeObserver !== "function") return undefined;
+    const read = () => setShort(foot.clientWidth < STARTER_FOOT_PX);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(foot);
+    return () => observer.disconnect();
+  }, [foot]);
   if (!limit.more && !limit.less && !edits) return null;
   return (
-    <ListFoot data-items-foot="">
+    <ListFoot boxRef={setFoot} data-items-foot="">
       {(limit.more || limit.less) && (
         <FootRow data-list-buttons="">
           {limit.more && <PosSecondaryButton type="button" data-show-more="" onClick={limit.showMore} className={FOOT_BUTTON}>{t("whatSells.showMore")}</PosSecondaryButton>}
@@ -139,7 +153,7 @@ function ItemsFoot({ limit, edits, rail, onStarterList, onUpload }) {
       )}
       {edits && (
         <FootRow data-list-end="">
-          <AddButton dashed plus={false} data-starter-list="" aria-label={t("items.starterList")} onClick={onStarterList} className={FOOT_BUTTON}>{t(rail ? "items.starterShort" : "items.starterList")}</AddButton>
+          <AddButton dashed plus={false} data-starter-list="" aria-label={t("items.starterList")} onClick={onStarterList} className={FOOT_BUTTON}>{t(short ? "items.starterShort" : "items.starterList")}</AddButton>
           <AddButton dashed plus={false} data-upload-items="" onClick={onUpload} className={FOOT_BUTTON}>{!rail && <Upload size={22} aria-hidden="true" className="shrink-0" />}{t("upload.title")}</AddButton>
         </FootRow>
       )}
@@ -875,6 +889,10 @@ function StarterBrowse({ onBack, onAdd, dialog = false }) {
   );
 }
 
+// The columns of wide Items on the rail: a list of 260px, and of 340px from a window of 1000px (rules_global.items_page), so
+// that Low stock and None left stand on one line.
+const RAIL_COLUMNS = "grid-cols-[260px_minmax(0,1fr)] min-[1000px]:grid-cols-[340px_minmax(0,1fr)]";
+
 // Wide D8 (wide_layout.screens "39, 40, 41 Items", list_with_detail): one page on the 39 route when the
 // layout mode is not phone. Left: Find item and the rows (the list scrolls by itself). Right: Edit item
 // or New item, the phone's own form (ItemEditor pane). The selection is this route's own params
@@ -978,7 +996,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
       ) : (
       // wide_v2 G: view only is one 640px list, centred in the content area. The first item of a shop is typed in the
       // form alone, as wide as the panel it was opened from.
-      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 ${rail ? "gap-6" : "gap-4"} ${edits && !noItems ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : noItems ? "minmax(0, 700px)" : rail ? "260px minmax(0, 1fr)" : "clamp(355px, 36%, 400px) minmax(0, 1fr)" }}>
+      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 ${rail ? "gap-6" : "gap-4"} ${edits && !noItems ? (rail ? RAIL_COLUMNS : "") : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : noItems ? "minmax(0, 700px)" : rail ? undefined : "clamp(355px, 36%, 400px) minmax(0, 1fr)" }}>
         {!noItems && <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
           {result && <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />
