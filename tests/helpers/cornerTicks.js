@@ -11,7 +11,8 @@ const TICKS = `(() => {
     if (!tick && button.matches("[data-option-card], [role=radio]:not([data-look])")) continue;
     if (!tick) {
       tick = document.createElement("span");
-      tick.className = "h-4 w-4 " + (!button.matches("[data-chip]") ? "absolute right-1 top-1" : button.classList.contains("rounded-full!") ? "absolute right-2 -top-1" : "absolute right-0 -top-1");
+      // The payment tiles of the wide sale panel have it on the corner, like the chips (sell_payment_tiles_wide).
+      tick.className = "h-4 w-4 " + (!button.matches("[data-chip], [data-sale-panel] *") ? "absolute right-1 top-1" : button.classList.contains("rounded-full!") ? "absolute right-2 -top-1" : "absolute right-0 -top-1");
       button.append(tick);
     }
     const t = tick.getBoundingClientRect();

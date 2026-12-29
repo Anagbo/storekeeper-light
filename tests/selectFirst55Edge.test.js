@@ -14,7 +14,7 @@ const MEASURE = `(() => {
     const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
     const tick = el.querySelector("[data-tile-tick]"); const tr = tick && tick.getBoundingClientRect();
     return { name: el.getAttribute("aria-label") || el.textContent.replace(/\\s+/g, " ").trim(), pressed: el.getAttribute("aria-pressed") === "true", bg: cs.backgroundColor, border: cs.borderTopColor, borderStyle: cs.borderTopStyle, borderWidth: cs.borderTopWidth,
-      height: r.height, left: r.left, right: r.right, tick: Boolean(tick), tickSize: tr ? tr.width : 0, tickInside: tr ? tr.right <= r.right + 0.5 && tr.top >= r.top - 0.5 : false };
+      height: r.height, left: r.left, right: r.right, tick: Boolean(tick), tickSize: tr ? tr.width : 0, tickInside: tr ? tr.right <= r.right + 0.5 && tr.top >= r.top - (el.closest("[data-sale-panel]") ? 4.5 : 0.5) : false };
   };
   const tiles = [...document.querySelectorAll("[data-payment-tile], [data-split-55]")].filter(visible).map(read);
   const bottom = [...document.querySelectorAll("button")].filter((b) => visible(b) && /^(Done|Next)$/.test(b.textContent.replace(/\\s+/g, " ").trim())).map((b) => ({ text: b.textContent.replace(/\\s+/g, " ").trim(), check: Boolean(b.querySelector("svg")), height: b.getBoundingClientRect().height }));

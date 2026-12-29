@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import CustomerTile from "./CustomerTile.jsx";
 import SellModeSwitch, { sellColumns } from "./SellModeSwitch.jsx";
-import { Banknote, Check, Smartphone, UserRound } from "lucide-react";
+import { Banknote, Check, Smartphone, Split, UserRound } from "lucide-react";
 import { formatGhs } from "../lib/money.js";
-import { AddButton, PaymentTile, PosPage, PosPrimaryButton, SplitIcons } from "./PosComponents.jsx";
+import { AddButton, PaymentTile, PosPage, PosPrimaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
 import { posText as t } from "./startTexts.js";
 import { ItemSearch, keepTileClear, OwnerNeedsItems, SellTiles, StackedSaleLines, useSellCart } from "./SellItemsParts.jsx";
@@ -42,7 +42,10 @@ function totalFontSize(text) {
   return Math.max(28, Math.min(40, Math.floor(360 / (text.length * 0.62))));
 }
 
-const TILE_CLASS = "relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 text-[19px] font-button leading-tight";
+// rules_global.sell_payment_tiles_wide (29 Dec 2026): 56px, the icon beside the word on one line, the tick on the corner as
+// on Items and Amount (so nothing is clipped). Only these four; 55 on the phone and Collect keep the large tiles.
+const PAY_TILE = "h-14 min-h-14! flex-row! justify-center gap-2! overflow-visible! whitespace-nowrap px-1! text-[17px]! [&_[data-tile-tick]]:right-0 [&_[data-tile-tick]]:-top-1";
+const PAY_ICON = 22;
 
 // sell_tiles_four point 12: the switch and Find item stay at the top of the item column, white so no tile shows
 // through. 6px more below than the column's gap: a tile's Less pill takes a tap 18px above its tile.
@@ -130,18 +133,20 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
               <PaymentTile
                 key={value}
                 icon={Icon}
-                iconSize={30}
-                label={t(label)}
+                iconSize={PAY_ICON}
                 selected={paymentMethod === value}
                 disabled={value !== "cash" && (!hasCart || busy)}
                 aria-describedby={value !== "cash" && !hasCart && !busy ? "items-done-why" : undefined}
                 onClick={() => pay.choosePayment(value)}
-                className="min-h-[92px] gap-1.5! rounded-[18px]! px-2! text-[19px]! [&_[data-tile-tick]]:right-2.5 [&_[data-tile-tick]]:top-2"
-              />
+                className={PAY_TILE}
+              >
+                <span>{t(label)}</span>
+              </PaymentTile>
             ))}
-            <AddButton plus={false} size="tile" pressed={paymentMethod === "split"} aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} aria-describedby={!hasCart && !busy ? "items-done-why" : undefined} onClick={() => pay.choosePayment("split")} className={`${TILE_CLASS} px-2! text-[19px]! [&_[data-tile-tick]]:right-2.5 [&_[data-tile-tick]]:top-2 ${paymentMethod === "split" ? "bg-light!" : "hover:bg-light-hover"}`}>
-              <SplitIcons withOwe size={24} />
-              <span className="w-full min-w-0 text-center">{t("review.split")}</span>
+            <AddButton plus={false} size="tile" pressed={paymentMethod === "split"} aria-label={t("review.split")} data-split-55="" disabled={!hasCart || busy} aria-describedby={!hasCart && !busy ? "items-done-why" : undefined} onClick={() => pay.choosePayment("split")} className={`${PAY_TILE} ${paymentMethod === "split" ? "bg-light!" : "hover:bg-light-hover"}`}>
+              {/* One icon that says split, turned so that it points to the right. */}
+              <Split size={PAY_ICON} aria-hidden="true" className="shrink-0 rotate-90" />
+              <span>{t("review.split")}</span>
             </AddButton>
           </div>
           <OverStockNotice {...sale.tapped} />
@@ -150,8 +155,8 @@ export default function SellWithItemsWide({ params = {}, layout, itemsRequired =
           <SaveAttemptNotice saveAttempt={pay.saveAttempt} busy={busy} onTryAgain={() => void pay.saveSale(true)} />
           <div className="flex flex-col gap-2 pt-2">
             {/* one_path_select_first 3: Done (check icon) saves for Cash; Next (saves nothing) for MoMo, Owe and Split. */}
-            <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-[76px] min-h-0 rounded-[18px] border-0 text-[26px] enabled:hover:bg-primary-pressed">
-              {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={30} aria-hidden="true" /> {t("sell.done")}</> : t("credit.next")}
+            <PosPrimaryButton type="button" onClick={pay.continueSale} disabled={doneDisabled} aria-describedby={doneDisabled && !busy ? "items-done-why" : undefined} className="h-14 enabled:hover:bg-primary-pressed">
+              {busy ? t("sell.saving") : paymentMethod === "cash" ? <><Check size={24} aria-hidden="true" /> {t("sell.done")}</> : t("credit.next")}
             </PosPrimaryButton>
             <p id="items-done-why" className="min-h-[26px] text-center text-helper text-slate-600">{doneDisabled && !busy ? t(itemsRequired ? "sellItems.addItemToContinue" : "sellItems.doneWhy") : ""}</p>
           </div>
