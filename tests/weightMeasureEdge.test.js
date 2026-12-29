@@ -44,7 +44,52 @@ const FIRST_TAP = `(() => {
   requestAnimationFrame(look);
 })();`;
 
+// A shop with two price levels, Rice, and Ama who owes: the parts of a sale that are loaded on a tap.
+const LEVEL_SHOP = `
+  const shopId = await openFreshShop();
+  const level = (id, name, sort, isBase = false) => ({ id, name, isBase, sort, archivedAt: null, createdAt: 1, updatedAt: 1, shopId });
+  await db.priceLevels.bulkAdd([level("base", null, 0, true), level("w", "Wholesale", 1)]);
+  await createProduct({ name: "Rice", pricePesewas: 500 });
+  await recordCreditSale({ amountPesewas: 300, name: "Ama", customerPriceLevelId: "w" });`;
+const SALE_ROUNDS = 5;
+
 const middle = (numbers) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)];
+
+// The first tap of an app start on each: the file comes from the phone, as in a shop with or without a network.
+test("milliseconds from the tap in a sale to Who owes you and to the Sell customer sheet (timed at 6x slowdown)", { skip, timeout: 600_000 }, async (t) => {
+  const site = createSite(await buildApp());
+  await withEdgeApp({ seeds: { levels: LEVEL_SHOP }, site }, async (app) => {
+    await app.open("levels", 390, 844);
+    await app.visit();
+    await app.evaluate(WORKER_READY);
+    site.offline = true;
+    // Timed: from the click to the first frame that shows it.
+    const timed = (control, shown) => app.evaluate(`new Promise((resolve, reject) => {
+      const start = performance.now();
+      ${control}.click();
+      const look = () => (${shown}) ? resolve(performance.now() - start) : performance.now() - start > 20000 ? reject(new Error("not shown")) : requestAnimationFrame(look);
+      look();
+    })`);
+    const startSale = async () => {
+      await app.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+      await app.visit();
+      await app.click("^Rice, ");
+      await app.shows("Next · ₵5\\.00$");
+      await sleep(500);
+    };
+    const results = { owes: [], sheet: [] };
+    for (let round = 0; round < SALE_ROUNDS; round += 1) {
+      await startSale();
+      results.sheet.push(await timed(`document.querySelector("[data-customer-tile]")`, `document.querySelector("[data-customer-sheet]")`));
+      await startSale();
+      await app.click("^Next · ");
+      await app.click("^Owe$");
+      await sleep(300);
+      results.owes.push(await timed(`[...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Next" && !button.disabled)`, `document.querySelector("main")?.textContent.includes("New person")`));
+    }
+    for (const [name, times] of Object.entries(results)) t.diagnostic(`${name}: middle ${Math.round(middle(times))} ms (${times.map(Math.round).join(", ")})`);
+  });
+});
 
 test("seconds to Sell and memory of the production build (timed at 6x slowdown)", { skip, timeout: 600_000 }, async (t) => {
   const site = createSite(await buildApp());
