@@ -193,13 +193,13 @@ function CheckList({ kind, view, onHand, listKey, mayCost, ticks, locked, onTick
   // A value as it was typed may be any text: it wraps, and never makes its column wider.
   const typed = (row, text) => (row.group === "leftOut" ? <span className="inline-block max-w-28 whitespace-normal [overflow-wrap:anywhere]">{text}</span> : text);
 
-  const quantity = { id: "quantity", head: t("deliveries.quantity") };
-  const cost = mayCost ? [{ id: "cost", head: t("upload.cost") }] : [];
   const columns = table
     ? [
       ...(view.rows.some(hasBox) ? [{ id: "tick" }] : []),
       { id: "name", head: t("items.name"), main: true },
-      ...(stock ? [quantity, ...cost, { id: "price", head: t("stock.newPrice") }] : [{ id: "price", head: t("upload.price") }, ...cost, quantity]),
+      ...(stock ? [{ id: "quantity", head: t("deliveries.quantity") }] : [{ id: "price", head: t("upload.price") }]),
+      ...(mayCost ? [{ id: "cost", head: t("upload.cost") }] : []),
+      ...(stock ? [{ id: "price", head: t("stock.newPrice") }] : [{ id: "quantity", head: t("deliveries.quantity") }]),
       { id: "tag", words: true }
     ]
     : [{ id: "name", main: true }, { id: "tag", words: true }];

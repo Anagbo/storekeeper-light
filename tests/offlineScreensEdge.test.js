@@ -7,6 +7,7 @@ import { buildApp, createSite, WORKER_READY } from "./helpers/builtApp.js";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { has, mainHas, RICE_SHOP, saleStillThere, startSale } from "./helpers/edgeSale.js";
 import { chooseFile, csv, newRows, openUpload, savedItems, shopItems, step, uploadFolder } from "./helpers/uploadScreen.js";
+import { openStockArrived, openUploadStock, stockCsv } from "./helpers/uploadStock.js";
 
 // The screens that are not in the first load (src/pos/lazyScreens.jsx), in the production build in real Edge at 340px:
 // with no network after the first visit one screen of every group opens and the sale in progress stays; and a file that
@@ -140,7 +141,7 @@ test("no network after the first visit: Customers, a customer’s form, Prices, 
 // Upload items (95): the screen, its reader and its save are files of their own, asked for when the screen is opened.
 const UPLOAD_FILES = `[...new Set(performance.getEntriesByType("resource").map(({ name }) => /\\/assets\\/(UploadItems|readUpload|saveUpload)-[^/]+\\.js$/.exec(name)?.[1]).filter(Boolean))].sort()`;
 
-test("no network after the first visit: a file is chosen, checked and saved on Upload items", { skip, timeout: 300_000 }, async () => {
+test("no network after the first visit: a file is chosen, checked and saved on Upload items and on Upload stock", { skip, timeout: 300_000 }, async () => {
   const site = createSite(await theBuild());
   const folder = uploadFolder();
   try {
@@ -161,6 +162,20 @@ test("no network after the first visit: a file is chosen, checked and saved on U
       await step(app, "saved");
       assert.deepEqual(await app.evaluate(UPLOAD_FILES), ["UploadItems", "readUpload", "saveUpload"]);
       assert.deepEqual((await savedItems(app))["New item 003"], { price: 2500, cost: 1800 });
+
+      // Upload stock (96), the same files of the build: 40 of each new item, and 24 more of one at another cost.
+      await app.click("^Done$");
+      await openUploadStock(app);
+      await chooseFile(app, folder.file("stock.csv", stockCsv([["New item 003", "24", "19.00", "26.00"]])));
+      await step(app, "check");
+      assert.equal(await app.evaluate(`document.querySelector("[data-upload-row] [data-upload-arrived]").textContent`), "+24");
+      await app.click("^Save 1 item$");
+      await step(app, "saved");
+      assert.deepEqual((await savedItems(app))["New item 003"], { price: 2600, cost: 1900 });
+      await app.click("^Done$");
+      await openStockArrived(app);
+      await app.click("^New item 003, ");
+      assert.equal(await waitFor(() => app.evaluate(`document.querySelector('[data-stock-line="New item 003"] [data-before-after]')?.textContent.trim()`), "the line of the item"), "64 → 65");
     });
   } finally {
     rmSync(folder.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });

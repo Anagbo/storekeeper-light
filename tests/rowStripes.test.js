@@ -93,7 +93,8 @@ const COLUMNS = {
   "pos/ProfitDetails.jsx": [["Item", "Quantity", "Sold", "Paid for one", "Profit"]], // point 9, as the next two
   "pos/RunningOutSoon.jsx": [["Item", "Days left", "Left"]],
   "pos/SellersCard.jsx": [["Seller", "Sales", "Amount"]],
-  "pos/UploadItems.jsx": [["Item name", "Selling price", "Cost", "Quantity"]],
+  // One table for two files. Items: Item name, Selling price, Cost, Quantity; stock: Item name, Quantity, Cost, New selling price.
+  "pos/UploadItems.jsx": [["Item name", "Quantity", "Selling price", "Cost", "New selling price", "Quantity"]],
   "pos/WhatSells.jsx": [["Item", "Sold", "Sales"], ["Item", "Left", "Last sold"]] // the second: Not sold in 30 days
 };
 // Selling price and Cost: the column names of the items file, which the owner approved on 29 Dec 2026.

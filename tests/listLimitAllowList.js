@@ -22,6 +22,7 @@ export const ALLOW = {
   "ItemScreens.jsx items": "setup and starter pickers",
   "ItemScreens.jsx filteredItems.slice(0, limit.shown)": "limited: useLimit of the shared part, with Show more and Show less in the pinned foot of Items",
   "UploadItems.jsx notes": "the notes of one save, a line each",
+  "UploadItems.jsx names": "the names of the rows left out: three at most, then “and {n} more”",
   "FirstRunScreens.jsx found": "setup and starter pickers",
   "FirstRunScreens.jsx getPopularCategories()": "setup and starter pickers",
   "FirstRunScreens.jsx getMoreCategoryGroups()": "setup and starter pickers",
