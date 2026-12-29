@@ -47,7 +47,8 @@ test("the bar is shown on exactly the screens whose wiring says bottom_bar", () 
   }
   const withBar = Object.entries(wiring.screens).filter(([, screen]) => screen.bottom_bar).map(([id]) => id).sort();
   // layout_v2 point 5 (V2-3b, 18 Dec 2026): My money 33 is the Money slot's root; its own flag now says so.
-  assert.deepEqual(withBar, ["15", "20", "22", "24", "25", "32", "33", "39"], "the contract's per-screen flags list the bar on 15, 20, 22, 24, 25, 32, 33 and 39");
+  // Upload items 95 (29 Dec 2026).
+  assert.deepEqual(withBar, ["15", "20", "22", "24", "25", "32", "33", "39", "95"], "the contract's per-screen flags list the bar on 15, 20, 22, 24, 25, 32, 33, 39 and 95");
 });
 
 test("no other route shows the bar, including the flow, setup and planned screens", () => {
@@ -56,14 +57,20 @@ test("no other route shows the bar, including the flow, setup and planned screen
   // 24 and 25.
   assert.deepEqual(shown, [
     POS_ROUTES.CollectPayment, POS_ROUTES.Home, POS_ROUTES.MyItems, POS_ROUTES.MyMoney, POS_ROUTES.PeopleWhoOweYou,
-    POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.TodaysTransactions
+    POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.TodaysTransactions, POS_ROUTES.UploadItems
   ].sort());
+});
+
+test("Upload items (95): the bar on Choose file and on the result, not on the check list, which has its own two buttons", () => {
+  const steps = [undefined, "choose", "check", "saved"];
+  assert.deepEqual(steps.map((uploadStep) => showsBottomBar(POS_ROUTES.UploadItems, { uploadStep })), [true, true, false, true]);
+  assert.equal(showsBottomBar(POS_ROUTES.MyItems, { uploadStep: "check" }), true, "no other screen");
 });
 
 test("the app draws the bar from that same rule, and keeps the header and the side menu", () => {
   const app = read("src/pos/PosApp.jsx");
   // layout_v2 point 7 (V2-2): the same rule, and the bar also hides while a text field on Sell has focus.
-  assert.match(app, /showsBottomBar\(route\) && !typingOnSell && <PosBottomNav/);
+  assert.match(app, /showsBottomBar\(route, routeState\.params\) && !typingOnSell && <PosBottomNav/);
   assert.doesNotMatch(app, /!isFocusedCollectionScreen && !isSetupFlow && <PosBottomNav/);
   assert.match(app, /<PosBottomNav/);
   // layout_v2 point 3 (17 Dec 2026): the header has no Home tile; the account button opens the sheet.
@@ -72,7 +79,7 @@ test("the app draws the bar from that same rule, and keeps the header and the si
   // wide_layout (21 Nov 2026): the phone layout (below 768px, layout.js) draws the header and the bar;
   // Wide screens draw the rail or sidebar instead. Full-screen auth routes can hide navigation.
   assert.match(app, /\{!layout\.wide && [^\n]*\(\s*<PosHeader/);
-  assert.match(app, /\{!layout\.wide && showsBottomBar\(route\) && !typingOnSell && <PosBottomNav/);
+  assert.match(app, /\{!layout\.wide && showsBottomBar\(route, routeState\.params\) && !typingOnSell && <PosBottomNav/);
   assert.match(app, /layout\.wide &&[\s\S]{0,80}<PosSideNav/);
 });
 

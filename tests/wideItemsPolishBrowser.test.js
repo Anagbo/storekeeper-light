@@ -23,7 +23,8 @@ const PANE = `(() => {
 })()`;
 
 const TOP = `(() => {
-  const btn = (re) => [...document.querySelectorAll("[data-items-top] button")].find((b) => re.test(b.getAttribute("aria-label") || b.textContent.trim()));
+  // The starter list is in the foot of the list since 29 Dec 2026 (items_page point 4).
+  const btn = (re) => [...document.querySelectorAll("[data-items-top] button, [data-items-foot] button")].find((b) => re.test(b.getAttribute("aria-label") || b.textContent.trim()));
   const nw = btn(/New item/), st = btn(/starter list|Starter list/i);
   const s = (b) => { const c = getComputedStyle(b); return { bg: c.backgroundColor, border: c.borderTopColor, pressed: b.getAttribute("aria-pressed"), look: b.dataset.look, focused: document.activeElement === b, label: b.textContent.trim() }; };
   const save = document.querySelector("[data-items-pane] button[type=submit]");

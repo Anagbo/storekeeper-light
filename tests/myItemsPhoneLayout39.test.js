@@ -71,11 +71,11 @@ test("39 phone, no items: one panel with the two buttons one under the other, no
       const found = await app.evaluate(`(() => {
         document.getAnimations().forEach((a) => { try { a.finish(); } catch {} });
         const buttons = [...document.querySelectorAll("main button")];
-        const [starter, add] = buttons.map((b) => b.getBoundingClientRect());
+        const [starter, upload, add] = buttons.map((b) => b.getBoundingClientRect());
         const hint = document.querySelector("[data-empty-hint]").getBoundingClientRect();
-        return { inputs: document.querySelectorAll("main input").length, inTitle: document.querySelectorAll("[data-header-bar] button").length, texts: buttons.map((b) => b.textContent.trim()), gaps: [starter.top - hint.bottom, add.top - starter.bottom], widths: [starter.width, add.width, hint.width], heights: [starter.height, add.height], page: document.documentElement.scrollWidth - innerWidth };
+        return { inputs: document.querySelectorAll("main input").length, inTitle: document.querySelectorAll("[data-header-bar] button").length, texts: buttons.map((b) => b.textContent.trim()), gaps: [starter.top - hint.bottom, upload.top - starter.bottom, add.top - upload.bottom], widths: [starter.width, upload.width, add.width, hint.width], heights: [starter.height, upload.height, add.height], page: document.documentElement.scrollWidth - innerWidth };
       })()`);
-      assert.deepEqual([found.inputs, found.inTitle, found.texts], [0, 0, ["Add from starter list", "+ New item"]], `${width}px`);
+      assert.deepEqual([found.inputs, found.inTitle, found.texts], [0, 0, ["Add from starter list", "Upload items", "+ New item"]], `${width}px`);
       assert.ok(found.gaps.every((gap) => gap >= 8 && gap <= 16), `${width}px: under the hint and each other (${found.gaps})`);
       assert.ok(found.widths.every((one) => Math.abs(one - found.widths[0]) < 0.5) && found.heights.every((one) => one >= 51.5) && found.page <= 0, `${width}px: as wide as the panel (${JSON.stringify(found)})`);
       await app.click("^New item$|New item$");
@@ -132,6 +132,7 @@ const AT_END = `(() => {
   const bar = document.querySelector("[data-stock-buttons]");
   const row = buttons.filter((b) => /^Item [0-9]/.test(b.textContent)).at(-1);
   const starter = buttons.find((b) => /Add from starter list$/.test(b.textContent.trim()));
+  const upload = buttons.find((b) => b.textContent.trim() === "Upload items");
   const hit = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
   const style = bar && getComputedStyle(bar);
   return {
@@ -140,6 +141,7 @@ const AT_END = `(() => {
     buttons: bar ? [...bar.querySelectorAll("button")].map((b) => ({ ...box(b), text: b.textContent.trim(), look: b.dataset.look, background: getComputedStyle(b).backgroundColor, cut: b.scrollWidth > b.clientWidth + 0.5, hit: hit(b) })) : [],
     row: row && { ...box(row), hit: hit(row) },
     starter: starter && { ...box(starter), hit: hit(starter) },
+    upload: upload && { ...box(upload), hit: hit(upload) },
     stockButtons: buttons.filter((b) => /^(Stock arrived|Count stock)$/.test(b.textContent.trim())).length,
     page: document.documentElement.scrollWidth - innerWidth,
     tabTop: document.querySelector("[data-tab-bar]")?.getBoundingClientRect().top ?? innerHeight,
@@ -149,7 +151,9 @@ const AT_END = `(() => {
 
 test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end scrolls clear above it", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    const check = (found, at) => {
+    // Upload items ends the list, under the starter list (items_page point 4, 29 Dec 2026); in half a screen the last row
+    // is above both, and no longer in view with them.
+    const check = (found, at, parts = ["row", "starter", "upload"]) => {
       // V2-2 H: the bar is in the page column, directly ABOVE the tab bar (it was fixed to the screen bottom, under
       // the tab bar, so a tap on Stock arrived landed on the Items tab). Full width, its bottom on the top of the Sell
       // circle's 8px float clearance over the tab bar (V2-3b).
@@ -159,7 +163,7 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
       for (const b of found.buttons) assert.ok(Math.abs(b.height - 48) < 0.5 && !b.cut && b.hit && b.look === "other" && b.background === TINT_BG, `${at}: ${JSON.stringify(b)}`);
       assert.ok(Math.abs(found.buttons[0].width - found.buttons[1].width) < 0.5, `${at}: equal widths`);
       assert.equal(found.stockButtons, 2, `${at}: only in the bar`);
-      for (const part of ["row", "starter"]) assert.ok(found[part].bottom <= found.bar.top + 0.5 && found[part].top >= 0 && found[part].hit, `${at}: the last ${part} is whole above the bar (${JSON.stringify(found[part])})`);
+      for (const part of parts) assert.ok(found[part].bottom <= found.bar.top + 0.5 && found[part].top >= 0 && found[part].hit, `${at}: the last ${part} is whole above the bar (${JSON.stringify(found[part])})`);
       assert.ok(found.page <= 0, `${at}: no sideways scroll`);
     };
     for (const width of [340, 390, 411]) {
@@ -172,7 +176,7 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
       await showAll(app);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 20`), "20 items");
       await app.evaluate(`document.querySelector("main input").focus()`);
-      check(await app.evaluate(AT_END), `${width}px, keyboard`);
+      check(await app.evaluate(AT_END), `${width}px, keyboard`, ["starter", "upload"]);
 
       await openItems(app, "none", width);
       const none = await app.evaluate(AT_END);
@@ -188,7 +192,7 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
   });
 });
 
-test("39 wide at 768 and 1280: no bottom bar; the header row keeps its four buttons", { skip, timeout: 600_000 }, async () => {
+test("39 wide at 768 and 1280: no bottom bar; the header row keeps its three buttons", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [768, 1280]) {
       await app.open("five", width, 800);
@@ -201,7 +205,8 @@ test("39 wide at 768 and 1280: no bottom bar; the header row keeps its four butt
         dimmed: document.querySelectorAll("[data-dimmed]").length
       })`);
       // rules_global.count_tiles: no tile is dimmed, wide neither.
-      assert.deepEqual(wide, { header: ["Stock arrived", "Count stock", "Add from starter list", "New item"], bar: 0, fixed: 0, dimmed: 0 }, `${width}px`);
+      // The starter list went to the foot of the list (items_page point 4, 29 Dec 2026).
+      assert.deepEqual(wide, { header: ["Stock arrived", "Count stock", "New item"], bar: 0, fixed: 0, dimmed: 0 }, `${width}px`);
     }
   });
 });

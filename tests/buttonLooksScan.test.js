@@ -101,7 +101,9 @@ const ACTIONS = [
   ["45 + New supplier (radio)", "SupplierScreens.jsx", "AddButton", /role="radio"/, /t\("expense\.newSupplierRow"\)/],
   ["28 + Add phone", "DebtCollection.jsx", "AddButton", /setContactEditorOpen/, /t\("collect\.addPhoneForReceipt"\)/],
   ["39 + New item", "ItemScreens.jsx", "AddButton", /"NewItem"/, /t\("items\.new"\)/],
-  ["39 + Add from starter list", "ItemScreens.jsx", "AddButton", /"YourStarterList"/, /t\("items\.starterList"\)/],
+  // The two that end the list of Items, dashed and without a + (rules_global.items_page point 4, 29 Dec 2026).
+  ["39 Add from starter list", "ItemScreens.jsx", "AddButton", /dashed plus=\{false\} data-starter-list=""/, /t\("items\.starterList"\)/],
+  ["39 Upload items", "ItemScreens.jsx", "AddButton", /dashed plus=\{false\} data-upload-items=""/, /t\("upload\.title"\)/],
   // 22 Today’s transactions: no button any more (rules_global.home_layout point 5, 20 Dec 2026): a row of the Today
   // card or the Latest card instead (homeLayout.test.js).
   ["25 See {Name}’s details", "DebtCollection.jsx", "PosSecondaryButton", /debtId: debt\.id/, /t\("collect\.seeDetails"/],

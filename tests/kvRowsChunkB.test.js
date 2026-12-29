@@ -181,19 +181,22 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
     if (result.page === "39 empty") {
       assert.ok(result.hint, `${where}: the hint`);
       assert.equal(result.hint.font, "17px");
-      // rules_global.items_page point 3 (24 Dec 2026): no Find item; the two buttons of one width under the hint.
+      // rules_global.items_page point 3 (29 Dec 2026): no Find item; the three buttons of one width under the hint.
       assert.equal(result.hint.input, false, `${where}: no Find item`);
-      const [starter, add, ...others] = result.buttons;
-      assert.deepEqual([starter.text, add.text, others.length], ["Add from starter list", "+ New item", 0], `${where}: the two buttons and nothing else`);
-      assert.ok(starter.box.top >= result.hint.box.bottom && add.box.top - starter.box.bottom >= 8 && add.box.top - starter.box.bottom < 16, `${where}: one under the other, under the hint`);
-      assert.ok(Math.abs(add.box.width - starter.box.width) < 0.5, `${where}: one width`);
-      for (const button of [starter, add]) assert.equal(button.lines, 1, `${where} / ${button.text}: one line`);
+      assert.deepEqual(result.buttons.map((button) => button.text), ["Add from starter list", "Upload items", "+ New item"], `${where}: the three buttons and nothing else`);
+      let above = result.hint.box.bottom - 8;
+      for (const [index, button] of result.buttons.entries()) {
+        assert.ok(button.box.top - above >= 8 && (index === 0 || button.box.top - above < 16), `${where}: one under the other, under the hint`);
+        assert.ok(Math.abs(button.box.width - result.buttons[0].box.width) < 0.5, `${where}: one width`);
+        assert.equal(button.lines, 1, `${where} / ${button.text}: one line`);
+        above = button.box.bottom;
+      }
     }
     if (result.page === "39 items") {
       assert.equal(result.hint, null, `${where}: no hint with items`);
       // The bottom bar (Stock arrived, Count stock) comes after the page's own controls.
       const last = result.buttons.filter((button) => !/^(Stock arrived|Count stock)$/.test(button.text)).at(-1);
-      assert.match(last.text, /Add from starter list$/, `${where}: the starter list button is last`);
+      assert.equal(last.text, "Upload items", `${where}: Upload items is last, after the starter list (items_page point 4)`);
     }
     if (result.page === "24") {
       for (const tile of result.tiles) {

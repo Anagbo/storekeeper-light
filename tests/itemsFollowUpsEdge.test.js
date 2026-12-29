@@ -184,7 +184,7 @@ const STARTER = `(() => {
   const names = [...main.querySelectorAll("[data-item-name]")].filter((el) => el.offsetParent);
   if (!button) return { shown: false, rows: names.length };
   const top = button.getBoundingClientRect().top;
-  return { shown: true, rows: names.length, afterList: names.every((el) => el.getBoundingClientRect().bottom <= top), aboveList: names.every((el) => el.getBoundingClientRect().top > top) };
+  return { shown: true, rows: names.length, afterList: names.every((el) => el.getBoundingClientRect().bottom <= top), inFoot: !!button.closest("[data-items-foot]") };
 })()`;
 test("Add from starter list with 25 items, at 360 and 1280px; what the shop has is marked Added there (point 4)", { skip, timeout: 300_000 }, async () => {
   await inShops(async (app) => {
@@ -192,11 +192,11 @@ test("Add from starter list with 25 items, at 360 and 1280px; what the shop has 
       const at = `${width}px`;
       await openItems(app, "owner", width, height);
       const all = await app.evaluate(STARTER);
-      assert.ok(all.shown && all.rows > 0 && (width < 768 ? all.afterList : all.aboveList), `${at}: at the end of the list, in the header on wide (${JSON.stringify(all)})`);
+      // On wide it stands in the pinned foot under the rows (items_page point 4, 29 Dec 2026; it was in the header).
+      assert.ok(all.shown && all.rows > 0 && (width < 768 ? all.afterList : all.inFoot), `${at}: at the end of the list, in the foot on wide (${JSON.stringify(all)})`);
       await app.click("None left$");
       const none = await waitFor(async () => { const seen = await app.evaluate(STARTER); return seen.rows === 0 && seen; }, `${at}: nothing under None left`);
-      // On wide the button is in the header, not under the line.
-      if (width < 768) assert.equal(none.shown, false, `${at}: not under the empty line`);
+      assert.equal(none.shown, false, `${at}: not under the empty line`);
       await app.click("^All( items)?\\b");
       await waitFor(async () => (await app.evaluate(STARTER)).rows > 0, `${at}: the list again`);
 

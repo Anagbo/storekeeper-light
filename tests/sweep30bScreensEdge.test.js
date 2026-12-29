@@ -160,12 +160,13 @@ test("Items: names on two lines, never cut, and the wide list as tall as the win
       assert.deepEqual(names.filter((one) => one.cut || one.lines > 2), [], `${at}: every name`);
       await noSidewaysScroll(app, at);
       if (width < 1024) continue;
-      const rows = await box(app, "[data-items-rows]"), pane = await box(app, "[data-items-detail]");
-      assert.ok(Math.abs(rows.bottom - 4 - pane.bottom) <= 1, `${at}: the list ends where the pane ends (${rows.bottom - 4}, ${pane.bottom})`);
-      assert.ok(await app.evaluate(`!!document.querySelector("[data-items-rows] [data-show-more]")`), `${at}: Show more at its end`);
+      // The foot (Show more and the two buttons) ends where the pane ends, under the rows (items_page point 4, 29 Dec 2026).
+      const rows = await box(app, "[data-items-rows]"), foot = await box(app, "[data-items-foot]"), pane = await box(app, "[data-items-detail]");
+      assert.ok(Math.abs(foot.bottom - pane.bottom) <= 1 && rows.bottom <= foot.top, `${at}: the foot ends where the pane ends (${foot.bottom}, ${pane.bottom})`);
+      assert.ok(await app.evaluate(`!!document.querySelector("[data-items-foot] [data-show-more]")`), `${at}: Show more in it`);
       if (height === 1080) {
-        const more = await box(app, "[data-items-rows] [data-show-more]");
-        assert.ok(names.length > 5 && rows.bottom - more.bottom < 100 && more.bottom <= rows.bottom, `${at}: the ${names.length} rows and Show more fill it (${more.bottom} of ${rows.bottom})`);
+        const last = await app.evaluate(`[...document.querySelectorAll("[data-item-row]")].at(-1).getBoundingClientRect().bottom`);
+        assert.ok(names.length > 5 && last <= rows.bottom && rows.bottom - last < 100, `${at}: the ${names.length} rows fill the list (${last} of ${rows.bottom})`);
       }
     }
   });
@@ -353,7 +354,7 @@ test("Items at 1280px: the first item is open; Cancel is off, on after a change,
   });
 });
 
-test("Items with no items at 340, 360, 1024 and 1280px: one panel, two equal buttons and nothing else (items_page 3)", { skip, timeout: 300_000 }, async () => {
+test("Items with no items at 340, 360, 1024 and 1280px: one panel, three equal buttons and nothing else (items_page 3)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const [width, height] of [PHONE, [360, 740], [1024, 768], [1280, 720]]) {
       const at = `${width}px`;
@@ -365,16 +366,18 @@ test("Items with no items at 340, 360, 1024 and 1280px: one panel, two equal but
         const buttons = [...main.querySelectorAll("button")].filter((b) => b.getClientRects().length);
         return { inputs: main.querySelectorAll("input").length, tiles: main.querySelectorAll("[data-item-filter]").length, names: buttons.map((b) => b.textContent.trim()), buttons: buttons.map(place), panel: place(document.querySelector("[data-items-none-panel]")), main: place(main), words: main.querySelector("[data-empty-hint]").textContent };
       })()`);
-      assert.deepEqual([seen.inputs, seen.tiles, seen.names], [0, 0, ["Add from starter list", "+ New item"]], at);
+      assert.deepEqual([seen.inputs, seen.tiles, seen.names], [0, 0, ["Add from starter list", "Upload items", "+ New item"]], at);
       assert.equal(seen.words, "You have no items yet. Add one or choose from the starter list.");
-      const [starter, add] = seen.buttons;
-      assert.ok(Math.abs(starter.width - add.width) < 0.5 && Math.abs(starter.height - add.height) < 0.5 && add.height >= 55.5 && !starter.cut && !add.cut, `${at}: equal buttons (${JSON.stringify(seen.buttons)})`);
+      const [first, ...others] = seen.buttons;
+      assert.ok(seen.buttons.every((one) => Math.abs(first.width - one.width) < 0.5 && Math.abs(first.height - one.height) < 0.5 && one.height >= 55.5 && !one.cut), `${at}: equal buttons (${JSON.stringify(seen.buttons)})`);
       assert.ok(Math.abs(seen.panel.left + seen.panel.right - seen.main.left - seen.main.right) < 2, `${at}: the panel is centred`);
-      if (width < 768) assert.ok(add.top >= starter.bottom, `${at}: one under the other`);
-      else {
-        assert.ok(Math.abs(add.top - starter.top) < 1 && add.left > starter.right, `${at}: beside each other`);
-        assert.ok(Math.abs(seen.panel.width - 700) < 1, `${at}: a 700px panel (${seen.panel.width})`);
-      }
+      // Beside each other from 1280px; below it stacked, on the rail too (29 Dec 2026).
+      others.forEach((one, index) => {
+        const before = seen.buttons[index];
+        if (width < 1280) assert.ok(one.top >= before.bottom, `${at}: one under the other`);
+        else assert.ok(Math.abs(one.top - before.top) < 1 && one.left > before.right, `${at}: beside each other`);
+      });
+      if (width >= 768) assert.ok(Math.abs(seen.panel.width - 700) < 1, `${at}: a 700px panel (${seen.panel.width})`);
       await noSidewaysScroll(app, at);
     }
   });

@@ -62,38 +62,41 @@ const tap = (app, selector, what) => waitFor(() => app.evaluate(`(() => {
 
 const rowsAre = (app, rows, count, what) => waitFor(async () => { const m = await app.evaluate(MEASURE(rows)); return m.rows === count ? m : null; }, `${what}: ${count} rows`);
 
-function checkButtons(at, m, width) {
+// foot: the pinned foot of wide Items, 48px high; its widths are in itemsListEndSizesEdge.test.js.
+function checkButtons(at, m, width, foot = false) {
   for (const [name, b] of [["Show more", m.more], ["Show less", m.less]]) {
     if (!b) continue;
-    assert.ok(b.height >= 55.5 && b.height <= 57, `${at}: ${name} is 56px (${b.height})`);
+    const height = foot ? 48 : 56;
+    assert.ok(b.height >= height - 0.5 && b.height <= height + 1, `${at}: ${name} is ${height}px (${b.height})`);
     assert.ok(b.left >= 0 && b.right <= width, `${at}: ${name} inside the screen`);
-    if (width > 768) assert.ok(b.width <= 240.5, `${at}: ${name} is 240px at most (${b.width})`);
+    if (width > 768 && !foot) assert.ok(b.width <= 240.5, `${at}: ${name} is 240px at most (${b.width})`);
   }
   assert.ok(m.sw <= m.iw, `${at}: no sideways scroll (${m.sw})`);
 }
 
-// The wide Items list opens with as many rows as its box holds above Show more, 5 at least (sweep_30b point U30(6)).
+// The wide Items list opens with as many rows as its box holds, 5 at least (sweep_30b point U30(6)). Show more is in the
+// foot under that box (items_page point 4, 29 Dec 2026).
 async function rowsInTheBox(app, at, rows) {
   const seen = await waitFor(() => app.evaluate(`(() => {
-    const area = document.querySelector("[data-items-rows]"), more = area?.querySelector("[data-show-more]");
+    const area = document.querySelector("[data-items-rows]"), more = document.querySelector("[data-items-foot] [data-show-more]");
     const shown = [...document.querySelectorAll(${JSON.stringify(rows)})];
     if (!more || shown.length < 2) return null;
     const top = (el) => el.getBoundingClientRect().top;
-    const now = { rows: shown.length, step: top(shown[1]) - top(shown[0]), free: area.getBoundingClientRect().bottom - more.getBoundingClientRect().bottom };
+    const now = { rows: shown.length, step: top(shown[1]) - top(shown[0]), free: area.getBoundingClientRect().bottom - shown.at(-1).getBoundingClientRect().bottom };
     const same = window.__rowsSeen === now.rows;
     window.__rowsSeen = now.rows;
     return same ? now : null;
   })()`), `${at}: the rows that fit`);
   assert.ok(seen.rows > 5, `${at}: more than 5 rows at this height (${JSON.stringify(seen)})`);
-  assert.ok(seen.free >= 0 && seen.free < seen.step + 16, `${at}: the rows and Show more are in sight, with no room for another row (${JSON.stringify(seen)})`);
+  assert.ok(seen.free >= 0 && seen.free < seen.step + 16, `${at}: the rows are in sight, with no room for another row (${JSON.stringify(seen)})`);
   return seen.rows;
 }
 
 // 5 rows (or `start`), then 5 more; `less` goes back.
-async function checkList(app, at, width, rows, picture, start = 5) {
+async function checkList(app, at, width, rows, picture, start = 5, foot = false) {
   const first = await rowsAre(app, rows, start, at);
   assert.deepEqual(first.words, ["Show more"], `${at}: only Show more at ${start}`);
-  checkButtons(at, first, width);
+  checkButtons(at, first, width, foot);
   if (picture) {
     await app.evaluate(`document.querySelector("[data-measured]").scrollIntoView({ block: "end" }), true`);
     await shot(app, picture);
@@ -101,7 +104,7 @@ async function checkList(app, at, width, rows, picture, start = 5) {
   await tap(app, "[data-measured] [data-show-more]", `${at}: Show more`);
   const next = await rowsAre(app, rows, start + 5, at);
   assert.deepEqual(next.words, ["Show more", "Show less"], `${at}: both`);
-  checkButtons(at, next, width);
+  checkButtons(at, next, width, foot);
   return next;
 }
 
@@ -112,12 +115,12 @@ const less = async (app, at, rows, start) => {
 
 test("the list limit and the Items count tiles at 340 and 1280", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: { shop: `await (${seed})();` }, env: ENV }, async (app) => {
-    for (const [width, height] of [[340, 740], [1280, 900]]) {
+    for (const [width, height] of [[340, 740], [1280, 1000]]) {
       const wide = width > 768;
       await app.open("shop", width, height);
 
       await app.tab("Items");
-      const rows = wide ? "[data-item-row]" : "main [data-find-group] ~ div.flex-col > button";
+      const rows = wide ? "[data-item-row]" : "main [data-find-group] ~ div.flex-col:not([data-list-end]) > button";
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-filter]").length === 3`), `${width}px: the tiles`);
       const tiles = await app.evaluate(`[...document.querySelectorAll("[data-item-filter]")].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), top: r.top, height: r.height, width: r.width, right: r.right }; })`);
       // 24 items have a delivery; the other 192 have nothing on hand.
@@ -126,7 +129,7 @@ test("the list limit and the Items count tiles at 340 and 1280", { skip, timeout
       if (!wide) assert.ok(Math.max(...tiles.map((tile) => tile.width)) - Math.min(...tiles.map((tile) => tile.width)) <= 1, `${width}px: equal tiles`);
       if (!wide) await shot(app, "items-340");
       const start = wide ? await rowsInTheBox(app, `${width}px Items`, rows) : 5;
-      await checkList(app, `${width}px Items`, width, rows, wide ? null : "items-340-show-more", start);
+      await checkList(app, `${width}px Items`, width, rows, wide ? null : "items-340-show-more", start, wide);
       if (wide) await shot(app, "items-1280");
       else { await app.evaluate(`document.querySelector("[data-measured]").scrollIntoView({ block: "center" }), true`); await shot(app, "items-340-after-show-more"); }
       await less(app, `${width}px Items`, rows, start);
