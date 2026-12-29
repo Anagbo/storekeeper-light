@@ -13,7 +13,7 @@ export function ListFoot({ sticks = false, boxRef, children, ...props }) {
   return <div ref={boxRef} data-list-foot="" {...props} className={`@container flex shrink-0 flex-col gap-2 ${sticks ? STICKS : ""}`}>{children}</div>;
 }
 
-// stacks: one under the other where two do not fit side by side (the item column of Sell at 768).
+// stacks: one under the other where two do not fit side by side (the item column of Sell on the narrowest rail).
 export function FootRow({ stacks = false, children, ...props }) {
   return <div {...props} className={`grid gap-2 ${stacks ? "@[320px]:auto-cols-fr @[320px]:grid-flow-col" : "auto-cols-fr grid-flow-col"}`}>{children}</div>;
 }
