@@ -94,9 +94,10 @@ export const savedItems = (app) => app.evaluate(`(async () => {
 
 const PICTURES = fileURLToPath(new URL("../../agent-handoff/pictures/upload3b/", import.meta.url));
 
-// Only when they are asked for: $env:UPLOAD_PICTURES = "1".
+// Only when they are asked for: $env:UPLOAD_PICTURES = "1", or a pattern of the names to keep ("^sale-levels-15-").
 export async function picture(app, name) {
-  if (process.env.UPLOAD_PICTURES !== "1") return;
+  const wanted = process.env.UPLOAD_PICTURES;
+  if (!wanted || (wanted !== "1" && !new RegExp(wanted).test(name))) return;
   await sleep(250);
   const { data } = await app.send("Page.captureScreenshot", { format: "png" });
   const path = join(PICTURES, `${name}.png`);

@@ -56,6 +56,8 @@ test("a level choice, MoMo, Split, the stock notice, an error: nothing in the pa
     await waitFor(() => app.evaluate(`!!document.querySelector('[data-item-tile="Zz too much"]')`), "the item found");
     await tapTile(app, "Zz too much");
     await lineCount(app, 16);
+    await sleep(150);
+    assert.ok((await read(app)).seen[15], "the item found and added last is in view");
     await tapTile(app, "Zz too much");
     await waitFor(() => app.evaluate(`!!document.querySelector('[data-sale-button] > [role="alert"]')`), "the error");
     await atEverySize(app, async (size) => {

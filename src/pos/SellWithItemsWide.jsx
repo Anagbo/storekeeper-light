@@ -64,7 +64,7 @@ const LINES_BOX = "-mx-1.5 -my-1 min-w-0 px-1.5 py-1";
 // In a low window the panel scrolls as a whole, under its button, which goes down to the panel's edge. What comes into
 // view (a line, the focus) stops above it (fit.pinned). The panel needs the same height both ways, or it would not
 // find back: the margin over the button takes away the padding that only this way has.
-const WHOLE = { panel: "scroll-pt-3", lines: "", button: "sticky -bottom-(--panel-pad) z-[1] -mx-[17px] [@media(max-height:850px)]:-mt-2 -mb-(--panel-pad) shadow-[0_-1px_0_var(--color-edge-soft)] bg-white px-[17px] pb-(--panel-pad)" };
+const WHOLE = { panel: "scroll-pt-3", lines: "", button: "sticky -bottom-(--panel-pad) z-[1] -mx-[17px] [@media(max-height:850px)]:-mt-1 [@media(max-height:850px)]:pt-1 -mb-(--panel-pad) shadow-[0_-1px_0_var(--color-edge-soft)] bg-white px-[17px] pb-(--panel-pad)" };
 const LINES_ONLY = { panel: "", lines: "shrink! overflow-y-auto", button: "[@media(max-height:850px)]:pt-0" };
 
 // background: 37 or 38 is open as a dialog over this screen; it takes no keys then.
