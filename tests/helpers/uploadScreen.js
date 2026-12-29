@@ -24,7 +24,8 @@ const line = (cells, separator) => cells.map((cell) => (String(cell).includes(se
 export const csv = (rows, { heading = HEADING, separator = "," } = {}) => `${[heading, ...rows].map((cells) => line(cells, separator)).join("\r\n")}\r\n`;
 export const newRows = (count, from = 1) => Array.from({ length: count }, (_, index) => [`New item ${String(index + from).padStart(3, "0")}`, "25.00", "18.00", "40", "piece", ""]);
 
-// 124 rows of every kind for a shop of shopItems(7 or more): 5 left out, 3 look again, 4 changed, 110 ready, 2 there.
+// 124 rows of every kind for a shop of shopItems(7 or more): 5 left out, 5 look again (3 new, and the prices of Rice and
+// Beans), 2 changed, 110 ready, 2 there.
 export const EVERY_KIND = [
   ["Rice 5 kg", "abc", "18.00", "10", "", ""],
   ["01-Feb", "12.00", "", "", "", ""],

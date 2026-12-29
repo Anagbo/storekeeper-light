@@ -5,7 +5,7 @@ import { posText as t } from "./i18n.js";
 
 // The words of every code of the upload (src/upload/codes.js), in one table a kind: code → what it says, given the
 // problem, the note or the mark as the reader or the save gave it. null: nothing is shown for it.
-// tests/uploadWords.test.js: no code is without an entry here.
+// tests/uploadScreenRows.test.js: no code is without an entry here.
 
 const notCsv = () => t("upload.notCsv");
 const notSaved = () => t("upload.saveFailed");

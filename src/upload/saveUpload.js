@@ -20,6 +20,7 @@ import { checkAgain } from "./readUpload.js";
 // - read: what readUpload gave, as it is, with the shopId of that moment;
 // - uploadId: createId() once per confirmation screen, the same for every tap and every try;
 // - ticked: the changes to existing items the owner ticked, [{ row, field }] with a field of the row's `changes`;
+// - leftOut: the row numbers of usable rows the person left out: nothing of such a row is written;
 // - agreedUploadId: the uploadId of the same_file answer the owner agreed to. Only that one: when the file was
 //   saved once more in the meantime, by another tab for example, the answer comes again.
 //
@@ -92,6 +93,14 @@ function ticksOf(read, ticked, allowed) {
   return ticks;
 }
 
+// The rows to save: the usable ones, without those the person left out, which write nothing at all. A number that is no
+// row of the file is a mistake of the caller.
+function rowsToSave(read, leftOut) {
+  const known = new Set(read.rows.map(({ row }) => row));
+  if (!leftOut.every((row) => known.has(row))) throw new TypeError("Only a row of the file can be left out.");
+  return read.rows.filter(({ row, usable }) => usable && !leftOut.includes(row));
+}
+
 const checkedEvent = (event) => {
   if (stockEventProblem(event)) throw new TypeError(`The stock event is not valid: ${stockEventProblem(event)}.`);
   return event;
@@ -145,6 +154,7 @@ async function saveUpload({ kind, read, uploadId, content, tables, now, needs, f
 }
 
 const tickText = (ticked) => ticked.map(({ row, field }) => `${row} ${field}`).sort();
+const rowText = (leftOut) => [...new Set(leftOut)].sort((a, b) => a - b);
 
 // A new item as createProduct makes it, with its opening count. mayCost false: no cost field at all, as the form.
 function newItem({ name, values }, { stamp, mayCost, now }) {
@@ -182,22 +192,23 @@ function itemChanges({ name, values, changes }, fields, mayCost) {
   return record;
 }
 
-// Items file: every usable new item, and of the existing ones only the ticked changes ("price", "cost", "warning").
-export async function saveItemsUpload({ read, uploadId, ticked = [], agreedUploadId = null, now = Date.now() }, database = currentShopDatabase()) {
+// Items file: every usable new item, and of the existing ones only the ticked changes ("price", "cost", "warning");
+// nothing of a row in `leftOut`.
+export async function saveItemsUpload({ read, uploadId, ticked = [], leftOut = [], agreedUploadId = null, now = Date.now() }, database = currentShopDatabase()) {
   const shop = resolveDatabase(database);
   try {
     const ticks = ticksOf(read, ticked, ["price", "cost", "warning"]);
-    const counts = read.rows.some(({ usable, outcome, values }) => usable && outcome === OUTCOMES.new && values.quantityMilli !== null);
+    const rows = rowsToSave(read, leftOut);
+    const counts = rows.some(({ outcome, values }) => outcome === OUTCOMES.new && values.quantityMilli !== null);
     return await saveUpload({
       kind: UPLOAD_KINDS.items, read, uploadId, now,
-      content: { ticked: tickText(ticked) },
+      content: { ticked: tickText(ticked), leftOut: rowText(leftOut) },
       tables: [shop.products, shop.stockEvents],
       needs: ["edit_items", ...(counts ? ["count_stock"] : [])],
       findBefore: (products) => assertNotSavedBefore(products, (item) => item.fieldClock?.uploadFingerprint?.t ?? item.updatedAt, read, agreedUploadId),
       records({ stamp, mayCost, byId }) {
         const made = { added: [], edited: [], events: [], costRows: [] };
-        for (const row of read.rows) {
-          if (!row.usable) continue;
+        for (const row of rows) {
           const isNew = row.outcome === OUTCOMES.new;
           const fields = ticks.get(row.row) ?? [];
           if (!mayCost && (isNew ? row.values.costPesewas !== null : fields.includes("cost"))) made.costRows.push(row.row);
@@ -229,16 +240,17 @@ function arrivedAtOfFile(arrivedOn, now) {
 
 // Stock file: one delivery with one "in" event per usable row, as recordStockArrived writes them. The cost of a row
 // becomes the item's cost (of two rows, the last one's); a new selling price only when ticked ("price"), also in a
-// row without a cost. arrivedOn: the delivery date as yyyy-mm-dd, always given.
-export async function saveStockUpload({ read, uploadId, arrivedOn, ticked = [], agreedUploadId = null, now = Date.now() }, database = currentShopDatabase()) {
+// row without a cost. Nothing of a row in `leftOut`. arrivedOn: the delivery date as yyyy-mm-dd, always given.
+export async function saveStockUpload({ read, uploadId, arrivedOn, ticked = [], leftOut = [], agreedUploadId = null, now = Date.now() }, database = currentShopDatabase()) {
   const shop = resolveDatabase(database);
   try {
     const arrivedAt = arrivedAtOfFile(arrivedOn, now);
     const ticks = ticksOf(read, ticked, ["price"]);
+    const rows = rowsToSave(read, leftOut);
     let held = [];
     return await saveUpload({
       kind: UPLOAD_KINDS.stock, read, uploadId, now,
-      content: { ticked: tickText(ticked), arrivedOn },
+      content: { ticked: tickText(ticked), leftOut: rowText(leftOut), arrivedOn },
       tables: [shop.products, shop.stockEvents, shop.transactions],
       needs: ["edit_items", "receive_stock"],
       // The events of the file's own items: read once, also for the on-hand. The file named them the last time
@@ -254,8 +266,7 @@ export async function saveStockUpload({ read, uploadId, arrivedOn, ticked = [], 
         const items = new Map();
         const events = [];
         const costRows = [];
-        for (const row of read.rows) {
-          if (!row.usable) continue;
+        for (const row of rows) {
           const { itemId: productId, values } = row;
           if (!items.has(productId)) items.set(productId, { current: byId.get(productId), changes: {} });
           const { current, changes } = items.get(productId);

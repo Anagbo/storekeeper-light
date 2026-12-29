@@ -3,7 +3,7 @@ import test from "node:test";
 import { FILE_CODES, MARK_CODES, NOTE_CODES, OUTCOMES, PROBLEM_CODES, SAVE_CODES, SAVE_NOTE_CODES } from "../src/upload/codes.js";
 import { checkUploadText } from "../src/upload/readUpload.js";
 import { leftOutText } from "../src/pos/uploadDownloads.js";
-import { downloadReasons, keptTicks, leftOutReasons, rowsLeftOut, rowsOfTile, tickedChanges, uploadView, valuesLine } from "../src/pos/uploadRows.js";
+import { countToSave, downloadReasons, firstTicks, hasBox, keptTicks, leftOutReasons, rowsLeftOut, rowsOfTile, tickedChanges, untickedRows, uploadView, valuesLine, withAllChanges } from "../src/pos/uploadRows.js";
 import { FILE_WORDS, MARK_WORDS, NOTE_WORDS, OUTCOME_WORDS, PROBLEM_WORDS, SAVE_NOTE_WORDS, SAVE_WORDS } from "../src/pos/uploadWords.js";
 
 // Upload items (95): the words of every code, the check list and the file of the rows left out, without a browser.
@@ -48,7 +48,7 @@ const ITEMS = [
 ];
 
 test("the order of the list, the counts of the tiles and the lines", () => {
-  const { rows, counts, newItems } = view(read([
+  const { rows, counts } = view(read([
     "Bread,5,,,,",
     "Gari,,,,,",
     "Milo,12,9,,,3",
@@ -58,7 +58,7 @@ test("the order of the list, the counts of the tiles and the lines", () => {
   ], ITEMS));
   assert.deepEqual(rows.map(({ row, group }) => [row, group]), [[5, "leftOut"], [7, "leftOut"], [6, "lookAgain"], [4, "changed"], [2, "ready"], [3, "same"]]);
   assert.deepEqual(counts, { all: 6, ready: 2, changed: 1, leftOut: 2 });
-  assert.equal(newItems, 2);
+  assert.equal(countToSave(rows, firstTicks(rows)), 2);
   assert.deepEqual(rowsOfTile(rows, "ready").map(({ row }) => row), [6, 2]);
   const [soap, noName, tea, milo, bread, gari] = rows;
   assert.deepEqual(soap.reasons, ["Price is not clear", "Cost is not clear"]);
@@ -83,26 +83,51 @@ test("without the right to costs: no cost, no word of it, and a changed cost is 
 });
 
 test("the ticks: every change of a ticked row, and after another reading only the rows that are the same", () => {
-  const lines = ["Milo,12,9,,,", "Rice,11,,,,"];
+  const lines = ["Milo,12,9,,,", "Rice,11,,,,", "Tea,5,9,,,", "Soap,5,9,,,"];
   const before = view(read(lines, ITEMS)).rows;
   assert.deepEqual(tickedChanges(before, new Set([2])), [{ row: 2, field: "price" }, { row: 2, field: "cost" }]);
   assert.deepEqual(tickedChanges(before, new Set()), []);
-  const now = view(read(lines, [{ ...ITEMS[0], defaultPricePesewas: 1100 }, ...ITEMS.slice(1)])).rows;
-  assert.deepEqual([...keptTicks(new Set([2, 3]), before, now)], [3]);
+  // Milo changed meanwhile, and Soap is an item of the shop now. Tea was unticked and stays so.
+  const now = view(read(lines, [{ ...ITEMS[0], defaultPricePesewas: 1100 }, ...ITEMS.slice(1), product("i9", "Soap")])).rows;
+  assert.deepEqual([...keptTicks(new Set([2, 3, 5]), before, now)], [3]);
+  assert.deepEqual([...keptTicks(new Set([2, 3, 4]), before, now)].sort(), [3, 4]);
 });
 
-const leftOutFile = (result) => leftOutText(result, downloadReasons(rowsLeftOut(view(result).rows)));
+test("look again: one box a row, a new item ticked at first, a change 10 times higher not, and Tick all leaves it alone", () => {
+  // 2 new, below its cost; 3 new, nearly Sugar; 4 ten times higher; 5 a plain change; 6 plainly new; 7 the same price, below the cost.
+  const items = [...ITEMS, product("i5", "Soap", { cost_price_pesewas: 1500 })];
+  const { rows, counts } = view(read(["Tea,5,9,,,", "Sugarr,8,,,,", "Rice,100,,,,", "Gari,11,,,,", "Bread,5,,,,", "Soap,10,,,,"], items));
+  assert.deepEqual(rows.map((row) => [row.row, row.group, hasBox(row)]), [[2, "lookAgain", true], [3, "lookAgain", true], [4, "lookAgain", true], [5, "changed", true], [6, "ready", false], [7, "same", false]]);
+  assert.deepEqual(counts, { all: 6, ready: 4, changed: 1, leftOut: 0 });
+  assert.deepEqual(rows[2].reasons, ["Price was ₵10.00, now ₵100.00"]);
+  const first = firstTicks(rows);
+  assert.deepEqual([...first], [2, 3]);
+  assert.equal(countToSave(rows, first), 3);
+  assert.deepEqual([...withAllChanges(first, rows)], [2, 3, 5]);
+  assert.deepEqual([...withAllChanges(new Set([3, 4]), rows)], [3, 4, 5], "nor does it tick or untick another box");
+  assert.equal(countToSave(rows, new Set()), 1);
+  // What a save gets, and what is left out: the plain change without a tick is not.
+  assert.deepEqual([tickedChanges(rows, first), untickedRows(rows, first)], [[], [4]]);
+  assert.deepEqual(untickedRows(rows, new Set([4])), [2, 3]);
+  assert.deepEqual([...downloadReasons(rowsLeftOut(rows, new Set([2])))], [[3, "Very close to Sugar"], [4, "Price was ₵10.00, now ₵100.00"]]);
+});
+
+const leftOutFile = (result) => {
+  const { rows } = view(result);
+  return leftOutText(result, downloadReasons(rowsLeftOut(rows, firstTicks(rows))));
+};
 
 test("example rows: left out with their reason and counted, but not in the file to download", () => {
   const examples = ["Rice 5 kg,95.50,80.00,10,bag,2", "Cooking oil 1 litre,32.00,27.50,24,bottle,6"];
-  const { rows, counts, newItems } = view(read([...examples, "Milo,5,,,,", "Soap,x,,,,"]));
+  const none = new Set();
+  const { rows, counts } = view(read([...examples, "Milo,5,,,,", "Soap,x,,,,"]));
   assert.deepEqual(rows.map(({ row, group, example }) => [row, group, example === true]), [[2, "leftOut", true], [3, "leftOut", true], [5, "leftOut", false], [4, "ready", false]]);
-  assert.deepEqual([counts, newItems], [{ all: 4, ready: 1, changed: 0, leftOut: 3 }, 1]);
+  assert.deepEqual([counts, countToSave(rows, none)], [{ all: 4, ready: 1, changed: 0, leftOut: 3 }, 1]);
   assert.deepEqual(rows[0].reasons, ["This is an example row. Change it to your own item."]);
   assert.deepEqual([rows[0].name, rows[0].price, rows[0].quantity], ["Rice 5 kg", "₵95.50", "10 bags"]);
-  assert.deepEqual([...downloadReasons(rowsLeftOut(rows))], [[5, "Price is not clear"]]);
+  assert.deepEqual([...downloadReasons(rowsLeftOut(rows, none))], [[5, "Price is not clear"]]);
   const only = view(read(examples));
-  assert.deepEqual([only.counts.all, only.counts.leftOut, only.newItems, downloadReasons(rowsLeftOut(only.rows)).size], [2, 2, 0, 0]);
+  assert.deepEqual([only.counts.all, only.counts.leftOut, countToSave(only.rows, none), downloadReasons(rowsLeftOut(only.rows, none)).size], [2, 2, 0, 0]);
 });
 
 test("the rows left out: the columns of the file, the reason last, and safe in Excel", () => {

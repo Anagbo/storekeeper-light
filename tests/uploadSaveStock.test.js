@@ -186,6 +186,20 @@ test("without set_costs the arrival is saved without any cost, and the result sa
   assert.equal("unitCostPesewas" in (await eventsOf("Milo")).at(-1), false);
 });
 
+test("a row the person left out does not arrive: no event, no cost, no price; an unknown row is refused", async (t) => {
+  for (const name of ["Milo", "Bread"]) await addItem(name);
+  const milo = await itemNamed("Milo");
+  const read = await readRows("stock", ["Milo,10,40,7", "Bread,5,4.10,"]);
+  const save = (leftOut) => saveStockUpload({ read, uploadId: createId(), arrivedOn: dayText(), ticked: [{ row: 2, field: "price" }], leftOut });
+  await assertNothingSaved(() => save([2, 3]), { code: "nothing_to_save" });
+  const result = await save([2]);
+  assert.deepEqual([result.ok, result.arrived, result.changed], [true, 1, 1]);
+  assert.deepEqual([await itemNamed("Milo"), (await eventsOf("Milo")).length], [milo, 1]);
+  assert.deepEqual([(await itemNamed("Bread")).cost_price_pesewas, (await itemNamed("Bread")).onHandMilli], [410, 15_000]);
+  t.mock.method(console, "error", () => {});
+  await assertNothingSaved(() => save([9]), { code: "save_failed" });
+});
+
 test("rows that are not found, not counted or fit two items are not saved", async () => {
   await addItem("Milo");
   await createProduct({ name: "Oil", pricePesewas: 500 });

@@ -20,7 +20,7 @@ import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
 import TickBox from "./TickBox.jsx";
 import { downloadExample, downloadLeftOut } from "./uploadDownloads.js";
-import { downloadReasons, GROUPS, keptTicks, rowsLeftOut, rowsOfTile, tickedChanges, TILES, uploadView, valuesLine } from "./uploadRows.js";
+import { countToSave, downloadReasons, firstTicks, GROUPS, hasBox, keptTicks, rowsLeftOut, rowsOfTile, tickedChanges, TILES, untickedRows, uploadView, valuesLine, withAllChanges } from "./uploadRows.js";
 import { FILE_WORDS, SAVE_NOTE_WORDS, SAVE_WORDS } from "./uploadWords.js";
 
 // Wiring 95 Upload items (rules_global.upload_items): one screen, three steps. CHOOSE the file, CHECK its rows, SAVED.
@@ -125,7 +125,7 @@ function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, t
   const rows = rowsOfTile(view.rows, tile);
   const tiles = TILES.map((id) => [id, t(id === "all" ? "stock.filterAll" : `upload.${id}`)]);
 
-  const tick = (row) => row.group === "changed" && (
+  const tick = (row) => hasBox(row) && (
     <button
       type="button"
       role="checkbox"
@@ -146,7 +146,7 @@ function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, t
 
   const columns = table
     ? [
-      ...(view.counts.changed ? [{ id: "tick" }] : []),
+      ...(view.rows.some(hasBox) ? [{ id: "tick" }] : []),
       { id: "name", head: t("items.name"), main: true },
       { id: "price", head: t("upload.price") },
       ...(mayCost ? [{ id: "cost", head: t("upload.cost") }] : []),
@@ -273,7 +273,7 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
   useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
 
   const view = useMemo(() => (check ? uploadView(check.read, { mayCost }) : null), [check, mayCost]);
-  const n = view ? view.newItems + ticks.size : 0;
+  const n = view ? countToSave(view.rows, ticks) : 0;
 
   useBackBlock(saving);
   // Leaving while it saves loses nothing: the save goes on to its end.
@@ -330,7 +330,7 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
       return;
     }
     setCheck({ file, read, uploadId: createId() });
-    setTicks(new Set());
+    setTicks(firstTicks(uploadView(read, { mayCost }).rows));
     setUnknown(false);
     setAgreed(null);
     setStep("check");
@@ -357,11 +357,11 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
     const { read, uploadId } = check;
     try {
       const { saveItemsUpload } = await loadSaver();
-      const answer = await saveItemsUpload({ read, uploadId, ticked: tickedChanges(view.rows, ticks), agreedUploadId });
+      const answer = await saveItemsUpload({ read, uploadId, ticked: tickedChanges(view.rows, ticks), leftOut: untickedRows(view.rows, ticks), agreedUploadId });
       if (!open.current) return;
       setUnknown(answer.problem?.code === SAVE_CODES.unknown);
       if (answer.ok) {
-        const out = rowsLeftOut(view.rows);
+        const out = rowsLeftOut(view.rows, ticks);
         setResult({ saved: answer.created + answer.changed, notes: answer.notes, leftOut: out.length, names: out.map(({ name }) => name).filter(Boolean).slice(0, NAMES_SHOWN), read, reasons: downloadReasons(out) });
         setStep("saved");
       } else if (answer.problem.code === SAVE_CODES.sameFile) setAsked(answer.problem);
@@ -415,7 +415,7 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
             ticks={ticks}
             locked={saving || reading || unknown}
             onTick={toggle}
-            onTickAll={() => setTicks(new Set(view.rows.filter(({ group }) => group === "changed").map(({ row }) => row)))}
+            onTickAll={() => setTicks((current) => withAllChanges(current, view.rows))}
             table={mode === "sidebar"}
             wide={wide}
           />

@@ -129,6 +129,52 @@ test("Upload items, the whole way with real files", { skip: browser ? false : "n
         assert.deepEqual([saved.Milo.price, saved.Rice.price], [900, 1150]);
       });
 
+      await t.test("look again: a box in each row, and what is not ticked is not saved", async () => {
+        const boxes = () => app.evaluate(`Object.fromEntries([...document.querySelectorAll("[data-upload-tick]")].map((box) => [box.dataset.uploadTick, box.getAttribute("aria-checked")]))`);
+        const space = async () => {
+          await app.send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", text: " ", windowsVirtualKeyCode: 32 });
+          await app.send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
+        };
+        // 2 and 3 are new and below their cost, 4 is ten times higher, 5 a plain change.
+        const file = folder.file("look-again.csv", csv([["Tea", "5.00", "9.00", "", "", ""], ["Candle", "5.00", "9.00", "", "", ""], ["Milo", "100.00", "8.00", "", "", ""], ["Rice", "11.00", "8.00", "", "", ""]]));
+        await app.open("shop", 412, 915);
+        await openUpload(app);
+        await check(app, file);
+        assert.deepEqual(await tileCounts(app), { all: "4", ready: "3", changed: "1", leftOut: "0" });
+        assert.deepEqual(await boxes(), { 2: "true", 3: "true", 4: "false", 5: "false" });
+        assert.equal(await app.evaluate(`Math.max(...[...document.querySelectorAll("[data-upload-row]")].map((row) => row.querySelectorAll("[role=checkbox]").length))`), 1, "never two boxes in a row");
+        assert.equal(await saveButton(app), "Save 2 items");
+        await app.click("Changed$");
+        await app.click("^Tick all changes$");
+        await waitFor(async () => (await saveButton(app)) === "Save 3 items", "the plain change");
+        await app.click("^All");
+        assert.deepEqual(await boxes(), { 2: "true", 3: "true", 4: "false", 5: "true" });
+        // By keyboard, with what a screen reader says of it.
+        await app.evaluate(`(document.querySelector('[data-upload-tick="2"]').focus(), true)`);
+        await space();
+        await waitFor(async () => (await saveButton(app)) === "Save 2 items", "Tea does not count");
+        assert.deepEqual(await app.evaluate(`(() => { const box = document.activeElement; return [box.getAttribute("role"), box.getAttribute("aria-checked"), box.getAttribute("aria-label"), document.getElementById(box.getAttribute("aria-describedby")).textContent]; })()`), ["checkbox", "false", "Tea", "Price is below cost"]);
+        assert.match(await app.evaluate(`document.querySelector('[data-upload-row="2"]').textContent`), /Look again/, "it keeps its tag and its place");
+        await app.click("^Save 2 items$");
+        await step(app, "saved");
+        const saved = await savedItems(app);
+        assert.deepEqual([saved.Tea, saved.Candle, saved.Milo.price, saved.Rice.price], [undefined, { price: 500, cost: 900 }, 1000, 1100]);
+        assert.equal(await app.evaluate(`window.__db.outbox.toArray().then((rows) => JSON.stringify(rows).includes("Tea"))`), false);
+        assert.equal(await text(app, "[data-upload-left-out] h3"), "2 rows left out");
+        await app.click("^Download rows left out$");
+        const [left] = await files(app);
+        assert.deepEqual(left.text.trim().split("\r\n").slice(1), ["Tea,5.00,9.00,,,,Price is below cost", 'Milo,100.00,8.00,,,,"Price was ₵10.00, now ₵100.00"']);
+        // All unticked: nothing to save. The high price is saved once it is ticked.
+        await app.click("^Done$");
+        await openUpload(app);
+        await check(app, folder.file("high.csv", csv([["Milo", "100.00", "8.00", "", "", ""]])));
+        assert.deepEqual(await app.evaluate(`[document.querySelector("[data-upload-save]").disabled, document.querySelector("#upload-nothing").textContent]`), [true, "Nothing to save"]);
+        await press(app, '[data-upload-tick="2"]');
+        await app.click("^Save 1 item$");
+        await step(app, "saved");
+        assert.equal((await savedItems(app)).Milo.price, 10_000);
+      });
+
       await t.test("files that are refused, and 500 rows but not 501", async () => {
         await app.open("shop", 412, 915);
         await openUpload(app);

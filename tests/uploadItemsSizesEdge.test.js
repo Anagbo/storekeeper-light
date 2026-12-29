@@ -50,7 +50,7 @@ test("Upload items at every size: choose, refused, check and saved", { skip: bro
       await chooseFile(app, all);
       await step(app, "check");
       await atEverySize(app, async (size, width) => {
-        assert.deepEqual(await tileCounts(app), { all: "124", ready: "113", changed: "4", leftOut: "5" }, size);
+        assert.deepEqual(await tileCounts(app), { all: "124", ready: "115", changed: "2", leftOut: "5" }, size);
         const { columns, pinned } = await assertCheck(app, `check ${size}`);
         assert.equal(columns[0].length, isTable(size) ? 6 : 2, `${size}: a table from 1280px, two lines below it`);
         if (width >= 768) for (const { width: w } of pinned.buttons) assert.ok(w <= 241, `${size}: a wide button is ${w}px`);

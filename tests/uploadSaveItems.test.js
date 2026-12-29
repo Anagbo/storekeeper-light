@@ -8,6 +8,7 @@ import { closeShop } from "../src/db/shops.js";
 import { recordStockIn } from "../src/db/stock.js";
 import { allTicks, assertNothingSaved, comparable, freshUploadShop, itemNamed, openAnotherShop, readRows, uploadItems, without } from "./helpers/uploadShop.js";
 import { createId } from "../src/lib/ids.js";
+import { loadOldValues } from "../src/upload/oldValues.js";
 import { saveItemsUpload } from "../src/upload/saveUpload.js";
 
 // Upload run 2, ITEM 1: the rows of an items file in the database.
@@ -140,6 +141,37 @@ test("the opening count gets its place in the record: on hand is right after a s
   const milo = await itemNamed("Milo");
   await recordStockIn({ productId: milo.id, quantityMilli: 3000 });
   assert.equal((await itemNamed("Milo")).onHandMilli, 15_000);
+});
+
+test("a row the person left out writes nothing at all: no item, no event, no old values, no cost note", async () => {
+  await createProduct({ name: "Milo", pricePesewas: 500, costPricePesewas: 400 });
+  const milo = await itemNamed("Milo");
+  await db.outbox.clear();
+  const read = await readRows("items", ["Milo,6,,,,", "Bread,3,4,7,,", "Gari,5,,2,,"]);
+  const result = await saveItemsUpload({ read, uploadId: createId(), ticked: allTicks(read), leftOut: [3, 2] });
+  assert.deepEqual([result.ok, result.created, result.changed, result.notes], [true, 1, 0, []], "a left-out row is not ticked either");
+  assert.deepEqual([await itemNamed("Milo"), await itemNamed("Bread")], [milo, undefined]);
+  const gari = await itemNamed("Gari");
+  assert.deepEqual((await db.stockEvents.toArray()).map(({ productId }) => productId), [gari.id]);
+  const waiting = (await db.outbox.toArray()).filter(({ table }) => table === "products" || table === "stockEvents");
+  assert.deepEqual(waiting.map(({ table }) => table).sort(), ["products", "stockEvents"], "Gari and its count, nothing else");
+  const [kept] = await loadOldValues();
+  assert.equal(JSON.stringify(kept).includes(milo.id), false);
+  assert.ok(JSON.stringify(kept).includes(gari.id));
+  await without(shopId, "set_costs");
+  const costs = await readRows("items", ["Soap,3,2,,,", "Tea,3,2,,,"]);
+  assert.deepEqual((await saveItemsUpload({ read: costs, uploadId: createId(), leftOut: [2] })).notes, [{ code: "costs_left_out", rows: [3] }]);
+});
+
+test("all rows left out is nothing to save; a row the file does not have is refused; another choice is another save", async (t) => {
+  const read = await readRows("items", ["Milo,6,,,,", "Bread,5,,,,"]);
+  await assertNothingSaved(() => saveItemsUpload({ read, uploadId: createId(), leftOut: [2, 3] }), { code: "nothing_to_save" });
+  const uploadId = createId();
+  assert.equal((await saveItemsUpload({ read, uploadId, leftOut: [2] })).created, 1);
+  t.mock.method(console, "error", () => {});
+  await assertNothingSaved(() => saveItemsUpload({ read, uploadId: createId(), leftOut: [2, 9] }), { code: "save_failed" });
+  assert.equal((await saveItemsUpload({ read, uploadId, leftOut: [2] })).uploadId, uploadId, "the same try gives the same answer");
+  await assertNothingSaved(() => saveItemsUpload({ read, uploadId, leftOut: [] }), { code: "upload_id_used" });
 });
 
 test("a tick on a change that the file does not have saves nothing", async (t) => {

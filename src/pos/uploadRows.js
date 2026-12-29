@@ -59,35 +59,37 @@ function shownRow(row, source, read, mayCost) {
     return { ...base, group: "leftOut", example, reasons: leftOutReasons(row), ...cells, ...(!mayCost && { cost: "" }) };
   }
   const { values } = row;
+  const isNew = row.outcome === OUTCOMES.new;
   const changes = row.changes.filter(({ field }) => mayCost || field !== "cost");
-  const group = row.outcome === OUTCOMES.new
-    ? (row.marks.length ? "lookAgain" : "ready")
-    : changes.length ? "changed" : "same";
-  // far_from_before says what the change says; a price below a saved cost tells something of that cost (a new item has
-  // only the cost in the file).
-  const mayCompare = mayCost || row.outcome === OUTCOMES.new;
-  const marks = row.marks.filter(({ code }) => code !== MARK_CODES.farFromBefore && (mayCompare || code !== MARK_CODES.priceBelowCost));
+  // A price below a saved cost tells something of that cost (a new item has only the cost in the file).
+  const marks = row.marks.filter(({ code, field }) => (code === MARK_CODES.farFromBefore
+    ? changes.some((change) => change.field === field)
+    : mayCost || isNew || code !== MARK_CODES.priceBelowCost));
+  const plain = isNew ? "ready" : "changed";
   return {
     ...base,
-    group,
+    // Nothing to change: already there, whatever its marks.
+    group: !isNew && !changes.length ? "same" : marks.length ? "lookAgain" : plain,
+    isNew,
     fields: changes.map(({ field }) => field),
-    changesKey: JSON.stringify(changes),
-    reasons: [...changes.map((change) => changeWords(change, values.unit)), ...words(MARK_WORDS, marks, row), ...words(NOTE_WORDS, row.notes, row)],
+    // What the person decides on: a tick stays only while this is the same.
+    key: JSON.stringify([row.outcome, changes, marks]),
+    // far_from_before says what the change says.
+    reasons: [...changes.map((change) => changeWords(change, values.unit)), ...words(MARK_WORDS, marks.filter(({ code }) => code !== MARK_CODES.farFromBefore), row), ...words(NOTE_WORDS, row.notes, row)],
     price: money(values.pricePesewas),
     cost: mayCost ? money(values.costPesewas) : "",
     quantity: values.quantityMilli === null ? "" : formatQuantity(values.quantityMilli, values.unit)
   };
 }
 
-// { rows, counts, newItems }: the rows in the order of the list, the number on each tile, and how many new items there are.
+// { rows, counts }: the rows in the order of the list, and the number on each tile.
 export function uploadView(read, { mayCost }) {
   const rows = read.rows.map((row, index) => shownRow(row, read.source.rows[index], read, mayCost));
   const inTile = (tile) => rows.filter(({ group }) => GROUPS[group].tile === tile).length;
   return {
     // Equal ones stay in the order of the file.
     rows: [...rows].sort((a, b) => GROUPS[a.group].order - GROUPS[b.group].order),
-    counts: { all: rows.length, ready: inTile("ready"), changed: inTile("changed"), leftOut: inTile("leftOut") },
-    newItems: inTile("ready")
+    counts: { all: rows.length, ready: inTile("ready"), changed: inTile("changed"), leftOut: inTile("leftOut") }
   };
 }
 
@@ -98,17 +100,32 @@ export function valuesLine({ price, cost, quantity }) {
   return [price, cost && t("upload.costOf", { amount: cost }), quantity && t("upload.quantityOf", { quantity })].filter(Boolean).join(" · ");
 }
 
-// The rows of the list that a save leaves out, in the order of the file.
-export const rowsLeftOut = (rows) => rows.filter(({ group }) => group === "leftOut").sort((a, b) => a.row - b.row);
+// The ticks (row numbers). Changed and Look again rows have the one box; what is not ticked is not saved.
+export const hasBox = ({ group }) => group === "changed" || group === "lookAgain";
+
+// Ticked at first: only the new items that need another look. No change of an item the shop has.
+export const firstTicks = (rows) => new Set(rows.filter(({ group, isNew }) => group === "lookAgain" && isNew).map(({ row }) => row));
+
+// Tick all changes: not the ones that need another look, which stay as they are.
+export const withAllChanges = (ticks, rows) => new Set([...ticks, ...rows.filter(({ group }) => group === "changed").map(({ row }) => row)]);
+
+// After another reading: a row that is the same keeps its tick, or its empty box; any other starts again.
+export function keptTicks(ticks, before, after) {
+  const was = new Map(before.map(({ row, key }) => [row, key]));
+  const first = firstTicks(after);
+  return new Set(after.filter((row) => hasBox(row) && (was.get(row.row) === row.key ? ticks : first).has(row.row)).map(({ row }) => row));
+}
+
+// The number in Save {n} items.
+export const countToSave = (rows, ticks) => rows.filter(({ row, group }) => group === "ready" || ticks.has(row)).length;
+
+// What the save takes: every change of a ticked row, and the numbers of the Look again rows without a tick.
+export const tickedChanges = (rows, ticks) => rows.filter(({ row }) => ticks.has(row)).flatMap(({ row, fields }) => fields.map((field) => ({ row, field })));
+const notTaken = ({ row, group }, ticks) => group === "lookAgain" && !ticks.has(row);
+export const untickedRows = (rows, ticks) => rows.filter((row) => notTaken(row, ticks)).map(({ row }) => row);
+
+// The rows left out by a save, in the order of the file: not a plain change without a tick.
+export const rowsLeftOut = (rows, ticks) => rows.filter((row) => row.group === "leftOut" || notTaken(row, ticks)).sort((a, b) => a.row - b.row);
 
 // What Download rows left out gives of them: Map(row number -> its reasons). Not the example rows, which are no items.
 export const downloadReasons = (out) => new Map(out.filter(({ example }) => !example).map(({ row, reasons }) => [row, reasons.join(". ")]));
-
-// The ticks (row numbers) of an earlier reading that still stand: only on a row whose changes are the same.
-export function keptTicks(ticks, before, after) {
-  const now = new Map(after.map(({ row, changesKey }) => [row, changesKey]));
-  return new Set(before.filter(({ row, changesKey }) => ticks.has(row) && changesKey === now.get(row)).map(({ row }) => row));
-}
-
-// What the save takes: every change of a ticked row.
-export const tickedChanges = (rows, ticks) => rows.filter(({ row }) => ticks.has(row)).flatMap(({ row, fields }) => fields.map((field) => ({ row, field })));
