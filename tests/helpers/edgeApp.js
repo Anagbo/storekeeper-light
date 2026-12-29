@@ -274,12 +274,12 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
         el.click();
         return true;
       })()`), `a control ${source}`),
-      // Sell with every item tile showing (Show more pressed, when there are items behind it): for a check of the grid.
+      // Sell with every item tile showing (Show more pressed while there are items behind it: each press adds 8): for a
+      // check of the grid.
       async allItems() {
         const toggle = `document.querySelector("[data-sell-tiles-toggle]")`;
         await waitFor(() => evaluate(`!!document.querySelector("[data-item-tile]")`), "the item tiles");
-        await evaluate(`(${toggle}?.textContent.trim() === "Show more" && ${toggle}.click(), true)`);
-        await waitFor(() => evaluate(`(!${toggle} || ${toggle}.textContent.trim() === "Show less") && [...document.querySelectorAll("main button")].some((b) => /New item$/.test(b.textContent))`), "every item tile");
+        await waitFor(() => evaluate(`(${toggle} ? (${toggle}.click(), false) : [...document.querySelectorAll("main button")].some((b) => /New item$/.test(b.textContent)))`), "every item tile");
       },
       // Waits until a visible control matches (without clicking).
       shows: (source) => waitFor(() => evaluate(`(() => {

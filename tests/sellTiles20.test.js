@@ -71,23 +71,64 @@ const nodes = (view, test_) => [...walk(view.tree)].filter((node) => typeof node
 const tiles = (view) => nodes(view, (node) => node.props?.["data-item-tile"] !== undefined).map((node) => node.props["data-item-tile"]);
 const toggle = (view) => nodes(view, (node) => node.props?.["data-sell-tiles-toggle"] !== undefined)[0];
 const press = (view) => { toggle(view).props.onClick(); view.rerender(); };
+const lessButton = (view) => nodes(view, (node) => node.props?.["data-sell-tiles-less"] !== undefined)[0];
+const pressLess = (view) => { lessButton(view).props.onClick(); view.rerender(); };
 const type = (view, value) => { nodes(view, (node) => node.type === "input")[0].props.onChange({ target: { value } }); view.rerender(); };
 const grid = (view) => nodes(view, (node) => typeof node.props?.onPointerDownCapture === "function")[0];
 
 for (const screen of SCREENS) {
   const usual = screen[0] === "phone" ? BY_QUANTITY : AZ;
 
-  test(`${screen[0]}: closed, the 4 items in the most sales; Show more shows every item in the usual order; Show less goes back`, async () => {
+  // Opened: the 4 stay where they are, the others follow in the usual order.
+  const opened = [...MOST_SOLD, ...usual.filter((name) => !MOST_SOLD.includes(name))];
+
+  test(`${screen[0]}: closed, the 4 items in the most sales; Show more adds the next in the usual order; Show less goes back`, async () => {
     await db.transactions.bulkAdd(SALES());
     const view = await open(screen);
     assert.deepEqual(tiles(view), MOST_SOLD, "sales counted, not quantities; the tie of Bread and Oil in the grid's order");
     assert.equal(textOf(toggle(view)), "Show more");
+    assert.equal(lessButton(view), undefined);
     press(view);
-    assert.deepEqual(tiles(view), usual);
-    assert.equal(textOf(toggle(view)), "Show less");
-    press(view);
+    assert.deepEqual(tiles(view), opened);
+    assert.equal(toggle(view), undefined, "every item shows: no Show more");
+    assert.equal(textOf(lessButton(view)), "Show less");
+    pressLess(view);
     assert.deepEqual(tiles(view), MOST_SOLD);
     assert.equal(textOf(toggle(view)), "Show more");
+    assert.equal(lessButton(view), undefined);
+  });
+
+  // 22 items: the grid mounts more than 24 in batches by effects, which this renderer does not run (the Edge test
+  // of the buttons covers a longer list).
+  test(`${screen[0]}: 22 items: 4, then 12, 20 and all; no tile moves; a sale item from further down stays`, async () => {
+    const extra = Array.from({ length: 14 }, (_, index) => product({ id: productIdFor(index + 100), name: `Tin ${String(index + 1).padStart(2, "0")}`, defaultPricePesewas: 100 }));
+    await db.products.bulkAdd(extra.map((entry) => ({ ...entry, active: true, trackStock: true })));
+    await db.transactions.bulkAdd(SALES());
+    const far = { productId: extra[13].id, name: "Tin 14", quantityMilli: 1_000, unit: "piece", unitPricePesewas: 100 };
+    await open(screen);
+    for (const [saleItems, counts] of [[[], [4, 12, 20, 22]], [[far], [5, 13, 21, 22]]]) {
+      const view = await open(screen, saleItems);
+      let before = tiles(view);
+      assert.equal(before.length, counts[0]);
+      for (const count of counts.slice(1)) {
+        press(view);
+        assert.deepEqual(tiles(view).slice(0, before.length), before, `${count}: the tiles on screen stay`);
+        before = tiles(view);
+        assert.equal(before.length, count, "the next 8, the sale item counted once");
+        assert.equal(new Set(before).size, count);
+        assert.equal(textOf(lessButton(view)), "Show less");
+      }
+      assert.equal(toggle(view), undefined, "every item shows: no Show more");
+      type(view, "tin 1");
+      assert.deepEqual(tiles(view), ["Tin 10", "Tin 11", "Tin 12", "Tin 13", "Tin 14"]);
+      assert.equal(lessButton(view), undefined, "no button while searching");
+      type(view, "");
+      assert.deepEqual(tiles(view), before, "the list is as far open as before");
+      pressLess(view);
+      assert.deepEqual(tiles(view), [...MOST_SOLD, ...saleItems.map(({ name }) => name)]);
+      press(view);
+      assert.equal(tiles(view).length, counts[1], "from the start again");
+    }
   });
 
   test(`${screen[0]}: no sales at all: the first 4 A to Z`, async () => {
@@ -103,7 +144,7 @@ for (const screen of SCREENS) {
     const milk = nodes(view, (node) => node.props?.["data-item-tile"] === "Milk")[0];
     assert.match(textOf(milk), /×2/);
     press(view);
-    assert.deepEqual(tiles(view), usual, "opened: each item once");
+    assert.deepEqual(tiles(view), [...MOST_SOLD, "Milk", ...usual.filter((name) => ![...MOST_SOLD, "Milk"].includes(name))], "opened: each item once, none moved");
   });
 
   test(`${screen[0]}: Find item shows every match and no button, until it is empty again`, async () => {

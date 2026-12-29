@@ -460,24 +460,47 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
   );
 }
 
+// sell_tiles_four point 2: what each Show more adds.
+const MORE_TILES = 8;
+// Side by side while they fit, else one under the other; from 768px 240px at most, centred (point 9).
+const TILES_BUTTON = "grow basis-36 md:max-w-[240px]";
+
 // The tiles of Sell (rules_global.sell_tiles_four): the few of useSellCart, and under the whole grid (so + New item
-// keeps its place) Show more for every item and Show less to go back. While something is typed in Find item every
-// match shows and there is no button; nor is there one when nothing is left out. From 768px the button is 240px at
-// most, centred under the grid (point 9). Closed each time Sell opens: the
-// state lives here only. `sale` is useSellCart's; the rest goes to ItemTiles.
+// keeps its place) Show more for the next 8 and Show less to go back to the few. While something is typed in Find
+// item every match shows and there is no button. Closed each time Sell opens: the state lives here only. `sale` is
+// useSellCart's; the rest goes to ItemTiles.
 export function SellTiles({ sale, ...tiles }) {
-  const [open, setOpen] = useState(false);
+  // The ids Show more has brought up, in the order they came, so no tile on screen moves; null while closed.
+  const [openedIds, setOpenedIds] = useState(null);
   const { products, fewTiles, normalizedQuery } = sale;
-  const closable = !normalizedQuery && fewTiles.length < products.length;
-  const Chevron = open ? ChevronUp : ChevronDown;
+  let shown = fewTiles;
+  if (openedIds) {
+    const byId = new Map(products.map((product) => [product.id, product]));
+    const opened = openedIds.map((id) => byId.get(id)).filter(Boolean);
+    // An item that joined the sale from further down (found by Find item) goes after them.
+    shown = [...opened, ...fewTiles.filter((product) => !openedIds.includes(product.id))];
+  }
+  const more = !normalizedQuery && shown.length < products.length;
+  const less = !normalizedQuery && openedIds !== null && shown.length > fewTiles.length;
+  const showMore = () => setOpenedIds([...shown, ...products.filter((product) => !shown.includes(product)).slice(0, MORE_TILES)].map((product) => product.id));
   return (
     <div className="flex flex-col gap-3" {...sale.pressHandlers}>
-      <ItemTiles cart={sale.cart} products={closable && !open ? fewTiles : products} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} onLess={sale.lessProduct} priceOf={sale.priceOf} deferOffscreen {...tiles} />
-      {closable && (
-        <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={() => setOpen(!open)} className="w-full md:max-w-[240px] md:self-center">
-          {t(open ? "sellItems.showLess" : "whatSells.showMore")}
-          <Chevron size={24} aria-hidden="true" />
-        </PosSecondaryButton>
+      <ItemTiles cart={sale.cart} products={normalizedQuery ? products : shown} result={sale.result} normalizedQuery={normalizedQuery} onChoose={sale.chooseProduct} onLess={sale.lessProduct} priceOf={sale.priceOf} deferOffscreen {...tiles} />
+      {(more || less) && (
+        <div data-sell-tiles-buttons="" className="flex flex-wrap justify-center gap-3">
+          {more && (
+            <PosSecondaryButton type="button" data-sell-tiles-toggle="" onClick={showMore} className={TILES_BUTTON}>
+              {t("whatSells.showMore")}
+              <ChevronDown size={24} aria-hidden="true" />
+            </PosSecondaryButton>
+          )}
+          {less && (
+            <PosSecondaryButton type="button" data-sell-tiles-less="" onClick={() => setOpenedIds(null)} className={TILES_BUTTON}>
+              {t("sellItems.showLess")}
+              <ChevronUp size={24} aria-hidden="true" />
+            </PosSecondaryButton>
+          )}
+        </div>
       )}
     </div>
   );

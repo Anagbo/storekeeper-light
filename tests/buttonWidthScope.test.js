@@ -43,7 +43,7 @@ const allowed = {
     ['cardWide ? "h-[52px] w-48 shrink-0"', "w-48", "wide supplier card Pay"]
   ],
   "SellItemsParts.jsx": [
-    ["data-sell-tiles-toggle=", "max-w-[240px]", "wide Sell Show more and Show less"]
+    ["const TILES_BUTTON", "max-w-[240px]", "wide Sell Show more and Show less"]
   ],
   // Price levels (28 Dec 2026): the two actions of the right pane of the wide dialog are 160 to 240px (Add price level
   // is as wide as the list above it, PL-7); Remove and New person of the wide Sell dialog too.

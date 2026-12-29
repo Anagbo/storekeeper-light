@@ -44,6 +44,9 @@ const STATE = `(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
   const tiles = [...document.querySelectorAll("[data-item-tile]")];
   const toggle = document.querySelector("[data-sell-tiles-toggle]");
+  const less = document.querySelector("[data-sell-tiles-less]");
+  const buttons = [toggle, less].filter(Boolean);
+  const read = (el) => el && { ...box(el), text: el.textContent.trim(), size: parseFloat(getComputedStyle(el).fontSize), icon: el.querySelectorAll("svg").length };
   const newItem = [...document.querySelectorAll("main button")].find((b) => /New item$/.test(b.textContent));
   // A tile stands in a wrapper with its Less pill (27 Dec 2026); + New item is a grid child itself.
   const grid = tiles[0] ? tiles[0].parentElement.parentElement : newItem?.parentElement;
@@ -51,9 +54,9 @@ const STATE = `(() => {
     innerWidth, scrollWidth: document.documentElement.scrollWidth,
     tiles: tiles.map((el) => el.dataset.itemTile), count: tiles.length,
     badges: tiles.filter((el) => el.querySelector("[data-count-badge]")).map((el) => el.dataset.itemTile),
-    cut: [...tiles, ...(toggle ? [toggle] : [])].filter((el) => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).length,
+    cut: [...tiles, ...buttons].filter((el) => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5; }).length,
     grid: grid && box(grid), newItemInGrid: !!newItem && newItem.parentElement === grid,
-    toggle: toggle && { ...box(toggle), text: toggle.textContent.trim(), size: parseFloat(getComputedStyle(toggle).fontSize), icon: toggle.querySelectorAll("svg").length }
+    toggle: read(toggle), less: read(less)
   };
 })()`;
 
@@ -78,17 +81,21 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
         const page = await waitFor(async () => { const now = await app.evaluate(STATE); return ready(now) && now; }, at);
         assert.ok(page.scrollWidth <= page.innerWidth, `${at}: no sideways scroll`);
         assert.equal(page.cut, 0, `${at}: nothing outside the screen`);
-        if (page.toggle) {
-          assert.ok(page.toggle.height >= 48, `${at}: the button is 48px or taller (${page.toggle.height})`);
-          assert.ok(page.toggle.size >= 17, `${at}: its text is 17px or larger (${page.toggle.size})`);
-          assert.equal(page.toggle.icon, 1, `${at}: its chevron`);
-          // sell_tiles_four point 9: full width on the phone; from 768px 240px at most, centred under the tiles.
-          if (width < 768) assert.ok(Math.abs(page.toggle.width - page.grid.width) < 1, `${at}: as wide as the tiles`);
-          else {
-            assert.ok(page.toggle.width <= 240.5, `${at}: 240px wide at most (${page.toggle.width})`);
-            assert.ok(Math.abs((page.toggle.left + page.toggle.right) - (page.grid.left + page.grid.right)) < 2, `${at}: centred under the tiles`);
-          }
-          assert.ok(page.toggle.top >= page.grid.bottom, `${at}: below the tiles`);
+        const buttons = [page.toggle, page.less].filter(Boolean);
+        for (const button of buttons) {
+          assert.ok(button.height >= 48, `${at}: ${button.text} is 48px or taller (${button.height})`);
+          assert.ok(button.size >= 17, `${at}: its text is 17px or larger (${button.size})`);
+          assert.equal(button.icon, 1, `${at}: its chevron`);
+          assert.ok(button.top >= page.grid.bottom, `${at}: below the tiles`);
+          if (width >= 768) assert.ok(button.width >= 159.5 && button.width <= 240.5, `${at}: 160 to 240px wide (${button.width})`);
+        }
+        if (buttons.length) {
+          // sell_tiles_four point 9: the phone's buttons fill the width (side by side, or one under the other); from
+          // 768px they are centred under the tiles.
+          const left = Math.min(...buttons.map((button) => button.left));
+          const right = Math.max(...buttons.map((button) => button.right));
+          if (width < 768) assert.ok(Math.abs(left - page.grid.left) < 1 && Math.abs(right - page.grid.right) < 1, `${at}: as wide as the tiles`);
+          else assert.ok(Math.abs((left + right) - (page.grid.left + page.grid.right)) < 2, `${at}: centred under the tiles`);
         }
         return page;
       };
@@ -99,24 +106,39 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
       assert.equal(closed.newItemInGrid, true, `${width}: New item is in the grid, after the tiles`);
       await shot("1-closed", width);
 
+      // Each press adds the next 8 after the tiles on screen; past 24 the grid mounts them in batches.
       const before = await scroll();
-      await app.click("^Show more$");
-      const open = await state((page) => page.count === 200 && page.newItemInGrid, "every item");
-      assert.equal(open.toggle.text, "Show less");
-      assert.equal(await scroll(), before, `${width}: the page does not move`);
-      assert.equal(open.tiles[0], width === 340 ? "Item 010" : "Item 001", `${width}: the grid's usual order (phone: the largest quantity first)`);
-      await shot("2-show-more", width);
+      let shown = closed.tiles;
+      for (const count of [12, 20, 28]) {
+        await app.click("^Show more$");
+        const next = await state((page) => page.count === count && page.newItemInGrid && !!page.less, `${count} tiles`);
+        assert.deepEqual(next.tiles.slice(0, shown.length), shown, `${width}: ${count}: the tiles on screen stay`);
+        assert.equal(next.less.text, "Show less");
+        assert.equal(next.toggle.text, "Show more");
+        if (count === 12) {
+          assert.equal(await scroll(), before, `${width}: the page does not move`);
+          assert.equal(next.tiles[4], width === 340 ? "Item 010" : "Item 001", `${width}: the grid's usual order (phone: the largest quantity first)`);
+          await shot("2-show-more", width);
+        }
+        shown = next.tiles;
+      }
+      await app.allItems();
+      const all = await state((page) => page.count === 200 && page.newItemInGrid, "every item");
+      assert.equal(all.toggle, null, `${width}: no Show more when every item shows`);
+      assert.equal(all.less.text, "Show less");
+      assert.deepEqual(all.tiles.slice(0, shown.length), shown);
       await app.click("^Show less$");
       await state(isClosed, "closed again");
 
       await type("Item 19");
       const found = await state((page) => page.count === 10, "every match");
-      assert.equal(found.toggle, null, `${width}: no button while searching`);
+      assert.deepEqual([found.toggle, found.less], [null, null], `${width}: no button while searching`);
       await shot("4-searching", width);
       await type("");
       await state(isClosed, "the search emptied");
 
-      // An item outside the four (behind Show more; the tap adds one): it stays, with its badge, after Show less.
+      // An item far down (the helper presses Show more until it shows; the tap adds one): it stays, with its badge,
+      // after Show less.
       await app.click("^Item 200, ");
       await app.click("^Show less$");
       const chosen = await state((page) => page.badges.includes("Item 200") && page.tiles[0] === FOUR[0], "an item in the sale");
@@ -125,7 +147,7 @@ test("the four tiles, Show more, Show less and Find item at 340, 800 and 1280 wi
       await shot("3-in-the-sale", width);
 
       await app.click("^Show more$");
-      await state((page) => page.count === 200, "opened");
+      await state((page) => page.count === 13, "the next 8 after the four and the item in the sale");
       await app.tab("Home");
       await app.tab("Sell");
       const again = await state((page) => page.count > 0 && page.tiles[0] === FOUR[0], "Sell opened again");
