@@ -979,7 +979,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
       ) : (
       // wide_v2 G: view only is one 640px list, centred in the content area. The first item of a shop is typed in the
       // form alone, as wide as the panel it was opened from.
-      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 gap-6 ${edits && !noItems ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : noItems ? "minmax(0, 700px)" : rail ? "260px minmax(0, 1fr)" : "clamp(360px, 36%, 400px) minmax(0, 1fr)" }}>
+      <div data-items-columns="" inert={blocked || undefined} aria-hidden={blocked || undefined} className={`grid min-h-0 min-w-0 flex-1 ${rail ? "gap-6" : "gap-4"} ${edits && !noItems ? "" : "justify-center"}`} style={{ gridTemplateColumns: !edits ? "minmax(0, 640px)" : noItems ? "minmax(0, 700px)" : rail ? "260px minmax(0, 1fr)" : "clamp(355px, 36%, 400px) minmax(0, 1fr)" }}>
         {!noItems && <section data-items-list="" aria-label={t("items.title")} className="flex min-h-0 min-w-0 flex-col gap-3">
           {result && <label className="flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border border-slate-500 bg-white px-3">
             <Search size={24} aria-hidden="true" />

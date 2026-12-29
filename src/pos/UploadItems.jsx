@@ -16,7 +16,7 @@ import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { useLeaveGuard } from "./leaveGuard.js";
 import { LIST_STEP, LimitedList } from "./LimitedList.jsx";
 import { BOTTOM_ROW_PAGE, PosCard, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, PosStatusTag } from "./PosComponents.jsx";
-import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
 import TickBox from "./TickBox.jsx";
 import { downloadExample, downloadLeftOut } from "./uploadDownloads.js";
@@ -218,9 +218,9 @@ function Saved({ wide, result, headingRef, onDone, onDownload }) {
   const { saved, leftOut, names, notes } = result;
   return (
     <PosCard data-upload-saved="" className={`mx-auto w-full max-w-[640px] ${wide ? "p-6!" : ""}`}>
-      <h2 ref={headingRef} tabIndex={-1} className="flex min-w-0 items-center gap-3 text-[22px] font-title leading-tight text-[#0F172A] outline-none">
+      <SectionHeading ref={headingRef} tabIndex={-1} className="flex min-w-0 items-center gap-3 p-0! outline-none">
         <CircleCheck size={30} aria-hidden="true" className="shrink-0 text-primary" />{countWords("saved", saved)}
-      </h2>
+      </SectionHeading>
       {notes.map(({ code }) => <p key={code} data-upload-note="" className="mt-2 text-[17px] font-body">{SAVE_NOTE_WORDS[code]()}</p>)}
       <PosPrimaryButton type="button" onClick={onDone} className={`mt-4 ${wide ? "w-60! max-w-full" : ""}`}>{t("setup.done")}</PosPrimaryButton>
       {leftOut > 0 && (
