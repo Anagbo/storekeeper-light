@@ -348,6 +348,13 @@ addTexts({
   "upload.was.price": "Price was {old}, now {new}",
   "upload.was.cost": "Cost was {old}, now {new}",
   "upload.was.warning": "Warning was {old}, now {new}",
+  // Upload stock (96; rules_global.upload_stock); the names after the first three also on 95.
+  "upload.stockTitle": "Upload stock",
+  "upload.checkStockTitle": "Check your stock",
+  "upload.nameQuantityNeeded": "Name and quantity are needed.",
+  "upload.arrivedOnDate": "Arrived on {date}",
+  "upload.addedAgain": "The quantities will be added again.",
+  "upload.andMore": "and {n} more",
   "setup.sellTitle": "How do you want to sell?",
   "setup.sellHint": "You can change this at any time.",
   "setup.byAmount": "Sell by entering an amount",

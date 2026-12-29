@@ -251,7 +251,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
 // `name`: the accessible name where it says more than the word.
 export const TABS = Object.freeze([
   { route: "Home", label: "nav.home", icon: HomeIcon, covers: ["Home", "TodaysTransactions", "CollectPayment"], side: "left" },
-  { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems", "UploadItems"], side: "left" },
+  { route: "MyItems", label: "menu.items", icon: Package, covers: ["MyItems", "UploadItems", "UploadStock"], side: "left" },
   { route: "Sell", label: "nav.sell", icon: ShoppingCart, covers: ["Sell", "SellWithItems", "ReviewAndPay"], side: "centre" },
   { route: "TodaysTransactions", label: "nav.today", name: "transactions.title", icon: ReceiptText, covers: ["TodaysTransactions"], side: "right" },
   { route: "PeopleWhoOweYou", label: "nav.owed", icon: UsersRound, covers: ["PeopleWhoOweYou"], side: "right" },

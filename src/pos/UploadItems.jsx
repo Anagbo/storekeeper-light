@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CircleCheck, Download, Upload } from "lucide-react";
 import { currentShopDatabase } from "../db/db.js";
 import { getMeta } from "../db/meta.js";
 import { currentShopCountry } from "../db/shopState.js";
+import { dateLimits } from "../lib/arrivedOn.js";
 import { formatDate } from "../lib/formatDate.js";
 import { createId } from "../lib/ids.js";
 import { askTwice, withLimit } from "../lib/loadingLimit.js";
+import { onHandOf } from "../lib/stockLevel.js";
 import { useCan } from "../sync/role.js";
 import { FILE_CODES, SAVE_CODES } from "../upload/codes.js";
+import ArrivedOnInput from "./ArrivedOnInput.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { CountTiles } from "./CountTiles.jsx";
 import { posText as t } from "./i18n.js";
@@ -20,20 +23,42 @@ import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
 import TickBox from "./TickBox.jsx";
 import { downloadExample, downloadLeftOut } from "./uploadDownloads.js";
-import { countToSave, downloadReasons, firstTicks, GROUPS, hasBox, keptTicks, rowsLeftOut, rowsOfTile, tickedChanges, TILES, untickedRows, uploadView, valuesLine, withAllChanges } from "./uploadRows.js";
+import { countToSave, downloadReasons, firstTicks, GROUPS, hasBox, keptTicks, rowsLeftOut, rowsOfTile, stockSteps, tickedChanges, TILES, untickedRows, uploadView, valuesLine, withAllChanges } from "./uploadRows.js";
 import { FILE_WORDS, SAVE_NOTE_WORDS, SAVE_WORDS } from "./uploadWords.js";
 
-// Wiring 95 Upload items (rules_global.upload_items): one screen, three steps. CHOOSE the file, CHECK its rows, SAVED.
-// Nothing is kept: a file is chosen again after a reload. The reading and the saving are src/upload.
-const KIND = "items";
+// Wiring 95 Upload items (rules_global.upload_items) and 96 Upload stock (rules_global.upload_stock): one screen, three
+// steps. CHOOSE the file, CHECK its rows, SAVED. Nothing is kept: a file is chosen again after a reload. The reading and
+// the saving are src/upload.
 const loadReader = () => withLimit(askTwice(() => import("../upload/readUpload.js")));
 const loadSaver = () => withLimit(askTwice(() => import("../upload/saveUpload.js")));
 
-// The file against the items of now; the save compares the shop again.
-async function readAgainstItems(file) {
+// What differs between the two files.
+const KINDS = Object.freeze({
+  items: {
+    title: "upload.title",
+    checkTitle: "upload.checkTitle",
+    needed: "upload.nameNeeded",
+    save: ({ saveItemsUpload }, content) => saveItemsUpload(content),
+    savedCount: ({ created, changed }) => created + changed
+  },
+  stock: {
+    title: "upload.stockTitle",
+    checkTitle: "upload.checkStockTitle",
+    needed: "upload.nameQuantityNeeded",
+    // The same file again adds its quantities again.
+    againNote: "upload.addedAgain",
+    save: ({ saveStockUpload }, content) => saveStockUpload(content),
+    savedCount: ({ arrived }) => arrived
+  }
+});
+
+// The file against the items of now; the save compares the shop again. onHand: Map(item id -> thousandths), of the same
+// moment as the rows.
+async function readAgainstItems(kind, file) {
   const database = currentShopDatabase();
   const [{ readUpload }, items, { shopId }] = await Promise.all([loadReader(), database.products.toArray(), getMeta(database)]);
-  return readUpload(file, { kind: KIND, items, shopId, country: currentShopCountry() });
+  const read = await readUpload(file, { kind, items, shopId, country: currentShopCountry() });
+  return { read, onHand: new Map(items.map((item) => [item.id, onHandOf(item)])) };
 }
 
 const countWords = (name, n) => t(`upload.${name}${n === 1 ? "One" : "Many"}`, { n });
@@ -48,7 +73,7 @@ function Problem({ children, className = "" }) {
   return <p role="alert" data-upload-problem="" className={`rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 text-[17px] font-name text-status-red-950 ${className}`}>{children}</p>;
 }
 
-// One of the two numbered steps of CHOOSE.
+// One of the numbered steps of CHOOSE.
 function Step({ nth, children }) {
   return (
     <div className="flex min-w-0 gap-2 not-first:mt-4 not-first:border-t not-first:border-edge not-first:pt-4">
@@ -58,20 +83,27 @@ function Step({ nth, children }) {
   );
 }
 
-function Choose({ wide, reading, refusal, onChoose }) {
+function Choose({ kind, wide, reading, refusal, arrivedOn, onArrivedOn, onChoose }) {
+  const stock = kind === "stock";
   return (
     <>
       <PosCard data-upload-choose="" className={`mx-auto w-full max-w-[640px] ${wide ? "p-6!" : ""}`}>
         <Step nth={1}>
           <div>
             <CardTitle as="h2">{t("upload.fillIn")}</CardTitle>
-            <p className="text-[17px] font-body text-[#475569]">{t("upload.nameNeeded")}</p>
+            <p className="text-[17px] font-body text-[#475569]">{t(KINDS[kind].needed)}</p>
           </div>
-          <PosSecondaryButton type="button" onClick={() => downloadExample(KIND)} className={downloadButton(wide)}>
+          <PosSecondaryButton type="button" onClick={() => downloadExample(kind)} className={downloadButton(wide)}>
             <Download size={22} aria-hidden="true" className="shrink-0" />{t("upload.downloadExample")}
           </PosSecondaryButton>
         </Step>
-        <Step nth={2}>
+        {stock && (
+          <Step nth={2}>
+            <CardTitle as="h2" id="upload-arrived-on">{t("stock.arrivedOn")}</CardTitle>
+            <ArrivedOnInput aria-labelledby="upload-arrived-on" value={arrivedOn} disabled={reading} onDay={onArrivedOn} className={buttonWidth(wide)} />
+          </Step>
+        )}
+        <Step nth={stock ? 3 : 2}>
           <PosPrimaryButton type="button" disabled={reading} onClick={onChoose} className={wide ? "w-60! max-w-full" : ""}>
             <Upload size={22} aria-hidden="true" className="shrink-0" />{t("upload.chooseFile")}
           </PosPrimaryButton>
@@ -85,8 +117,9 @@ function Choose({ wide, reading, refusal, onChoose }) {
 }
 
 // The line under a name. Left out: the first reason after the number of the row, the other ones for a screen reader.
-// Changed: every change, as the one tick is for all of them.
-function RowLine({ row, id, withValues }) {
+// Changed: every change, as the one tick is for all of them. after (a stock file): the stock before and after the row,
+// when there is nothing else to say, and behind the reason of an item in two rows, where the second one counts on.
+function RowLine({ row, id, after, withValues }) {
   const { reasons } = row;
   if (row.group === "leftOut") {
     return (
@@ -96,8 +129,25 @@ function RowLine({ row, id, withValues }) {
       </span>
     );
   }
-  if (reasons.length) return <span id={id} data-upload-reason="">{reasons.join(" · ")}</span>;
+  const steps = after && (!reasons.length || row.twice) && <span data-before-after="" className="whitespace-nowrap tabular-nums">{after}</span>;
+  if (reasons.length) return <span id={id} data-upload-reason="">{reasons.join(" · ")}{steps && <> · {steps}</>}</span>;
+  if (steps) return steps;
   return withValues ? <span data-upload-values="" className="text-[#0F172A]">{valuesLine(row)}</span> : null;
+}
+
+// What came, green as the badge of a tile on Stock arrived; what is not a clear number stays as it was typed.
+function Arrived({ quantity }) {
+  return <span data-upload-arrived="" className={quantity.startsWith("+") ? "font-name text-primary-ink" : ""}>{quantity}</span>;
+}
+
+// Without the table a row of a stock file has a third line: +24 · Cost ₵18.50.
+function ArrivedLine({ row: { quantity, cost } }) {
+  if (!quantity && !cost) return null;
+  return (
+    <span data-upload-values="" className="block text-[#0F172A] [overflow-wrap:anywhere]">
+      {quantity && <Arrived quantity={quantity} />}{quantity && cost && " · "}{cost && t("upload.costOf", { amount: cost })}
+    </span>
+  );
 }
 
 // rules_global.upload_items point 2: this list is read through before it is saved, so it shows 20 rows at first and 20
@@ -117,8 +167,10 @@ function useShortWindow() {
   return short;
 }
 
-function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, table, wide }) {
+function CheckList({ kind, view, onHand, listKey, mayCost, ticks, locked, onTick, onTickAll, table, wide }) {
+  const stock = kind === "stock";
   const [tile, setTile] = useState("all");
+  const steps = useMemo(() => stockSteps(view.rows, ticks, onHand), [view, ticks, onHand]);
   const rows = rowsOfTile(view.rows, tile);
   const tiles = TILES.map((id) => [id, t(id === "all" ? "stock.filterAll" : `upload.${id}`)]);
 
@@ -141,22 +193,23 @@ function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, t
   // A value as it was typed may be any text: it wraps, and never makes its column wider.
   const typed = (row, text) => (row.group === "leftOut" ? <span className="inline-block max-w-28 whitespace-normal [overflow-wrap:anywhere]">{text}</span> : text);
 
+  const quantity = { id: "quantity", head: t("deliveries.quantity") };
+  const cost = mayCost ? [{ id: "cost", head: t("upload.cost") }] : [];
   const columns = table
     ? [
       ...(view.rows.some(hasBox) ? [{ id: "tick" }] : []),
       { id: "name", head: t("items.name"), main: true },
-      { id: "price", head: t("upload.price") },
-      ...(mayCost ? [{ id: "cost", head: t("upload.cost") }] : []),
-      { id: "quantity", head: t("deliveries.quantity") },
+      ...(stock ? [quantity, ...cost, { id: "price", head: t("stock.newPrice") }] : [{ id: "price", head: t("upload.price") }, ...cost, quantity]),
       { id: "tag", words: true }
     ]
     : [{ id: "name", main: true }, { id: "tag", words: true }];
 
   const strip = (row) => {
-    const line = <RowLine row={row} id={`upload-line-${row.row}`} withValues={!table} />;
+    const line = <RowLine row={row} id={`upload-line-${row.row}`} after={steps.get(row.row)} withValues={!table} />;
     const mark = { key: row.row, "data-upload-row": row.row, "data-upload-group": row.group };
     if (table) {
-      return { ...mark, helper: line, cells: { tick: tick(row), name: row.name, price: typed(row, row.price), cost: typed(row, row.cost), quantity: typed(row, row.quantity), tag: tag(row) } };
+      const came = stock ? <Arrived quantity={row.quantity} /> : row.quantity;
+      return { ...mark, helper: line, cells: { tick: tick(row), name: row.name, price: typed(row, row.price), cost: typed(row, row.cost), quantity: typed(row, came), tag: tag(row) } };
     }
     return {
       ...mark,
@@ -166,7 +219,7 @@ function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, t
             {tick(row)}
             <span className="min-w-0">
               <span data-upload-name="" className="block">{row.name}</span>
-              <span className="block text-helper font-body text-[#475569]">{line}</span>
+              <span className="block text-helper font-body text-[#475569]">{line}{stock && <ArrivedLine row={row} />}</span>
             </span>
           </span>
         ),
@@ -184,7 +237,7 @@ function CheckList({ view, listKey, mayCost, ticks, locked, onTick, onTickAll, t
       <div data-upload-list="" className="pb-3">
         {rows.length ? (
           <LimitedList rows={rows} first={CHECK_ROWS} step={CHECK_ROWS} resetKey={`${listKey}|${tile}`} rowSelector="[data-strip]">{(shownRows) => (
-            <StripCard aria-label={t("upload.checkTitle")}><StripTable columns={columns} rows={shownRows.map(strip)} /></StripCard>
+            <StripCard aria-label={t(KINDS[kind].checkTitle)}><StripTable columns={columns} rows={shownRows.map(strip)} /></StripCard>
           )}</LimitedList>
         ) : <p className="rounded-xl border-2 border-edge-mid bg-white p-4 text-[17px] font-body">{t("stock.noneInFilter")}</p>}
       </div>
@@ -216,6 +269,21 @@ function CheckButtons({ wide, rail, n, saving, reading, error, onSave, onChoose 
 
 const NAMES_SHOWN = 3;
 
+// At most three names, then how many more there are, on two lines at most: a long name is cut with …, so that the number
+// always shows. One name has both lines, or one when the number follows it.
+function LeftOutNames({ names, leftOut }) {
+  const more = leftOut - names.length;
+  if (!names.length) return null;
+  const parts = names.length + (more ? 1 : 0);
+  const cut = parts > 2 ? "inline-block max-w-[46%] truncate align-bottom" : parts === 2 ? "inline-block max-w-full truncate align-bottom" : "line-clamp-2 [overflow-wrap:anywhere]";
+  return (
+    <p data-left-out-names="" className="text-[17px] font-body text-[#475569]">
+      {names.map((name, index) => <Fragment key={index}>{index > 0 && " · "}<span className={cut}>{name}</span></Fragment>)}
+      {more > 0 && <> <span className="whitespace-nowrap">{t("upload.andMore", { n: more })}</span></>}
+    </p>
+  );
+}
+
 function Saved({ wide, result, headingRef, onDone, onDownload }) {
   const { saved, leftOut, names, notes, reasons } = result;
   return (
@@ -228,7 +296,7 @@ function Saved({ wide, result, headingRef, onDone, onDownload }) {
       {leftOut > 0 && (
         <div data-upload-left-out="" className="mt-4 border-t border-edge pt-4">
           <CardTitle>{countWords("leftOut", leftOut)}</CardTitle>
-          {names.length > 0 && <p className="text-[17px] font-body text-[#475569] [overflow-wrap:anywhere]">{names.join(" · ")}</p>}
+          <LeftOutNames names={names} leftOut={leftOut} />
           {reasons.size > 0 && (
             <PosSecondaryButton type="button" onClick={onDownload} className={`mt-3 ${downloadButton(wide)}`}>
               <Download size={22} aria-hidden="true" className="shrink-0" />{t("upload.downloadLeftOut")}
@@ -244,14 +312,19 @@ function Saved({ wide, result, headingRef, onDone, onDownload }) {
 // gone, and takes over what is open (the file, the ticks). A screen that is left takes it along: nothing is kept.
 let openNow = null;
 
-export default function UploadItems({ params = {}, shopName, onBack, onDone, onUpdateParams }) {
+// kind: "items" (95) or "stock" (96).
+export default function UploadItems({ kind = "items", params = {}, shopName, onBack, onDone, onUpdateParams }) {
   const { wide, mode } = useLayoutContext();
   const mayCost = useCan("set_costs");
-  const [before] = useState(() => openNow);
+  const own = KINDS[kind];
+  const stock = kind === "stock";
+  const [before] = useState(() => (openNow?.kind === kind ? openNow : null));
+  // The delivery date of a stock file, yyyy-mm-dd.
+  const [arrivedOn, setArrivedOn] = useState(() => before?.arrivedOn ?? dateLimits().max);
   const [step, setStep] = useState(before?.step ?? "choose");
   const [reading, setReading] = useState(false);
   const [refusal, setRefusal] = useState(before?.refusal ?? "");
-  // The file on the check screen: { file, read, uploadId }. One uploadId for every tap and every try.
+  // The file on the check screen: { file, read, onHand, uploadId }. One uploadId for every tap and every try.
   const [check, setCheck] = useState(before?.check ?? null);
   const [ticks, setTicks] = useState(() => before?.ticks ?? new Set());
   const [saving, setSaving] = useState(false);
@@ -263,10 +336,10 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
   const [agreed, setAgreed] = useState(before?.agreed ?? null);
   const [result, setResult] = useState(before?.result ?? null);
   useEffect(() => {
-    const mine = { step, refusal, check, ticks, error, unknown, asked, agreed, result };
+    const mine = { kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result };
     openNow = mine;
     return () => { if (openNow === mine) openNow = null; };
-  }, [step, refusal, check, ticks, error, unknown, asked, agreed, result]);
+  }, [kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result]);
   const input = useRef(null);
   const title = useRef(null);
   const savedHeading = useRef(null);
@@ -317,9 +390,9 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
     setReading(true);
     setRefusal("");
     setError("");
-    let read;
+    let read, onHand;
     try {
-      read = await readAgainstItems(file);
+      ({ read, onHand } = await readAgainstItems(kind, file));
     } catch (readError) {
       console.error("The file could not be read.", readError);
       read = { ok: false, problem: { code: FILE_CODES.unreadable } };
@@ -328,10 +401,10 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
     if (!open.current) return;
     setReading(false);
     if (!read.ok) {
-      refuse(FILE_WORDS[read.problem.code](read.problem, KIND));
+      refuse(FILE_WORDS[read.problem.code](read.problem, kind));
       return;
     }
-    setCheck({ file, read, uploadId: createId() });
+    setCheck({ file, read, onHand, uploadId: createId() });
     setTicks(firstTicks(uploadView(read, { mayCost }).rows));
     setUnknown(false);
     setAgreed(null);
@@ -340,14 +413,14 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
 
   // The items changed since the file was read: it is read again, and the ticks on the rows that did not change stay.
   async function checkAgain() {
-    const read = await readAgainstItems(check.file);
+    const { read, onHand } = await readAgainstItems(kind, check.file);
     if (!open.current) return;
     if (!read.ok) {
-      refuse(FILE_WORDS[read.problem.code](read.problem, KIND));
+      refuse(FILE_WORDS[read.problem.code](read.problem, kind));
       return;
     }
     setTicks((current) => keptTicks(current, view.rows, uploadView(read, { mayCost }).rows));
-    setCheck({ ...check, read });
+    setCheck({ ...check, read, onHand });
     setError(saveWords({ code: SAVE_CODES.checkAgain }));
   }
 
@@ -358,13 +431,12 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
     setError("");
     const { read, uploadId } = check;
     try {
-      const { saveItemsUpload } = await loadSaver();
-      const answer = await saveItemsUpload({ read, uploadId, ticked: tickedChanges(view.rows, ticks), leftOut: untickedRows(view.rows, ticks), agreedUploadId });
+      const answer = await own.save(await loadSaver(), { read, uploadId, arrivedOn, ticked: tickedChanges(view.rows, ticks), leftOut: untickedRows(view.rows, ticks), agreedUploadId });
       if (!open.current) return;
       setUnknown(answer.problem?.code === SAVE_CODES.unknown);
       if (answer.ok) {
         const out = rowsLeftOut(view.rows, ticks);
-        setResult({ saved: answer.created + answer.changed, notes: answer.notes, leftOut: out.length, names: out.map(({ name }) => name).filter(Boolean).slice(0, NAMES_SHOWN), read, reasons: downloadReasons(out) });
+        setResult({ saved: own.savedCount(answer), notes: answer.notes, leftOut: out.length, names: out.map(({ name }) => name).filter(Boolean).slice(0, NAMES_SHOWN), read, reasons: downloadReasons(out) });
         setStep("saved");
       } else if (answer.problem.code === SAVE_CODES.sameFile) setAsked(answer.problem);
       else if (answer.problem.code === SAVE_CODES.checkAgain) await checkAgain();
@@ -401,17 +473,22 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
   return (
     <PosPage wide={wide} rail={rail} className={`flex flex-col gap-3 ${checking ? BOTTOM_ROW_PAGE : ""}`}>
       <div>
-        <ScreenHeader wide={wide} title={t(checking ? "upload.checkTitle" : "upload.title")} titleProps={{ ref: title, tabIndex: -1 }} onBack={checking ? backToChoose : onBack} backProps={{ disabled: saving }} />
-        <p data-upload-shop="" className="text-center text-[17px] font-body text-[#475569] [overflow-wrap:anywhere]">{t("upload.goingInto", { shop: shopName })}</p>
+        <ScreenHeader wide={wide} title={t(checking ? own.checkTitle : own.title)} titleProps={{ ref: title, tabIndex: -1 }} onBack={checking ? backToChoose : onBack} backProps={{ disabled: saving }} />
+        <p data-upload-shop="" className="text-center text-[17px] font-body text-[#475569] [overflow-wrap:anywhere]">
+          {t("upload.goingInto", { shop: shopName })}
+          {stock && step !== "choose" && <> · <span className="whitespace-nowrap">{t("upload.arrivedOnDate", { date: formatDate(arrivedOn) })}</span></>}
+        </p>
       </div>
       {/* No accept: some phones give a .csv another type and would show it grey. The reader refuses what is no CSV. */}
       <input data-field-exempt="file" ref={input} type="file" onChange={(event) => void chooseFile(event)} className="hidden" tabIndex={-1} />
-      {step === "choose" && <Choose wide={wide} reading={reading} refusal={refusal} onChoose={chooseAnother} />}
+      {step === "choose" && <Choose kind={kind} wide={wide} reading={reading} refusal={refusal} arrivedOn={arrivedOn} onArrivedOn={setArrivedOn} onChoose={chooseAnother} />}
       {checking && (
         <>
           <CheckList
             key={check.uploadId}
+            kind={kind}
             view={view}
+            onHand={check.onHand}
             listKey={check.uploadId}
             mayCost={mayCost}
             ticks={ticks}
@@ -428,9 +505,10 @@ export default function UploadItems({ params = {}, shopName, onBack, onDone, onU
       {asked && (
         <LeaveDraftDialog
           question={saveWords({ ...asked, date: formatDate(asked.savedAt) })}
+          note={own.againNote && t(own.againNote)}
           stayLabel={t("sell.cancel")}
           leaveLabel={t("upload.again")}
-          narrowOnWide
+          pair
           onStay={() => setAsked(null)}
           onLeave={uploadAgain}
         />

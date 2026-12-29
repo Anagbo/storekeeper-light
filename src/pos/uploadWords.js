@@ -89,8 +89,8 @@ export const SAVE_WORDS = Object.freeze({
   [SAVE_CODES.sameFile]: ({ date }) => t("upload.sameFile", { date }),
   [SAVE_CODES.checkAgain]: () => t("upload.checkAgain"),
   [SAVE_CODES.nothingToSave]: () => t("upload.nothingToSave"),
-  // Only a stock file has a date, and Upload stock has no screen yet: its words are still to come.
-  [SAVE_CODES.dateNotValid]: null,
+  // The date field of Upload stock keeps to the same limits, so this is not reached there.
+  [SAVE_CODES.dateNotValid]: notSaved,
   [SAVE_CODES.uploadIdUsed]: notSaved,
   [SAVE_CODES.storageFull]: () => t("sell.storageFull"),
   [SAVE_CODES.timedOut]: notSaved,

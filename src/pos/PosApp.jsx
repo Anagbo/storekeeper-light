@@ -46,6 +46,7 @@ import {
   signInAgainState,
   backToSignInState,
   recoveryDoneParams,
+  afterStockUpload,
   withoutStockDraft
 } from "./routes.js";
 import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
@@ -699,6 +700,11 @@ export default function PosApp() {
     releaseLeaveGuard();
     holdStockUndo(saved);
     commit((current) => withoutStockDraft(itemListState(current)));
+  }
+
+  // Done on Upload stock (96).
+  function finishStockUpload() {
+    commit((current) => afterStockUpload(current, itemListState));
   }
 
   // Wide D8 is one page on the 39 route: 40 or 42 open when the window grows past the phone layout
@@ -1396,6 +1402,8 @@ export default function PosApp() {
     <CountStock onBack={navigateBack} onSaved={returnToItemList} />
   ) : route === POS_ROUTES.UploadItems ? (
     <UploadItems params={routeState.params} shopName={shopName} onBack={navigateBack} onDone={() => returnToItemList()} onUpdateParams={updateCurrentParams} />
+  ) : route === POS_ROUTES.UploadStock ? (
+    <UploadItems key="stock" kind="stock" params={routeState.params} shopName={shopName} onBack={navigateBack} onDone={finishStockUpload} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.ItemDeliveries ? (
     <ItemDeliveries key={routeState.params.itemId} itemId={routeState.params.itemId} onBack={navigateBack} />
   ) : route === POS_ROUTES.MoreDetails ? (

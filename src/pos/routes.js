@@ -68,6 +68,7 @@ export const POS_ROUTES = Object.freeze({
   ,StockArrived: "StockArrived"
   ,CountStock: "CountStock"
   ,UploadItems: "UploadItems"
+  ,UploadStock: "UploadStock"
   ,ItemDeliveries: "ItemDeliveries"
   ,MoreDetails: "MoreDetails"
   ,WhatSells: "WhatSells"
@@ -207,6 +208,9 @@ export const POS_LINKS = Object.freeze([
   { from: "UploadItems", action: "back", to: "MyItems", via: "history" },
   { from: "UploadItems", action: "done", to: "MyItems" },
   { from: "StockArrived", action: "save", to: "MyItems" },
+  { from: "StockArrived", action: "uploadStock", to: "UploadStock" },
+  { from: "UploadStock", action: "back", to: "StockArrived", via: "history" },
+  { from: "UploadStock", action: "done", to: "MyItems" },
   { from: "CountStock", action: "save", to: "MyItems" },
   { from: "EditItem", action: "delete", to: "DeleteItem" },
   { from: "EditItem", action: "deliveries", to: "ItemDeliveries" },
@@ -412,12 +416,22 @@ export function replaceRoute(state, route, params = {}) {
 // tap no longer has a draft to protect. There is no bar on wide screens (the sidebar).
 export const BOTTOM_BAR_ROUTES = [
   POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.Home,
-  POS_ROUTES.MyMoney, POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment, POS_ROUTES.UploadItems
+  POS_ROUTES.MyMoney, POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment, POS_ROUTES.UploadItems, POS_ROUTES.UploadStock
 ];
 
-// Wiring 95: the check list of Upload items has its two pinned buttons where the bar was.
+// Wiring 95 and 96: the check list of an upload has its two pinned buttons where the bar was. Only those two have the step.
 export function showsBottomBar(route, params) {
-  return BOTTOM_BAR_ROUTES.includes(route) && !(route === POS_ROUTES.UploadItems && params?.uploadStep === "check");
+  const upload = route === POS_ROUTES.UploadItems || route === POS_ROUTES.UploadStock;
+  return BOTTOM_BAR_ROUTES.includes(route) && !(upload && params?.uploadStep === "check");
+}
+
+// Wiring 96 Done: My items, as after a save on 80. Lines typed on the Stock arrived it was opened from are no part of the
+// file: they stay kept in 39, as with Back, so opening 80 again shows them.
+export function afterStockUpload(state, itemList) {
+  if (state.history.at(-1)?.current !== POS_ROUTES.StockArrived) return itemList(state);
+  const kept = backRoute(backRoute(state)).params?.keptDrafts?.[POS_ROUTES.StockArrived];
+  const items = withoutStockDraft(itemList(state));
+  return kept ? { ...items, params: { ...items.params, keptDrafts: { ...items.params.keptDrafts, [POS_ROUTES.StockArrived]: kept } } } : items;
 }
 
 // With nothing behind the screen (a tab root, or the first screen after a reload) Back goes to Sell.
@@ -860,7 +874,7 @@ const SIDE_SECTIONS = Object.freeze({
   TodaysTransactions: "TodaysTransactions",
   MyMoney: "MyMoney", YouOweSuppliers: "MyMoney",
   MoreDetails: "MoreDetails", WhatSells: "MoreDetails", HowMyStockFared: "MoreDetails", CustomersAndSellers: "MoreDetails",
-  MyItems: "MyItems", EditItem: "MyItems", NewItem: "MyItems", DeleteItem: "MyItems", CountStock: "MyItems", UploadItems: "MyItems",
+  MyItems: "MyItems", EditItem: "MyItems", NewItem: "MyItems", DeleteItem: "MyItems", CountStock: "MyItems", UploadItems: "MyItems", UploadStock: "MyItems",
   YourStarterList: "MyItems", YourStarterListGrouped: "MyItems",
   SettingsProfitTools: "SettingsProfitTools", BackupRestore: "SettingsProfitTools", MyPlan: "SettingsProfitTools", PlanPayMethod: "SettingsProfitTools",
   PlanPayCash: "SettingsProfitTools", PlanPayMoMo: "SettingsProfitTools", PlanPayPhone: "SettingsProfitTools", PlanPaymentResult: "SettingsProfitTools",

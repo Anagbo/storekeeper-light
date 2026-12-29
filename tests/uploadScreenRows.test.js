@@ -20,8 +20,8 @@ test("no code of the upload is without words, and the ones that show nothing are
     assert.deepEqual(Object.keys(words).sort(), Object.values(codes).sort());
     silent.push(...Object.keys(words).filter((code) => words[code] === null));
   }
-  // The outcomes are the tags; unit_not_used has no line; date_not_valid is Upload stock's.
-  assert.deepEqual(silent.sort(), ["arrived", "changed", "date_not_valid", "new", "same", "unit_not_used"]);
+  // The outcomes are the tags; unit_not_used has no line.
+  assert.deepEqual(silent.sort(), ["arrived", "changed", "new", "same", "unit_not_used"]);
 });
 
 test("the words of the codes that were left to this run", () => {

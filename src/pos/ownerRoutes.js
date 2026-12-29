@@ -9,7 +9,7 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
     POS_ROUTES.NewItem, POS_ROUTES.EditItem, POS_ROUTES.DeleteItem, POS_ROUTES.HowMuchIsItem,
     POS_ROUTES.YourStarterList, POS_ROUTES.YourStarterListGrouped,
     POS_ROUTES.HowDoYouWantToSell, POS_ROUTES.WhatDoYouSell, POS_ROUTES.MoreCategories,
-    POS_ROUTES.ItemDeliveries, POS_ROUTES.UploadItems
+    POS_ROUTES.ItemDeliveries, POS_ROUTES.UploadItems, POS_ROUTES.UploadStock
   ],
   // Money: what the shop keeps, spends and owes.
   money: [
@@ -41,6 +41,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   [POS_ROUTES.EditItem]: "edit_items",
   [POS_ROUTES.HowMuchIsItem]: "edit_items",
   [POS_ROUTES.UploadItems]: "edit_items",
+  [POS_ROUTES.UploadStock]: "edit_items",
   [POS_ROUTES.YourStarterList]: "edit_items",
   [POS_ROUTES.YourStarterListGrouped]: "edit_items",
   [POS_ROUTES.HowDoYouWantToSell]: "edit_items",
@@ -85,6 +86,8 @@ export const closedWhileLocked = (route) => route === POS_ROUTES.NotSent;
 // allowed: (name) => boolean, as can() from src/sync/role.js. locked: the owner lock (src/sync/ownerLock.js).
 export function screenAllowed(routeState, allowed, locked = false) {
   if (locked && closedWhileLocked(routeState.current)) return false;
+  // Upload stock (96) changes prices and receives stock (rules_global.upload_stock point 1): it needs both.
+  if (routeState.current === POS_ROUTES.UploadStock && !allowed("receive_stock")) return false;
   const need = screenCapability(routeState);
   return !need || allowed(need);
 }

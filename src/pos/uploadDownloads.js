@@ -29,7 +29,7 @@ export function leftOutText({ source: { heading, rows, separator } }, reasons) {
 }
 
 export function downloadExample(kind) {
-  saveFile(templateText(kind), CSV, `${t("upload.title")}.csv`);
+  saveFile(templateText(kind), CSV, `${t(kind === "stock" ? "upload.stockTitle" : "upload.title")}.csv`);
 }
 
 export function downloadLeftOut(read, reasons) {
