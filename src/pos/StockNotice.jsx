@@ -44,7 +44,7 @@ export default function StockNotice({ attention, onNavigate, wide = false, slim 
           {attention.rows.map((product) => (
             <li key={product.id} data-stock-row="" className="flex min-w-0 items-center justify-between gap-2">
               <span data-stock-name="" className={`min-w-0 truncate text-[17px] font-name ${AMBER_NOTICE_TEXT}`}>{product.name}</span>
-              <StockChip product={product} />
+              <StockChip product={product} redWhenNone />
             </li>
           ))}
         </ul>
