@@ -392,7 +392,7 @@ test("the sale sheet in a real browser", { skip: !browser && "no browser", timeo
     await app.toSell();
     await until(`document.querySelectorAll("[data-item-tile]").length === 4`, "4 tiles of 200");
     await addNew("Item 001");
-    await app.click("^Show more$");
+    await app.allItems();
     await until(`document.querySelectorAll("[data-item-tile]").length === 200`, "200 tiles");
     for (const share of [0.5, 1]) {
       await app.evaluate(`(() => { const a = document.querySelector("[data-page-area]"); a.scrollTop = a.scrollHeight * ${share}; return true; })()`);
