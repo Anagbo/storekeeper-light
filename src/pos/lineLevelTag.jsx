@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { customerLevels } from "../lib/customerLevels.js";
 import { useCan } from "../sync/role.js";
+import CouldNotOpen from "./CouldNotOpen.jsx";
 import { useSaleCustomer } from "./CustomerTile.jsx";
 import { posText as t } from "./i18n.js";
 import { useLazyPart } from "./lazyScreens.jsx";
@@ -51,6 +52,12 @@ export function useLineLevels(cart) {
   const [said, setSaid] = useState("");
   const open = tappable && !held && cart.some((line) => line.productId === unfolded) ? unfolded : null;
   const Choice = useLazyPart("credit", "LineLevelChoice", tappable && !held);
+  // rules_global.small_fixes_221 point 7: the file above is asked for ahead and may fail without a word. A tap asks
+  // again, and says so under its line when the choices cannot open; folded again, the next tap asks once more.
+  const [failed, setFailed] = useState(null);
+  const tapped = useRef(null);
+  tapped.current = open;
+  useLazyPart("credit", "LineLevelChoice", open !== null, () => { setFailed(tapped.current); setUnfolded(null); });
   const tags = useRef(new Map());
   const panel = useRef(null);
 
@@ -93,13 +100,14 @@ export function useLineLevels(cart) {
         // 30px to look at, 48px to tap: the button reaches 6px into what is above and below, which takes no tap there.
         <button type="button" data-line-tag={id} data-own={own[id] !== undefined ? "true" : "false"} ref={(node) => { if (node) tags.current.set(id, node); else tags.current.delete(id); }}
           aria-label={`${line.name}, ${t("customers.priceLevel")}, ${level.name}`} aria-expanded={open === id} disabled={Boolean(held)} aria-describedby={held ? "line-level-money" : undefined}
-          onClick={() => { setSaid(""); setUnfolded(open === id ? null : id); }}
+          onClick={() => { setSaid(""); setFailed(null); setUnfolded(open === id ? null : id); }}
           className="-my-1.5 flex min-h-12 min-w-12 max-w-full items-center self-start rounded-full">
           <LineLevelPill name={level.name} look={look} />
         </button>
       );
     },
     choices(line) {
+      if (failed === line.productId) return <div className="min-w-0 sm:order-last sm:w-full"><CouldNotOpen data-line-level-failed={line.productId} /></div>;
       if (open !== line.productId || !Choice) return null;
       return (
         <div ref={panel} className="min-w-0 sm:order-last sm:w-full">
