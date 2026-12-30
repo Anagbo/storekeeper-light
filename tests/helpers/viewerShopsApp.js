@@ -39,6 +39,14 @@ export const homeOf = (app) => app.evaluate(`({
   text: document.querySelector("main").textContent
 })`);
 
+// The shop dropdowns of the page: how many, which shop it shows, and where the first stands beside the title.
+export const SHOP_CHOICE = `(() => {
+  const all = [...document.querySelectorAll("main [data-shop-dropdown]")].filter((el) => el.offsetParent);
+  const title = document.querySelector("main h1")?.getBoundingClientRect();
+  const box = all[0]?.getBoundingClientRect();
+  return { count: all.length, shown: all[0]?.querySelector("[data-shop-current]").textContent, height: box?.height, underTitle: box && (title ? box.top >= title.bottom - 1 : box.top < document.querySelector("main [data-owed-summary]").getBoundingClientRect().top), sameRow: Boolean(box && title) && box.top < title.bottom && box.bottom > title.top };
+})()`;
+
 // Waits until Home shows figures and nothing on it is still loading or being brought up to date.
 export async function homeStands(app) {
   await waitFor(() => app.evaluate(`!!document.querySelector("[data-viewer-card]") && !/Loading|Updating/.test(document.querySelector("main").textContent)`), "Home with its figures", 30_000);

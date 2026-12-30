@@ -16,7 +16,7 @@ import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { buildWhatsAppReminderText } from "../utils/whatsapp.js";
 import { latestReminderAt, loadReminderEvents } from "../db/reminders.js";
 import { useReminderCheck } from "./ReminderCheck.jsx";
-import { CardTitle, ScreenHeader } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, ShopChoiceContext } from "./ScreenHeader.jsx";
 import { PHONE_LAYOUT } from "./layout.js";
 import { useCan } from "../sync/role.js";
 import { useCustomerLevelTag } from "./CustomerPriceLevel.jsx";
@@ -156,6 +156,8 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
 
   return (
     <PosPage className="mx-auto flex max-w-2xl flex-col gap-4">
+      {/* The phone has no title row here to hold it. */}
+      <ShopChoiceContext.Consumer>{(choice) => choice}</ShopChoiceContext.Consumer>
       <OwedSummary filter={filter} searching={searching} totalPesewas={totalPesewas} showTotal={listed.length > 0} addDebtButton={addDebtButton} />
       <OwedFilterTiles filter={filter} setFilter={setFilter} counts={counts} />
       <SearchField value={query} onChange={setQuery} />

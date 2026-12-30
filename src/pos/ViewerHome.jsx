@@ -14,7 +14,7 @@ import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { rowLine, ShopDropdown, shopLabel } from "./MyMoneyShops.jsx";
 import { PosCard, PosPage } from "./PosComponents.jsx";
 import { POS_ROUTES } from "./routes.js";
-import { ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
+import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { openShopOn, shopOptions, useViewerShops } from "./ShopChoice.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
 import { useSetTopName } from "./topName.js";
@@ -58,10 +58,10 @@ function FigureCard({ name, icon: Icon, label, figure, solid = false, wide, chil
   return (
     <section data-viewer-card={name} className={`${solid ? `${CARD} border-transparent bg-primary text-on-primary` : WHITE} flex flex-col ${wide ? "gap-1.5 p-5" : "gap-1.5 px-4 py-3.5"}`}>
       <div className={`amount-fit-container flex ${wide ? "flex-col gap-1.5" : "flex-wrap items-center justify-between gap-x-3 gap-y-0.5"}`}>
-        <h2 className="flex min-w-0 items-center gap-2.5 text-[17px] font-name">
+        <span className="flex min-w-0 items-center gap-2.5">
           <Icon size={24} strokeWidth={2} aria-hidden="true" className={`shrink-0 ${solid ? "" : "text-primary"}`} />
-          <span className="min-w-0">{label}</span>
-        </h2>
+          <CardTitle as="h2" tight tone={solid ? "text-on-primary" : undefined}>{label}</CardTitle>
+        </span>
         <strong data-viewer-figure="" className="ml-auto whitespace-nowrap font-amount-big leading-tight tabular-nums" style={wide ? { fontSize: "clamp(1.0625rem, 12cqi, 2.25rem)", marginLeft: 0 } : { fontSize: "clamp(1.0625rem, 8.4cqi, 1.75rem)" }}>{figure}</strong>
       </div>
       {children}
@@ -152,7 +152,7 @@ function ShopTable({ rows, kinds, hidden }) {
   return (
     <div className={`${WHITE} overflow-hidden`}>
       <table data-viewer-shops="" className="w-full border-collapse">
-        <thead className="bg-stripe">
+        <thead className="bg-[#F1F5F9]">
           <tr className="text-[17px] text-[#475569]">
             <th scope="col" className="py-2.5 pl-5 text-left font-name">{t("staff.shop")}</th>
             {heads.map((head) => <th key={head} scope="col" className="whitespace-nowrap py-2.5 pl-4 text-right font-name">{head}</th>)}

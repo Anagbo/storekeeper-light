@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
-import { useCan } from "../sync/role.js";
+import { useCan, useIsViewer } from "../sync/role.js";
+import { useSetTopName } from "./topName.js";
 import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
 
 // rules_global.profit_amount_colour: a profit is neutral #0F172A like every amount; a loss uses a real
@@ -102,6 +103,9 @@ export default function MyMoney({
     return () => { live = false; };
   }, [loadShops]);
   const allShops = shopsInfo.combine && view === "all";
+  // The owner who may only look has the name of what he sees at the top left.
+  const viewer = useIsViewer();
+  useSetTopName(viewer && allShops ? t("money.allShops") : null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const period = choice.kind;
