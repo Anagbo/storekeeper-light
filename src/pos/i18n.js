@@ -765,6 +765,7 @@ addTexts({
   "money.moneyLeft": "Money left {period}",
   "money.stockOther": "Stock {stock} · Other {other}",
   "money.estimatedProfit": "Estimated profit",
+  "money.noProfitYet": "No profit yet. Add what you paid for your stock to see it.",
   "money.profitSum": "Sales {sales} − stock {stock} − other costs {other}",
   "money.profitSumCorrected": "Sales {sales} − stock {stock} − other costs {other} − corrected {corrected}",
   "money.averageFourWeeks": "Average of last 4 weeks: {amount}",

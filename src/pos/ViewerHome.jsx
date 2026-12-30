@@ -21,8 +21,9 @@ const CARD = "min-w-0 rounded-[20px] border";
 const WHITE = `${CARD} border-edge bg-white text-[#0F172A]`;
 const RING = "focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-ring";
 
-// A loss has a real minus sign, as on My money.
+// A loss has a real minus sign, as on My money. null: No profit yet, an empty place in the row of that shop.
 function Pesewas({ value, hidden }) {
+  if (value === null) return "–";
   return value < 0 && !hidden ? <>{"−"}<Amount pesewas={-value} hidden={false} /></> : <Amount pesewas={value} hidden={hidden} />;
 }
 
@@ -48,7 +49,7 @@ function FigureCard({ name, icon: Icon, label, figure, solid = false, wide, chil
           <Icon size={24} strokeWidth={2} aria-hidden="true" className={`shrink-0 ${solid ? "" : "text-primary"}`} />
           <CardTitle as="h2" tight tone={solid ? "text-on-primary" : undefined}>{label}</CardTitle>
         </span>
-        <strong data-viewer-figure="" className="ml-auto whitespace-nowrap font-amount-big leading-tight tabular-nums" style={wide ? { fontSize: "clamp(1.0625rem, 12cqi, 2.25rem)", marginLeft: 0 } : { fontSize: "clamp(1.0625rem, 8.4cqi, 1.75rem)" }}>{figure}</strong>
+        {figure && <strong data-viewer-figure="" className="ml-auto whitespace-nowrap font-amount-big leading-tight tabular-nums" style={wide ? { fontSize: "clamp(1.0625rem, 12cqi, 2.25rem)", marginLeft: 0 } : { fontSize: "clamp(1.0625rem, 8.4cqi, 1.75rem)" }}>{figure}</strong>}
       </div>
       {children}
     </section>
@@ -70,9 +71,10 @@ function Cards({ figures, wide, hidden }) {
         <CardLine solid>{salesWords(figures.salesCount)}</CardLine>
       </FigureCard>
       {kinds.profit && (
-        <FigureCard name="profit" icon={TrendingUp} label={profitWords(kinds)} wide={wide} figure={<Pesewas value={figures.profit} hidden={hidden} />}>
+        <FigureCard name="profit" icon={TrendingUp} label={profitWords(kinds)} wide={wide} figure={figures.noProfitYet ? null : <Pesewas value={figures.profit} hidden={hidden} />}>
+          {figures.noProfitYet && <CardLine data-no-profit-yet="">{t("money.noProfitYet")}</CardLine>}
           {kinds.profit === "counted" && <CardLine>{counts}</CardLine>}
-          {kinds.profit === "estimated" && estimated.method === "cash" && (
+          {!figures.noProfitYet && kinds.profit === "estimated" && estimated.method === "cash" && (
             <CardLine>{summary.corrected > 0 ? amountText("money.profitSumCorrected", { ...parts, corrected: summary.corrected }, hidden) : amountText("money.profitSum", parts, hidden)}</CardLine>
           )}
         </FigureCard>

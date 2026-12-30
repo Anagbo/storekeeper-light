@@ -12,13 +12,13 @@ import { getShopState } from "../db/shopState.js";
 import { isParked, listShops } from "../db/shops.js";
 import { formatDate, formatTime } from "../lib/formatDate.js";
 import { getItemProfit } from "../lib/itemProfit.js";
-import { estimatedProfitOf } from "../lib/blendedProfit.js";
+import { estimatedProfitOf, noProfitYet } from "../lib/blendedProfit.js";
 import { isSaleRecord } from "../lib/money.js";
 import { getAuthState, loadSessionShops } from "../sync/auth.js";
 import { ownerShopsFrom } from "../sync/ownerShops.js";
 import { can, isOwnerSession, isViewer } from "../sync/role.js";
 import { biggestFirst, salesBySeller, tieToFigure } from "./myMoneyBreakdowns.js";
-import { dailySalesBreakdown, SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
+import { dailySalesBreakdown, readStockBefore, SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
 
 // Who sees All shops (part 1, WHO): the switcher's rule, an owner with manage_shops and 2 or more of
 // their shops on this phone. Reads only this phone's list of shops (no shop database), so an owner with
@@ -81,11 +81,13 @@ export const SUMMED_FIELDS = Object.freeze([
 // Sold each day (rules_global.all_shops_charts point 2), worked out from the same records; null without one.
 // countSales: also how many sales there are, as in the daily summary (src/export/dailySummary.js); only Home of the
 // owner who may only look shows it.
-export function shopMoneyFigures(transactions, products = [], period = null, countSales = false) {
+// stockBefore: from readWithStockBefore; without it the shop is never one with No profit yet.
+export function shopMoneyFigures(transactions, products = [], period = null, countSales = false, stockBefore = undefined) {
   const { summary, countable, skipped } = summarizeMyMoneyChecked(transactions);
   const counted = getItemProfit(countable, products);
   return {
     summary,
+    noProfitYet: noProfitYet({ ...summary, countedLines: counted.countedLines, stockBefore }),
     ...(countSales && { salesCount: salesBySeller(countable).reduce((sum, seller) => sum + seller.count, 0) }),
     dailySales: period ? dailySalesBreakdown(countable, period, summary.sales) : null,
     itemProfit: withCorrections(counted, summary.corrected),
@@ -131,6 +133,8 @@ export function combineShopMoney(entries, { openCurrency, period = null, countSa
   // an average margin across shops. "cash" only while every included shop's figure is cash-based (the
   // sum line under the card is right only then).
   const estimated = { amount: 0, method: "cash" };
+  // No profit yet: only when it is so for every shop in the sum.
+  let noProfit = true;
   let includedCount = 0;
   const rows = entries.map((entry) => {
     const reason = reasonFor(entry, openCurrency);
@@ -143,7 +147,8 @@ export function combineShopMoney(entries, { openCurrency, period = null, countSa
       moneyLeft: null
     };
     if (reason) return row;
-    const figures = shopMoneyFigures(entry.read.transactions, entry.read.products, period, countSales);
+    const figures = shopMoneyFigures(entry.read.transactions, entry.read.products, period, countSales, entry.read.stockBefore);
+    if (!figures.noProfitYet) noProfit = false;
     for (const field of SUMMED_FIELDS) summary[field] = addSafely(summary[field], figures.summary[field]);
     for (const { day, pesewas } of figures.dailySales?.days ?? []) salesOfDay.set(day, addSafely(salesOfDay.get(day) ?? 0, pesewas));
     estimated.amount = addSafely(estimated.amount, figures.estimated.amount);
@@ -166,10 +171,17 @@ export function combineShopMoney(entries, { openCurrency, period = null, countSa
     itemProfit: lines.countedLines >= 1 ? lines : null,
     estimatedProfit: estimated.amount,
     estimated,
+    noProfitYet: includedCount > 0 && noProfit,
     uncounted,
     includedCount
   };
 }
+
+// readShopMoney with what No profit yet needs, for the screens that show an Estimated profit (not for the files).
+export const readWithStockBefore = (shopId, range, options) => readShopMoney(shopId, range, {
+  ...options,
+  more: { read: (database, { transactions, products }) => readStockBefore(range.start, getItemProfit(transactions, products), database) }
+});
 
 /**
  * Reads every owner shop once, one after the other (outside any live query). shops: the owner's rows on
@@ -218,7 +230,7 @@ export const showsProfit = (openRead) => isViewer() || openRead?.record?.[SHOW_P
 // The shops of readShopEntries (same argument) added up, with what the screen needs to show them.
 // failedIds: shops whose refresh failed (their figures are kept; only the line changes).
 export async function loadCombinedMoney({ period, ...shops }) {
-  const { entries, openRead, openCurrency } = await readShopEntries({ period, ...shops });
+  const { entries, openRead, openCurrency } = await readShopEntries({ period, read: readWithStockBefore, ...shops });
   const hideSetting = await appDb.settings.get(HIDE_AMOUNTS_PREFERENCE);
   return {
     period,

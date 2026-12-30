@@ -67,6 +67,11 @@ const inputsOf = (summary, itemProfit) => ({
   corrected: summary.corrected
 });
 
+// No profit yet: the shop has sales in the period, no counted cost, and bought no stock in the period nor in the four
+// weeks before it (stockBefore). Its Estimated profit would be its sales, so no amount is shown. Without stockBefore
+// (not read): false.
+export const noProfitYet = ({ sales, countedLines, stockBought, stockBefore }) => sales > 0 && countedLines === 0 && stockBought === 0 && stockBefore === 0;
+
 /**
  * The Estimated profit of one shop and period divided over its days (rules_global.export_standard, DAILY SUMMARY
  * BUILD DECISIONS 1). days: [{ summary, itemProfit }] in order, each worked out from that day's records alone, as for

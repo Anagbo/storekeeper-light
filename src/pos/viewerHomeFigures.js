@@ -7,7 +7,7 @@ import { loadStockNow } from "../db/stockBatches.js";
 import { currentCosts } from "../lib/itemProfit.js";
 import { countStockLevels } from "../lib/stockLevel.js";
 import { shelfValue } from "../utils/shelfValue.js";
-import { combineShopMoney, readShopEntries } from "./combinedMoney.js";
+import { combineShopMoney, readShopEntries, readWithStockBefore } from "./combinedMoney.js";
 
 // How many items a shop has, how many of them are low or gone, and how many have a cost.
 export function stockOf(products) {
@@ -48,7 +48,11 @@ export function viewerHomeFigures({ entries, openCurrency, seesProfit, values = 
   const rows = combined.rows.map((row) => (row.reason ? row : { ...row, stock: stockOf(products.get(row.id)) }));
   const counted = rows.filter((row) => !row.reason);
   const kinds = decideKinds(counted, seesProfit);
-  const profitOf = ({ figures }) => (kinds.profit === "counted" ? figures.itemProfit.profitPesewas : figures.estimated.amount);
+  // null: No profit yet, the shop has no amount.
+  const profitOf = ({ figures }) => {
+    if (figures.noProfitYet) return null;
+    return kinds.profit === "counted" ? figures.itemProfit.profitPesewas : figures.estimated.amount;
+  };
   return withStockValues({
     kinds,
     rows: rows.map((row) => (row.reason ? row : {
@@ -58,6 +62,7 @@ export function viewerHomeFigures({ entries, openCurrency, seesProfit, values = 
     salesCount: sum(counted, ({ figures }) => figures.salesCount),
     profit: kinds.profit && (kinds.profit === "counted" ? combined.itemProfit?.profitPesewas ?? 0 : combined.estimated.amount),
     estimated: combined.estimated,
+    noProfitYet: combined.noProfitYet,
     // For the line under the profit: how many sales lines are counted, or what the estimate is made of.
     lines: combined.itemProfit,
     summary: combined.summary,
@@ -93,7 +98,7 @@ export function withStockValues(figures, values) {
  */
 export async function readViewerShops({ period, shops, openId }) {
   const whole = shops.filter((shop) => shop.whole).map(({ id, name }) => ({ id, name, parked: false }));
-  const { entries, openCurrency } = await readShopEntries({ period, shops: whole, openId });
+  const { entries, openCurrency } = await readShopEntries({ period, shops: whole, openId, read: readWithStockBefore });
   return { entries, openCurrency: openCurrency ?? entries.find(({ read }) => read?.found)?.read.currency ?? null };
 }
 

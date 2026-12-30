@@ -7,7 +7,7 @@ import { getOutstandingDebtPesewas } from "./money.js";
 import { toMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { getSupplierBalances } from "../utils/suppliers.js";
 import { getItemProfit } from "../lib/itemProfit.js";
-import { estimatedProfitOf } from "../lib/blendedProfit.js";
+import { estimatedProfitOf, noProfitYet } from "../lib/blendedProfit.js";
 import { buildProfitDetails } from "./profitDetails.js";
 import { biggestFirst, salesByDay, salesBySeller, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
 import { currentActorId } from "../db/envelope.js";
@@ -205,15 +205,28 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   const showProfit = isViewer() || profitSetting?.value !== false;
   // The four-week average is for This week only, never for another week or a picked range.
   const averageProfitPesewas = showProfit && periodObject.kind === "week" ? await loadAverageWeeklyProfit(current, database) : null;
+  const report = buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas, period: periodObject, products });
+  const { countedLines } = report.itemProfit ?? {};
+  const { stockBefore } = report.itemProfit ? await readStockBefore(current.start, report.itemProfit, database) : {};
   return {
     period: periodObject,
-    ...buildMyMoneyReport({ currentTransactions, debts, allTransactions, suppliers, showProfit, averageProfitPesewas, period: periodObject, products }),
+    ...report,
+    noProfitYet: noProfitYet({ ...report.summary, countedLines, stockBefore }),
     // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + owedAtEnd.
     ...owedOverPeriod({ transactions: allTransactions, payments: allPayments }, current),
     hideAmounts: hideSetting?.value === true,
     ownerId: ownerId ?? null,
     sellerNames
   };
+}
+
+// No profit yet (blendedProfit.js): the stock bought in the four weeks before the period. Read only when the period has
+// sale lines and none of them has a cost; else {}.
+export async function readStockBefore(start, { countedLines, totalLines }, database = defaultDb) {
+  if (totalLines === 0 || countedLines > 0) return {};
+  const from = new Date(start);
+  from.setDate(from.getDate() - 7 * AVERAGE_WEEKS);
+  return { stockBefore: summarizeMyMoney(await getFinancialTransactions({ start: from.getTime(), end: start }, database)).stockBought };
 }
 
 export async function loadAverageWeeklyProfit(currentRange, database = defaultDb) {

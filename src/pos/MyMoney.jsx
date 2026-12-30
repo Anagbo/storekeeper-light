@@ -165,6 +165,7 @@ export default function MyMoney({
   // A report without the figure (loadMyMoneyReport always gives it) shows the cash-based summary.profit.
   const cashFigure = (figures) => (figures?.summary ? { amount: figures.summary.profit, method: "cash" } : null);
   const estimated = allShops ? shownCombined?.estimated ?? cashFigure(shownCombined) : report?.estimatedProfit ?? cashFigure(report);
+  const noProfit = (allShops ? shownCombined : report)?.noProfitYet === true;
   const profitBlock = (allShops ? showCombinedProfit : showProfit) && Boolean(estimated);
   const countsText = !items ? "" : items.countedLines < items.totalLines
     ? t("money.profitCounts", { counted: items.countedLines, total: items.totalLines })
@@ -328,15 +329,18 @@ export default function MyMoney({
               )}
               <section data-card={allShops ? "profit-estimated" : "profit"} data-profit-view="estimated" data-profit-method={estimated.method} className={`amount-fit-container flex min-w-0 flex-col ${w("justify-start gap-2", "gap-0.5")} ${card}`}>
                 <CardTitle as="p">{t("money.estimatedProfit")}</CardTitle>
-                <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>
+                {/* No profit yet (noProfitYet in blendedProfit.js): no amount and none of the lines under it. */}
+                {noProfit
+                  ? <p data-no-profit-yet="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.noProfitYet")}</p>
+                  : <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>}
                 {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
-                {estimated.method === "cash" && (
+                {!noProfit && estimated.method === "cash" && (
                   <p className={`break-words ${note("text-[17px] leading-snug")} text-slate-800`}>{summary.corrected > 0
                     ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
                     : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
                 )}
                 {/* The four-week average (one shop, This week) is a cash-based figure: only beside one. */}
-                {!allShops && estimated.method === "cash" && report.averageProfitPesewas !== null && period === "week" && (
+                {!allShops && !noProfit && estimated.method === "cash" && report.averageProfitPesewas !== null && period === "week" && (
                   <p className={`${note("text-[17px] leading-snug")} text-slate-800`}>{amountText("money.averageFourWeeks", { amount: report.averageProfitPesewas }, hidden)}</p>
                 )}
               </section>

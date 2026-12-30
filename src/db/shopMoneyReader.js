@@ -24,13 +24,13 @@ export function shopNameAndCurrency(record) {
 async function readOpenDatabase(database, shopId, range, more) {
   const tables = ["transactions", "products", "shop", "syncState", ...(more?.tables ?? [])];
   return database.transaction("r", tables.map((name) => database.table(name)), async () => {
-    const [transactions, products, record, sync, extra] = await Promise.all([
+    const [transactions, products, record, sync] = await Promise.all([
       getFinancialTransactions(range, database),
       database.products.toArray(),
       database.shop.get(shopId),
-      database.syncState.get(SYNC_KEY),
-      more?.read(database)
+      database.syncState.get(SYNC_KEY)
     ]);
+    const extra = await more?.read(database, { transactions, products });
     return {
       ...extra,
       found: true,
@@ -47,8 +47,8 @@ async function readOpenDatabase(database, shopId, range, more) {
 // { found: false } when this phone has no data of the shop (no row in the list, or no database).
 // `database`: the open shop's database, read as it is and left open. Without it the shop's own
 // database is opened for this read and closed after it.
-// `more`: { tables: [names], read(database) }, what else the caller needs of the shop, read in the same transaction
-// (reads only); what it gives is added to the answer.
+// `more`: { tables: [names], read(database, { transactions, products }) }, what else the caller needs of the shop, read
+// after them in the same transaction (reads only); what it gives is added to the answer.
 export async function readShopMoney(shopId, range, { database = null, create = createShopDatabase, exists = (name) => Dexie.exists(name), more = null } = {}) {
   if (typeof shopId !== "string" || !shopId) return { found: false, shopId };
   if (database) return readOpenDatabase(database, shopId, range, more);

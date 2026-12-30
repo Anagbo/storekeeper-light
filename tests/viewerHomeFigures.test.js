@@ -140,7 +140,8 @@ test("one shop without costs: every shop shows the estimate of its My money, and
   const figures = await home(shops);
   const own = [await ownMoney(shops[0].id), await ownMoney(shops[1].id)];
   assert.deepEqual(figures.kinds, { profit: "estimated", stock: "number" });
-  assert.deepEqual(figures.rows.map(({ profit }) => profit), own.map(({ estimatedProfit }) => estimatedProfit.amount));
+  // Osu has no cost and bought no stock: No profit yet, an empty place (noProfitYet.test.js).
+  assert.deepEqual(figures.rows.map(({ profit }) => profit), [own[0].estimatedProfit.amount, null]);
   assert.equal(figures.profit, own[0].estimatedProfit.amount + own[1].estimatedProfit.amount);
   assert.equal(figures.stock.value, undefined);
   assert.equal(figures.stock.items, 2);
