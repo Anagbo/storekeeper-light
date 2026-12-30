@@ -220,8 +220,8 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
   };
 }
 
-// No profit yet (blendedProfit.js): the stock bought in the four weeks before the period. Read only when the period has
-// sale lines and none of them has a cost; else {}.
+// No profit yet (blendedProfit.js): the stock bought in the four weeks before the period. It is read when the period has
+// sale lines and none of them has a cost, and only then; else {}.
 export async function readStockBefore(start, { countedLines, totalLines }, database = defaultDb) {
   if (totalLines === 0 || countedLines > 0) return {};
   const from = new Date(start);
