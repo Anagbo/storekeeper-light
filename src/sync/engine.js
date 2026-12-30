@@ -14,6 +14,7 @@ import { getAuthState, loadAuth, refresh, subscribeAuth, syncTransport } from ".
 import { gotNoAnswer } from "../pos/serverReach.js";
 import { pullOnce } from "./pull.js";
 import { backoffDelayMs, pushOnce, readSyncState } from "./push.js";
+import { roleInShop } from "./role.js";
 import { onLocalSave } from "./saveSignal.js";
 import { refreshSellerList, sellerListOf } from "./sellerList.js";
 import { PULL_VISIBLE_INTERVAL_MS, PUSH_MAX_WAIT_MS, SHOP_SETTING_SEND_MS } from "./syncPolicy.js";
@@ -83,6 +84,12 @@ export function createSyncEngine({
   }
 
   async function pushWaiting(reasons) {
+    // The owner who may only look sends nothing (rules_global.view_only_owner point 2): only the pull runs. After a
+    // 403 view_only the refresh brings his role, so the second try comes here and the refusal is not repeated.
+    if (roleInShop(shopId) === "viewer") {
+      clearWindow();
+      return;
+    }
     // Held records (wiring 92) stay in the outbox, untouched; only the pull is tried.
     const held = await isHeld(getAuthState());
     clearWindow();

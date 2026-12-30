@@ -7,7 +7,7 @@ import { getMeta } from "./meta.js";
 import { forgetOwner } from "./rememberedOwner.js";
 import { putThing, updateThing } from "./envelope.js";
 import { loadOwnerLock } from "../sync/ownerLock.js";
-import { isOwnerSession } from "../sync/role.js";
+import { isOwnerSession, roleInShop } from "../sync/role.js";
 import { assertCan } from "./ownerOnly.js";
 import { loadShopAccounts } from "./shopAccounts.js";
 import { recountOnHandOnce } from "./onHand.js";
@@ -207,7 +207,9 @@ export async function openShop(shopId, { ownerChoice = false } = {}) {
   let record = await database.shop.get(shopId);
   if (!record) {
     record = newShopRecord(shopId, row.name ?? "", Date.now(), database.deviceId);
-    await putThing(database.shop, record);
+    // Not on the phone of the owner who may only look (rules_global.view_only_owner point 2): the shop opens with the
+    // name of this phone's list and the default country, and nothing is kept; the record comes with a later pull.
+    if (roleInShop(shopId) !== "viewer") await putThing(database.shop, record);
   }
   // V2-6: once per shop on this phone. It never stops the shop opening; a failed one is tried again next time.
   try {

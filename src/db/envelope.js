@@ -1,6 +1,7 @@
 import { createId } from "../lib/ids.js";
 import { db as defaultDb } from "./db.js";
 import { getMeta } from "./meta.js";
+import { assertMayWrite } from "./ownerOnly.js";
 import { shopAccount } from "./shopAccounts.js";
 import { getAuthState } from "../sync/auth.js";
 import { EVENT_TABLES, THING_TABLES, isClockedField, syncKindOf } from "../sync/syncedTables.js";
@@ -87,6 +88,7 @@ export async function stampEvent(record, database = defaultDb, now = Date.now())
 // A resend row (requeueAll) is never claimed: the record was sent before under its own actorId, and a
 // salesperson's sale made on this device stays the salesperson's.
 export async function claimUnsentEvent(table, record, actorId, opId) {
+  assertMayWrite(table.db);
   const meta = await getMeta(table.db);
   if (!actorId || record.actorId === actorId || record.shopId !== meta.shopId) return record;
   if (record.deviceId !== meta.deviceId && record.actorId !== meta.localOwnerActorId) return record;
@@ -104,6 +106,7 @@ export async function claimUnsentEvent(table, record, actorId, opId) {
 // changed, and nothing is queued: the outbox rows are already there, and a refused record waits for Try
 // again. One transaction; running it again changes nothing. Returns how many records changed.
 export async function adoptUnsentEvents(database, oldIds, newId) {
+  assertMayWrite(database);
   const old = new Set(oldIds.filter(Boolean));
   if (!old.size || !newId) return 0;
   const tables = Object.keys(EVENT_TABLES).filter((name) => database[name]);
@@ -208,6 +211,7 @@ export function newThingWithClock(table, record, deviceId) {
 // with the new reason, no answer leaves it as it was (the server keeps a repeated id once, so sending
 // it again is harmless). Returns false when the record is gone.
 export async function requeueRejected(database, rejected) {
+  assertMayWrite(database);
   const kind = syncKindOf(rejected?.table);
   if (!kind) return false;
   const table = database.table(rejected.table);
@@ -229,6 +233,7 @@ export async function requeueRejected(database, rejected) {
 export const REQUEUE_CHUNK = 500;
 
 export async function requeueAll(database = defaultDb, now = Date.now()) {
+  assertMayWrite(database);
   let queued = 0;
   for (const tableName of [...Object.keys(EVENT_TABLES), ...Object.keys(THING_TABLES)]) {
     const kind = syncKindOf(tableName);
@@ -285,6 +290,7 @@ async function stampSoldBy(table, record) {
 
 // Write helpers: the same call as table.add / bulkAdd / update, with the envelope filled.
 export async function addEvent(table, record) {
+  assertMayWrite(table.db);
   assertPersonLink(table.name, record);
   await stampEvent(record, table.db);
   await stampSoldBy(table, record);
@@ -299,6 +305,7 @@ export async function addEvent(table, record) {
 }
 
 export async function addThing(table, record) {
+  assertMayWrite(table.db);
   assertPersonLink(table.name, record);
   await stampThing(record, table.db);
   const fields = newThingWithClock(table, record, await deviceIdOf(table));
@@ -310,6 +317,7 @@ export async function addThing(table, record) {
 }
 
 export async function bulkAddThings(table, records) {
+  assertMayWrite(table.db);
   for (const record of records) await stampThing(record, table.db);
   const deviceId = await deviceIdOf(table);
   const fields = records.map((record) => newThingWithClock(table, record, deviceId));
@@ -321,6 +329,7 @@ export async function bulkAddThings(table, records) {
 }
 
 export async function updateThing(table, id, changes) {
+  assertMayWrite(table.db);
   touchThing(changes);
   const deviceId = await deviceIdOf(table);
   return inWriteTransaction(table, async () => {
@@ -338,6 +347,7 @@ export async function updateThing(table, id, changes) {
 // updatedAt is the time of this change (a value the caller set is kept), the rest of the envelope
 // stays as given. The clock is the saved one, moved on for the fields that changed.
 export async function putThing(table, record) {
+  assertMayWrite(table.db);
   assertPersonLink(table.name, record);
   touchThing(record);
   const deviceId = await deviceIdOf(table);
@@ -357,6 +367,7 @@ export async function putThing(table, record) {
 // clock, so an old restored value never beats a newer one). The records are kept exactly as in the
 // file: a field without a clock (a file from before the clock) is sent with the record's updatedAt.
 export function writeRestoredRecords(table, records, { add = false } = {}) {
+  assertMayWrite(table.db);
   const kind = syncKindOf(table.name);
   const fields = records.map((record) => (kind === "thing" ? changedFields(table.name, undefined, record) : undefined));
   return inWriteTransaction(table, async () => {

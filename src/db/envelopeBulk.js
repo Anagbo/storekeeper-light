@@ -1,6 +1,7 @@
 import { createId } from "../lib/ids.js";
 import { signalLocalSave } from "../sync/saveSignal.js";
 import { actorIdNow, changedFields, newThingWithClock, nextClock, stampCommon } from "./envelope.js";
+import { assertMayWrite } from "./ownerOnly.js";
 
 // The central writer (envelope.js) for one save of many items: the same envelope, field clocks and outbox rows
 // as addThing, updateThing and addEvent, but one write per table and one save signal, where one record at a time
@@ -13,6 +14,7 @@ import { actorIdNow, changedFields, newThingWithClock, nextClock, stampCommon } 
 //   none) and its on-hand, a cache that moves neither updatedAt nor a clock (undefined: left as it is);
 // - events: new stock events.
 export async function writeItemRecords(database, { meta, now, added = [], edited = [], events = [] }) {
+  assertMayWrite(database);
   const { products, stockEvents, outbox } = database;
   const rows = [];
   const queue = (table, recordId, kind, fields) =>
