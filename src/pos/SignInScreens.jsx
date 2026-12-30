@@ -31,7 +31,7 @@ export { formatRecoveryCode, isFullRecoveryCode };
 // access-lost screen comes up (the screen's own line only if that could not be saved). The caller has
 // checked accessLostReason and emptied its secret fields.
 function showAccessLost(error, setFailure, phone) {
-  return noteAccessLost(error, { phone }).catch(() => setFailure(authFailure(error)));
+  return import("../sync/viewerLost.js").then(({ noteLostAtSignIn }) => noteLostAtSignIn(error, phone), () => noteAccessLost(error)).catch(() => setFailure(authFailure(error)));
 }
 
 // 74, 77 and 78, once the server said yes: old costs kept for the undo of an upload go first when this person may not

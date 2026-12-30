@@ -12,7 +12,7 @@ const PICTURES = { Home: "home", Items: "items", Owed: "owed", "A debtor": "debt
 // The buttons that change, send or start something in the shop, by their accessible name. None of them is on a screen of his.
 export const CHANGING = [
   /^Sell\b/, /^Next · /, /^Collect/, /^WhatsApp /, /^Remind/, /^Edit/, /^Add\b/, /^\+ /, /^New /, /^Get signature/, /^Correct/,
-  /^Money spent/, /^Pay\b/, /^Stock arrived/, /^Count stock/, /^Upload/, /^Undo/, /^Delete/, /^Save$/, /^Set\b/, /^Connect my shop/,
+  /^Money spent/, /^Pay\b/, /^Stock arrived/, /^Count stock/, /^Upload/, /^Undo\b/, /^Delete/, /^Save$/, /^Set\b/, /^Connect my shop/,
   /^Skip for now/, /^Just numbers/, /^With items/, /^checkbox$/, /^Signature amount/, /^Prices/, /^MoMo payments/, /^Backup/,
   /^Add a shop/, /^Staff and devices/, /^Lock/
 ];

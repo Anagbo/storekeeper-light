@@ -13,6 +13,7 @@ import { getAuthState, loadAuth, login, refresh, resetAuthMemory, setApiUrl, set
 import { startShopSync, stopShopSync } from "../src/sync/engine.js";
 import { resetServerAwake } from "../src/sync/push.js";
 import { switchShop } from "../src/sync/shopSwitch.js";
+import { finishViewerLost, noteLostAtSignIn } from "../src/sync/viewerLost.js";
 import { openFirstShop, runViewerShops, setShopOpener } from "../src/sync/viewerShops.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 import { loadJsx } from "./helpers/renderJsx.js";
@@ -112,8 +113,10 @@ test("closed halfway: the copies that were left go when the app starts again", a
   await signIn();
   await appDb.meta.put({ key: "accessLost", reason: "removed_from_shop", viewer: true, userId: "viewer-1", at: 1 });
   resetAccessLostMemory();
-  await loadAccessLost();
-  for (let round = 0; round < 100 && (await appDb.settings.get("viewerEvents")); round += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  // As the page does when it comes (ViewerLost.jsx), twice at the same moment.
+  const lost = await loadAccessLost();
+  await Promise.all([finishViewerLost(lost), finishViewerLost(lost)]);
+  assert.equal((await appDb.shops.toArray()).length, 1);
   assert.deepEqual(await kept(), []);
   assert.equal(getAuthState().state, "signedOut");
 });
@@ -163,17 +166,35 @@ test("told at a sign-in: his copies go; on a phone of somebody else only the pag
   resetAuthMemory();
   await loadAuth();
   await loadShopAccounts();
-  await noteAccessLost(await refusal(), { phone: PHONE });
+  await noteLostAtSignIn(await refusal(), PHONE);
   assert.equal(getAccessLost().viewer, true);
   assert.deepEqual(await kept(), []);
 
   const { id } = await createShop("Adwoa’s shop");
   await rememberShopAccounts([id], { userId: "owner-9", role: "owner", phone: "+233244000111" }, { replace: true });
   await switchShop(id);
-  await noteAccessLost(await refusal(), { phone: PHONE });
+  await noteLostAtSignIn(await refusal(), PHONE);
   assert.equal(currentShopId(), id);
   assert.equal(await heldShop(id), null);
   assert.equal(getAccessLost().viewer, true);
+});
+
+test("somebody else’s number refused at a sign-in: 92 for them; while he is signed in his shops have no part in it", async () => {
+  await signIn();
+  server.lost = { error: "removed_from_shop", message: "server text" };
+  const refusal = await login({ phone: "0244000111", pin: "1234", country: "GH" }).catch((error) => error);
+  await assert.rejects(noteLostAtSignIn(refusal, "0244000111"), (error) => error === refusal);
+  assert.equal(getAccessLost(), null);
+  assert.deepEqual(await kept(), [ONE, TWO]);
+
+  await appDb.meta.put({ key: "auth", phone: "", name: "" });
+  resetAuthMemory();
+  await loadAuth();
+  await loadShopAccounts();
+  await switchShop((await createShop("")).id);
+  await noteLostAtSignIn(refusal, "0244000111");
+  assert.deepEqual([getAccessLost().reason, getAccessLost().viewer], ["removed_from_shop", undefined]);
+  assert.deepEqual(await kept(), [ONE, TWO]);
 });
 
 test("a salesperson and an owner: 92 as before, signed in still, the shop kept and held", async () => {

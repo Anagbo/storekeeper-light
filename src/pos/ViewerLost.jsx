@@ -33,6 +33,8 @@ export function ViewerLost({ lost, onSignIn = nothing, supportNumber = supportWh
   const headingRef = useRef(null);
   useBackHandler(true, nothing);
   useEffect(() => { headingRef.current?.focus?.(); }, []);
+  // Closed before everything of his was off this phone: it goes on here.
+  useEffect(() => { import("../sync/viewerLost.js").then(({ finishViewerLost }) => finishViewerLost(lost)).catch(nothing); }, [lost]);
   const { title, line, help } = viewerLostTexts(lost);
 
   async function signIn() {

@@ -114,6 +114,7 @@ export function stops(role, [width]) {
   return [
     ["Start", async () => {}],
     ["Home", (app) => app.tab("Home")],
+    role === "viewer" && ["Undone and changed", (app) => app.click("^Undone and changed")],
     ["Items", (app) => app.tab("Items")],
     // Without edit_items the rows of Items open nothing.
     role === "owner" && ["An item", async (app) => { if (!wide) await app.click("^Item 01"); }],
