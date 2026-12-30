@@ -176,7 +176,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
     // The 1px line under it is part of the 56px (box-border): 55px of row. The status message opens under the
     // header (and the strip) in the page column, so the header never grows.
     <>
-    <header data-pos-header="" className="sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-edge bg-white px-4 pt-[env(safe-area-inset-top)]">
+    <header data-pos-header="" className={`sticky top-0 z-30 box-border h-[calc(56px+env(safe-area-inset-top))] flex-none border-b border-edge bg-white px-4 pt-[env(safe-area-inset-top)] ${attention ? "pointer-events-none" : ""}`}>
       <div className="mx-auto flex h-[55px] min-w-0 max-w-6xl items-center gap-1">
         <p data-header-shop="" className="min-w-12 flex-1 truncate text-lg font-button text-slate-900">{shopName}</p>
         {/* rules_global.owner_lock point 4: a lock on every page of a locked phone; its word is its name. */}
@@ -202,7 +202,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
           </button>
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
+          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`pointer-events-auto flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" />
             {accountLabel && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{accountFirstName(accountLabel)}</span>}
           </button>
@@ -214,8 +214,9 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
       // full width; a tap opens the full status as the dot did (the Not sent chip opens 79). It sits in the
       // page column between the sticky header and the page area, so it scrolls with nothing and pushes the
       // content down only while it shows. Not colour alone: the header carries the shape, the strip the words.
-      // sweep_30b point 45: the tap area is 48px (the ::after: 4px of the header's edge above, 16px of the page's own
-      // top padding below); the look stays 28px.
+      // sweep_30b point 45: the tap area is 48px (the ::after: 20px up into the header, nothing below: there the fixed
+      // rows of Sell and Items begin); the look stays 28px. The strip lies behind the header, which lets the tap through
+      // but for its account button.
       <button
         type="button"
         data-sync-strip={attention.key}
@@ -223,7 +224,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         onClick={attention.onOpen}
         aria-label={attention.label}
         aria-disabled={(locked && attention.chip === "notSent") || undefined}
-        className={`relative z-[31] box-border flex h-7 w-full flex-none items-center border-b px-4 after:absolute after:inset-x-0 after:-bottom-[17px] after:-top-1 after:content-[''] text-left text-[17px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
+        className={`relative z-[29] box-border flex h-7 w-full flex-none items-center border-b px-4 after:absolute after:inset-x-0 after:bottom-0 after:-top-5 after:content-[''] text-left text-[17px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
