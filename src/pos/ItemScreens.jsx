@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check, Search, Trash2, Upload } from "lucide-react";
 import { db } from "../db/db.js";
@@ -23,6 +23,7 @@ import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHe
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import MoneyField from "./MoneyField.jsx";
+import { useTyping } from "./typingOnSell.js";
 import WideDialog from "./WideDialog.jsx";
 import StockChip from "./StockChip.jsx";
 import TickBox from "./TickBox.jsx";
@@ -142,21 +143,6 @@ const TOP_ROWS = `contents [@media(min-height:500px)]:sticky [@media(min-height:
 const FIND_ROW = `[@media(max-height:499px)]:sticky ${PHONE_STUCK} [@media(max-height:499px)]:-mb-2 [@media(max-height:499px)]:pb-2`;
 const FIND_ROW_TYPING = `sticky ${UNDER_ROWS} ${PHONE_STUCK}`;
 
-// Is Find item being typed in? The end is told a moment later: the tap that takes the focus away lands on what it was
-// aimed at, before the row comes back over it.
-const ROW_BACK_MS = 300;
-function useTypingInFind() {
-  const [typing, setTyping] = useState(false);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const report = (next, wait) => {
-    clearTimeout(timer.current);
-    if (wait) timer.current = setTimeout(() => setTyping(next), wait);
-    else setTyping(next);
-  };
-  return [typing, { onFocus: () => report(true), onBlur: () => report(false, ROW_BACK_MS) }];
-}
-
 // The same on wide (point 4, 29 Dec 2026): a foot under the rows that never scrolls away, like the bar of the form beside
 // it. Show more and Show less, one alone as wide as the row; then the two buttons (edits). On the rail without the icon.
 // The starter list has its short words where the long ones would have less than 12px free at each side: the width of the
@@ -230,7 +216,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   // (and Save) opens it there again, one time (as Today's transactions).
   const [place] = useState(() => params.itemsPlace ?? null);
   const [query, setQuery] = useState(place?.query ?? "");
-  const [typing, typingHandlers] = useTypingInFind();
+  const [typing, typingHandlers] = useTyping();
   const result = useActiveProducts();
   const products = result?.products ?? NO_PRODUCTS;
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
