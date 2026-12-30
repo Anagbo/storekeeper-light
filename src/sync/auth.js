@@ -84,21 +84,26 @@ export function resetAuthMemory() {
 export function loadAuth() {
   loaded ??= appDb.meta.get(AUTH_KEY).then((stored) => {
     if (stored?.refreshToken) {
-      state = {
-        state: "signedIn",
-        userId: stored.userId ?? null,
-        role: stored.role ?? null,
-        shopIds: stored.shopIds ?? [],
-        needsRecoveryCode: Boolean(stored.needsRecoveryCode),
-        phone: stored.phone ?? "",
-        name: stored.name ?? "",
-        ...planFromReply(stored)
-      };
+      state = signedInAs(stored);
       emit("storage");
     }
     return state;
   });
   return loaded;
+}
+
+// The state of the kept session.
+function signedInAs(stored) {
+  return {
+    state: "signedIn",
+    userId: stored.userId ?? null,
+    role: stored.role ?? null,
+    shopIds: stored.shopIds ?? [],
+    needsRecoveryCode: Boolean(stored.needsRecoveryCode),
+    phone: stored.phone ?? "",
+    name: stored.name ?? "",
+    ...planFromReply(stored)
+  };
 }
 
 // --- Server address ---
@@ -203,7 +208,7 @@ function accountOf({ userId, role, capabilities = null, limits = {}, planCapabil
   return Array.isArray(capabilities) ? { userId, role, capabilities, limits, planCapabilities, planId } : { userId, role };
 }
 
-// The roles this version knows, told to the server at sign-in and at a change of PIN: it gives a viewer
+// The roles this version knows, told to the server at sign-in, at a change of PIN and at a recovery: it gives a viewer
 // (rules_global.view_only_owner) no session on a phone that does not name his role. An older server ignores it.
 export const KNOWN_ROLES = Object.freeze(["owner", "salesperson", "viewer"]);
 
@@ -228,7 +233,7 @@ function replyName(reply) {
 }
 
 // A session reply (register, login, refresh, recover, change-pin): keeps the tokens and the session
-// details. needsRecoveryCode comes with owner replies only (absent for a salesperson).
+// details. needsRecoveryCode comes with the replies of an owner and of a viewer (absent for a salesperson).
 // A refresh passes refreshedFrom (the refresh token it sent): the kept session is read in the same
 // transaction as the write, and when it no longer holds that token (signed out, or signed in again,
 // while the request was out) the reply is an older copy and is not kept.
@@ -264,10 +269,7 @@ async function saveSession(reply, extra = {}) {
   if (!next) return reply;
   accessToken = reply.accessToken;
   accessExpiresAt = reply.accessExpiresAt;
-  state = {
-    state: "signedIn", userId: next.userId, role: next.role, shopIds: next.shopIds, needsRecoveryCode: next.needsRecoveryCode, phone: next.phone, name: next.name,
-    capabilities: next.capabilities, limits: next.limits, planCapabilities: next.planCapabilities, planId: next.planId
-  };
+  state = signedInAs(next);
   emit();
   return reply;
 }
@@ -282,7 +284,7 @@ function sessionRecord(reply, extra, stored) {
     userId: reply.userId,
     role: reply.role,
     shopIds: reply.shopIds,
-    needsRecoveryCode: reply.role === "owner" && reply.needsRecoveryCode === true,
+    needsRecoveryCode: reply.role !== "salesperson" && reply.needsRecoveryCode === true,
     phone: extra.phone ?? stored.phone ?? "",
     // rules_global.combined_money part 8: the server's names of the session's shops.
     shops: sessionShopNames(reply.shopIds, reply.shops, stored.userId === reply.userId ? stored.shops : null),
@@ -488,7 +490,7 @@ export async function recoverOwnerPin({ phone, recoveryCode, newPin, country, de
   const international = authPhone(phone, country);
   const { deviceId } = await deviceBody();
   const reply = await request("/auth/recover-owner-pin", {
-    body: { phone: international, recoveryCode, newPin, deviceId, deviceName: deviceNameOf(deviceName) }
+    body: { phone: international, recoveryCode, newPin, deviceId, deviceName: deviceNameOf(deviceName), knownRoles: KNOWN_ROLES }
   });
   await saveSignIn(reply, international);
   return reply;

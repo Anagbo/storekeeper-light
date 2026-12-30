@@ -62,7 +62,8 @@ const knownNames = (list) => (Array.isArray(list) ? [...new Set(list.filter((nam
 
 // The plan part of a session reply as it is kept: capabilities a list of known names, or null when the
 // reply has none (an older server: the role decides); planCapabilities the same way, null = not sent
-// (planAllows says no); limits whole numbers of 0 or more; planId text.
+// (planAllows says no); limits whole numbers of 0 or more; planId text. profitSwitchAt (a viewer's only): when the
+// profit switch was last moved, a time in ms; there only when the server sent it (viewerShops.js).
 export function planFromReply(reply) {
   const capabilities = knownNames(reply?.capabilities);
   const planCapabilities = knownNames(reply?.planCapabilities);
@@ -73,7 +74,8 @@ export function planFromReply(reply) {
     }
   }
   const planId = typeof reply?.planId === "string" && reply.planId ? reply.planId : null;
-  return { capabilities, limits, planCapabilities, planId };
+  const { profitSwitchAt } = reply ?? {};
+  return { capabilities, limits, planCapabilities, planId, ...(Number.isSafeInteger(profitSwitchAt) && { profitSwitchAt }) };
 }
 
 export function isCapability(name) {

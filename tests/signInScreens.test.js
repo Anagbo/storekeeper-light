@@ -387,6 +387,33 @@ async function fillForgot(view) {
   await submit(view);
 }
 
+// The architect, 30 Dec 2026: the owner who may only look has a recovery code of his own.
+for (const [screen, path, id] of [["78", "change-pin", "c5"], ["77", "recover-owner-pin", "c6"]]) {
+  test(`${screen}, the owner who may only look: his new code opens 76, on a new phone and with his shop open; it is stored nowhere`, async () => {
+    const serverShop = `0193a8c0-0000-7000-8000-0000000000${id}`;
+    server.registerShop(serverShop);
+    routes[`POST /v1/auth/${path}`] = () => [200, session([serverShop], { role: "viewer", capabilities: ["view_reports"], recoveryCode: CODE })];
+    const save = (onNavigate) => (path === "change-pin" ? savePin(choosePin({ onNavigate, onSignedIn: () => assert.fail("76 comes first") }))
+      : fillForgot(render({ type: app.ForgotPin, props: { params: {}, onBack() {}, onNavigate } })));
+    try {
+      await save(() => assert.fail("the remount opens it"));
+      assert.deepEqual(calls.find((call) => call.path === `/v1/auth/${path}`).body.knownRoles, ["owner", "salesperson", "viewer"]);
+      assert.equal(app.currentShopId(), serverShop);
+      assert.equal(app.takeStartRoute(), "RecoveryCode");
+      assert.equal(app.heldRecoveryCode(), CODE);
+      const stored = await everythingStored();
+      assert.ok(stored.includes("+233244123456"), "the check reads the real stores");
+      assert.doesNotMatch(stored, /K7MQ/);
+
+      const navigated = [];
+      await save((...args) => navigated.push(args[0]));
+      assert.deepEqual(navigated, ["RecoveryCode"], "his shop is open already");
+    } finally {
+      app.dropRecoveryCode();
+    }
+  });
+}
+
 for (const [screen, path, name] of [["78", "change-pin", "ChoosePin"], ["77", "recover-owner-pin", "ForgotPin"]]) {
   test(`${screen} on a new phone, the shop fetch fails: 76 opens with the code, Done goes to Sign in with its usual line`, async () => {
     app.resetBrowserBack();

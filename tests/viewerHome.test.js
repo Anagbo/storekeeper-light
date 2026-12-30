@@ -67,6 +67,27 @@ for (const width of [412, 1280]) {
   });
 }
 
+for (const width of [412, 1280]) {
+  test(`Your recovery code at ${width}: his new code is shown once, and Done goes to his Home`, async () => {
+    const { m, shopId } = await freshShop();
+    m.holdRecoveryCode("K7MQ-4XPD-9TWF");
+    m.setStartRoute("RecoveryCode");
+    app = await openAs(m, shopId, "viewer", { width });
+    await app.settle();
+    assert.equal(app.route, "RecoveryCode");
+    assert.match(app.text(), /K7MQ-4XPD-9TWF/);
+    const tick = [...walk(app.view.tree)].find((node) => node.type === "input" && node.props.type === "checkbox");
+    tick.props.onChange({ target: { checked: true } });
+    await app.settle();
+    await app.tap("Done");
+    app.expectAtHome();
+    assert.ok([...walk(app.view.tree)].some((node) => node.type?.name === "ViewerHome"), "his own Home");
+    assert.equal(m.heldRecoveryCode(), "");
+    assert.doesNotMatch(app.text(), /K7MQ/);
+    assert.deepEqual(app.errors, []);
+  });
+}
+
 for (const [name, seed] of Object.entries(SHOPS)) {
   for (const width of [412, 768, 1280]) {
     test(`Home of a viewer at ${width}, ${name}`, async () => {

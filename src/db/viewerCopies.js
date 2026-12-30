@@ -6,7 +6,8 @@ import { createShopDatabase, currentShopDatabase, shopDatabaseName } from "./db.
 import { currentShopId } from "./shops.js";
 
 // rules_global.view_only_owner, the phone of the owner who may only look: what this phone knows of each stored copy of
-// a shop. Loaded only for him (src/sync/viewerShops.js). One device setting: { [shopId]: { profit, done } }.
+// a shop. Loaded only for him (src/sync/viewerShops.js). One device setting: { [shopId]: { profit, profitSwitchAt, done } }.
+// - profitSwitchAt: when the owner had last moved the profit switch, as the session said then; not there when it did not.
 // - profit: was the copy loaded with the right view_profit (then the server sent the costs) or without it; null while
 //   it is being emptied. A copy with no mark (loaded in another role, or by an earlier version) fits no right.
 // - done: everything the server had is in it.

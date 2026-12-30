@@ -6,7 +6,8 @@ import { appDb } from "../src/db/appDb.js";
 import { shopDatabaseName } from "../src/db/db.js";
 import { loadCopies, markCopy, withCopy } from "../src/db/viewerCopies.js";
 import { closeShop, currentShopId, startShops } from "../src/db/shops.js";
-import { getAuthState, login, refresh, resetAuthMemory, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
+import { getAuthState, loadAuth, login, refresh, resetAuthMemory, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
+import { dropRecoveryCode, holdRecoveryCode, takeStartRoute } from "../src/sync/signInFlow.js";
 import { stopShopSync } from "../src/sync/engine.js";
 import { resetServerAwake } from "../src/sync/push.js";
 import { can } from "../src/sync/role.js";
@@ -33,7 +34,8 @@ const reply = (status, body) => ({ ok: status < 300, status, text: async () => (
 const session = () => ({
   accessToken: "a", refreshToken: "r", accessExpiresAt: Date.now() + 900_000, refreshExpiresAt: Date.now() + 86_400_000,
   userId: VIEWER, role: "viewer", shopIds: server.shopIds, shops: server.shopIds.map((id) => ({ id, name: NAMES[id] })),
-  capabilities: roles.viewer.filter((name) => server.profit || name !== "view_profit"), limits: {}, planId: "pilot"
+  capabilities: roles.viewer.filter((name) => server.profit || name !== "view_profit"), limits: {}, planId: "pilot",
+  profitSwitchAt: server.switchAt
 });
 
 async function answer(url, init) {
@@ -224,6 +226,77 @@ test("the profit switch off: the right goes at once, every copy is loaded anew w
   await refresh();
   await runViewerShops();
   for (const shopId of [ONE, TWO]) assert.equal(await costsOf(shopId), ITEMS);
+});
+
+const loadedAnew = () => server.pulls.filter(({ since, limit }) => since === 0 && limit > 1).map(({ shopId }) => shopId);
+
+test("the switch off and on again between two refreshes: the right is the same, its time is not, so every copy is loaded anew", async () => {
+  server.switchAt = 1_000;
+  await signIn();
+  await runViewerShops();
+  assert.deepEqual([ONE, TWO].map((shopId) => server.pulls.filter((pull) => pull.shopId === shopId && pull.since === 0).length), [1, 1]);
+  // What a pull brought while the switch was off: a record without its cost.
+  for (const shopId of [ONE, TWO]) await withCopy(shopId, (database) => database.products.update(`${shopId}-item-0`, { cost_price_pesewas: undefined }));
+  server.pulls = [];
+  await refresh();
+  await runViewerShops();
+  assert.deepEqual(loadedAnew(), [], "the same time: nothing is loaded anew");
+
+  server.switchAt = 2_000;
+  await refresh();
+  assert.equal(can("view_profit"), true);
+  await runViewerShops();
+  assert.deepEqual(loadedAnew().sort(), [ONE, TWO]);
+  for (const shopId of [ONE, TWO]) assert.equal(await costsOf(shopId), ITEMS);
+  assert.deepEqual(Object.values(await loadCopies()), [1, 2].map(() => ({ profit: true, profitSwitchAt: 2_000, done: true })), "remembered with each copy");
+
+  resetAuthMemory(); // The app closed and opened again: the time is in the kept session.
+  server.pulls = [];
+  await loadAuth();
+  assert.equal(getAuthState().profitSwitchAt, 2_000);
+  await runViewerShops();
+  assert.deepEqual(loadedAnew(), []);
+});
+
+test("no time in the session (an older server): only view_profit decides; the first time that comes loads anew once", async () => {
+  await signIn();
+  await runViewerShops();
+  assert.equal("profitSwitchAt" in getAuthState(), false);
+  server.pulls = [];
+  await refresh();
+  await runViewerShops();
+  assert.deepEqual(loadedAnew(), []);
+
+  server.switchAt = 3_000;
+  await refresh();
+  await runViewerShops();
+  assert.deepEqual(loadedAnew().sort(), [ONE, TWO], "loaded before it was known when the switch moved");
+  server.pulls = [];
+  server.switchAt = undefined;
+  await refresh();
+  await runViewerShops();
+  assert.deepEqual(loadedAnew(), [], "gone from the session again: the right is the same");
+  server.profit = false;
+  await refresh();
+  await runViewerShops();
+  for (const shopId of [ONE, TWO]) assert.equal(await costsOf(shopId), 0, "the right still decides");
+});
+
+test("a new recovery code is held: his shop opens on Your recovery code, also when the app asked for it first", async () => {
+  const session = await login({ phone: PHONE, pin: "1234", country: "GH" });
+  holdRecoveryCode("ABCD-EFGH-JKLM");
+  try {
+    await Promise.all([resumeFirstShop(), openFirstShop(session, { next: "RecoveryCode" })]);
+    assert.equal(currentShopId(), ONE);
+    assert.equal(takeStartRoute(), "RecoveryCode");
+  } finally {
+    dropRecoveryCode();
+  }
+});
+
+test("without a new code his shop opens on no page of its own", async () => {
+  await signIn();
+  assert.equal(takeStartRoute(), null);
 });
 
 test("the switch changed and no network: each copy stays until the server can be reached", async () => {

@@ -19,7 +19,7 @@ import { installDevConsole } from "../src/sync/devConsole.js";
 const URL = "http://localhost:8080";
 // knownRoles (rules_global.view_only_owner, 30 Dec 2026): sent with a sign-in and a change of PIN; the backend's
 // examples do not have it yet, and an older server ignores it.
-const KNOWN_ROLES_PATHS = ["/v1/auth/login", "/v1/auth/change-pin"];
+const KNOWN_ROLES_PATHS = ["/v1/auth/login", "/v1/auth/change-pin", "/v1/auth/recover-owner-pin"];
 function fixture(name) {
   const example = JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
   if (KNOWN_ROLES_PATHS.includes(example.path)) example.request.knownRoles = ["owner", "salesperson", "viewer"];
@@ -433,6 +433,14 @@ test("auth: needsRecoveryCode is kept from owner replies and cleared by a new re
   assert.equal((await newRecoveryCode({ pin: "482913" })).recoveryCode, "B8WQ-3MZK-T5HN");
   assert.equal(getAuthState().needsRecoveryCode, false);
   assert.equal((await appDb.meta.get("auth")).needsRecoveryCode, false);
+});
+
+// The architect, 30 Dec 2026: the owner who may only look has a recovery code of his own.
+test("auth: needsRecoveryCode is kept from a viewer's reply, never from a salesperson's", async () => {
+  await signIn({ role: "viewer", needsRecoveryCode: true });
+  assert.equal(getAuthState().needsRecoveryCode, true);
+  await signIn({ role: "salesperson", needsRecoveryCode: true });
+  assert.equal(getAuthState().needsRecoveryCode, false);
 });
 
 test("auth: logout sends the contract body (204, no reply) and ends the sign-in, even when offline", async () => {
