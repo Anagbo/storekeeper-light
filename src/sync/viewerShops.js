@@ -15,7 +15,8 @@ import { appDb } from "../db/appDb.js";
 import { shopDatabaseName } from "../db/db.js";
 import { shopAccount } from "../db/shopAccounts.js";
 import { copyExists, emptyCopy, forgetCopy, holdsUnsent, loadCopies, markCopy, withCopy } from "../db/viewerCopies.js";
-import { currentShopId, deleteShop, isParked, lastUsedShop, listShops, openShop } from "../db/shops.js";
+import { createShop, currentShopId, deleteShop, isParked, lastUsedShop, listShops, openShop } from "../db/shops.js";
+import { holdShop } from "./accessLost.js";
 import { getAuthState, loadSessionShops, subscribeAuth, syncTransport } from "./auth.js";
 import { oneAtATime, startCombinedRefresh } from "./combinedRefresh.js";
 import { startShopSync } from "./engine.js";
@@ -24,7 +25,7 @@ import { callServer, readSyncState } from "./push.js";
 import { isViewerAccount, isViewerSession, planFor } from "./role.js";
 import { afterSignIn, heldRecoveryCode, setStartRoute } from "./signInFlow.js";
 import { PULL_VISIBLE_INTERVAL_MS } from "./syncPolicy.js";
-import { bringChanges, bringViewerEvents } from "./viewerChanges.js";
+import { bringChanges, bringViewerEvents, forgetViewerEvents } from "./viewerChanges.js";
 
 // What the screens follow. work: { [shopId]: "loading" | "updating" | "failed" }; reads goes up when a copy has
 // changed, so the figures are read again.
@@ -145,6 +146,19 @@ export function setShopOpener(open) {
   openAnother = open;
 }
 
+const hasUnsent = async (shopId) => (await copyExists(shopId)) && withCopy(shopId, holdsUnsent);
+
+// Everything of a shop off this phone, asked for only when nothing in it is unsent: a hold left from an earlier role
+// (accessLost.js) then holds nothing. listed: it is in the phone's list of shops.
+async function takeOff(shopId, listed) {
+  if (listed) {
+    await appDb.shops.update(shopId, { held: undefined });
+    await deleteShop(shopId);
+  } else await Dexie.delete(shopDatabaseName(shopId));
+  await forgetCopy(shopId);
+  show(shopId, null, true);
+}
+
 // The copies of shops that are no longer his. The open one is left first, for one he still has.
 async function dropGoneShops(ids) {
   const { userId } = getAuthState();
@@ -159,13 +173,35 @@ async function dropGoneShops(ids) {
       else await resumeFirstShop();
       if (currentShopId() === shopId) continue;
     }
-    const exists = await copyExists(shopId);
-    if (exists && await withCopy(shopId, holdsUnsent)) continue;
-    if (mine.includes(shopId)) await deleteShop(shopId);
-    else if (exists) await Dexie.delete(shopDatabaseName(shopId));
-    await forgetCopy(shopId);
-    show(shopId, null, true);
+    if (!(await hasUnsent(shopId))) await takeOff(shopId, mine.includes(shopId));
   }
+}
+
+/**
+ * The owner removed him or blocked this phone (viewerLost.js): every copy of his leaves it, with what was changed in it.
+ * One that holds something unsent stays and is held. When the open shop goes, another person's on this phone opens, else
+ * an empty one as on a new phone.
+ */
+export async function leaveAllShops(userId, reason) {
+  const loading = running;
+  const [copies, rows] = await Promise.all([loadCopies(), listShops()]);
+  const his = (id) => (shopAccount(id)?.userId ? shopAccount(id).userId === userId : id in copies);
+  const listed = rows.filter((row) => !isParked(row) && his(row.id)).map(({ id }) => id);
+  const gone = [];
+  for (const shopId of new Set([...listed, ...Object.keys(copies).filter(his)])) {
+    if (await hasUnsent(shopId)) await holdShop(shopId, { userId, reason });
+    else gone.push(shopId);
+  }
+  if (gone.includes(currentShopId())) {
+    const others = rows.filter((row) => !isParked(row) && !his(row.id)).map(({ id }) => id);
+    await (openAnother ?? openShop)((await lastUsedShop(others)) ?? (await createShop("")).id);
+  }
+  for (const shopId of gone) {
+    await takeOff(shopId, listed.includes(shopId)).catch((error) => console.warn("A shop could not be taken off this phone.", error?.message ?? error));
+  }
+  await forgetViewerEvents();
+  // A shop that was loading meanwhile may have left a part of itself.
+  if (loading) void loading.then(() => (isViewerSession() ? null : leaveAllShops(userId, reason))).catch(() => {});
 }
 
 async function pass({ onlyLoad }) {

@@ -400,7 +400,7 @@ async function saveSignIn(reply, phone) {
 
 // The sign-in is over (refresh 401, logout, a revoked device): tokens gone, the phone number kept
 // for the next sign-in. Local data is untouched.
-async function endSession() {
+export async function endSession() {
   accessToken = null;
   accessExpiresAt = 0;
   // The kept session is read in the same transaction as the write, so a refresh saved meanwhile is

@@ -13,6 +13,7 @@ import { SOFT_TILE } from "./softTile.js";
 import { POS_THEME } from "./theme.js";
 import { useAccessLost } from "./useAccessLost.js";
 import { useOnline } from "./useOnline.js";
+import { ViewerLost } from "./ViewerLost.jsx";
 
 // Wiring 92 You were removed / moved (AccessLost, approved 6 Dec 2026). A full-screen state with no
 // menu, drawn by PosApp over everything while src/sync/accessLost.js holds one (it survives a reload).
@@ -191,5 +192,7 @@ export function AccessLostScreen({ lost, onSignIn = nothing, tryAgain = tryAgain
 export default function AccessLost({ onSignIn = nothing }) {
   const lost = useAccessLost();
   if (!lost) return null;
+  // The owner who may only look has his own page.
+  if (lost.viewer) return <ViewerLost lost={lost} onSignIn={onSignIn} />;
   return <AccessLostScreen key={`${lost.reason}:${lost.shopId}`} lost={lost} onSignIn={onSignIn} />;
 }

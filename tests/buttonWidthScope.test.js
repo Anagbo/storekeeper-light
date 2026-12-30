@@ -112,6 +112,9 @@ const allowed = {
     ["data-viewer-add=", "max-w-[240px]", "wide Add owner (view only)"],
     ["const button = wide", "max-w-[240px]", "wide Reset PIN and Remove of an owner who may only look"]
   ],
+  "ViewerLost.jsx": [
+    ["layout.wide ? \"mt-3 flex justify-center", "w-56", "wide Contact support and Sign in when an owner who may only look was removed (92)"]
+  ],
   "viewerChoice.jsx": [
     ['wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown on Home and Undone and changed of the owner who may only look (view_only_owner)"]
   ],

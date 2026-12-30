@@ -30,8 +30,8 @@ export { formatRecoveryCode, isFullRecoveryCode };
 // after a correct PIN or recovery code; a wrong one is invalid_credentials and keeps the usual line. The
 // access-lost screen comes up (the screen's own line only if that could not be saved). The caller has
 // checked accessLostReason and emptied its secret fields.
-function showAccessLost(error, setFailure) {
-  return noteAccessLost(error).catch(() => setFailure(authFailure(error)));
+function showAccessLost(error, setFailure, phone) {
+  return noteAccessLost(error, { phone }).catch(() => setFailure(authFailure(error)));
 }
 
 // 74, 77 and 78, once the server said yes: old costs kept for the undo of an upload go first when this person may not
@@ -90,7 +90,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       }
       if (accessLostReason(error)) {
         setPin("");
-        await showAccessLost(error, setFailure);
+        await showAccessLost(error, setFailure, phone);
         return;
       }
       const next = authFailure(error);
@@ -205,7 +205,7 @@ export function ForgotPin({ params = {}, onBack, onNavigate, supportNumber = sup
         setPin("");
         setAgain("");
         setCode("");
-        await showAccessLost(error, setFailure);
+        await showAccessLost(error, setFailure, phone);
         return;
       }
       setFailure(authFailure(error));
@@ -308,7 +308,7 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
       if (accessLostReason(error)) {
         setPin("");
         setAgain("");
-        await showAccessLost(error, setFailure);
+        await showAccessLost(error, setFailure, phone);
         return;
       }
       const next = authFailure(error);

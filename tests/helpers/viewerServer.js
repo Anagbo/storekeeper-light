@@ -142,6 +142,8 @@ export async function startViewerServer(rights, start = {}) {
     asked.push({ call: `${init.method} ${pathname}`, shopId: searchParams.get("shopId"), token: Boolean(init.headers?.authorization), at: Math.round(performance.now()) });
     if (state.offline) throw new TypeError("Failed to fetch");
     if (state.delay) await new Promise((resolve) => setTimeout(resolve, state.delay));
+    // The owner removed him or blocked his phone: { error, ... }, the answer to everything.
+    if (state.lost) return reply(403, state.lost);
     if (pathname === "/v1/auth/login" || pathname === "/v1/auth/refresh") return reply(200, session());
     const [, about, what] = /^\/v1\/shops\/([^/]+)\/(changes|people)$/.exec(pathname) ?? [];
     if (!state.oldServer && what === "people") return reply(200, [{ id: "owner-1", name: "Kofi Asante", role: "owner", removed: false }]);

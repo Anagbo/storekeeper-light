@@ -17,7 +17,7 @@ const seedOf = (whole) => `
   await auth.login({ phone: "0244123456", pin: "1234", country: "GH" });`}`;
 
 // cases: { name: { whole = true, ...what the server starts with (viewerServer.js START) } }.
-export function withViewerApp(cases, run) {
+export function withViewerApp(cases, run, env = {}) {
   const starts = Object.fromEntries(Object.entries(cases).map(([name, { whole: _whole, ...start }]) => [name, start]));
   const eachLoad = `
     const viewerServer = await import("./tests/helpers/viewerServer.js");
@@ -25,7 +25,7 @@ export function withViewerApp(cases, run) {
     if (!asked.has("keep")) viewerServer.forgetViewerServer();
     await viewerServer.startViewerServer(${JSON.stringify(roles.viewer)}, ${JSON.stringify(starts)}[asked.get("case")]);`;
   const seeds = Object.fromEntries(Object.entries(cases).map(([name, { whole = true }]) => [name, seedOf(whole)]));
-  return withEdgeApp({ seeds, startUp: true, eachLoad }, run);
+  return withEdgeApp({ seeds, env, startUp: true, eachLoad }, run);
 }
 
 const NUMBERS = `[...document.querySelectorAll("[data-viewer-card]")].map((card) => [card.dataset.viewerCard, card.querySelector("h2").textContent, card.querySelector("[data-viewer-figure]").textContent])`;

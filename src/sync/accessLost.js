@@ -15,9 +15,11 @@
 // sync at all.
 import { aliasesOf } from "../db/accountAliases.js";
 import { appDb } from "../db/appDb.js";
-import { shopAccount } from "../db/shopAccounts.js";
-import { getShopState } from "../db/shopState.js";
+import { accountsWithPhone, shopAccount } from "../db/shopAccounts.js";
+import { currentShopCountry, getShopState } from "../db/shopState.js";
+import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { ApiError, getAuthState } from "./auth.js";
+import { isViewerAccount } from "./role.js";
 
 export const ACCESS_LOST_KEY = "accessLost";
 export const ACCESS_LOST_REASONS = Object.freeze(["removed_from_shop", "moved_shop", "device_revoked"]);
@@ -46,6 +48,7 @@ export function loadAccessLost() {
       const { key: _key, ...rest } = stored;
       state = rest;
       emit();
+      if (rest.viewer) void import("./viewerLost.js").then(({ finishViewerLost }) => finishViewerLost(rest)).catch(() => {});
     }
     return state;
   }).catch(() => state);
@@ -97,12 +100,38 @@ export async function outboxHeld(shopId, auth = getAuthState()) {
   return true;
 }
 
+// The screen comes up, kept for a reload.
+export async function keepAccessLost(next) {
+  await appDb.meta.put({ key: ACCESS_LOST_KEY, ...next });
+  state = next;
+  emit();
+}
+
+// Is the refusal about an owner who may only look? { userId } or null. At a sign-in (phone, as typed) it is about the
+// account this phone keeps with that number, else about who is signed in here. Only he gets the names in the body.
+function viewerOf(error, { phone, shopId }) {
+  const auth = getAuthState();
+  const who = phone
+    ? accountsWithPhone(toInternationalPhone(phone, currentShopCountry())).find(isViewerAccount)
+    : auth.userId ? auth : shopAccount(shopId);
+  const named = typeof (error.body?.removedByName ?? error.body?.byName) === "string";
+  return named || isViewerAccount(who) ? { userId: who?.userId ?? null } : null;
+}
+
 // A sync, refresh or sign-in answered with one of the reasons: the screen comes up (kept for a reload)
 // and the shop's unsent records are held. Returns the state, or null when the error is not one of them.
-export async function noteAccessLost(error, { shopId = getShopState().shopId, now = Date.now() } = {}) {
+// phone: the number typed, at a sign-in.
+export async function noteAccessLost(error, { shopId = getShopState().shopId, now = Date.now(), phone = "" } = {}) {
   const reason = accessLostReason(error);
-  if (!reason || !shopId) return null;
+  if (!reason) return null;
   const auth = getAuthState();
+  const viewer = reason === "moved_shop" ? null : viewerOf(error, { phone, shopId });
+  if (viewer) {
+    // One shop closed for him while others stay: that one goes by itself (viewerShops.js), no page.
+    if (!phone && reason === "removed_from_shop" && auth.state === "signedIn" && auth.shopIds.length && !auth.shopIds.includes(shopId)) return null;
+    return (await import("./viewerLost.js")).noteViewerLost(error, { ...viewer, reason, now });
+  }
+  if (!shopId) return null;
   const userId = auth.userId ?? shopAccount(shopId)?.userId ?? null;
   const row = await appDb.shops.get(shopId);
   const next = {
@@ -114,9 +143,7 @@ export async function noteAccessLost(error, { shopId = getShopState().shopId, no
     at: now
   };
   await holdShop(shopId, { userId, reason, now });
-  await appDb.meta.put({ key: ACCESS_LOST_KEY, ...next });
-  state = next;
-  emit();
+  await keepAccessLost(next);
   return state;
 }
 
