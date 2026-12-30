@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.4.0 (30 Dec 2026)
+
+Needs the backend with migrations V27 to V30, live before this app.
+
+- Owner (view only), a new role: signs in, chooses their own PIN and has their own recovery code; can’t sell or change anything, and their phone only reads from the server.
+- Owner (view only): their own Home with sales, profit and stock of all their shops or of one, and a row for each shop.
+- Owner (view only): the shops load by themselves, the first at sign-in and the others after it; Items, Owed, Today's transactions, More details and its reports have a shop dropdown.
+- Owner (view only): a new page, Undone and changed: what was undone, corrected, counted, changed and deleted in the shops, by whom and when.
+- Owner (view only): without Sees profit and costs, no profit, cost or value of stock is shown, on screen or in Excel and CSV.
+- Owner (view only): after being removed, or after the phone is blocked, the page You can no longer see these shops, and the copies of the shops leave the phone.
+- Staff and devices: an owner adds an owner who may only look, moves the switch Sees profit and costs, resets the PIN and removes.
+- Home: A new version is ready, with Update now; nothing reloads the app without that tap.
+- Sign in, iPhone and iPad in the browser: a hint to put StoreKeeper on the Home Screen first.
+- iPhone and iPad, opened from the Home Screen: Excel, CSV and the CSV files of Upload items and Upload stock go through the share sheet.
+- My money, All shops and the Home of the Owner (view only): a shop with sales, no cost and no stock bought in the period or the four weeks before it shows No profit yet, not an Estimated profit; Excel and CSV are as before.
+- Fix: the Excel and CSV buttons show a download icon where there was an empty place.
+- Items, rail: the count reads 40 items, not the number alone.
+
 ## 2.3.0 (30 Dec 2026)
 
 - Fix, phone, Sell and Items: the first tap after typing in Find item is no longer lost, and a quick second tap no longer adds the wrong item; the rows come back 0.7 s after the last press (live since 2.2.1 on Sell).

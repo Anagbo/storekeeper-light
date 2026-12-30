@@ -25,5 +25,5 @@ Settings shows both, for example `Version 2.0.0 (a1b2c3d)`.
 
 The old tag `v2-release` stays, as another name for `v2.0.0`.
 
-2.3.0 is this release (upload of items and stock with undo, Stock arrived, Sell and Items layouts, and fixes). The
-next free number is 2.3.1 (fixes) or 2.4.0 (features).
+2.4.0 is this release (Owner (view only), the message of a new version, the Home Screen hint and the share sheet on
+an iPhone or iPad, No profit yet, and small mends). The next free number is 2.4.1 (fixes) or 2.5.0 (features).
