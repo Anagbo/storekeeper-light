@@ -172,6 +172,21 @@ test("no network after the first visit: a file is chosen, checked and saved on U
       await app.click("^Save 1 item$");
       await step(app, "saved");
       assert.deepEqual((await savedItems(app))["New item 003"], { price: 2600, cost: 1900 });
+
+      // Undo this upload, a file of its own too; then the same delivery once more.
+      const press = (selector) => waitFor(() => app.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el || el.disabled) return false; el.click(); return true; })()`), selector);
+      await press("[data-upload-undo]");
+      await has(app, "[role=alertdialog] [data-undo-count]", "the question");
+      assert.deepEqual(await app.evaluate(`performance.getEntriesByType("resource").filter(({ name }) => /\\/assets\\/undoUpload-[^/]+\\.js$/.test(name)).length`), 1, "asked for on the tap");
+      await press("[role=alertdialog] [data-question-pair] button:last-child");
+      await has(app, "[data-upload-undone]", "Upload undone");
+      assert.deepEqual((await savedItems(app))["New item 003"], { price: 2500, cost: 1800 });
+      await app.click("^Done$");
+      await openUploadStock(app);
+      await chooseFile(app, folder.file("stock.csv", stockCsv([["New item 003", "24", "19.00", "26.00"]])));
+      await step(app, "check");
+      await app.click("^Save 1 item$");
+      await step(app, "saved");
       await app.click("^Done$");
       await openStockArrived(app);
       await app.click("^New item 003, ");
