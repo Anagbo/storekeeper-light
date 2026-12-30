@@ -19,11 +19,14 @@ const START = {
   items: 12, big: true, costless: [], empty: false,
   // cost: what one of every item cost. costsSent: the costs are in the records also without the profit switch.
   cost: 300, costsSent: false,
+  // many: so many sales of 3 lines more in the first shop, over 200 days (viewerFirstLoadEdge.test.js).
+  // hold: no page is given until it is let go.
+  many: 0, hold: false,
   // The pages of these shops do not come: after this many pages of a shop nothing is answered.
   stopAfter: null, stopShop: null
 };
 
-function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne }) {
+function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne, many }) {
   const shopId = viewerShopId(shop);
   const own = { shopId, deviceId: "other-phone", actorId: "owner-1", v: 1 };
   const kept = (record, minutes = 0) => ({ ...record, ...own, createdAt: at - minutes * 60_000, updatedAt: at - minutes * 60_000 });
@@ -48,6 +51,10 @@ function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne }) {
   const sales = [sell(0, 1, big && shop === 0 ? 123_456_700 : 612_000 + shop * 10_000, cost && (big && shop === 0 ? 98_765_400 : 400_000), 30), sell(1, 3, 700, cost, 20), sell(2, 2, 900, cost, 10)];
   events.push(...sales.map((record) => ["transactions", record]), ["transactions", kept(saleReversal(sales[2], { id: idOf(shop, 4, 0) }), 5)]);
   events.push(["transactions", kept({ id: idOf(shop, 4, 1), type: "expense", category: "transport", amountPesewas: 2_500, paidAmountPesewas: 2_500, payment_method: "cash", items_json: "[]", note: "" }, 4)]);
+  for (let n = 0; shop === 0 && n < many; n += 1) {
+    const lines = [0, 1, 2].map((offset) => products[(n * 3 + offset) % products.length]).map(({ id, name }) => saleLine({ productId: id, name, quantity: 1, unitPricePesewas: 500, cost }, { saved: true }));
+    events.push(["transactions", kept(sale({ id: idOf(shop, 7, n), amountPesewas: 1_500, items_json: JSON.stringify(lines) }), 60 + ((many - n) * 200 * 1_440) / many)]);
+  }
   const who = kept(person({ id: idOf(shop, 5, 0), name: LONG_PERSON, phone: "0244123456" }), 40);
   const owed = kept(debt({ id: idOf(shop, 6, 0), amountPesewas: 12_345_600 }, who), 40);
   things.push(["customers", who], ["debts", owed]);
@@ -75,6 +82,7 @@ export async function startViewerServer(rights, start = {}) {
   let server = serverFor(state);
   const pages = {};
   const asked = [];
+  let ownMs = 0; // What the server's own work took: a timing test takes it off.
   const set = (changes) => {
     state = { ...state, ...changes };
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -93,7 +101,7 @@ export async function startViewerServer(rights, start = {}) {
   const reply = (status, body) => ({ ok: status < 300, status, text: async () => (body == null ? "" : JSON.stringify(body)) });
   setAuthFetch(async (url, init) => {
     const { pathname, searchParams } = new URL(url);
-    asked.push({ call: `${init.method} ${pathname}`, shopId: searchParams.get("shopId"), token: Boolean(init.headers?.authorization) });
+    asked.push({ call: `${init.method} ${pathname}`, shopId: searchParams.get("shopId"), token: Boolean(init.headers?.authorization), at: Math.round(performance.now()) });
     if (state.offline) throw new TypeError("Failed to fetch");
     if (state.delay) await new Promise((resolve) => setTimeout(resolve, state.delay));
     if (pathname === "/v1/auth/login" || pathname === "/v1/auth/refresh") return reply(200, session());
@@ -101,13 +109,17 @@ export async function startViewerServer(rights, start = {}) {
     const shopId = searchParams.get("shopId");
     pages[shopId] = (pages[shopId] ?? 0) + 1;
     if (state.stopAfter !== null && shopId === viewerShopId(state.stopShop ?? 0) && pages[shopId] > state.stopAfter) return new Promise(() => {});
+    while (state.hold) await new Promise((resolve) => setTimeout(resolve, 20));
+    const from = performance.now();
     const page = server.pull({ shopId, since: Number(searchParams.get("since") ?? 0), limit: Math.min(state.pageSize, Number(searchParams.get("limit") ?? 500)), role: state.profit || state.costsSent ? "owner" : "viewer" });
     // The same server after a reload.
-    return reply(200, { ...page, serverEpoch: "viewer-epoch" });
+    const text = JSON.stringify({ ...page, serverEpoch: "viewer-epoch" });
+    ownMs += performance.now() - from;
+    return { ok: true, status: 200, text: async () => text };
   });
   await setApiUrl("http://fake.test");
   // refresh: his session is asked anew now, as the app does when its access token has ended.
-  window.__server = { set, asked, session, refresh: async () => { await refresh(); return true; }, state: () => state };
+  window.__server = { set, asked, session, refresh: async () => { await refresh(); return true; }, state: () => state, ownMs: () => ownMs };
   return window.__server;
 }
 export const forgetViewerServer = () => localStorage.removeItem(KEY);
