@@ -303,8 +303,9 @@ export function startViewerShops({ target = globalThis, page = target.document, 
 }
 
 /**
- * His shops, for a screen: { openId, shops: [{ id, name, whole }] } in the order of the session. whole: everything of it
- * is on this phone, so its figures count and it can be opened. Signed out: the shops this phone holds for him.
+ * His shops, for a screen: { openId, shops: [{ id, name, whole, costless? }] } in the order of the session. whole:
+ * everything of it is on this phone, so its figures count and it can be opened. costless: its copy was loaded without
+ * the costs (the profit switch was off), so no profit comes from it. Signed out: the shops this phone holds for him.
  */
 export async function loadViewerShops() {
   const [rows, copies, session] = await Promise.all([listShops(), loadCopies(), loadSessionShops().catch(() => [])]);
@@ -312,6 +313,6 @@ export async function loadViewerShops() {
   const list = isViewerSession() ? session : rows.filter(({ id }) => isViewerAccount(shopAccount(id)));
   return {
     openId: currentShopId(),
-    shops: list.map(({ id, name }) => ({ id, name: byId.get(id)?.name || name || "", whole: isWhole(byId.get(id), copies[id]) }))
+    shops: list.map(({ id, name }) => ({ id, name: byId.get(id)?.name || name || "", whole: isWhole(byId.get(id), copies[id]), ...(copies[id]?.profit === false && { costless: true }) }))
   };
 }

@@ -185,22 +185,27 @@ function ChangesRow({ count, period, onOpen }) {
 }
 
 // The figures of the shops shown, read again when a copy has changed (reads, pulledAt). The old ones stay until the new
-// ones are here, but never under another period, shop or right.
+// ones are here, also while one of the shops is loaded anew, but never under another period, shop or right.
 function useFigures(choice) {
-  const { ready, info, shops, period, seesProfit, version } = choice;
+  const { ready, info, shops, period, version } = choice;
   const [found, setFound] = useState(null);
   const [stock, setStock] = useState(null);
   const which = ready && shops ? shops.filter(({ whole }) => whole).map(({ id }) => id).join(" ") : "";
-  const key = choiceKey(choice);
+  // The switch went on again: no profit until every copy that counts has its costs. Without them the card would say
+  // No profit yet, or a wrong amount.
+  const seesProfit = choice.seesProfit && !shops?.some(({ whole, costless }) => whole && costless);
+  const key = choiceKey({ shops, period, seesProfit });
+  // What he chose, whichever of its shops are whole just now.
+  const asked = `${shops?.map(({ id }) => id).join(" ")}|${period.start}|${period.end}|${seesProfit}`;
   useEffect(() => {
     // None of them is here yet: loading, not an amount of 0.
     if (!which) return undefined;
     let live = true;
     readViewerShops({ period, shops, openId: info.openId })
-      .then((read) => { if (live) setFound({ key, figures: viewerHomeFigures({ ...read, seesProfit }) }); }, (error) => console.warn("The shops could not be read.", error?.message ?? error));
+      .then((read) => { if (live) setFound({ asked, figures: viewerHomeFigures({ ...read, seesProfit }) }); }, (error) => console.warn("The shops could not be read.", error?.message ?? error));
     return () => { live = false; };
   }, [ready, info, key, version]);
-  const figures = found?.key === key ? found.figures : null;
+  const figures = which && found?.asked === asked ? found.figures : null;
   // The value of the stock is the long read: only when the card shows it, and after the figures are on the screen.
   const wantsValue = figures?.kinds.stock === "amount";
   useEffect(() => {
@@ -228,7 +233,8 @@ export function ViewerHome({ layout, onTopName, onNavigate, newVersion = null })
     const row = whole ? counted.get(id) : null;
     const label = shopLabel(name);
     if (!row) return { id, name: label, line: t(work[id] === "failed" ? "money.couldNotUpdate" : "viewerHome.loading") };
-    return { ...row, name: label, line: rowLine(row, work[id]), onOpen: () => openShop(id) };
+    // A whole shop that is loaded anew (the profit switch) is being brought up to date: it does not say Updated.
+    return { ...row, name: label, line: rowLine(row, work[id] === "loading" ? "updating" : work[id]), onOpen: () => openShop(id) };
   }) : [];
   const List = wide ? ShopTable : ShopList;
   const { uncounted } = figures ?? {};

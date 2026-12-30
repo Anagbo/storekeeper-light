@@ -25,11 +25,29 @@ const COSTS = `(async () => {
   return costs;
 })()`;
 
+// Every state Home goes through from now on, for what only shows for a moment.
+const WATCH = `(() => {
+  window.__seen = [];
+  const look = () => {
+    const lines = [...document.querySelectorAll("[data-shop-line]")].map((line) => line.textContent);
+    window.__seen.push({
+      cards: document.querySelectorAll("[data-viewer-card]").length,
+      noProfitYet: Boolean(document.querySelector("[data-no-profit-yet]")),
+      updated: lines.length > 0 && lines.every((line) => line.startsWith("Updated")),
+      profit: document.querySelector('[data-viewer-card="profit"] [data-viewer-figure]')?.textContent ?? null
+    });
+  };
+  look();
+  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
+  return true;
+})()`;
+
 test("his shops load in front of him: the first opens Home, the next says Loading… until it is there; closed halfway it goes on", { skip: !browser, timeout: 300_000 }, async () => {
   await withViewerApp({ first: { whole: false, shops: 2, pageSize: 10, stopAfter: 1, stopShop: 1 }, half: { whole: false, shops: 2, pageSize: 5, stopAfter: 1, stopShop: 0 } }, async (app) => {
     await app.open("first", 412, 915);
-    await until(app, ({ cards, shops }) => cards.length === 3 && shops[0]?.[1] === "Updated TIME", "Home with the first shop");
-    const one = await homeOf(app);
+    // The run that starts when Home opens brings Madina up to date again (Updating… for a moment), so what is looked at
+    // is the very reading that was waited for, not a second one.
+    const one = await waitFor(async () => { const seen = await homeOf(app); return seen.cards.length === 3 && seen.shops[0]?.[1] === "Updated TIME" && seen; }, "Home with the first shop", 30_000);
     assert.equal(one.cards[0][2], "₵1,234,588.00", "the cards add the shops that are there");
     assert.deepEqual(one.shops.map(([name, line]) => [name, line]), [["Madina", "Updated TIME"], [LONG_NAME, "Loading…"]]);
     await server(app, { stopAfter: null });
@@ -59,6 +77,7 @@ test("a third shop appears after a refresh; the profit switch off hides profit a
 
     // Off, and the server too slow to load anything anew yet: the profit is gone already.
     assert.ok(await app.evaluate(COSTS) > 0);
+    await app.evaluate(WATCH);
     await server(app, { profit: false });
     await refresh(app);
     await until(app, ({ cards, text }) => cards.length === 2 && !/profit/i.test(text), "Home without profit");
@@ -74,6 +93,13 @@ test("a third shop appears after a refresh; the profit switch off hides profit a
     // No network, and the app closed and opened: his figures are there, each shop with its time.
     await homeStands(app);
     const before = await homeOf(app);
+    // While the shops were loaded anew, each way of the switch: Home emptied only when what he may see changed, it never
+    // said No profit yet, and no profit worked out from a copy without costs stood under rows that say Updated.
+    const seen = await app.evaluate("window.__seen");
+    const emptied = seen.filter(({ cards }, index) => cards === 0 && seen[index - 1]?.cards > 0).length;
+    assert.ok(emptied <= 2, `Home emptied ${emptied} times`);
+    assert.equal(seen.filter(({ noProfitYet }) => noProfitYet).length, 0, "no No profit yet on the way");
+    assert.deepEqual([...new Set(seen.filter(({ updated, profit }) => updated && profit !== null).map(({ profit }) => profit))], [before.cards[1][2]]);
     await server(app, { offline: true });
     await app.reload();
     await until(app, ({ cards }) => cards.length === 3, "Home without a network");
