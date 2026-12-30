@@ -68,6 +68,18 @@ const TOOLS = `(() => {
     count: (tile) => Number(document.querySelector('[data-item-tile="' + tile + '"] [data-count-badge]')?.textContent.match(/\\d+/)?.[0] ?? 0)
   };
   window.addEventListener("click", (event) => { if (event.isTrusted) window.__tap.clicks.push(nameOf(event.target)); }, true);
+  // What moved the page, and when: every change of the strip and of the place of Find item, and every press.
+  const moves = window.__tap.moves = [];
+  const now = () => Math.round(performance.now());
+  let last = "";
+  (function look() {
+    const input = document.querySelector("main input");
+    const seen = "strip " + (document.querySelector("[data-sync-strip]")?.dataset.syncStrip ?? "none") + ", Find item " + (input ? Math.round(input.getBoundingClientRect().top) : "none");
+    if (seen !== last) moves.push(now() + ": " + seen);
+    last = seen;
+    requestAnimationFrame(look);
+  })();
+  for (const name of ["pointerdown", "pointerup", "pointercancel", "mousedown", "focusin", "focusout"]) window.addEventListener(name, (event) => moves.push(now() + ": " + name + (event.clientY === undefined ? "" : " " + Math.round(event.clientY)) + " " + nameOf(event.target)), true);
   return true;
 })()`;
 
@@ -97,7 +109,7 @@ async function typeIn(app, text, scrollTop) {
   await sleep(60);
   await press(app, await app.evaluate(`(() => { const r = ${FIND}.getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; })()`), true, 20);
   await waitFor(() => app.evaluate(`document.activeElement === ${FIND}`), "the focus in Find item").catch(async (error) => {
-    throw new Error(`${error.message}; ${await app.evaluate(`(() => { const r = ${FIND}?.getBoundingClientRect(); return JSON.stringify({ window: [innerWidth, innerHeight], find: r && [r.left, r.top], there: r && document.elementFromPoint(r.left + 60, r.top + r.height / 2)?.outerHTML.slice(0, 120), clicks: window.__tap?.clicks, shows: document.querySelector("main")?.innerText.slice(0, 120) }); })()`)}`);
+    throw new Error(`${error.message}; ${await app.evaluate(`(() => { const r = ${FIND}?.getBoundingClientRect(); return JSON.stringify({ window: [innerWidth, innerHeight], find: r && [r.left, r.top], there: r && document.elementFromPoint(r.left + 60, r.top + r.height / 2)?.outerHTML.slice(0, 120), clicks: window.__tap?.clicks, moves: window.__tap?.moves.slice(-24), shows: document.querySelector("main")?.innerText.slice(0, 120) }); })()`)}`);
   });
   if (await app.evaluate(`${FIND}.value`) !== text) {
     await app.evaluate(`(${FIND}.select(), true)`);
@@ -252,6 +264,9 @@ test("Two items tapped right after typing: each one once, and no other", { skip,
         const line = `${size.join("x")} | ${page} | ${seed} | ${gap}ms${keyboard ? ", keyboard closes" : ""}${scrollTop ? ", scrolled" : ""}`;
         if (!right) wrong.push(`${line}: ${names.join(" + ")} -> ${clicks.map((name) => name ?? "nothing").join(" + ") || "nothing"}; ${before} -> ${after}; the second tile: ${placeBefore} -> ${placeThen}`);
       }
+      const strips = await app.evaluate(`window.__tap.moves.filter((move) => / strip /.test(move)).filter((move, at, all) => at === 0 || /strip (\\w+)/.exec(move)[1] !== /strip (\\w+)/.exec(all[at - 1])[1])`);
+      // The phone tries to send again and again: the strip does not go and come back with each try (28px under the finger).
+      if (seed === "strip") assert.equal(strips.length, 1, `${size.join("x")} | ${page} | the strip stays: ${strips.join("; ")}`);
     }
     for (const line of wrong) console.log(line);
     assert.equal(wrong.length, 0, `${wrong.length} wrong of ${SIZES.length * 2 * 2 * 12}`);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useResendProgress } from "../hooks/useResendProgress.js";
 import { useSyncStatus } from "../hooks/useSyncStatus.js";
 import { useShopConnection } from "../sync/connection.js";
@@ -66,5 +66,11 @@ export function useHeaderSyncStatus() {
     const timer = setTimeout(() => setSyncingLong(true), SYNCING_AFTER_MS);
     return () => clearTimeout(timer);
   }, [syncing]);
-  return { ...headerSyncKind({ status, connected: connected === true, online, syncingLong, resend }), resend };
+  // Each try to send takes the state from waiting to syncing and back, often within 0.1 s. Until it counts as syncing
+  // (the second above) the strip stays, or the whole page jumps by its height under a finger.
+  const waited = useRef(false);
+  if (!syncing) waited.current = status.state === "waiting";
+  const stillWaiting = syncing && !syncingLong && waited.current && (status.pending ?? 0) > 0;
+  const shown = stillWaiting ? { ...status, state: "waiting" } : status;
+  return { ...headerSyncKind({ status: shown, connected: connected === true, online, syncingLong, resend }), resend };
 }
