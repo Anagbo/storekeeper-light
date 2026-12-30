@@ -6,6 +6,7 @@ export { createProduct } from "../../src/db/products.js";
 export { recordStockArrived, recordStockIn } from "../../src/db/stock.js";
 export { StaffAndDevices, StaffMember } from "../../src/pos/StaffScreens.jsx";
 export { StaffPhone } from "../../src/pos/StaffPhone.jsx";
+export { AddViewer, ViewerMember } from "../../src/pos/ViewerMember.jsx";
 export { appDb, getDevice } from "../../src/db/appDb.js";
 export { rememberShopAccounts } from "../../src/db/shopAccounts.js";
 export { loadAuth, resetAuthMemory, setApiUrl, setAuthFetch } from "../../src/sync/auth.js";

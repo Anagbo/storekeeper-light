@@ -27,6 +27,8 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
   ],
   // Staff and devices (82 to 84) and Phone (89): the owner's staff and phones of the open shop.
   staff: [POS_ROUTES.StaffAndDevices, POS_ROUTES.AddSalesperson, POS_ROUTES.StaffMember, POS_ROUTES.StaffPhone],
+  // The owners who may only look: adding one, and his page.
+  viewers: [POS_ROUTES.AddViewer, POS_ROUTES.ViewerMember],
   // Add a shop (86).
   shops: [POS_ROUTES.AddShop],
   // Settings > Preferences > Prices: the shop's price levels, and one level.
@@ -71,6 +73,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   [POS_ROUTES.ManualDebtSaved]: MANUAL_DEBT,
   ...Object.fromEntries(OWNER_ONLY_ROUTES.settings.map((route) => [route, "change_shop_settings"])),
   ...Object.fromEntries(OWNER_ONLY_ROUTES.staff.map((route) => [route, "manage_staff"])),
+  ...Object.fromEntries(OWNER_ONLY_ROUTES.viewers.map((route) => [route, "manage_viewers"])),
   [POS_ROUTES.AddShop]: "manage_shops",
   ...Object.fromEntries(OWNER_ONLY_ROUTES.prices.map((route) => [route, "manage_price_levels"])),
   // Everyone's today; a plan without them hides them too.

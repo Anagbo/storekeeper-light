@@ -9,3 +9,4 @@ export { SettingsProfitTools } from "./SettingsScreens.jsx";
 export { PriceLevel, PriceLevels } from "./PriceLevelScreens.jsx";
 export { StaffPhone } from "./StaffPhone.jsx";
 export { AddSalesperson, StaffAndDevices, StaffMember } from "./StaffScreens.jsx";
+export { AddViewer, ViewerMember } from "./ViewerMember.jsx";

@@ -94,6 +94,7 @@ export const ALLOW = {
   "SetupChecklistCard.jsx rows": "the steps of setting up a shop, five at most",
   "StaffScreens.jsx otherShops": "which shops a new salesperson works in",
   "StaffScreens.jsx details": "the facts of one phone",
+  "ViewerMember.jsx details": "the four facts of one owner who may only look",
   "Strips.jsx columns": "the headings of one table",
   "Strips.jsx rows": "the shared strips: the callers limit the rows they hand over (each one is checked in the scan)",
   "Strips.jsx shown": "the cells of one row",

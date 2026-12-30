@@ -28,6 +28,7 @@ import { MyPlan } from "./PlanScreens.jsx";
 import AddShop from "./AddShop.jsx";
 import BackupRestore from "./BackupRestore.jsx";
 import { StaffAndDevices } from "./StaffScreens.jsx";
+import { AddViewer, ViewerMember } from "./ViewerMember.jsx";
 import ColoursRow from "./ColoursRow.jsx";
 import ExcelLookRow from "./ExcelLookRow.jsx";
 import SellChoiceRow from "./SellChoiceRow.jsx";
@@ -173,6 +174,8 @@ const SAVE_ON = "bg-primary-alt text-on-primary";
 const SAVE_OFF = "cursor-not-allowed bg-[#E2E8F0] text-[#64748B]";
 
 export function SettingsProfitTools({
+  staffPage,
+  onReturnTo,
   shopName,
   savedShopName,
   onShopNameChange,
@@ -415,9 +418,11 @@ export function SettingsProfitTools({
     // the same params (shopNameDraft, momoSettingsDraft) survive switching sections. No Done.
     const may = { plan: subscriptionEnabled, staff: managesStaff, "add-shop": canAdd };
     const sections = SECTIONS.filter((id) => may[id] !== false);
-    const section = sections.includes(params.settingsSection) ? params.settingsSection : "shop";
+    // staffPage: adding an owner who may only look, or his page: a route of its own on top of this one, drawn in the pane
+    // of Staff and devices. A row of the list goes back to this route, with that section.
+    const section = staffPage ? "staff" : sections.includes(params.settingsSection) ? params.settingsSection : "shop";
     // The notice 84, 83 or 89 came back to 82 with is shown once: another section drops it.
-    const select = (id) => { if (id !== section) onUpdateParams?.({ settingsSection: id, ...(params.staffNotice && { staffNotice: undefined, staffAdded: undefined }) }); };
+    const select = (id) => { if (staffPage) onReturnTo("SettingsProfitTools", { settingsSection: id }); else if (id !== section) onUpdateParams?.({ settingsSection: id, ...(params.staffNotice && { staffNotice: undefined, staffAdded: undefined }) }); };
     const rail = layoutMode === "rail";
     const rows = {
       shop: { icon: Home, title: t("settings.groupShop"), detail: t(seesProfit || owner ? "settings.shopDetail" : "settings.shopDetailNameOnly") },
@@ -433,6 +438,10 @@ export function SettingsProfitTools({
       <MyPlan expiry={subscriptionExpiry} onNavigate={onNavigate} subscriptionExpiry={subscriptionExpiry} trialActive={trialActive} trialExpiry={trialExpiry} />
     ) : section === "backup" ? (
       <BackupRestore />
+    ) : staffPage === "AddViewer" ? (
+      <AddViewer onReturnTo={onReturnTo} />
+    ) : staffPage ? (
+      <ViewerMember key={params.viewer?.id} params={params} onReturnTo={onReturnTo} onUpdateParams={onUpdateParams} />
     ) : section === "staff" ? (
       <StaffAndDevices params={params} onNavigate={onNavigate} onUpdateParams={onUpdateParams} />
     ) : section === "add-shop" ? (

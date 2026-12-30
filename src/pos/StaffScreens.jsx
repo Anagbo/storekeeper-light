@@ -6,11 +6,12 @@ import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { currentShopName } from "../db/shops.js";
 import { addStaff, getAuthState, moveStaff, removeStaff, resetStaffPin } from "../sync/auth.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
+import { listViewers, MOST_VIEWERS } from "../sync/ownerViewers.js";
 import { planRefusalOf } from "../sync/planRefusal.js";
 import { limit, useCan } from "../sync/role.js";
 import { AuthErrorLine, AuthNotice, AuthPhoneField,AuthTextField, FieldHint, useAuthPhone } from "./AuthForm.jsx";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
-import { posText as t } from "./i18n.js";
+import { posText as t } from "./ownerViewerTexts.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { useLayoutContext } from "./layout.js";
 import PinField, { isFullPin } from "./PinField.jsx";
@@ -161,6 +162,8 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
   const online = useOnline();
   const wide = useWide();
   const manages = useCan("manage_staff");
+  // The owners who may only look, after the owner, and the button that adds one (rules_global.view_only_owner).
+  const managesViewers = useCan("manage_viewers");
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ status: "loading" });
   const auth = getAuthState();
@@ -170,10 +173,10 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     if (!online) return undefined;
     let active = true;
     setState({ status: "loading" });
-    loadStaffAndPhones(shopId, auth.userId).then(
-      ({ staff, ...loaded }) => {
+    Promise.all([loadStaffAndPhones(shopId, auth.userId), managesViewers ? listViewers() : null]).then(
+      ([{ staff, ...loaded }, viewers]) => {
         if (!active) return;
-        setState({ status: "ready", ...loaded });
+        setState({ status: "ready", ...loaded, viewers });
         // Home's setup card counts from the kept list, so a salesperson just added or removed counts at once.
         if (Array.isArray(staff)) keepStaffNames(staff).catch((error) => console.warn("The staff list was not kept.", error?.message));
       },
@@ -183,7 +186,7 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
       }
     );
     return () => { active = false; };
-  }, [online, attempt, shopId, auth.userId]);
+  }, [online, attempt, shopId, auth.userId, managesViewers]);
 
   // The notice 84 or 83 came back with is shown once: opening another screen drops it.
   function open(route, routeParams) {
@@ -217,9 +220,14 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
     content = (
       <>
         {/* The owner is the first of the five rows. */}
-        <LimitedList rows={[null, ...state.people]} rowSelector="button">{(shownRows) => (
+        <LimitedList rows={[null, ...(state.viewers ?? []).map((viewer) => ({ viewer })), ...state.people]} rowSelector="button">{(shownRows) => (
         <StaffList id="staff-people" title={t("staff.groupStaff")}>
           {shownRows.map((person) => {
+            if (person?.viewer) {
+              const line = t("staff.roleAndPhone", { role: t("menu.roleViewer"), phone: t("money.allShops") });
+              const viewerName = displayName(person.viewer.name);
+              return <Row key={person.viewer.id} title={viewerName} line={line} label={`${viewerName}, ${line}`} onClick={() => open("ViewerMember", { viewer: person.viewer })} />;
+            }
             if (!person) return <Row key="you" title={t("staff.you")} line={ownerPhone ? t("staff.roleAndPhone", { role: t("staff.owner"), phone: ownerPhone }) : t("staff.owner")} />;
             const line = t("staff.roleAndPhone", { role: t("staff.salesperson"), phone: formatPhoneForDisplay(person.phone) });
             const shownName = displayName(person.name);
@@ -231,7 +239,10 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
         </StaffList>
         )}</LimitedList>
         {state.people.length === 0 && <p data-empty-hint="" className="text-[17px] font-body">{t("staff.empty")}</p>}
-        <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
+        <div className={wide ? "flex flex-wrap gap-3" : "flex flex-col gap-3"}>
+          <AddButton onClick={() => open("AddSalesperson")} className={wide ? "max-w-[240px]" : ""}>{t("staff.add")}</AddButton>
+          {state.viewers && state.viewers.length < MOST_VIEWERS && <AddButton data-add-viewer="" onClick={() => open("AddViewer")} className={wide ? "max-w-[240px] px-2!" : ""}>{t("viewers.add")}</AddButton>}
+        </div>
         {/* No phone to list (the server leaves old ones out): no PHONES heading and no empty card. */}
         {state.phones.length > 0 && (
           <LimitedList rows={state.phones} rowSelector="button">{(shownRows) => (
@@ -264,6 +275,36 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
       {content}
     </StaffPage>
   );
+}
+
+// Why the button of 84 (and of Add owner (view only)) cannot be pressed, where nothing else says it. The plan limit
+// notice, offline, sending and a bad number already have their own words; an empty PIN box shows itself.
+export function missingInForm({ name, phoneCheck, pin }) {
+  if (isFullPin(pin) && name.trim() === "") return t("staff.needName");
+  if (isFullPin(pin) && !phoneCheck.ready && !phoneCheck.showError) return t("staff.needPhone");
+  return name.trim() !== "" && phoneCheck.ready && pin !== "" && !isFullPin(pin) ? t("staff.needTempPin") : "";
+}
+
+// Reset PIN of 83 and of the page of an owner who may only look: the same field and check as 84, a dialog on wide.
+// Offline it still opens and says why nothing can be sent.
+export function ResetPinSheet({ name, online, busy, failed, pin, onPin, onSubmit, onClose }) {
+  const wideDialog = useWideDialogs();
+  const sheet = (
+    <form onSubmit={onSubmit} className="flex flex-col gap-3" autoComplete="off" noValidate>
+      <CardTitle as="h2" id="staff-reset-title" className="break-words">{t("staff.resetPinAsk", { name })}</CardTitle>
+      <PinField label={t("staff.tempPin")} value={pin} onChange={onPin} autoFocus disabled={busy} />
+      {pin !== "" && !isFullPin(pin) && <FieldHint>{t("staff.needTempPin")}</FieldHint>}
+      <p data-staff-reset-note="" className="text-[17px] font-body text-[#475569]">{t("staff.resetPinNote", { name })}</p>
+      {(failed || !online) && <AuthNotice>{t("auth.offline")}</AuthNotice>}
+      <DialogButtons>
+        <PosPrimaryButton type="submit" data-staff-reset-confirm="" disabled={busy || !isFullPin(pin)} aria-busy={busy || undefined}>{busy ? t("staff.resettingPin") : t("staff.resetPin")}</PosPrimaryButton>
+        <PosSecondaryButton type="button" onClick={onClose} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
+      </DialogButtons>
+    </form>
+  );
+  return wideDialog
+    ? <WideDialog labelledBy="staff-reset-title" onClose={onClose}>{sheet}</WideDialog>
+    : <section role="dialog" aria-labelledby="staff-reset-title" data-staff-reset-sheet="" className="flex flex-col gap-3 rounded-[18px] border border-edge bg-white p-4">{sheet}</section>;
 }
 
 // 84 Add a salesperson: Name, Phone number (the shop country's prefix, national digits), Temporary PIN
@@ -317,14 +358,7 @@ export function AddSalesperson({ onBack, onReturnTo }) {
 
   const offline = !online;
   const unreachable = online && failure === "offline";
-  // Why Add salesperson cannot be pressed, where nothing else says it. The plan limit notice, offline,
-  // sending and a bad number already have their own words; an empty PIN box shows itself.
-  let reason = "";
-  if (online && !busy && !ready && !reached) {
-    if (isFullPin(pin) && name.trim() === "") reason = t("staff.needName");
-    else if (isFullPin(pin) && !phoneCheck.ready && !phoneCheck.showError) reason = t("staff.needPhone");
-    else if (name.trim() !== "" && phoneCheck.ready && pin !== "" && !isFullPin(pin)) reason = t("staff.needTempPin");
-  }
+  const reason = online && !busy && !reached ? missingInForm({ name, phoneCheck, pin }) : "";
   return (
     <StaffPage title={t("staff.addTitle")} onBack={onBack} busy={busy}>
       {reached && <PlanLimitNotice line={failure === "limit" ? planLine : planLimitLine("max_salespersons", max)} />}
@@ -498,20 +532,6 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff,
       </DialogButtons>
     </>
   ) : null;
-  // The same field and check as 84. Offline the sheet still opens and says why nothing can be sent.
-  const resetSheet = (
-    <form onSubmit={(event) => void submitReset(event)} className="flex flex-col gap-3" autoComplete="off" noValidate>
-      <CardTitle as="h2" id="staff-reset-title" className="break-words">{t("staff.resetPinAsk", { name })}</CardTitle>
-      <PinField label={t("staff.tempPin")} value={tempPin} onChange={(value) => { setTempPin(value); setResetFailed(false); }} autoFocus disabled={busy} />
-      {tempPin !== "" && !isFullPin(tempPin) && <FieldHint>{t("staff.needTempPin")}</FieldHint>}
-      <p data-staff-reset-note="" className="text-[17px] font-body text-[#475569]">{t("staff.resetPinNote", { name })}</p>
-      {(resetFailed || !online) && <AuthNotice>{t("auth.offline")}</AuthNotice>}
-      <DialogButtons>
-        <PosPrimaryButton type="submit" data-staff-reset-confirm="" disabled={busy || !isFullPin(tempPin)} aria-busy={busy || undefined}>{busy ? t("staff.resettingPin") : t("staff.resetPin")}</PosPrimaryButton>
-        <PosSecondaryButton type="button" onClick={closeReset} disabled={busy}>{t("staff.cancel")}</PosSecondaryButton>
-      </DialogButtons>
-    </form>
-  );
   const offline = !online;
   const moveOffline =!online && canSwitch && otherShops.length > 0;
   const unreachable = online && (failure === "offline" || moveFailure === "offline");
@@ -549,11 +569,9 @@ export function StaffMember({ params = {}, onBack, onReturnTo, move = moveStaff,
           {t("staff.resetPin")}
         </PosSecondaryButton>
       )}
-      {managesStaff && resetting && (wideDialog ? (
-        <WideDialog labelledBy="staff-reset-title" onClose={closeReset}>{resetSheet}</WideDialog>
-      ) : (
-        <section role="dialog" aria-labelledby="staff-reset-title" data-staff-reset-sheet="" className="flex flex-col gap-3 rounded-[18px] border border-edge bg-white p-4">{resetSheet}</section>
-      ))}
+      {managesStaff && resetting && (
+        <ResetPinSheet name={name} online={online} busy={busy} failed={resetFailed} pin={tempPin} onPin={(value) => { setTempPin(value); setResetFailed(false); }} onSubmit={(event) => void submitReset(event)} onClose={closeReset} />
+      )}
       {offline && <StaffLine>{t("staff.removeOffline", { name })}</StaffLine>}
       {failure === "failed" && <AuthErrorLine id="staff-remove-failed">{t("staff.removeFailed", { name })}</AuthErrorLine>}
       {(!asking || wideDialog) && (

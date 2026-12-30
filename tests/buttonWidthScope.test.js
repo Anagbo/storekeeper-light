@@ -94,6 +94,7 @@ const allowed = {
     ["data-staff-sign-in=", "max-w-[240px]", "wide Staff and devices sign-in action"],
     ["setAttempt((count) => count + 1)", "max-w-[240px]", "wide Staff and devices retry"],
     ['open("AddSalesperson")', "max-w-[240px]", "wide Staff and devices add action"],
+    ['open("AddViewer")', "max-w-[240px]", "wide Staff and devices: Add owner (view only)"],
     ["data-staff-move=", "max-w-[240px]", "wide staff detail move action"],
     ["data-staff-reset=", "max-w-[240px]", "wide staff detail Reset PIN action"],
     ["data-staff-remove=", "max-w-[240px]", "wide staff detail remove action"]
@@ -106,6 +107,10 @@ const allowed = {
   ],
   "ShopChoice.jsx": [
     ['layout.wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown in the title row, for the owner who may only look (view_only_owner)"]
+  ],
+  "ViewerMember.jsx": [
+    ["data-viewer-add=", "max-w-[240px]", "wide Add owner (view only)"],
+    ["const button = wide", "max-w-[240px]", "wide Reset PIN and Remove of an owner who may only look"]
   ],
   "viewerChoice.jsx": [
     ['wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown on Home and Undone and changed of the owner who may only look (view_only_owner)"]

@@ -129,6 +129,8 @@ const StaffAndDevices = lazyScreen("settings", "StaffAndDevices");
 const AddSalesperson = lazyScreen("settings", "AddSalesperson");
 const StaffMember = lazyScreen("settings", "StaffMember");
 const StaffPhone = lazyScreen("settings", "StaffPhone");
+const AddViewer = lazyScreen("settings", "AddViewer");
+const ViewerMember = lazyScreen("settings", "ViewerMember");
 const AddShop = lazyScreen("settings", "AddShop");
 const PriceLevels = lazyScreen("settings", "PriceLevels");
 const PriceLevel = lazyScreen("settings", "PriceLevel");
@@ -1134,8 +1136,10 @@ export default function PosApp() {
     <CollectSplitPayment params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} onRecordCollection={saveDebtCollection} />
   ) : route === POS_ROUTES.SplitPayment ? (
     <SaleSplitPayment params={routeState.params} onBack={navigateBack} onNavigate={navigate} onUpdateParams={updateCurrentParams} onSaveSale={saveSplitSale} />
-  ) : route === POS_ROUTES.SettingsProfitTools ? (
+  ) : route === POS_ROUTES.SettingsProfitTools || (layout.wide && (route === POS_ROUTES.AddViewer || route === POS_ROUTES.ViewerMember)) ? (
     <SettingsProfitTools
+      staffPage={route === POS_ROUTES.SettingsProfitTools ? undefined : route}
+      onReturnTo={returnTo}
       shopName={shopName}
       savedShopName={savedShopName}
       onShopNameChange={(name) => { setShopName(name); setSavedShopName(name); }}
@@ -1248,6 +1252,10 @@ export default function PosApp() {
     <AddSalesperson onBack={navigateBack} onReturnTo={returnTo} />
   ) : route === POS_ROUTES.StaffMember ? (
     <StaffMember params={routeState.params} onBack={navigateBack} onReturnTo={returnTo} />
+  ) : route === POS_ROUTES.AddViewer ? (
+    <AddViewer onBack={navigateBack} onReturnTo={returnTo} />
+  ) : route === POS_ROUTES.ViewerMember ? (
+    <ViewerMember params={routeState.params} onBack={navigateBack} onReturnTo={returnTo} onUpdateParams={updateCurrentParams} />
   ) : route === POS_ROUTES.StaffPhone ? (
     <StaffPhone params={routeState.params} onBack={navigateBack} onNavigate={navigate} onReturnTo={returnTo} />
   ) : route === POS_ROUTES.AddShop ? (

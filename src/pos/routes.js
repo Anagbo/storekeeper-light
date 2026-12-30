@@ -79,6 +79,8 @@ export const POS_ROUTES = Object.freeze({
   ,AddSalesperson: "AddSalesperson"
   ,StaffMember: "StaffMember"
   ,StaffPhone: "StaffPhone"
+  ,AddViewer: "AddViewer"
+  ,ViewerMember: "ViewerMember"
   ,AddShop: "AddShop"
   ,PriceLevels: "PriceLevels"
   ,PriceLevel: "PriceLevel"
@@ -334,6 +336,13 @@ export const POS_LINKS = Object.freeze([
   { from: "StaffPhone", action: "back", to: "StaffAndDevices", via: "history" },
   { from: "StaffPhone", action: "signIn", to: "SignIn" },
   { from: "StaffMember", action: "removed", to: "StaffAndDevices", via: "history" },
+  // Add owner (view only) and his page (view_only_owner): as 84 and 83. On wide both are in the pane of Settings.
+  { from: "StaffAndDevices", action: "addViewer", to: "AddViewer" },
+  { from: "AddViewer", action: "back", to: "StaffAndDevices", via: "history" },
+  { from: "AddViewer", action: "added", to: "StaffAndDevices", via: "history" },
+  { from: "StaffAndDevices", action: "viewer", to: "ViewerMember" },
+  { from: "ViewerMember", action: "back", to: "StaffAndDevices", via: "history" },
+  { from: "ViewerMember", action: "removed", to: "StaffAndDevices", via: "history" },
   // Wiring 85 and 86: + Add another shop in Your shops (over the Menu or from the sidebar), and the
   // Settings row Add a shop. Back returns to Settings, or to Your shops when 86 was opened there.
   // Add shop opens the new shop on Home.
@@ -883,6 +892,7 @@ const SIDE_SECTIONS = Object.freeze({
   SettingsProfitTools: "SettingsProfitTools", BackupRestore: "SettingsProfitTools", MyPlan: "SettingsProfitTools", PlanPayMethod: "SettingsProfitTools",
   PlanPayCash: "SettingsProfitTools", PlanPayMoMo: "SettingsProfitTools", PlanPayPhone: "SettingsProfitTools", PlanPaymentResult: "SettingsProfitTools",
   StaffAndDevices: "SettingsProfitTools", AddSalesperson: "SettingsProfitTools", StaffMember: "SettingsProfitTools", StaffPhone: "SettingsProfitTools",
+  AddViewer: "SettingsProfitTools", ViewerMember: "SettingsProfitTools",
   AddShop: "SettingsProfitTools", ConnectShop: "SettingsProfitTools", RecoveryCode: "SettingsProfitTools",
   PriceLevels: "SettingsProfitTools", PriceLevel: "SettingsProfitTools",
   Customers: "Customers",
