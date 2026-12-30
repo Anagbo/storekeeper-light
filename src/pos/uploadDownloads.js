@@ -1,9 +1,9 @@
 import { safeText } from "../export/safeText.js";
-import { saveFile } from "../export/saveFile.js";
+import { giveFile } from "../export/giveFile.js";
 import { templateText } from "../upload/template.js";
 import { posText as t } from "./i18n.js";
 
-// The two files of Upload items (95), given to the phone as the exports are (src/export/saveFile.js).
+// The two files of Upload items (95), given to the phone as the exports are (src/export/giveFile.js).
 const CSV = "text/csv;charset=utf-8";
 const BOM = String.fromCharCode(0xfeff);
 
@@ -29,9 +29,9 @@ export function leftOutText({ source: { heading, rows, separator } }, reasons) {
 }
 
 export function downloadExample(kind) {
-  saveFile(templateText(kind), CSV, `${t(kind === "stock" ? "upload.stockTitle" : "upload.title")}.csv`);
+  return giveFile(templateText(kind), CSV, `${t(kind === "stock" ? "upload.stockTitle" : "upload.title")}.csv`);
 }
 
 export function downloadLeftOut(read, reasons) {
-  saveFile(leftOutText(read, reasons), CSV, `${t("upload.leftOutFile")}.csv`);
+  return giveFile(leftOutText(read, reasons), CSV, `${t("upload.leftOutFile")}.csv`);
 }

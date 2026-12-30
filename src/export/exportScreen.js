@@ -14,8 +14,8 @@ import { buildCsv } from "./buildCsv.js";
 import { buildWorkbook } from "./buildWorkbook.js";
 import { dailySummary } from "./dailySummary.js";
 import { moneySpentReport } from "./moneySpentTable.js";
+import { giveFile } from "./giveFile.js";
 import { SALE_LINES_TABLE, saleReports, SALES_TABLE } from "./saleTables.js";
-import { saveFile } from "./saveFile.js";
 import { stockFaredReport } from "./stockFaredTable.js";
 import { stockNowReport } from "./stockNowTable.js";
 
@@ -128,12 +128,12 @@ const SCREENS = Object.freeze({
 // end }); the days after today are left out. combined: see readShops.
 // The data is read now, once, and nothing is written. The file is handed over only when it is whole; whatever goes wrong
 // before that leaves nothing behind. An Excel file with more than maxRows rows of Sales and Sale lines is not made
-// at all (TooManyRowsError), and that is known before the library is loaded.
+// at all (TooManyRowsError), and that is known before the library is loaded. False: the share sheet of an iPhone was closed.
 export async function exportScreen({ screen, format, look, period = null, combined = null, maxRows = MAX_SALE_ROWS }) {
   assertCan("view_reports");
   const { type, build } = BUILDERS[format];
   const { name, reports } = await SCREENS[screen]({ period, combined, tables: format === "csv" ? "first" : "all" });
   if (format === "xlsx" && saleRowsOf(reports) > maxRows) throw new TooManyRowsError();
   const content = await build(reports, look);
-  saveFile(content, type, `${name}.${format}`);
+  return giveFile(content, type, `${name}.${format}`);
 }

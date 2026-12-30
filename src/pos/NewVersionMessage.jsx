@@ -31,7 +31,7 @@ export function NewVersionMessage({ state, wide = false, version = newVersion })
   if (!ready || somethingUnfinished(state, draft)) return null;
   const mayReload = () => homeOpen.current && !somethingUnfinished(shown.current);
   return (
-    <section data-new-version="" className={`flex min-w-0 rounded-[20px] border border-light-ring bg-light-avatar text-[#0F172A] ${wide ? "items-center justify-between gap-4 px-5 py-3" : "flex-col gap-2.5 p-3.5"}`}>
+    <section data-new-version="" className={`flex min-w-0 rounded-[20px] border border-light-selection bg-light-avatar text-[#0F172A] ${wide ? "items-center justify-between gap-4 px-5 py-3" : "flex-col gap-2.5 p-3.5"}`}>
       <p role="status" className="flex min-w-0 items-center gap-3 text-[17px] font-name">
         <RefreshCw size={24} aria-hidden="true" className="shrink-0 text-primary" />
         {t("newVersion.ready")}

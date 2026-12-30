@@ -1008,6 +1008,10 @@ addTexts({
   "auth.signInRequired": "Enter your phone number and six-digit PIN.",
   "auth.signingIn": "Signing in…",
   "auth.signInTitle": "Sign in",
+  // The share icon stands between the two parts (IphoneHint.jsx).
+  "iphoneHint.title": "Put StoreKeeper on your Home Screen first.",
+  "iphoneHint.tapShare": "Tap Share",
+  "iphoneHint.then": "then Add to Home Screen. Open StoreKeeper from there and sign in. If you don’t see Share, tap ••• first.",
   "auth.signInIntroStrong": "Sign in with your phone number and PIN.",
   "auth.signInIntroAfter": "If a shop owner added you, use the temporary PIN they gave you. You will choose your own PIN next.",
   "auth.yourPin": "Your PIN (6 digits)",

@@ -11,6 +11,7 @@ import { canReconnect, reconnectOwner } from "../sync/reconnect.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { forgetOldValuesAfterSignIn } from "../upload/oldValues.js";
 import { AuthFailureLine, AuthHelper, AuthPage, AuthPhoneField, FieldHint, IntroTile, SupportLink, TextLink, refusedField, useAuthPhone } from "./AuthForm.jsx";
+import IphoneHint from "./IphoneHint.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
@@ -137,6 +138,7 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   );
   return (
     <AuthPage title={t("auth.signInTitle")} onBack={onBack}>
+      <IphoneHint />
       <IntroTile strong={t("auth.signInIntroStrong")} after={t("auth.signInIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4 max-[359px]:gap-3" autoComplete="off">
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} errorId={refusedField(failure, "phone") ? "sign-in-error" : undefined} />
