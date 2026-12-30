@@ -311,8 +311,9 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpload, o
           <CardTitle as="h2" id="this-delivery">{t("stock.thisDelivery")}</CardTitle>
           <div ref={linesRef} data-stock-lines="" className={`${LINES_BOX} ${SALE_LINES} ${scrolls.lines}`}>
             {lines.length > 0 ? lineList : <p data-stock-empty="" className="text-[17px] text-slate-600">{t("stock.emptyDelivery")}</p>}
+            {/* It scrolls with the lines: under them it would take the room of a line. */}
+            {helper}
           </div>
-          {helper}
           {/* The foot, always in view. The line over it is there both ways, so that it is as high (useSalePanel.js). */}
           <div data-stock-foot="" className={scrolls.button}>
             <div className={`flex flex-col gap-3 border-t pt-3 ${fit.whole ? "border-transparent" : "border-edge"}`}>

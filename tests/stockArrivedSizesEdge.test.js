@@ -40,6 +40,9 @@ async function assertStock(app, where, { lines = 0 } = {}) {
   assert.equal(parts.date !== null, wide || lines > 0, `${where}: Arrived on, on the phone only with a line`);
   assert.deepEqual([parts.title, parts.empty], wide ? ["This delivery", lines ? null : "Nothing in this delivery yet."] : [null, null], where);
   if (!wide) return parts;
+  // As on Sell: a long name takes two lines at most (the button says all of it).
+  const names = await app.evaluate(`${TILES}.map((tile) => { const name = tile.querySelector("[data-tile-name]"); return [tile.dataset.itemTile, Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)), tile.getAttribute("aria-label").startsWith(tile.dataset.itemTile + ", ")]; })`);
+  assert.deepEqual(names.filter(([, rows, whole]) => rows > 2 || !whole), [], `${where}: names of at most two lines`);
   inView(parts.date, parts, `${where}: Arrived on`);
   assert.ok(parts.panel.left > (parts.find ?? parts.hint).right, `${where}: two parts`);
   if (parts.foot) inView(parts.foot, parts, `${where}: the foot under the items`);
@@ -52,8 +55,10 @@ async function assertStock(app, where, { lines = 0 } = {}) {
       inView(now.date, now, `${where}: Arrived on, page ${page}, lines ${at}`);
     }
   }
-  const last = await app.evaluate(`(() => { const r = [...document.querySelectorAll("[data-stock-line]")].at(-1).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, foot: document.querySelector("[data-stock-foot]").getBoundingClientRect().top }; })()`);
-  assert.ok(last.bottom <= last.foot + 0.5, `${where}: the last line can be read whole ${JSON.stringify(last)}`);
+  const last = await app.evaluate(`(() => { const r = [...document.querySelectorAll("[data-stock-line]")].at(-1).getBoundingClientRect(); const helper = document.querySelector("[data-stock-lines] > [data-paid-helper]:last-child").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, helperTop: helper.top, helperBottom: helper.bottom, foot: document.querySelector("[data-stock-foot]").getBoundingClientRect().top }; })()`);
+  // The helper text scrolls with the lines, after the last one.
+  assert.ok(last.bottom <= last.helperTop && last.helperTop - last.bottom <= 12 && last.helperBottom <= last.foot + 0.5, `${where}: the last line and the helper text can be read whole ${JSON.stringify(last)}`);
+  await picture(app, `${where.replaceAll(" ", "-")}-end`);
   await app.evaluate(`(() => { document.querySelector("[data-page-area]").scrollTop = 0; for (const el of document.querySelectorAll("[data-stock-panel], [data-stock-lines]")) el.scrollTop = 0; return true; })()`);
   return parts;
 }
