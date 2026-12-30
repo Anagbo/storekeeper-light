@@ -78,6 +78,8 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
     "src/pos/ProfitDetails.jsx", // part of 33: Profit details, opened from the profit card
     "src/pos/SellersCard.jsx", // rules_global.group_c: a card of Customers and sellers
     "src/pos/TransactionRow.jsx", // home_layout 5 LATEST: Home's Latest card reuses 24's row with hidden (24 never passes it)
+    "src/pos/ViewerChanges.jsx", // rules_global.view_only_owner: Undone and changed, opened from his Home
+    "src/pos/ViewerHome.jsx", // rules_global.view_only_owner: his Home, with the eye button
     "src/pos/WhatSells.jsx", // rules_global.what_sells: a screen of More details
     "src/pos/WhatSellsMoney.jsx" // its two money cards (rules_global.analysis_5_6)
   ]);
@@ -90,9 +92,11 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
     "src/pos/HowMyStockFared.jsx",
     "src/pos/ItemDeliveries.jsx",
     "src/pos/MyMoney.jsx",
+    "src/pos/ViewerHome.jsx", // rules_global.view_only_owner: the eye button saves the setting
     "src/pos/WhatSells.jsx",
     "src/pos/combinedMoney.js", // My money's All shops data: the setting is read with the figures, like myMoneyReport.js
     "src/pos/myMoneyReport.js",
+    "src/pos/viewerChoice.jsx", // what his Home and Undone and changed share: the setting, hidden until it is read
     "src/utils/backup.js"
   ]);
 });
