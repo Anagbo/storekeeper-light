@@ -1,3 +1,5 @@
+import { isStandaloneDisplay } from "../pos/layout.js";
+
 // An iPhone or iPad. An iPad can call itself a Mac: a Mac has no touch points.
 export function isIphone(nav = globalThis.navigator) {
   const agent = nav?.userAgent ?? "";
@@ -6,5 +8,5 @@ export function isIphone(nav = globalThis.navigator) {
 
 // The app runs from the Home Screen, not in a page of the browser.
 export function fromHomeScreen(nav = globalThis.navigator, view = globalThis) {
-  return nav?.standalone === true || view.matchMedia?.("(display-mode: standalone)")?.matches === true;
+  return nav?.standalone === true || isStandaloneDisplay(view);
 }

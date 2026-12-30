@@ -37,6 +37,11 @@ export function readLayout(win = globalThis.window) {
   return typeof width === "number" && Number.isFinite(width) ? getLayout(width) : PHONE_LAYOUT;
 }
 
+// Not the width: whether the page runs on its own, from the Home Screen (lib/iphone.js asks here).
+export function isStandaloneDisplay(view) {
+  return view?.matchMedia?.("(display-mode: standalone)")?.matches === true;
+}
+
 // The matchMedia queries that tell the hook a breakpoint was crossed (one per breakpoint above).
 export const LAYOUT_QUERIES = Object.freeze(Object.values(LAYOUT_BREAKPOINTS).map((px) => `(min-width: ${px}px)`));
 
