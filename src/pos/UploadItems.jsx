@@ -346,15 +346,16 @@ export default function UploadItems({ kind = "items", params = {}, shopName, onB
   const [result, setResult] = useState(before?.result ?? null);
   // How many uploads were undone here: said until the next file.
   const [undone, setUndone] = useState(before?.undone ?? 0);
+  const undo = useUploadUndo({ kind, step, savedId: result?.uploadId, askedBefore: before?.undoAsked, onUndone: () => setUndone((count) => count + 1) });
+  const undoAsked = undo.asked;
   useEffect(() => {
-    const mine = { kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result, undone };
+    const mine = { kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result, undone, undoAsked };
     openNow = mine;
     return () => { if (openNow === mine) openNow = null; };
-  }, [kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result, undone]);
+  }, [kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result, undone, undoAsked]);
   const input = useRef(null);
   const title = useRef(null);
   const savedHeading = useRef(null);
-  const undo = useUploadUndo({ kind, step, savedId: result?.uploadId, onUndone: () => setUndone((count) => count + 1) });
   // The button that opened the question is gone then: the result is read on SAVED, the title on CHOOSE.
   useEffect(() => { if (undone) (savedHeading.current ?? title.current)?.focus?.({ preventScroll: true }); }, [undone]);
   const busy = useRef(false);

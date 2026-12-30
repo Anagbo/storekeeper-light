@@ -35,12 +35,13 @@ function useMayUndo(kind, last) {
 }
 
 // step: "choose" offers the last upload of this kind, "saved" only the one that was just saved (savedId). onUndone: it was
-// undone. → { last, may, working, problem, open, question }: `question` is the dialog, or null.
-export function useUploadUndo({ kind, step, savedId, onUndone }) {
+// undone. askedBefore: the question that was open before the phone was turned (openNow in UploadItems.jsx).
+// → { last, working, problem, open, asked, question }: `question` is the dialog, or null.
+export function useUploadUndo({ kind, step, savedId, askedBefore = null, onUndone }) {
   const [last, setLast] = useState(null);
   const [reads, setReads] = useState(0);
   const [working, setWorking] = useState(false);
-  const [asked, setAsked] = useState(null); // { attemptId, and what askUndo gave }
+  const [asked, setAsked] = useState(askedBefore); // { attemptId, and what askUndo gave }
   const [undoing, setUndoing] = useState(false);
   const [problem, setProblem] = useState("");
   const busy = useRef(false);
@@ -141,13 +142,13 @@ export function useUploadUndo({ kind, step, savedId, onUndone }) {
       onDismiss={() => { if (!undoing) close(); }}
     />
   );
-  return { last: may ? last : null, working, problem, open: () => void open(), question };
+  return { last: may ? last : null, working, problem, open: () => void open(), asked, question };
 }
 
 // "58 items go back to how they were.": the number and its word stand out.
 function CountLine({ name, n }) {
   const [, count, rest] = /^(\S+ \S+)(.*)$/.exec(countWords(name, n));
-  return <span data-undo-count={name} className="block"><strong className="font-name text-[#0F172A]">{count}</strong>{rest}</span>;
+  return <span data-undo-count={name} className="block"><strong className="font-amount text-[#0F172A]">{count}</strong>{rest}</span>;
 }
 
 export function UndoButton({ undo, disabled = false, className = "" }) {
