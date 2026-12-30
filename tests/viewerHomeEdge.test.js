@@ -23,7 +23,7 @@ test("his Home: opens on All shops and this month; a row or the dropdown opens a
     assert.deepEqual(all.cards, [["sales", "Sales", "₵1,240,829.00"], ["profit", "Profit from items", "₵249,157.00"], ["stock", "Stock", "₵2,232.00"]]);
     assert.match(await app.evaluate(TOP), /^All shops/);
     assert.equal(await app.evaluate(`document.querySelector("[data-periods] [aria-pressed=true], [data-periods] [aria-checked=true]").textContent`), "This month");
-    assert.doesNotMatch(all.text, /Undone and changed/, "its page comes later: nothing leads nowhere");
+    await waitFor(async () => /Undone and changed2 this month/.test((await homeOf(app)).text), "the undone sale of each shop");
 
     // A tap on a row: that shop here, and on every other page.
     await app.click("^Kwabena");

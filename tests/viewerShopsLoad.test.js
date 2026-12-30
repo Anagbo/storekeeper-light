@@ -13,6 +13,7 @@ import { resetServerAwake } from "../src/sync/push.js";
 import { can } from "../src/sync/role.js";
 import { switchShop } from "../src/sync/shopSwitch.js";
 import { loadViewerShops, openFirstShop, resumeFirstShop, runViewerShops, setShopOpener, viewerShopsState } from "../src/sync/viewerShops.js";
+import { keptChanges, keptViewerEvents } from "../src/sync/viewerChanges.js";
 import { loadCombinedShops } from "../src/pos/combinedMoney.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 import { readFileSync } from "node:fs";
@@ -34,7 +35,7 @@ const reply = (status, body) => ({ ok: status < 300, status, text: async () => (
 const session = () => ({
   accessToken: "a", refreshToken: "r", accessExpiresAt: Date.now() + 900_000, refreshExpiresAt: Date.now() + 86_400_000,
   userId: VIEWER, role: "viewer", shopIds: server.shopIds, shops: server.shopIds.map((id) => ({ id, name: NAMES[id] })),
-  capabilities: roles.viewer.filter((name) => server.profit || name !== "view_profit"), limits: {}, planId: "pilot",
+  capabilities: roles.viewer.filter((name) => (server.profit || name !== "view_profit") && name !== server.without), limits: {}, planId: "pilot",
   profitSwitchAt: server.switchAt
 });
 
@@ -46,6 +47,17 @@ async function answer(url, init) {
     server.pushes += 1;
     return reply(403, { error: "forbidden" });
   }
+  const [, about, what] = /^\/v1\/shops\/([^/]+)\/(changes|people)$/.exec(pathname) ?? [];
+  if (what && server.changes) {
+    if (what === "people") return reply(200, [{ id: "owner-1", name: "Kofi Asante", role: "owner", removed: false }]);
+    const after = Number(searchParams.get("after"));
+    server.changesAsked.push({ shopId: about, after });
+    const all = server.changes.filter(({ kind }) => server.profit || kind !== "cost");
+    const changes = all.filter(({ n }) => n > after).slice(0, server.changesPage);
+    const hasMore = all.some(({ n }) => n > (changes.at(-1)?.n ?? Infinity));
+    return reply(200, { changes, hasMore, next: hasMore ? changes.at(-1).n : Math.max(after, ...server.changes.map(({ n }) => n)) });
+  }
+  if (pathname === "/v1/viewer-events" && server.changes) return reply(200, [{ id: "e", viewerId: VIEWER, viewerName: "Kwame", kind: "profit_off", byName: "Kofi", at: 5 }, { id: "f", viewerId: VIEWER, viewerName: "Kwame", kind: "added", byName: "Kofi", at: 5 }]);
   if (pathname !== "/v1/sync/pull") return reply(404, { error: "not_found" });
   const shopId = searchParams.get("shopId");
   const since = Number(searchParams.get("since") ?? 0);
@@ -84,7 +96,9 @@ beforeEach(async () => {
       ]
     });
   }
-  server = { records, shopIds: [ONE, TWO], profit: true, offline: false, fail: null, pageSize: 500, pulls: [], pushes: 0, atOnce: 0, mostAtOnce: 0 };
+  server = { records, shopIds: [ONE, TWO], profit: true, offline: false, fail: null, pageSize: 500, pulls: [], pushes: 0, atOnce: 0, mostAtOnce: 0,
+    // null: an older server, without the calls for what was changed.
+    changes: null, changesPage: 2, changesAsked: [] };
   setAuthFetch(answer);
   setShopOpener(switchShop); // As the app does (ShopChoice.jsx).
   await setApiUrl("http://fake.test");
@@ -311,6 +325,54 @@ test("the switch changed and no network: each copy stays until the server can be
   server.offline = false;
   await runViewerShops();
   for (const shopId of [ONE, TWO]) assert.equal(await costsOf(shopId), 0);
+});
+
+const changed = (n, kind) => ({ n, kind, thing: "item", thingId: "i", name: "Tyre", levelName: null, old: 1, new: 2, byId: "owner-1", byName: "Kofi Asante", at: n, receivedAt: n });
+const keptNow = (shopId) => withCopy(shopId, async (database) => ({ ...(await keptChanges(database)), next: (await database.syncState.get("viewerChanges"))?.next }));
+
+test("what was changed comes page by page, goes on from the last next, and starts at 0 when the switch has moved", async () => {
+  server.changes = [changed(1, "price"), changed(2, "cost"), changed(3, "price"), changed(4, "deleted"), changed(5, "price")];
+  server.switchAt = 1_000;
+  await signIn();
+  await runViewerShops();
+  for (const shopId of [ONE, TWO]) {
+    assert.deepEqual(server.changesAsked.filter((ask) => ask.shopId === shopId).map(({ after }) => after), [0, 2, 4]);
+    const { changes, people, next } = await keptNow(shopId);
+    assert.deepEqual([changes.map(({ n }) => n), people, next], [[1, 2, 3, 4, 5], [{ id: "owner-1", name: "Kofi Asante" }], 5]);
+  }
+  assert.deepEqual((await keptViewerEvents()).map(({ kind }) => kind), ["profit_off"], "the other events are not kept");
+
+  server.changesAsked = [];
+  server.changes.push(changed(12, "price"));
+  await runViewerShops();
+  assert.deepEqual(server.changesAsked.map(({ after }) => after), [5, 5], "one page for each shop, from where it was");
+  assert.deepEqual((await keptNow(TWO)).changes.map(({ n }) => n), [1, 2, 3, 4, 5, 12]);
+
+  server.changesAsked = [];
+  Object.assign(server, { profit: false, switchAt: 2_000 });
+  await refresh();
+  await runViewerShops();
+  assert.equal(server.changesAsked.find(({ shopId }) => shopId === TWO).after, 0);
+  for (const shopId of [ONE, TWO]) assert.deepEqual((await keptNow(shopId)).changes.map(({ n }) => n), [1, 3, 4, 5, 12], "no cost is left on the phone");
+
+  Object.assign(server, { profit: true, switchAt: 3_000 });
+  await refresh();
+  await runViewerShops();
+  assert.deepEqual((await keptNow(ONE)).changes.map(({ n }) => n), [1, 2, 3, 4, 5, 12], "on again: the cost is there again");
+});
+
+test("an older server, and a plan without it: his shops load as before and nothing is asked in vain", async () => {
+  await signIn();
+  await quiet(runViewerShops);
+  assert.deepEqual(viewerShopsState().work, {}, "no shop failed");
+  for (const shopId of [ONE, TWO]) assert.equal((await productsOf(shopId)).length, ITEMS);
+  assert.deepEqual((await keptNow(ONE)).changes, []);
+
+  server.changes = [changed(1, "price")];
+  server.without = "view_changes";
+  await refresh();
+  await runViewerShops();
+  assert.deepEqual(server.changesAsked, []);
 });
 
 test("a copy with something unsent from an earlier role is neither emptied nor taken off the phone", async () => {

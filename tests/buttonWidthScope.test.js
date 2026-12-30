@@ -107,8 +107,8 @@ const allowed = {
   "ShopChoice.jsx": [
     ['layout.wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown in the title row, for the owner who may only look (view_only_owner)"]
   ],
-  "ViewerHome.jsx": [
-    ['wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown on the Home of the owner who may only look (view_only_owner)"]
+  "viewerChoice.jsx": [
+    ['wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown on Home and Undone and changed of the owner who may only look (view_only_owner)"]
   ],
   "TransactionTable.jsx": [
     ["personColumn && <col", "width: 160", "Person table column"]

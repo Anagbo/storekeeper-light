@@ -11,5 +11,24 @@ addTexts({
   "viewerHome.changes": "Undone and changed",
   "viewerHome.changesToday": "{n} today",
   "viewerHome.changesWeek": "{n} this week",
-  "viewerHome.changesMonth": "{n} this month"
+  "viewerHome.changesMonth": "{n} this month",
+  // Undone and changed: the tags, the heads of its table, and the page with nothing on it.
+  "changes.saleUndone": "Sale undone",
+  "changes.paymentUndone": "Payment undone",
+  "changes.debtCorrected": "Debt corrected",
+  "changes.deliveryCorrected": "Delivery corrected",
+  "changes.deliveryRemoved": "Delivery removed",
+  "changes.stockCounted": "Stock counted",
+  "changes.price": "Price changed",
+  "changes.cost": "Cost changed",
+  "changes.itemDeleted": "Item deleted",
+  "changes.customerDeleted": "Customer deleted",
+  "changes.restored": "Brought back",
+  "changes.profitOff": "Profit and costs turned off",
+  "changes.profitOn": "Profit and costs turned on",
+  "changes.what": "What",
+  "changes.beforeAfter": "Before → after",
+  "changes.who": "Who",
+  "changes.time": "Time",
+  "changes.none": "Nothing undone or changed."
 });

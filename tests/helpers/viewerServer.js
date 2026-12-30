@@ -9,6 +9,7 @@ import { createFakeServer } from "./fakeServer.js";
 const KEY = "viewer-server";
 export const SHOP_NAMES = ["Madina", "Kwabena Ofori-Atta and Daughters Wholesale Provisions", "Osu", "Adenta", "Tema", "Kasoa"];
 const LONG_PERSON = "Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah";
+const LONG_ITEM = "Bridgestone Dueler H/T 840 All-Terrain Tyre 265/65R17 Reinforced";
 const hex = (n, length) => n.toString(16).padStart(length, "0");
 const idOf = (shop, kind, n) => `0193a8c0-${hex(shop + 1, 4)}-7000-8${hex(kind, 3)}-${hex(n, 12)}`;
 export const viewerShopId = (shop) => idOf(shop, 0, 0);
@@ -22,11 +23,14 @@ const START = {
   // many: so many sales of 3 lines more in the first shop, over 200 days (viewerFirstLoadEdge.test.js).
   // hold: no page is given until it is let go.
   many: 0, hold: false,
+  // Undone and changed. each: a row of every kind in the first shop; changeRows: so many price changes in every shop;
+  // oldServer: the calls for it are not there. switched: his own events, [kind, minutes ago].
+  each: false, changeRows: 0, oldServer: false, switched: [],
   // The pages of these shops do not come: after this many pages of a shop nothing is answered.
   stopAfter: null, stopShop: null
 };
 
-function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne, many }) {
+function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne, many, each }) {
   const shopId = viewerShopId(shop);
   const own = { shopId, deviceId: "other-phone", actorId: "owner-1", v: 1 };
   const kept = (record, minutes = 0) => ({ ...record, ...own, createdAt: at - minutes * 60_000, updatedAt: at - minutes * 60_000 });
@@ -59,7 +63,41 @@ function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne, man
   const owed = kept(debt({ id: idOf(shop, 6, 0), amountPesewas: 12_345_600 }, who), 40);
   things.push(["customers", who], ["debts", owed]);
   events.push(["transactions", kept(openingCredit(owed, { id: idOf(shop, 6, 1) }), 40)]);
+  if (each && shop === 0) {
+    // One of every row Undone and changed makes from records, and a stock expense whose lines have no price.
+    const money = (n, type, fields, minutes) => ["transactions", kept({ id: idOf(shop, 8, n), type, customerId: who.id, customer_name: LONG_PERSON, payment_method: "cash", items_json: "[]", note: "", ...fields }, minutes)];
+    const stock = (n, productIndex, quantity, fields, minutes) => ["stockEvents", kept({ ...stockEvent({ id: idOf(shop, 9, n), productId: products[productIndex].id, quantity }), ...fields }, minutes)];
+    events.push(
+      money(0, "income_reversal", { collectionType: "debt_collection_reversal", reversalOfCollectionId: idOf(shop, 8, 90), amountPesewas: 123_456_700, total_amount: 123_456_700 }, 3),
+      money(1, "debt_adjustment", { debtId: owed.id, previousBalancePesewas: 123_456_700, newBalancePesewas: 123_400_000, deltaPesewas: 0, signedAmountPesewas: 0, amountPesewas: 0, total_amount: 0, reasonCode: "wrong_amount", reasonNote: "" }, 6),
+      stock(1, 0, 50, { unitCostPesewas: cost }, 30), stock(2, 0, -50, { reversalOf: idOf(shop, 9, 1) }, 8), stock(3, 0, 45, { correctionOf: idOf(shop, 9, 1), unitCostPesewas: cost }, 8),
+      stock(4, 1, 20, { unitCostPesewas: cost }, 30), stock(5, 1, -20, { reversalOf: idOf(shop, 9, 4) }, 9),
+      stock(6, 2, 7, { unitCostPesewas: 98_700 }, 30), stock(7, 2, -7, { reversalOf: idOf(shop, 9, 6) }, 10), stock(8, 2, 7, { correctionOf: idOf(shop, 9, 6), unitCostPesewas: 98_800 }, 10),
+      stock(9, 1, -2, { kind: "count", countedQuantityMilli: 59_000, reason: "damaged" }, 11),
+      ["transactions", kept({ id: idOf(shop, 8, 2), type: "expense", category: "stock", amountPesewas: 7_700, paidAmountPesewas: 7_700, payment_method: "cash", note: "", items_json: JSON.stringify([{ productId: products[0].id, name: products[0].name, quantityMilli: 3_000, unit: "piece" }]) }, 7)]
+    );
+  }
   return { things, events };
+}
+
+// What `changes` answers for a shop: with `each` one of every kind, else so many as `changeRows` says, spread over the
+// days of this month so far.
+function changesOf(shop, { at, each, changeRows }) {
+  const row = (n, kind, minutes, fields = {}) => ({
+    n, kind, thing: "item", thingId: idOf(shop, 1, 0), name: LONG_ITEM, levelName: null, old: null, new: null, byId: "owner-1", byName: "Kofi Asante",
+    at: Math.round(at - minutes * 60_000), receivedAt: Math.round(at - minutes * 60_000), ...fields
+  });
+  if (changeRows) {
+    const monthStart = new Date(new Date(at).getFullYear(), new Date(at).getMonth(), 1).getTime();
+    const step = (at - monthStart) / 60_000 / (changeRows + 1);
+    return Array.from({ length: changeRows }, (_, index) => row(index + 1, "price", (changeRows - index) * step, { name: `Item ${index + 1}`, old: 100 + index, new: 200 + index }));
+  }
+  if (!each || shop !== 0) return [];
+  return [
+    row(1, "price", 20, { old: 125_000, new: 110_000 }), row(2, "level_price", 19, { levelName: "Wholesale", old: 123_456_700, new: 123_400_000 }),
+    row(3, "level_price", 18, { levelName: "Wholesale", new: 95_000 }), row(4, "cost", 17, { old: 98_700, new: 98_800 }),
+    row(5, "deleted", 16), row(6, "deleted", 15, { thing: "customer", name: LONG_PERSON }), row(7, "restored", 14), row(8, "renamed", 13)
+  ];
 }
 
 function serverFor(state) {
@@ -105,6 +143,18 @@ export async function startViewerServer(rights, start = {}) {
     if (state.offline) throw new TypeError("Failed to fetch");
     if (state.delay) await new Promise((resolve) => setTimeout(resolve, state.delay));
     if (pathname === "/v1/auth/login" || pathname === "/v1/auth/refresh") return reply(200, session());
+    const [, about, what] = /^\/v1\/shops\/([^/]+)\/(changes|people)$/.exec(pathname) ?? [];
+    if (!state.oldServer && what === "people") return reply(200, [{ id: "owner-1", name: "Kofi Asante", role: "owner", removed: false }]);
+    if (!state.oldServer && what === "changes") {
+      const after = Number(searchParams.get("after"));
+      const all = changesOf(SHOP_NAMES.findIndex((_, shop) => viewerShopId(shop) === about), state);
+      const changes = all.filter(({ n, kind }) => n > after && (state.profit || state.costsSent || kind !== "cost")).slice(0, 25);
+      const next = changes.at(-1)?.n ?? after;
+      return reply(200, { changes, next, hasMore: all.some(({ n }) => n > next) && changes.length > 0 });
+    }
+    if (!state.oldServer && pathname === "/v1/viewer-events") {
+      return reply(200, state.switched.map(([kind, minutes], index) => ({ id: `event-${index}`, viewerId: "u-1", viewerName: "Kwame Mensah", kind, byName: "Kofi Asante", at: state.at - minutes * 60_000 })));
+    }
     if (pathname !== "/v1/sync/pull") return reply(404, { error: "not_found" });
     const shopId = searchParams.get("shopId");
     pages[shopId] = (pages[shopId] ?? 0) + 1;

@@ -1,36 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronRight, History, Package, ShoppingCart, TrendingUp } from "lucide-react";
-import { appDb } from "../db/appDb.js";
-import { db } from "../db/db.js";
-import { HIDE_AMOUNTS_PREFERENCE, saveHideAmounts } from "../db/preferences.js";
-import { SYNC_STATE_KEY } from "../sync/push.js";
+import { saveHideAmounts } from "../db/preferences.js";
 import { useCan } from "../sync/role.js";
 import { runViewerShops } from "../sync/viewerShops.js";
 import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
 import { LimitedList } from "./LimitedList.jsx";
-import { MY_MONEY_PERIODS, PeriodChoice } from "./MyMoneyDates.jsx";
-import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
-import { rowLine, ShopDropdown, shopLabel, useSetTopName } from "./MyMoneyShops.jsx";
+import { rowLine, shopLabel } from "./MyMoneyShops.jsx";
 import { PosCard, PosPage } from "./PosComponents.jsx";
 import { POS_ROUTES } from "./routes.js";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
-import { openShopOn, shopOptions, useViewerShops } from "./ShopChoice.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
+import { choiceKey, useUndoneAndChanged, useViewerChoice } from "./viewerChoice.jsx";
 import { readStockValues, readViewerShops, viewerHomeFigures, withStockValues } from "./viewerHomeFigures.js";
 import { posText as t } from "./viewerTexts.js";
 
 // Home of the owner who may only look (rules_global.view_only_owner point 6; pictures owner-1-home): sales, profit and
 // stock of all his shops or of one, then a row for each shop. Nothing on it changes a record.
-
-// Undone and changed comes in its own run; until then its row would lead nowhere.
-const SHOWS_CHANGES = false;
-
-const PERIOD_KEY = "viewerHomePeriod";
-const isPeriod = (kind) => MY_MONEY_PERIODS.some(([value]) => value === kind);
-
-// All shops, or the open one. Kept while the app runs: choosing another shop starts the screens again (shopSwitch.js).
-let homeView = "all";
 
 const CARD = "min-w-0 rounded-[20px] border";
 const WHITE = `${CARD} border-edge bg-white text-[#0F172A]`;
@@ -189,7 +174,7 @@ function ChangesRow({ count, period, onOpen }) {
         <History size={24} aria-hidden="true" className="shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] font-name">{t("viewerHome.changes")}</span>
-          <span className="block text-helper font-body text-[#475569]">{t(CHANGES_WORDS[period], { n: count })}</span>
+          <span className="block text-helper font-body text-[#475569]">{count === undefined ? t("viewerHome.loading") : t(CHANGES_WORDS[period], { n: count })}</span>
         </span>
         <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-primary" />
       </span>
@@ -199,12 +184,12 @@ function ChangesRow({ count, period, onOpen }) {
 
 // The figures of the shops shown, read again when a copy has changed (reads, pulledAt). The old ones stay until the new
 // ones are here, but never under another period, shop or right.
-function useFigures({ info, view, period, reads, pulledAt, seesProfit }) {
+function useFigures(choice) {
+  const { ready, info, shops, period, seesProfit, version } = choice;
   const [found, setFound] = useState(null);
   const [stock, setStock] = useState(null);
-  const shops = info && (view === "all" ? info.shops : info.shops.filter(({ id }) => id === info.openId));
-  const which = shops && shops.filter(({ whole }) => whole).map(({ id }) => id).join(" ");
-  const key = `${which}|${period.start}|${period.end}|${seesProfit}`;
+  const which = ready && shops ? shops.filter(({ whole }) => whole).map(({ id }) => id).join(" ") : "";
+  const key = choiceKey(choice);
   useEffect(() => {
     // None of them is here yet: loading, not an amount of 0.
     if (!which) return undefined;
@@ -212,7 +197,7 @@ function useFigures({ info, view, period, reads, pulledAt, seesProfit }) {
     readViewerShops({ period, shops, openId: info.openId })
       .then((read) => { if (live) setFound({ key, figures: viewerHomeFigures({ ...read, seesProfit }) }); }, (error) => console.warn("The shops could not be read.", error?.message ?? error));
     return () => { live = false; };
-  }, [info, key, reads, pulledAt]);
+  }, [ready, info, key, version]);
   const figures = found?.key === key ? found.figures : null;
   // The value of the stock is the long read: only when the card shows it, and after the figures are on the screen.
   const wantsValue = figures?.kinds.stock === "amount";
@@ -222,53 +207,19 @@ function useFigures({ info, view, period, reads, pulledAt, seesProfit }) {
     readStockValues({ shops, openId: info.openId })
       .then((values) => { if (live) setStock({ which, values }); }, (error) => console.warn("The stock could not be read.", error?.message ?? error));
     return () => { live = false; };
-  }, [wantsValue, which, reads, pulledAt]);
+  }, [wantsValue, which, version]);
   return useMemo(() => figures && withStockValues(figures, stock?.which === which ? stock.values : null), [figures, stock, which]);
 }
 
-export function ViewerHome({ layout, onTopName }) {
-  // The period he chose last on this phone; nothing is read before it is known.
-  const [kind, setKind] = useState(null);
-  useEffect(() => {
-    let live = true;
-    appDb.settings.get(PERIOD_KEY).then((kept) => { if (live) setKind((now) => now ?? (isPeriod(kept?.value) ? kept.value : "month")); }, () => { if (live) setKind((now) => now ?? "month"); });
-    return () => { live = false; };
-  }, []);
+export function ViewerHome({ layout, onTopName, onNavigate }) {
   // His shops are brought up to date when Home opens.
   useEffect(() => { runViewerShops().catch(() => {}); }, []);
-  const choose = (value) => {
-    setKind(value);
-    appDb.settings.put({ key: PERIOD_KEY, value }).catch(() => {});
-  };
-  return <HomeOf layout={layout} kind={kind ?? "month"} ready={kind !== null} choose={choose} onTopName={onTopName} />;
-}
-
-function HomeOf({ layout, kind, ready, choose, onTopName }) {
   const { wide } = layout;
-  const { info, work, reads } = useViewerShops();
-  const [chosenView, setChosenView] = useState(homeView);
-  const several = (info?.shops.length ?? 0) > 1;
-  const view = several ? chosenView : "shop";
-  const showView = (next) => { homeView = next; setChosenView(next); };
-  const seesProfit = useCan("view_profit");
-  // The open shop is pulled by its own engine; the others tell it through `reads`.
-  const pulledAt = useLiveQuery(async () => (await db.syncState.get(SYNC_STATE_KEY))?.lastPullAt ?? 0, [], 0);
-  // Today is asked again with every read: the app can stay open overnight.
-  const { start, end } = buildMyMoneyPeriod(kind, new Date());
-  const period = useMemo(() => buildMyMoneyPeriod(kind, new Date(start)), [kind, start, end]);
-  const figures = useFigures({ info: ready ? info : null, view, period, reads, pulledAt, seesProfit });
-  // Hidden until the setting is known, as on My money: an amount never flashes.
-  const hidden = useLiveQuery(async () => (await appDb.settings.get(HIDE_AMOUNTS_PREFERENCE))?.value === true, [], true);
-  useSetTopName(several && view === "all" ? t("money.allShops") : null, onTopName);
-
-  const openShop = (id) => {
-    showView("shop");
-    if (id !== info.openId) openShopOn(id, POS_ROUTES.Home);
-  };
-  const options = several ? [{ value: "all", label: t("money.allShops") }, ...shopOptions(info)] : [];
-  const dropdown = several && (
-    <ShopDropdown options={options} value={view === "all" ? "all" : info.openId} onChoose={(value) => (value === "all" ? showView("all") : openShop(value))} labelledBy="viewer-home-title" className={wide ? "w-60 shrink-0" : "w-full"} />
-  );
+  const choice = useViewerChoice({ route: POS_ROUTES.Home, titleId: "viewer-home-title", wide, onTopName });
+  const { kind, info, work, view, several, openShop, hidden, controls } = choice;
+  const figures = useFigures(choice);
+  const seesChanges = useCan("view_changes");
+  const changes = useUndoneAndChanged(choice, seesChanges);
   // A row for each shop of his list; one that is not whole on this phone is loading (or could not be).
   const counted = new Map(figures?.rows.map((row) => [row.id, row]));
   const rows = several && view === "all" ? info.shops.map(({ id, name, whole }) => {
@@ -288,7 +239,7 @@ function HomeOf({ layout, kind, ready, choose, onTopName }) {
         wide={wide}
         right={<HideAmountsButton hidden={hidden} onToggle={() => saveHideAmounts(!hidden).catch(() => {})} disabled={!figures} className={`border-transparent ${SECONDARY_TINT}`} />}
       />
-      <PeriodChoice period={{ choice: { kind }, isButtonPeriod: true, chooseButton: choose }} shopRow={dropdown} inRow={wide} />
+      {controls}
       {!figures ? <PosCard><p role="status" className="text-[17px] font-body">{t("viewerHome.loading")}</p></PosCard> : <>
         <Cards figures={figures} wide={wide} hidden={hidden} />
         {uncounted.sales > 0 && <p className="px-1 text-helper text-slate-700">{uncounted.sales === 1 ? t("money.uncountedSale") : t("money.uncountedSales", { n: uncounted.sales })}</p>}
@@ -299,7 +250,7 @@ function HomeOf({ layout, kind, ready, choose, onTopName }) {
             <LimitedList rows={rows} rowSelector="[data-shop-row]">{(shown) => <List rows={shown} kinds={figures.kinds} hidden={hidden} />}</LimitedList>
           </section>
         )}
-        {SHOWS_CHANGES && <ChangesRow count={0} period={kind} onOpen={() => {}} />}
+        {seesChanges && <ChangesRow count={changes?.length} period={kind} onOpen={() => onNavigate(POS_ROUTES.UndoneAndChanged)} />}
       </>}
     </PosPage>
   );

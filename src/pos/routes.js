@@ -74,6 +74,7 @@ export const POS_ROUTES = Object.freeze({
   ,WhatSells: "WhatSells"
   ,HowMyStockFared: "HowMyStockFared"
   ,CustomersAndSellers: "CustomersAndSellers"
+  ,UndoneAndChanged: "UndoneAndChanged"
   ,StaffAndDevices: "StaffAndDevices"
   ,AddSalesperson: "AddSalesperson"
   ,StaffMember: "StaffMember"
@@ -179,6 +180,8 @@ export const POS_LINKS = Object.freeze([
   { from: "HowMyStockFared", action: "back", to: "MoreDetails", via: "history" },
   { from: "MoreDetails", action: "customers", to: "CustomersAndSellers" },
   { from: "CustomersAndSellers", action: "back", to: "MoreDetails", via: "history" },
+  { from: "Home", action: "changes", to: "UndoneAndChanged" },
+  { from: "UndoneAndChanged", action: "back", to: "Home", via: "history" },
   { from: "HowMyStockFared", action: "delivery", to: "ItemDeliveries" },
   { from: "ItemDeliveries", action: "back", to: "HowMyStockFared", via: "history" },
   { from: "NewPerson", action: "back", to: "WhoOwesYou" },
@@ -416,7 +419,8 @@ export function replaceRoute(state, route, params = {}) {
 // tap no longer has a draft to protect. There is no bar on wide screens (the sidebar).
 export const BOTTOM_BAR_ROUTES = [
   POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.Home,
-  POS_ROUTES.MyMoney, POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment, POS_ROUTES.UploadItems, POS_ROUTES.UploadStock
+  POS_ROUTES.MyMoney, POS_ROUTES.TodaysTransactions, POS_ROUTES.CollectPayment, POS_ROUTES.UploadItems, POS_ROUTES.UploadStock,
+  POS_ROUTES.UndoneAndChanged
 ];
 
 // Wiring 95 and 96: the check list of an upload has its two pinned buttons where the bar was. Only those two have the step.
@@ -865,7 +869,7 @@ export function phoneItemsBackShown(state) {
 // a step used by more than one section belongs to the screen that opened it. null: a screen without sidebar rows.
 const FROM_BELOW = "below";
 const SIDE_SECTIONS = Object.freeze({
-  Home: "Home", SpentMoney: "Home", StockOnCredit: "Home",
+  Home: "Home", SpentMoney: "Home", StockOnCredit: "Home", UndoneAndChanged: "Home",
   Sell: "Sell", SellWithItems: "Sell", ReviewAndPay: "Sell", HowMuchIsItem: "Sell", HowManyItem: "Sell", CreditSaved: "Sell",
   // 59 is always a sale (its button is Cancel sale), whatever it was opened on (sweep_30b point 50).
   MoMoNotCompleted: "Sell",

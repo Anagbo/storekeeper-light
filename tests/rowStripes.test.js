@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { posText } from "../src/pos/i18n.js";
+import { posText } from "../src/pos/viewerTexts.js"; // The words of the app and those of the owner who may only look.
 import { PALETTES, paletteVariables } from "../src/theme/palettes.js";
 import { applyRowStripe, devRowStripe, resolveRowStripe } from "../src/theme/rowStripe.js";
 import { contrast } from "./helpers/colourContrast.js";
@@ -95,10 +95,12 @@ const COLUMNS = {
   "pos/SellersCard.jsx": [["Seller", "Sales", "Amount"]],
   // One table for two files. Items: Item name, Selling price, Cost, Quantity; stock: Item name, Quantity, Cost, New selling price.
   "pos/UploadItems.jsx": [["Item name", "Quantity", "Selling price", "Cost", "New selling price", "Quantity"]],
+  "pos/ViewerChanges.jsx": [["What", "Before → after", "Shop", "Who", "Time"]],
   "pos/WhatSells.jsx": [["Item", "Sold", "Sales"], ["Item", "Left", "Last sold"]] // the second: Not sold in 30 days
 };
 // Selling price and Cost: the column names of the items file, which the owner approved on 29 Dec 2026.
-const CONFIRMED = ["Seller", "Amount", "Name", "Selling price", "Cost"];
+// What, Before → after, Who and Time: Undone and changed (view_only_owner, 30 Dec 2026).
+const CONFIRMED = ["Seller", "Amount", "Name", "Selling price", "Cost", "What", "Before → after", "Who", "Time"];
 // Words of the same card before: in its title, or on each of its rows.
 const SAME_CARD = ["How long", "Owing since", "Last visit", "Last sold"];
 

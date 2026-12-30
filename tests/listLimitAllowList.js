@@ -47,6 +47,8 @@ export const ALLOW = {
   "AccountSheet.jsx rowsFor(rows, allowed).filter((row) => ownerAlone || !row.ownerAlone)": "menu rows",
   "ViewerHome.jsx rows": "the shops of the viewer's Home, already limited: LimitedList around ShopList and ShopTable",
   "ViewerHome.jsx heads": "the column heads Sales, Profit and Stock",
+  "ViewerChanges.jsx rows": "already limited by the page: 8 first, 20 more with each Show more",
+  "ViewerChanges.jsx heads": "the column heads of the table",
   "AmountKeypad.jsx AMOUNT_KEYPAD_LAST_ROW": "keypad keys",
   "ExportButtons.jsx FORMATS": "the two file types, Excel and CSV",
   "AuthForm.jsx notes": "the lines of one error",

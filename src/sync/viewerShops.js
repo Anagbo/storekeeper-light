@@ -24,6 +24,7 @@ import { callServer, readSyncState } from "./push.js";
 import { isViewerAccount, isViewerSession, planFor } from "./role.js";
 import { afterSignIn, heldRecoveryCode, setStartRoute } from "./signInFlow.js";
 import { PULL_VISIBLE_INTERVAL_MS } from "./syncPolicy.js";
+import { bringChanges, bringViewerEvents } from "./viewerChanges.js";
 
 // What the screens follow. work: { [shopId]: "loading" | "updating" | "failed" }; reads goes up when a copy has
 // changed, so the figures are read again.
@@ -45,8 +46,9 @@ const online = () => typeof navigator === "undefined" || navigator.onLine !== fa
 const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
 const sessionShopIds = () => (isViewerSession() ? getAuthState().shopIds.filter((id) => typeof id === "string" && id) : []);
 
-// Does the session give the right to see profit in this shop? (can() is about the open shop.)
-const seesProfit = (shopId) => planFor({ auth: getAuthState(), shopId, account: shopAccount(shopId) }).capabilities.includes("view_profit");
+// Does the session give a right in this shop? (can() is about the open shop.)
+const hasRight = (shopId, name) => planFor({ auth: getAuthState(), shopId, account: shopAccount(shopId) }).capabilities.includes(name);
+const seesProfit = (shopId) => hasRight(shopId, "view_profit");
 
 // The mark of a copy loaded now: with the right or without it, and when the owner last moved the switch. The time tells a
 // switch that went off and on again between two refreshes. A session without it (an older server): the right alone
@@ -113,7 +115,7 @@ async function bringOnce(shopId, { onlyLoad = false, startedAt = Date.now(), fet
   const copy = (await loadCopies())[shopId];
   const matched = fitsNow(shopId, copy);
   const whole = isWhole(row, copy);
-  if (onlyLoad && matched && whole) return;
+  if (onlyLoad && matched && whole) return false;
   show(shopId, whole ? "updating" : "loading");
   await fitToRight(shopId, { fetchPage });
   if (!row) await joinShop(shopId, { open: false, fetchPage });
@@ -123,6 +125,7 @@ async function bringOnce(shopId, { onlyLoad = false, startedAt = Date.now(), fet
   // A run of the pull ends at a number of pages: then the rest comes with the next one.
   if (!(await withCopy(shopId, readSyncState)).pullPending) await markCopy(shopId, { done: true });
   show(shopId, null, true);
+  return true;
 }
 
 // The first shop after a sign-in: the sign-in screen waits for it and says when it fails.
@@ -172,17 +175,25 @@ async function pass({ onlyLoad }) {
   if (!listed.length) return;
   await dropGoneShops(listed).catch((error) => console.warn("A shop could not be taken off this phone.", error?.message ?? error));
   if (!listed.includes(currentShopId())) return;
+  const brought = [];
   for (const shopId of [currentShopId(), ...listed.filter((id) => id !== currentShopId())]) {
     if (!online()) return;
     // The session may have changed while the shop before it was loading.
     if (!sessionShopIds().includes(shopId)) continue;
     try {
-      await bringShop(shopId, { onlyLoad, startedAt });
+      if (await bringShop(shopId, { onlyLoad, startedAt })) brought.push(shopId);
     } catch (error) {
       console.warn(`Shop ${shopId} could not be loaded.`, error?.status ?? error?.message ?? error);
       show(shopId, "failed");
     }
   }
+  // What was changed in them (viewerChanges.js), after the records of all: no figure waits for it, and it never fails.
+  for (const shopId of brought) {
+    if (!online() || !sessionShopIds().includes(shopId)) return;
+    if (hasRight(shopId, "view_changes") && await bringChanges(shopId)) show(shopId, state.work[shopId] ?? null, true);
+  }
+  const [first] = brought;
+  if (first && hasRight(first, "view_changes") && await bringViewerEvents()) show(first, state.work[first] ?? null, true);
 }
 
 let running = null;

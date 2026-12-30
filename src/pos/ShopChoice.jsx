@@ -36,7 +36,8 @@ export function shopOptions({ openId, shops }) {
 const REPORTS = new Set([POS_ROUTES.WhatSells, POS_ROUTES.CustomersAndSellers, POS_ROUTES.HowMyStockFared]);
 
 export function openShopOn(id, route, params = {}) {
-  return switchShop(id, { startRoute: REPORTS.has(route) ? pushRoute(createRouteState(POS_ROUTES.MoreDetails), route, params) : { route, params } })
+  const below = REPORTS.has(route) ? POS_ROUTES.MoreDetails : route === POS_ROUTES.UndoneAndChanged ? POS_ROUTES.Home : null;
+  return switchShop(id, { startRoute: below ? pushRoute(createRouteState(below), route, params) : { route, params } })
     .catch((error) => console.warn("The shop could not be opened.", error?.message ?? error));
 }
 

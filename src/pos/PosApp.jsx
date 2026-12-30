@@ -177,6 +177,7 @@ const ShopSwitcher = lazyScreen("shops", "default");
 const LocalRecordsQuestion = lazyScreen("recordsQuestion", "default");
 const PlannedScreen = lazyScreen("planned", "default");
 const ViewerHome = lazyScreen("viewer", "ViewerHome");
+const ViewerChanges = lazyScreen("viewer", "ViewerChanges");
 
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
 // 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.
@@ -1085,7 +1086,9 @@ export default function PosApp() {
     // The start is being read (20 or 15): nothing of Sell is drawn until the shop is known.
     <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>
   ) : route === POS_ROUTES.Home && viewerStage ? (
-    <ViewerHome layout={layout} onTopName={setTopName} />
+    <ViewerHome layout={layout} onTopName={setTopName} onNavigate={navigate} />
+  ) : viewerStage && route === POS_ROUTES.UndoneAndChanged ? (
+    <ViewerChanges layout={layout} onTopName={setTopName} onBack={navigateBack} />
   ) : route === POS_ROUTES.Home ? (
     <Home
       onNavigate={navigate}

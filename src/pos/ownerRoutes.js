@@ -14,7 +14,7 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
   // Money: what the shop keeps, spends and owes.
   money: [
     POS_ROUTES.MyMoney, POS_ROUTES.MoreDetails, POS_ROUTES.WhatSells, POS_ROUTES.HowMyStockFared,
-    POS_ROUTES.CustomersAndSellers,
+    POS_ROUTES.CustomersAndSellers, POS_ROUTES.UndoneAndChanged,
     POS_ROUTES.YouOweSuppliers, POS_ROUTES.SpentMoney, POS_ROUTES.StockOnCredit
   ],
   // Stock and debt: counting stock, and adding a debt that is not a sale (also any step with manualDebt).
@@ -62,6 +62,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   [POS_ROUTES.HowMyStockFared]: "view_reports",
   [POS_ROUTES.CustomersAndSellers]: "view_reports",
   [POS_ROUTES.ItemDeliveries]: "view_reports",
+  [POS_ROUTES.UndoneAndChanged]: "view_changes",
   [POS_ROUTES.YouOweSuppliers]: "view_suppliers",
   [POS_ROUTES.SpentMoney]: "record_expenses",
   [POS_ROUTES.StockOnCredit]: "record_expenses",
