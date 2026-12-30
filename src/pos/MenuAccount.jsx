@@ -4,7 +4,7 @@ import { displayName } from "../lib/displayName.js";
 import { formatPhoneForDisplay } from "../lib/phoneNumber.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { useIsLocked } from "../sync/ownerLock.js";
-import { useIsOwner } from "../sync/role.js";
+import { useIsOwner, useIsViewer } from "../sync/role.js";
 import { posText as t } from "./startTexts.js";
 import { useSellerList } from "./sellingAsHooks.js";
 
@@ -30,6 +30,8 @@ function SideName({ name }) {
 // The role line of the account sheet and of this block. On a locked phone the owner's role is the marker Locked with
 // a lock (rules_global.owner_lock point 4). stacked: the rail, where the word is under the lock.
 export function AccountRole({ owner, locked, stacked = false }) {
+  const viewer = useIsViewer();
+  if (viewer) return t("menu.roleViewer");
   if (!owner) return t("menu.roleSalesperson");
   if (!locked) return t("menu.roleOwner");
   return (

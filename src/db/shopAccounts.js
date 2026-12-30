@@ -65,7 +65,12 @@ export async function rememberShopAccounts(shopIds, account, { replace = false }
     const shops = { ...((await appDb.meta.get(ACCOUNTS_KEY))?.shops ?? {}) };
     for (const id of shopIds) {
       if (replace || !shops[id]) shops[id] = { userId, role, ...plan, ...(typeof phone === "string" && phone && { phone }) };
-      else if (Array.isArray(plan.capabilities) && shops[id].userId === userId) shops[id] = { ...shops[id], ...plan };
+      else if (shops[id].userId === userId) {
+        if (Array.isArray(plan.capabilities)) shops[id] = { ...shops[id], ...plan };
+        // The same person was made an owner who may only look, or no longer is one: signed out he must not have
+        // the rights of the role before it (rules_global.view_only_owner point 2).
+        if (role && role !== shops[id].role && [role, shops[id].role].includes("viewer")) shops[id] = { ...shops[id], role };
+      }
     }
     await appDb.meta.put({ key: ACCOUNTS_KEY, shops });
     return shops;

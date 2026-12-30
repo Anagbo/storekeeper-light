@@ -171,6 +171,42 @@ test("82 and 83: phones are named after their person; the owner's others are You
   assert.match(textOf(member.tree), /Kofi’s phone · Last seen/);
 });
 
+test("82: the owner who may only look is no salesperson; his phone is listed under his name with his role word", async () => {
+  const shopId = await signedIn("owner", { name: "Ama" });
+  const { deviceId } = await app.getDevice();
+  const kojo = { userId: "v-1", name: "kojo", phone: "+233208765432", role: "viewer", devices: [] };
+  const kofi = { userId: "u-2", name: "kofi", phone: "+233208765433", role: "salesperson", devices: [] };
+  const user = ({ userId, name, role }) => ({ userId, userName: name, role });
+  const phonesOf = (...others) => [
+    { id: deviceId, name: "StoreKeeper phone", lastSeenAt: 3, revokedAt: null, users: [{ userId: "me", userName: "Ama", role: "owner" }] },
+    ...others.map((person, index) => ({ id: `d-${index}`, name: "StoreKeeper phone", lastSeenAt: 2 - index, revokedAt: null, users: [user(person)] }))
+  ];
+  async function page(staff, phones) {
+    routes[`GET /v1/shops/${shopId}/staff`] = () => [200, staff];
+    routes["GET /v1/devices"] = () => [200, phones];
+    const view = render({ type: app.StaffAndDevices, props: { onBack() {}, onNavigate() {} } });
+    await until(view, () => /This phone/.test(textOf(view.tree)), "82 loaded");
+    return nodes(view).filter((node) => node.props?.["data-staff-row"] !== undefined).map(textOf);
+  }
+  // On the staff list or only on the list of phones: the same.
+  for (const staff of [[kojo, kofi], [kofi]]) {
+    const rows = await page(staff, phonesOf(kojo, kofi));
+    assert.equal(rows.filter((row) => /Salesperson/.test(row)).length, 1, rows.join(" | "));
+    assert.equal(rows.some((row) => /^Kojo.*Salesperson/.test(row)), false);
+    const his = rows.filter((row) => /Kojo’s phone/.test(row));
+    assert.equal(his.length, 1, rows.join(" | "));
+    assert.match(his[0], /Owner \(view only\)$/);
+    assert.equal(rows.filter((row) => /Owner \(view only\)/.test(row)).length, 1);
+    assert.equal(rows.some((row) => /Your other phone/.test(row)), false);
+  }
+  // The words for an empty staff list stay when he is the only other person.
+  const alone = render({ type: app.StaffAndDevices, props: { onBack() {}, onNavigate() {} } });
+  routes[`GET /v1/shops/${shopId}/staff`] = () => [200, [kojo]];
+  routes["GET /v1/devices"] = () => [200, phonesOf(kojo)];
+  await until(alone, () => /This phone/.test(textOf(alone.tree)), "82 loaded");
+  assert.ok(nodes(alone).some((node) => node.props?.["data-empty-hint"] !== undefined), "nobody to sell yet");
+});
+
 test("82: the added line has a tick and, once faded, is for screen readers only", async () => {
   const shopId = await signedIn("owner");
   routes[`GET /v1/shops/${shopId}/staff`] = () => [200, []];

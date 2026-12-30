@@ -9,7 +9,7 @@
 import { currentShopDatabase, resolveDatabase } from "../db/db.js";
 import { shopAccount } from "../db/shopAccounts.js";
 import { getAuthState } from "./auth.js";
-import { isOwnerAccount, isOwnerSession } from "./role.js";
+import { isOwnerAccount, isOwnerSession, isViewerAccount, isViewerSession } from "./role.js";
 import { clearTriesIn, noteWrongTryIn, readTriesIn } from "./wrongTries.js";
 
 export const SELLERS_KEY = "sellers";
@@ -31,9 +31,12 @@ export function subscribeSellerList(listener) {
 // rules_global.owner_lock point 7: an owner session never uses a kept seller list (one left by a
 // salesperson who signed in here before). The owner: the signed-in account; signed out, the one that last
 // signed in to this shop. A shop nobody ever signed in to has no account, so it is not meant here.
+// The owner who may only look (viewer) sells nothing: nobody is ever asked who is selling on his phone either.
 function ownerUses(shopId) {
   const auth = getAuthState();
-  return auth.state === "signedIn" ? isOwnerSession(auth) : isOwnerAccount(shopAccount(shopId));
+  if (auth.state === "signedIn") return isOwnerSession(auth) || isViewerSession(auth);
+  const account = shopAccount(shopId);
+  return isOwnerAccount(account) || isViewerAccount(account);
 }
 
 // The list kept in memory for `shopId` (EMPTY until loadSellerList ran for it); for an owner always a
@@ -221,7 +224,7 @@ function mergeKept(fresh, kept) {
 // `fetchSellers(shopId)` and `sendSellerPin(userId, body)` are the transport's. An owner's session
 // never asks: the device endpoints are a salesperson's. A failure keeps what is kept.
 export async function refreshSellerList(shopId, { fetchSellers, sendSellerPin, database = currentShopDatabase(), auth = getAuthState() } = {}) {
-  if (typeof fetchSellers !== "function" || auth?.state !== "signedIn" || isOwnerSession(auth)) return { skipped: true };
+  if (typeof fetchSellers !== "function" || auth?.state !== "signedIn" || isOwnerSession(auth) || isViewerSession(auth)) return { skipped: true };
   await sendPending(database, shopId, sendSellerPin);
   const reply = await fetchSellers(shopId);
   const real = resolveDatabase(database);

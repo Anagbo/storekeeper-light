@@ -5,7 +5,7 @@
 // activity (a touch, a key or a navigation), which asks 87 again. No PIN is ever here.
 import { getShopState, subscribeShop } from "../db/shopState.js";
 import { subscribeAuth } from "./auth.js";
-import { isOwnerSession } from "./role.js";
+import { isOwnerSession, isViewerSession } from "./role.js";
 import { isSharedPhone, sellerListOf, subscribeSellerList } from "./sellerList.js";
 
 export const IDLE_LOCK_MS = 5 * 60_000;
@@ -133,7 +133,7 @@ subscribeShop(() => {
 // An owner's session has no chosen seller (sellerListOf): one chosen before the owner signed in is
 // forgotten, with a sale that waited on 87, so neither comes back at the next salesperson sign-in.
 subscribeAuth((auth) => {
-  if (auth.state !== "signedIn" || isOwnerSession(auth)) clearSeller();
+  if (auth.state !== "signedIn" || isOwnerSession(auth) || isViewerSession(auth)) clearSeller();
 });
 subscribeSellerList(followList);
 

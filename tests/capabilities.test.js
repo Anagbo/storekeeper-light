@@ -11,7 +11,7 @@ import { closeShop, startShops } from "../src/db/shops.js";
 import { OWNER_ONLY_ROUTES, ROUTE_CAPABILITIES, rowsFor, screenAllowed } from "../src/pos/ownerRoutes.js";
 import { POS_ROUTES } from "../src/pos/routes.js";
 import { login, logout, refresh, resetAuthMemory, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
-import { CAPABILITIES, SALESPERSON_CAPABILITIES } from "../src/sync/capabilities.js";
+import { CAPABILITIES, SALESPERSON_CAPABILITIES, VIEWER_CAPABILITIES } from "../src/sync/capabilities.js";
 import { can, isOwner, limit, planFor } from "../src/sync/role.js";
 
 // Capabilities and limits (docs/handoff/contract/capabilities.json): the server decides, the app asks.
@@ -56,10 +56,13 @@ test("capabilities: the app's lists are the contract's", () => {
   assert.equal(contract.roles.owner, "all");
   assert.deepEqual([...SALESPERSON_CAPABILITIES], contract.roles.salesperson);
   // The two looks and the two price level names: the owner's only. The invoice: the owner's and the salesperson's.
-  assert.deepEqual(CAPABILITIES.slice(-5), ["choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level"]);
-  for (const name of ["choose_palette", "choose_export_look", "manage_price_levels", "change_sale_price_level"]) {
+  assert.deepEqual(CAPABILITIES.slice(-9), ["choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock"]);
+  for (const name of ["choose_palette", "choose_export_look", "manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock"]) {
     assert.equal(SALESPERSON_CAPABILITIES.includes(name), false, name);
   }
+  // The owner who may only look (rules_global.view_only_owner point 3): nine looking rights, nothing that changes data.
+  assert.deepEqual([...VIEWER_CAPABILITIES], contract.roles.viewer);
+  assert.deepEqual([...VIEWER_CAPABILITIES], ["view_today", "view_today_spent", "view_owed", "view_items", "view_suppliers", "view_reports", "view_profit", "view_all_shops", "view_changes"]);
   assert.equal(SALESPERSON_CAPABILITIES.includes("invoices"), true);
 });
 
@@ -100,8 +103,8 @@ test("capabilities: owner and salesperson matrix, every route and Menu row", () 
   }
 });
 
-test("capabilities: a phone that never signed in has all 27 and no limits", () => {
-  assert.equal(ALL.length, 27);
+test("capabilities: a phone that never signed in has all 31 and no limits", () => {
+  assert.equal(ALL.length, 31);
   for (const name of ALL) assert.equal(can(name), true, name);
   assert.equal(limit("max_shops"), null);
   assert.equal(limit("max_salespersons"), null);

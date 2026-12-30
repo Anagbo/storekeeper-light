@@ -10,7 +10,8 @@ export const CAPABILITIES = Object.freeze([
   "delete_records", "add_manual_debt", "correct_debts", "view_items", "edit_items", "set_costs",
   "receive_stock", "count_stock", "record_expenses", "view_suppliers", "view_reports", "view_profit",
   "manage_staff", "manage_shops", "change_shop_settings", "acknowledge_attention",
-  "choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level"
+  "choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level",
+  "view_all_shops", "view_changes", "manage_viewers", "upload_stock"
 ]);
 
 // What a salesperson could do before capabilities, and the invoice of a credit sale: also what an older
@@ -19,11 +20,42 @@ export const SALESPERSON_CAPABILITIES = Object.freeze([
   "sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices"
 ]);
 
+// Owner (view only), role viewer (rules_global.view_only_owner point 3): looking, nothing else. Also what a reply
+// without a list means for him: never a salesperson's rights, never "sell".
+export const VIEWER_CAPABILITIES = Object.freeze([
+  "view_today", "view_today_spent", "view_owed", "view_items", "view_suppliers", "view_reports", "view_profit",
+  "view_all_shops", "view_changes"
+]);
+
 const KNOWN = new Set(CAPABILITIES);
 
 // The capabilities of a role, for a reply or a kept account without a list.
+const ROLE_CAPABILITIES = Object.freeze({ owner: CAPABILITIES, viewer: VIEWER_CAPABILITIES, salesperson: SALESPERSON_CAPABILITIES });
 export function capabilitiesForRole(role) {
-  return role === "owner" ? CAPABILITIES : SALESPERSON_CAPABILITIES;
+  return ROLE_CAPABILITIES[role] ?? SALESPERSON_CAPABILITIES;
+}
+
+// A list from a server that does not know the new rights yet (or kept from before the update): an owner's list
+// without view_all_shops. There upload_stock counts as edit_items does, and view_all_shops as manage_shops does.
+// The one place that decides this; without it an owner would lose Upload stock until the server is updated.
+const FROM_OLD_RIGHT = Object.freeze({ upload_stock: "edit_items", view_all_shops: "manage_shops" });
+function fromOldServer(list) {
+  if (list.includes("view_all_shops")) return list;
+  const added = Object.keys(FROM_OLD_RIGHT).filter((name) => !list.includes(name) && list.includes(FROM_OLD_RIGHT[name]));
+  return added.length ? Object.freeze([...list, ...added]) : list;
+}
+
+// The list a person holds, from the list the server sent and the role: a viewer never gets more than looking, also
+// from a wrong list. The same array for the same list on every call: useCanCheck (role.js) compares it.
+const LIST_OF_ROLE = Object.freeze({
+  owner: { made: new WeakMap(), make: fromOldServer },
+  viewer: { made: new WeakMap(), make: (list) => Object.freeze(list.filter((name) => VIEWER_CAPABILITIES.includes(name))) }
+});
+export function capabilitiesHeld(role, list) {
+  const rule = LIST_OF_ROLE[role];
+  if (!rule) return list;
+  if (!rule.made.has(list)) rule.made.set(list, rule.make(list));
+  return rule.made.get(list);
 }
 
 const knownNames = (list) => (Array.isArray(list) ? [...new Set(list.filter((name) => KNOWN.has(name)))] : null);

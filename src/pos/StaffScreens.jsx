@@ -118,7 +118,14 @@ export function ServerUnreachable({ onTryAgain, disabled = false }) {
 function phoneTitle(phone, people) {
   if (phone.thisOne) return t("staff.thisPhone");
   const person = people.find((entry) => phone.users.some((user) => user.userId === entry.userId));
+  const viewer = viewerOn(phone);
+  if (viewer) return viewer.name ? t("staff.phoneOf", { name: displayName(viewer.name) }) : t("menu.roleViewer");
   return person ? t("staff.phoneOf", { name: displayName(person.name) }) : t("staff.yourOtherPhone");
+}
+
+// The owner who may only look, when this is his phone (nobody who sells uses it), else null.
+function viewerOn(phone) {
+  return phone.users.some((user) => !user.owner && !user.viewer) ? null : phone.users.find((user) => user.viewer) ?? null;
 }
 
 // A phone several people sell on is nobody's: it is the "Shared phone", with who is signed in on it.
@@ -235,7 +242,8 @@ export function StaffAndDevices({ onBack, onNavigate, params = {}, onUpdateParam
               const title = shared ? t("staff.sharedPhoneName") : ownTitle;
               const line = phoneLine(phone, shared);
               const tag = phone.thisOne ? t("staff.thisOne") : null;
-              const note = manages && phone.shared ? t("staff.phoneShared") : null;
+              const viewer = phone.thisOne ? null : viewerOn(phone);
+              const note = manages && phone.shared ? t("staff.phoneShared") : viewer?.name ? t("menu.roleViewer") : null;
               // 89 takes the phone's own title and picks the heading itself, as the switch can change there.
               const staffPhone = { id: phone.id, title: ownTitle, lastSeenAt: phone.lastSeenAt, blocked: phone.blocked, shared: phone.shared, thisOne: phone.thisOne, signedInName: phone.signedIn?.name ?? "", signedInOwner: Boolean(phone.signedIn?.owner) };
               // L274: a shared phone shows no chevron until a salesperson has signed in on it. The row still opens

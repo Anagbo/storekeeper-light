@@ -19,7 +19,7 @@ import { LockPinSettings } from "./LockPinSettings.jsx";
 import SignOutDialog from "./SignOutDialog.jsx";
 import { useShopConnection } from "../sync/connection.js";
 import { useIsLocked } from "../sync/ownerLock.js";
-import { useCan, useIsOwner } from "../sync/role.js";
+import { useCan, useIsOwner, useIsViewer } from "../sync/role.js";
 import { useOwnerShops } from "../sync/ownerShops.js";
 import { NewRecoveryCodeAsk } from "./ConnectShop.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
@@ -108,6 +108,7 @@ function SectionRow({ id, icon: Icon, title, detail, tag, current, onClick }) {
 function AccountRows({ connection, onNavigate, wide = false }) {
   const { connected, auth } = connection;
   const owner = useIsOwner();
+  const viewer = useIsViewer();
   const locked = useIsLocked();
   const [asking, setAsking] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -128,6 +129,8 @@ function AccountRows({ connection, onNavigate, wide = false }) {
   // A salesperson reads their name and role, never the phone number (without a name: the role alone).
   // Locked (rules_global.owner_lock point 4): the name only, or the role word Owner; no phone number, no
   // Sign out and no New recovery code.
+  // The owner who may only look: the same, with his own role word (rules_global.view_only_owner point 10).
+  const viewerLine = [auth.name && t("settings.signedInAs", { name: displayName(auth.name) }), t("menu.roleViewer")].filter(Boolean).join(" · ");
   const signedInAs = owner && locked && !auth.name ? t("menu.roleOwner") : owner
     ? t("settings.signedInAs", { name: auth.name || formatPhoneForDisplay(auth.phone) })
     : auth.name ? t("settings.signedInAsSalesperson", { name: displayName(auth.name) }) : t("settings.signedInSalesperson");
@@ -138,7 +141,7 @@ function AccountRows({ connection, onNavigate, wide = false }) {
             (text-helper, #475569), in the shop country's local form (formatPhoneForDisplay). Without a kept name (a
             sign-in on a new phone: the sign-in reply has no name) the number is the main text. */}
         <div className="min-w-0">
-          <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{signedInAs}</p>
+          <p id="settings-signed-in" className={`min-w-0 break-words font-name text-[#0F172A] ${wide ? "text-[19px]" : "text-lg"}`}>{viewer ? viewerLine : signedInAs}</p>
           {owner && !locked && auth.name && auth.phone && <p data-settings-phone="" className="min-w-0 break-words text-helper font-body text-[#475569]">{formatPhoneForDisplay(auth.phone)}</p>}
         </div>
         {!locked && <div className={wide ? "flex flex-wrap gap-2" : "flex flex-col gap-2"}>

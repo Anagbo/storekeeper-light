@@ -203,7 +203,11 @@ function accountOf({ userId, role, capabilities = null, limits = {}, planCapabil
   return Array.isArray(capabilities) ? { userId, role, capabilities, limits, planCapabilities, planId } : { userId, role };
 }
 
-// A Session reply as the contract has it: tokens and their ends, userId, role, shopIds.
+// The roles this version knows, told to the server at sign-in and at a change of PIN: it gives a viewer
+// (rules_global.view_only_owner) no session on a phone that does not name his role. An older server ignores it.
+export const KNOWN_ROLES = Object.freeze(["owner", "salesperson", "viewer"]);
+
+// A Session reply as the contract has it: tokens and their ends, userId, role (a known one), shopIds.
 function isSession(reply) {
   return (
     typeof reply?.accessToken === "string" && reply.accessToken !== "" &&
@@ -211,7 +215,7 @@ function isSession(reply) {
     Number.isSafeInteger(reply.accessExpiresAt) &&
     Number.isSafeInteger(reply.refreshExpiresAt) &&
     typeof reply.userId === "string" &&
-    (reply.role === "owner" || reply.role === "salesperson") &&
+    KNOWN_ROLES.includes(reply.role) &&
     Array.isArray(reply.shopIds)
   );
 }
@@ -439,7 +443,7 @@ export async function registerShop({ name, userId, shopId, shopName, phone, pin,
 export async function login({ phone, pin, country, deviceName }) {
   const international = authPhone(phone, country);
   const { deviceId } = await deviceBody();
-  const reply = await request("/auth/login", { body: { phone: international, pin, deviceId, deviceName: deviceNameOf(deviceName) } });
+  const reply = await request("/auth/login", { body: { phone: international, pin, deviceId, deviceName: deviceNameOf(deviceName), knownRoles: KNOWN_ROLES } });
   await saveSignIn(reply, international);
   return reply;
 }
@@ -495,7 +499,7 @@ export async function changePin({ phone, pin, newPin, country, deviceName }) {
   const international = authPhone(phone, country);
   const { deviceId } = await deviceBody();
   const reply = await request("/auth/change-pin", {
-    body: { phone: international, pin, newPin, deviceId, deviceName: deviceNameOf(deviceName) }
+    body: { phone: international, pin, newPin, deviceId, deviceName: deviceNameOf(deviceName), knownRoles: KNOWN_ROLES }
   });
   await saveSignIn(reply, international);
   return reply;

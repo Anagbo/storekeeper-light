@@ -140,6 +140,15 @@ test("the reply's name is kept from login, replaced on refresh, and kept through
   assert.equal((await app.appDb.meta.get("auth")).name, "Esi Owusu");
 });
 
+test("the owner who may only look reads his name and his own role word, never a phone number", async () => {
+  await signInFresh({ role: "viewer", name: "kojo boateng" });
+  const named = await signedInBlock();
+  assert.equal(named.main, "Signed in as Kojo Boateng · Owner (view only)");
+  assert.equal(named.phone, null);
+  await signInFresh({ role: "viewer", name: "" });
+  assert.equal((await signedInBlock()).main, "Owner (view only)");
+});
+
 test("an empty name in a reply replaces the kept one: the salesperson reads the role alone", async () => {
   await signInFresh({ role: "salesperson", name: "Kofi Boateng" });
   await signInFresh({ role: "salesperson", name: "" });

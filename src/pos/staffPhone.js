@@ -1,10 +1,9 @@
 // Phone (89, owner only): what the screen reads and what a refused change means. Nothing is cached.
 import { ApiError, getAuthState, listStaff } from "../sync/auth.js";
 import { planRefusalOf } from "../sync/planRefusal.js";
-import { isListedOwner } from "../sync/role.js";
 import { getPhoneSellers } from "../sync/sharedPhone.js";
 import { posText as t } from "./i18n.js";
-import { staffLoadFailure } from "./staff.js";
+import { isSalespersonOf, staffLoadFailure } from "./staff.js";
 
 // The phone's setting and seller list, and the shop's salespersons not yet on that list.
 export async function loadPhone(shopId, deviceId, ownerUserId = getAuthState().userId) {
@@ -15,7 +14,7 @@ export async function loadPhone(shopId, deviceId, ownerUserId = getAuthState().u
 
 export function notYetListed(staff, sellers, ownerUserId) {
   const listed = new Set(sellers.map((seller) => seller.userId));
-  return (Array.isArray(staff) ? staff : []).filter((person) => person?.userId && !isListedOwner(person) && person.userId !== ownerUserId && !listed.has(person.userId));
+  return (Array.isArray(staff) ? staff : []).filter((person) => isSalespersonOf(person, ownerUserId) && !listed.has(person.userId));
 }
 
 // Why 89 could not be shown: "offline", "signIn", "noSalesperson" (404: no salesperson of the shop is

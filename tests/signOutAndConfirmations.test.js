@@ -184,7 +184,7 @@ const accountOf = (view) => {
 };
 
 for (const [place, menu] of Object.entries(MENUS)) {
-  for (const [role, word] of [["owner", "Owner"], ["salesperson", "Salesperson"]]) {
+  for (const [role, word] of [["owner", "Owner"], ["salesperson", "Salesperson"], ["viewer", "Owner (view only)"]]) {
     test(`23 ${place}: the ${role}'s name, role and Sign out, which only asks`, async () => {
       await signedIn({ role });
       const seen = [];

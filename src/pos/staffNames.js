@@ -6,16 +6,19 @@
 import { currentShopDatabase, resolveDatabase } from "../db/db.js";
 import { getShopState } from "../db/shopState.js";
 import { getAuthState, listStaff } from "../sync/auth.js";
+import { isListedViewer } from "../sync/role.js";
 
 export const STAFF_NAMES_KEY = "staffNames";
 
 function cleanStaff(list) {
   return (Array.isArray(list) ? list : [])
     .filter((person) => typeof person?.userId === "string" && person.userId && typeof person.name === "string" && person.name.trim())
-    .map((person) => ({ userId: person.userId, name: person.name }));
+    // Only the owner who may only look is marked: the setup card on Home does not count him as a salesperson.
+    .map((person) => ({ userId: person.userId, name: person.name, ...((person.viewer === true || isListedViewer(person)) && { viewer: true }) }));
 }
 
-const toMap = (staff) => new Map(staff.map((person) => [person.userId, person.name]));
+// The people who can sell: with an owner who may only look, a shop with one seller stays one (no Sold by tags).
+const toMap = (staff) => new Map(staff.filter((person) => !person.viewer).map((person) => [person.userId, person.name]));
 
 // The staff names this phone kept for the shop (an empty Map when none).
 export async function rememberedStaffNames(database = currentShopDatabase()) {

@@ -17,7 +17,14 @@ import { installDevConsole } from "../src/sync/devConsole.js";
 // (tests/fixtures/contract/auth/, copied from the backend's AuthContractTest examples).
 
 const URL = "http://localhost:8080";
-const fixture = (name) => JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
+// knownRoles (rules_global.view_only_owner, 30 Dec 2026): sent with a sign-in and a change of PIN; the backend's
+// examples do not have it yet, and an older server ignores it.
+const KNOWN_ROLES_PATHS = ["/v1/auth/login", "/v1/auth/change-pin"];
+function fixture(name) {
+  const example = JSON.parse(readFileSync(new globalThis.URL(`./fixtures/contract/auth/${name}.json`, import.meta.url), "utf8"));
+  if (KNOWN_ROLES_PATHS.includes(example.path)) example.request.knownRoles = ["owner", "salesperson", "viewer"];
+  return example;
+}
 let calls = [];
 let routes = {};
 

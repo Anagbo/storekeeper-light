@@ -59,7 +59,7 @@ import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
 import { useTypingOnSellShown } from "./typingOnSell.js";
 import { absorbSaleDraft, dropSaleDraft, openedSell, pricesSaleOn, repriceRouteState, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
-import { can, isOwnerSession, useCan, useCanCheck } from "../sync/role.js";
+import { can, isOwnerSession, isViewerSession, useCan, useCanCheck } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import SignedInLine from "./SignedInLine.jsx";
@@ -986,7 +986,9 @@ export default function PosApp() {
   // 82 as the pane of Settings on wide.
   const staffPane = layout.wide && route === POS_ROUTES.SettingsProfitTools && pageState.params?.settingsSection === "staff";
   useEffect(() => {
-    if (!blocked && isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices || staffPane)) {
+    // The owner who may only look (viewer) gets the newest figures there too; his run only pulls (engine.js).
+    const looks = isViewerSession() && route === POS_ROUTES.MyMoney;
+    if (!blocked && (looks || (isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices || staffPane)))) {
       const shopId = currentShopId();
       if (shopId) void startShopSync(shopId).run("ownerView");
     }

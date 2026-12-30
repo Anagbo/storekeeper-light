@@ -7,7 +7,8 @@ import { test } from "node:test";
 // data because useIsOwner() says owner would stay open on a locked phone, so every use of who the person IS
 // outside src/sync and src/db is reviewed here, with the reason it shows no owner data (or which run hides it).
 // A new use fails this test: ask can("...") instead, or add it here with its reason.
-const ASKS_WHO = /\b(?:useIsOwner|isOwner|isOwnerSession|isOwnerAccount|isSalespersonAccount|isListedOwner|currentRole)\s*\(|\.role\b/;
+// The owner who may only look (viewer, rules_global.view_only_owner) is asked for in the same way.
+const ASKS_WHO = /\b(?:useIsOwner|isOwner|isOwnerSession|isOwnerAccount|isSalespersonAccount|isListedOwner|useIsViewer|isViewer|isViewerSession|isViewerAccount|isListedViewer|currentRole|roleInShop)\s*\(|\.role\b/;
 // In a file that asks useIsOwner() or isOwner(), every line that uses the answer is reviewed too.
 const KEEPS_ANSWER = /\b(?:useIsOwner|isOwner)\s*\(/;
 const USES_ANSWER = /\bowner\b/;
@@ -57,7 +58,10 @@ const ALLOWED = [
   ["pos/setupChecklist.js", "const asks = owner && !locked && Boolean(shopId);", "the same: a locked phone does not even read the facts"],
   ["pos/setupChecklist.js", "refreshStaffNamesIfDue({ owner: true, online })", "the same, only while the card shows: is there a salesperson"],
   ["pos/staff.js", "!isListedOwner(person)", "a person on the staff list, not the one using the phone"],
-  ["pos/staffPhone.js", "!isListedOwner(person)", "a person on the staff list, not the one using the phone"],
+  ["pos/staffNames.js", "isListedViewer(person)", "a person on the staff list: the setup card does not count him as a salesperson"],
+  ["pos/MenuAccount.jsx", "const viewer = useIsViewer();", "the role word Owner (view only)"],
+  ["pos/SettingsScreens.jsx", "const viewer = useIsViewer();", "the account's line with the role word, never the number"],
+  ["pos/PosApp.jsx", "const looks = isViewerSession() && route === POS_ROUTES.MyMoney;", "asks for a sync on My money, a route view_reports closes"],
   ["pos/useLockRow.js", "connected === true && isOwnerSession(auth)", "who may lock: the Lock row itself, no owner data"],
   ["pos/useRequireItems.js", "const owner = useIsOwner();", "items required: a locked phone follows the salesperson rule (point 4)"],
   ["pos/useRequireItems.js", "return (locked || !owner) && required && hasItems;", "the same"]

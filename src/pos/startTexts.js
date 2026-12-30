@@ -405,6 +405,7 @@ const TEXTS = {
   "signOut.stay": "Stay signed in",
   "menu.roleOwner": "Owner",
   "menu.roleSalesperson": "Salesperson",
+  "menu.roleViewer": "Owner (view only)",
   "menu.signOutInSettings": "Sign out is in Settings.",
   "home.connectNoticeTitle": "Your shop is only on this phone.",
   "home.connectNoticeLine": "Connect it to keep a safe copy and use it on more phones.",

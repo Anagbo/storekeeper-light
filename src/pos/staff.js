@@ -6,7 +6,7 @@ import { ApiError, authErrorKind, getAuthState, listDevices, listStaff } from ".
 import { loadOwnerShops } from "../sync/ownerShops.js";
 import { noteShopDeviceCount } from "../sync/engine.js";
 import { knownLimit, planRefusalOf } from "../sync/planRefusal.js";
-import { isListedOwner } from "../sync/role.js";
+import { isListedOwner, isListedViewer } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 
 // Why the staff could not be shown: "offline" (no answer), "signIn" (this phone is not signed in to the
@@ -50,7 +50,12 @@ export async function countSalespersons(ownerUserId = getAuthState().userId) {
   const { shops } = await loadOwnerShops();
   const lists = await Promise.allSettled(shops.filter((shop) => !shop.parked).map((shop) => listStaff(shop.id)));
   const people = lists.flatMap((list) => (list.status === "fulfilled" && Array.isArray(list.value) ? list.value : []));
-  return new Set(people.filter((person) => person?.userId && !isListedOwner(person) && person.userId !== ownerUserId).map((person) => person.userId)).size;
+  return new Set(people.filter((person) => isSalespersonOf(person, ownerUserId)).map((person) => person.userId)).size;
+}
+
+// On a staff list: not the owner whose list it is, and not an owner who may only look (viewer).
+export function isSalespersonOf(person, ownerUserId) {
+  return Boolean(person?.userId) && !isListedOwner(person) && !isListedViewer(person) && person.userId !== ownerUserId;
 }
 
 // Remove (83): no answer is the offline line, any other failure one plain line.
@@ -80,9 +85,14 @@ export function lastSeenText(lastSeenAt, now = Date.now()) {
 // lists a phone the owner removed; one that is only blocked (revokedAt) is kept and says "Blocked".
 export async function loadStaffAndPhones(shopId, ownerUserId) {
   const [staff, devices, { deviceId }] = await Promise.all([listStaff(shopId), listDevices(), getDevice()]);
-  const people = (Array.isArray(staff) ? staff : []).filter((person) => person?.userId && !isListedOwner(person) && person.userId !== ownerUserId);
-  const ids = new Set([ownerUserId, ...people.map((person) => person.userId)]);
-  const asUser = (user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId });
+  const people = (Array.isArray(staff) ? staff : []).filter((person) => isSalespersonOf(person, ownerUserId));
+  // The phone of an owner who may only look is listed under his own name; he himself is no salesperson.
+  const viewers = new Set([
+    ...(Array.isArray(staff) ? staff : []).filter(isListedViewer),
+    ...(Array.isArray(devices) ? devices : []).flatMap((device) => device?.users ?? []).filter(isListedViewer)
+  ].map((person) => person.userId));
+  const ids = new Set([ownerUserId, ...people.map((person) => person.userId), ...viewers]);
+  const asUser = (user) => ({ userId: user.userId, name: user.userName ?? "", owner: user.userId === ownerUserId, ...(viewers.has(user.userId) && { viewer: true }) });
   const phones = (Array.isArray(devices) ? devices : [])
     .filter((device) => device?.id && (device.id === deviceId || (device.users ?? []).some((user) => ids.has(user.userId))))
     .map((device) => {

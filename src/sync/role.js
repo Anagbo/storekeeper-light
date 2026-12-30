@@ -1,24 +1,34 @@
-// The one role check (owner decision, 2 Dec 2026): an account is an owner or a salesperson, never both.
+// The one role check (owner decision, 2 Dec 2026): an account is an owner, a salesperson or an owner who may only
+// look (viewer, rules_global.view_only_owner), one of them, never two.
 // What a person may do is asked with can(name) / useCan(name) and limit(name) (below). isOwner(),
-// useIsOwner() and isListedOwner() stay for who the person is (not what they may do); nothing else
-// reads a role.
+// useIsOwner(), isViewer(), isListedOwner() and isListedViewer() stay for who the person is (not what they may
+// do); nothing else reads a role. "Not the owner" does not mean a salesperson.
 // - The shop was never signed in to (local only, not parked): owner.
-// - Signed in: the session's role; an unknown role counts as salesperson.
-// - Signed out: the role of the last sign-in to the shop (src/db/shopAccounts.js), also after a restart;
-//   an unknown role counts as salesperson.
+// - Signed in: the session's role (a reply with any other role is refused, auth.js isSession).
+// - Signed out: the role of the last sign-in to the shop (src/db/shopAccounts.js), also after a restart.
+// - A role this phone never learned (null, an account from before roles were kept) counts as salesperson.
 import { useSyncExternalStore } from "react";
 import { accountsWithPhone, shopAccount, subscribeShopAccounts } from "../db/shopAccounts.js";
 import { currentShopCountry, getShopState, subscribeShop } from "../db/shopState.js";
 import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { getAuthState, subscribeAuth } from "./auth.js";
-import { CAPABILITIES, capabilitiesForRole, isCapability, SALESPERSON_CAPABILITIES } from "./capabilities.js";
+import { CAPABILITIES, capabilitiesForRole, capabilitiesHeld, isCapability, SALESPERSON_CAPABILITIES } from "./capabilities.js";
 import { isLocked, subscribeOwnerLock } from "./ownerLock.js";
 
-const known = (role) => (role === "owner" ? "owner" : "salesperson");
+const known = (role) => (role === "owner" || role === "viewer" ? role : "salesperson");
 
 // A person in a shop's staff list from the server, not the signed-in user.
 export function isListedOwner(member) {
   return member?.role === "owner";
+}
+
+// The same list: the owner who may only look. Never counted or listed as a salesperson.
+export function isListedViewer(member) {
+  return member?.role === "viewer";
+}
+
+export function isViewerAccount(account) {
+  return account?.role === "viewer";
 }
 
 // A shop's kept account (src/db/shopAccounts.js) is an owner's: whose shops Your shops (85) lists.
@@ -46,7 +56,7 @@ export function isKnownOwnerPhone(phone) {
 // of 78: { role }, or {} when the reply has none (an older server) or one this app does not know.
 export function pinChangeRoleParams(error) {
   const role = error?.body?.role;
-  return role === "owner" || role === "salesperson" ? { role } : {};
+  return role === "owner" || role === "salesperson" || role === "viewer" ? { role } : {};
 }
 
 // 78: whether an owner chooses the PIN. The reply's role first, then what this phone kept of the number.
@@ -69,13 +79,27 @@ export function isOwnerSession(auth = getAuthState()) {
   return auth?.state === "signedIn" && known(auth.role) === "owner";
 }
 
+// A signed-in session of the owner who may only look (any shop).
+export function isViewerSession(auth = getAuthState()) {
+  return auth?.state === "signedIn" && isViewerAccount(auth);
+}
+
+// The role in one shop on this phone, open or not (a shop being opened is written to before it is the open one).
+export function roleInShop(shopId) {
+  const open = getShopState();
+  return roleFor({ auth: getAuthState(), shopId, account: shopAccount(shopId), parked: open.shopId === shopId && open.parked });
+}
+
 export function currentRole() {
-  const { shopId, parked } = getShopState();
-  return roleFor({ auth: getAuthState(), shopId, account: shopAccount(shopId), parked });
+  return roleInShop(getShopState().shopId);
 }
 
 export function isOwner() {
   return currentRole() === "owner";
+}
+
+export function isViewer() {
+  return currentRole() === "viewer";
 }
 
 function subscribe(listener) {
@@ -87,6 +111,10 @@ export function useIsOwner() {
   return useSyncExternalStore(subscribe, isOwner);
 }
 
+export function useIsViewer() {
+  return useSyncExternalStore(subscribe, isViewer);
+}
+
 // --- Capabilities (docs/handoff/contract/capabilities.json): the server decides, the app asks. ---
 // Whose kept values count is decided exactly like the role above: never signed in (local only, not
 // parked) = every capability and no limits; signed in = the session's; signed out = the kept account's.
@@ -96,7 +124,7 @@ const LOCAL_ONLY = Object.freeze({ capabilities: CAPABILITIES, limits: Object.fr
 // planCapabilities: the shop's plan before the role (planAllows below), null when it was never sent.
 function holderPlan(holder) {
   const planCapabilities = Array.isArray(holder?.planCapabilities) ? holder.planCapabilities : null;
-  if (Array.isArray(holder?.capabilities)) return { capabilities: holder.capabilities, limits: holder.limits ?? {}, planCapabilities };
+  if (Array.isArray(holder?.capabilities)) return { capabilities: capabilitiesHeld(holder.role, holder.capabilities), limits: holder.limits ?? {}, planCapabilities };
   return { capabilities: capabilitiesForRole(known(holder?.role)), limits: {}, planCapabilities };
 }
 

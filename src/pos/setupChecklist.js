@@ -52,7 +52,7 @@ async function countKnownSalespersons(shopId, auth, connected) {
   const kept = await db.syncState.get(STAFF_NAMES_KEY);
   const ownerId = shopAccount(shopId)?.userId ?? auth.userId;
   if (!Array.isArray(kept?.staff) || !ownerId) return null;
-  return kept.staff.filter((person) => person.userId !== ownerId).length;
+  return kept.staff.filter((person) => person.userId !== ownerId && person.viewer !== true).length;
 }
 
 // Every stored fact, read together in one go.
