@@ -281,7 +281,9 @@ test("it is not profit: Estimated profit on My money and the Profit of a deliver
 test("the value is used by the card and by the exported table of the same screen, and by nothing else", () => {
   const files = readdirSync("src", { recursive: true }).filter((name) => /\.jsx?$/.test(name));
   const users = files.filter((name) => /shelfValue\.js"/.test(readFileSync(join("src", name), "utf8"))).map((name) => name.replaceAll("\\", "/"));
-  assert.deepEqual(users.sort(), ["export/stockNowTable.js", "pos/MoneyOnShelf.jsx"]);
+  // pos/viewerHomeFigures.js: Home of the owner who may only look shows the same value on its Stock card, and only with
+  // his profit switch on (decideKinds gives "number" without it, so the value is neither read nor drawn).
+  assert.deepEqual(users.sort(), ["export/stockNowTable.js", "pos/MoneyOnShelf.jsx", "pos/viewerHomeFigures.js"]);
 });
 
 test("opening the screen writes no record and logs nothing", async () => {
