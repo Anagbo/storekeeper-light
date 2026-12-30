@@ -20,7 +20,7 @@ test("his Home: opens on All shops and this month; a row or the dropdown opens a
     await app.open("two", 412, 915);
     await homeStands(app);
     const all = await homeOf(app);
-    assert.deepEqual(all.cards, [["sales", "Sales", "₵1,240,829.00"], ["profit", "Profit", "₵249,157.00"], ["stock", "Stock", "₵2,232.00"]]);
+    assert.deepEqual(all.cards, [["sales", "Sales", "₵1,240,829.00"], ["profit", "Profit from items", "₵249,157.00"], ["stock", "Stock", "₵2,232.00"]]);
     assert.match(await app.evaluate(TOP), /^All shops/);
     assert.equal(await app.evaluate(`document.querySelector("[data-periods] [aria-pressed=true], [data-periods] [aria-checked=true]").textContent`), "This month");
     assert.doesNotMatch(all.text, /Undone and changed/, "its page comes later: nothing leads nowhere");

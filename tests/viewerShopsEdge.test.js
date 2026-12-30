@@ -69,7 +69,7 @@ test("a third shop appears after a refresh; the profit switch off hides profit a
 
     await server(app, { profit: true });
     await refresh(app);
-    await until(app, ({ cards, shops }) => cards.length === 3 && cards[1][1] === "Profit" && shops.every(([, line]) => line === "Updated TIME"), "Home with profit again");
+    await until(app, ({ cards, shops }) => cards.length === 3 && cards[1][1] === "Profit from items" && shops.every(([, line]) => line === "Updated TIME"), "Home with profit again");
 
     // No network, and the app closed and opened: his figures are there, each shop with its time.
     await homeStands(app);

@@ -28,6 +28,7 @@ const MEASURE = `(() => {
     outside: amounts.filter(({ el, inside }) => el.getBoundingClientRect().right > inside.right + 0.5 || el.getBoundingClientRect().left < inside.left - 0.5 || el.scrollWidth > el.clientWidth + 1).map(({ el }) => el.textContent),
     small: [...new Set(texts.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 17 && !el.closest(".text-helper")).map((el) => el.textContent))],
     rows: [...document.querySelectorAll("[data-shop-row]")].map((row) => box(row).height),
+    firstFigureEnds: (() => { const table = document.querySelector("table[data-viewer-shops]"); return table ? (box(table.querySelectorAll("thead th")[1]).right - box(table).left) / box(table).width : null; })(),
     period: [...document.querySelectorAll("[data-periods] button")].map(box),
     dropdown: document.querySelector("[data-period-choice] [aria-haspopup=listbox]") ? box(document.querySelector("[data-period-choice] [aria-haspopup=listbox]")) : null
   };
@@ -46,7 +47,7 @@ export async function homeAtSizes(sizes) {
         assert.equal(home.shops.length, shops === 1 ? 0 : Math.min(shops, 5), `${where}: a row for each shop, five before Show more`);
         if (shops > 1) assert.deepEqual(home.shops[1], [LONG_NAME, "Updated TIME"], `${where}: the whole name`);
         if (!profit) assert.doesNotMatch(home.text, /profit/i, where);
-        assert.deepEqual(home.heads, !wide || shops === 1 ? [] : ["Shop", "Sales", ...(profit ? ["Profit"] : []), "Stock"], where);
+        assert.deepEqual(home.heads, !wide || shops === 1 ? [] : ["Shop", "Sales", ...(profit ? ["Profit from items"] : []), "Stock"], where);
 
         assert.deepEqual(await layoutOf(app), GOOD_LAYOUT, where);
         const seen = await app.evaluate(MEASURE);
@@ -60,6 +61,8 @@ export async function homeAtSizes(sizes) {
           assert.ok(seen.cards.every((card) => near(card.width, seen.holder.width)), `${where}: one card per line`);
         }
         assert.ok(seen.rows.every((height) => height >= 56), `${where}: rows of 56px`);
+        // The figures are spread over the table: the first ends well before its right half is over.
+        if (wide && shops > 1) assert.ok(seen.firstFigureEnds < 0.72, `${where}: the columns are spread, Sales ends at ${seen.firstFigureEnds}`);
         await picture(app, `home-${name}-${sizeName(size).replace(" ", "-")}`);
         if (shops === 6) {
           await app.click("^Show more$");

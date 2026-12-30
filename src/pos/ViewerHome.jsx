@@ -43,7 +43,9 @@ function Pesewas({ value, hidden }) {
 
 const salesWords = (n) => (n === 1 ? t("money.salesCountOne") : t("money.salesCount", { n }));
 const itemsWords = (count) => (count === 1 ? t("items.countOne") : t("items.countMany", { count }));
-const lowAndNone = ({ low, none }) => (low || none ? t("viewerHome.lowAndNone", { low, none }) : "");
+// The title of the profit card, its column and its line in a shop's row.
+const profitWords = (kinds) => t(kinds.profit === "counted" ? "viewerHome.profitFromItems" : "money.estimatedProfit");
+const lowAndNone =({ low, none }) => (low || none ? t("viewerHome.lowAndNone", { low, none }) : "");
 
 // The stock of a card or a row: the amount, or how many items. The amount is read after the other figures.
 function StockFigure({ kind, stock, hidden }) {
@@ -83,7 +85,7 @@ function Cards({ figures, wide, hidden }) {
         <CardLine solid>{salesWords(figures.salesCount)}</CardLine>
       </FigureCard>
       {kinds.profit && (
-        <FigureCard name="profit" icon={TrendingUp} label={t(kinds.profit === "counted" ? "money.sectionProfit" : "money.estimatedProfit")} wide={wide} figure={<Pesewas value={figures.profit} hidden={hidden} />}>
+        <FigureCard name="profit" icon={TrendingUp} label={profitWords(kinds)} wide={wide} figure={<Pesewas value={figures.profit} hidden={hidden} />}>
           {kinds.profit === "counted" && <CardLine>{counts}</CardLine>}
           {kinds.profit === "estimated" && estimated.method === "cash" && (
             <CardLine>{summary.corrected > 0 ? amountText("money.profitSumCorrected", { ...parts, corrected: summary.corrected }, hidden) : amountText("money.profitSum", parts, hidden)}</CardLine>
@@ -135,7 +137,7 @@ function ShopList({ rows, kinds, hidden }) {
           </div>
           {row.stock && <>
             {figureLine(salesWords(row.salesCount), <Pesewas value={row.sales} hidden={hidden} />)}
-            {kinds.profit && figureLine(t(kinds.profit === "counted" ? "money.sectionProfit" : "money.estimatedProfit"), <Pesewas value={row.profit} hidden={hidden} />)}
+            {kinds.profit && figureLine(profitWords(kinds), <Pesewas value={row.profit} hidden={hidden} />)}
             {figureLine(lowAndNone(row.stock) || t("details.stock"), <StockFigure kind={kinds.stock} stock={row.stock} hidden={hidden} />)}
           </>}
         </li>
@@ -147,21 +149,23 @@ function ShopList({ rows, kinds, hidden }) {
 function ShopTable({ rows, kinds, hidden }) {
   const cell = "whitespace-nowrap py-2.5 pl-4 text-right align-middle text-[17px] font-amount tabular-nums";
   const small = "block text-helper font-body text-[#475569]";
-  const heads = [t("money.sectionSales"), kinds.profit && t(kinds.profit === "counted" ? "money.sectionProfit" : "money.estimatedProfit"), t("details.stock")].filter(Boolean);
+  const heads = [t("money.sectionSales"), kinds.profit && profitWords(kinds), t("details.stock")].filter(Boolean);
+  // The figures are spread over the row and not pushed together at its right edge; an amount that needs more takes it.
+  const [nameWidth, figureWidth] = kinds.profit ? ["32%", "20%"] : ["40%", "26%"];
   return (
     <div className={`${WHITE} overflow-hidden`}>
       <table data-viewer-shops="" className="w-full border-collapse">
         <thead className="bg-light-tile">
           <tr className="text-[17px] text-[#475569]">
-            <th scope="col" className="py-2.5 pl-5 text-left font-name">{t("staff.shop")}</th>
-            {heads.map((head) => <th key={head} scope="col" className="whitespace-nowrap py-2.5 pl-4 text-right font-name">{head}</th>)}
+            <th scope="col" style={{ width: nameWidth }} className="py-2.5 pl-5 text-left font-name">{t("staff.shop")}</th>
+            {heads.map((head) => <th key={head} scope="col" style={{ width: figureWidth }} className="py-2.5 pl-4 text-right font-name leading-snug">{head}</th>)}
             <td className="w-12" />
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} data-shop-row={row.id} tabIndex={-1} className="relative border-t border-edge">
-              <th scope="row" className="w-full py-2 pl-5 text-left align-middle"><ShopName row={row} /></th>
+              <th scope="row" className="py-2 pl-5 text-left align-middle"><ShopName row={row} /></th>
               {row.stock ? <>
                 <td className={cell}><Pesewas value={row.sales} hidden={hidden} /><span className={small}>{salesWords(row.salesCount)}</span></td>
                 {kinds.profit && <td className={cell}><Pesewas value={row.profit} hidden={hidden} /></td>}

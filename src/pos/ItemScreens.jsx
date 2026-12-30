@@ -1006,7 +1006,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
         {!noItems && <div className={`flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 ${edits ? "" : "mx-auto w-full max-w-[640px]"}`}>
         {count !== null ? (
           <p data-items-count="" className="whitespace-nowrap text-helper text-slate-600">
-            {rail ? <>{count}<span className="sr-only"> {t(count === 1 ? "items.countOne" : "items.countMany", { count }).replace(/^\d+ /, "")}</span></> : t(count === 1 ? "items.countOne" : "items.countMany", { count })}
+            {t(count === 1 ? "items.countOne" : "items.countMany", { count })}
           </p>
         ) : <span />}
         <div className="flex min-w-0 flex-wrap items-center gap-3">

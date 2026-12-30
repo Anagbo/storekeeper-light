@@ -41,11 +41,13 @@ export function useFileAction() {
 
 // The button itself. The spinner and the tick stand in a slot that is always there, left of the label, so the button
 // keeps its size in the three states. main: the solid look; without it the outlined one. look: another button component
-// or tag, for a button with a look of its own (Download backup).
-export function FileActionButton({ phase, main = false, look: Look = main ? PosPrimaryButton : PosSecondaryButton, children, ...props }) {
+// or tag, for a button with a look of its own (Download backup). icon: stands in the slot while nothing happens (Excel and
+// CSV); without it the slot is empty then.
+export function FileActionButton({ phase, main = false, look: Look = main ? PosPrimaryButton : PosSecondaryButton, icon: Icon = null, children, ...props }) {
   return (
     <Look type="button" data-file-phase={phase} aria-busy={phase === "busy" || undefined} {...props}>
       <span data-file-slot="" aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center">
+        {phase === "idle" && Icon && <Icon size={20} aria-hidden="true" />}
         {phase === "busy" && <Loader2 size={20} aria-hidden="true" className="motion-safe:animate-spin" />}
         {phase === "done" && <Check size={20} aria-hidden="true" />}
       </span>

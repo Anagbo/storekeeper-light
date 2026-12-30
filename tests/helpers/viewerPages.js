@@ -59,6 +59,7 @@ export async function pagesAtSizes(sizes) {
           if (wide) assert.ok(found.sameRow, `${where}: in the row of the title`);
           else assert.ok(found.underTitle, `${where}: under the title`);
           assert.deepEqual(await layoutOf(app), GOOD_LAYOUT, where);
+          if (wide && page === "Items") assert.equal(await app.evaluate(`document.querySelector("[data-items-count]").textContent`), "40 items", where);
           const file = `${page.toLowerCase().replace(/[^a-z]+/g, "-")}-${name}-${sizeName(size).replace(" ", "-")}`;
           if (pictured) {
             await picture(app, file);
@@ -89,6 +90,7 @@ export async function pagesAtSizes(sizes) {
         await waitFor(() => app.evaluate(`document.querySelectorAll("[data-shop-row]").length >= 2`), "a row for each shop");
         assert.match(await app.evaluate(`(document.querySelector("header, [data-side-nav]") ?? document.body).textContent`), size[0] >= 1280 && !size[2] ? /^All shops/ : /./);
         assert.deepEqual(await layoutOf(app), GOOD_LAYOUT, `My money, ${name}, ${sizeName(size)}`);
+        if (size[0] >= 1024) assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-export]")].map((el) => [el.textContent, el.querySelectorAll("[data-file-slot] svg").length])`), [["Excel", 1], ["CSV", 1]], `My money, ${sizeName(size)}: the download icon stands in its place`);
         const file = `my-money-${name}-${sizeName(size).replace(" ", "-")}`;
         await picture(app, file);
         await picture(app, `${file}-end`, { end: true });

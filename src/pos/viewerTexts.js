@@ -7,6 +7,7 @@ export { posText } from "./i18n.js";
 addTexts({
   "viewerHome.loading": "Loading…",
   "viewerHome.lowAndNone": "{low} low · {none} none",
+  "viewerHome.profitFromItems": "Profit from items",
   "viewerHome.changes": "Undone and changed",
   "viewerHome.changesToday": "{n} today",
   "viewerHome.changesWeek": "{n} this week",

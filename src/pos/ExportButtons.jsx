@@ -45,7 +45,7 @@ export function ExportButtons({ screen, period = null, combined = null, wide = f
     <div data-export-buttons="" className={`min-w-0 ${wide ? className : ""}`} style={wide ? { width: EXPORT_WIDTH_PX } : undefined}>
       <div className="grid min-w-0 grid-cols-2 gap-2">
         {FORMATS.map(([format, label]) => (
-          <FileActionButton key={format} phase={file.phaseOf(format)} data-export={format} disabled={file.busy} onClick={() => save(format)} className="min-h-14! min-w-0 text-[17px]!">{t(label)}</FileActionButton>
+          <FileActionButton key={format} phase={file.phaseOf(format)} data-export={format} icon={Download} disabled={file.busy} onClick={() => save(format)} className="min-h-14! min-w-0 text-[17px]!">{t(label)}</FileActionButton>
         ))}
       </div>
       {failed?.days === days && <LoadLine loaded={{ failed: true }} failed={t(failed.words)} />}
