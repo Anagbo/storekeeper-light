@@ -488,6 +488,7 @@ export async function updateCustomerProfile({
   expectedUpdatedAt,
   now = Date.now()
 }) {
+  assertCan("manage_customers");
   const cleanName = name.trim();
   const cleanPhone = phone === undefined ? undefined : phone.trim();
   const cleanGhanaCardNumber = ghanaCardNumber === undefined

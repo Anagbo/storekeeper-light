@@ -12,6 +12,7 @@ import { toInternationalPhone } from "../lib/phoneNumber.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { getAuthState } from "../sync/auth.js";
 import { activeSyncEngine } from "../sync/engine.js";
+import { useIsViewer } from "../sync/role.js";
 import { syncCountsChanged } from "../sync/status.js";
 import { AuthPage, IntroTile } from "./AuthForm.jsx";
 import { posText as t } from "./i18n.js";
@@ -128,6 +129,8 @@ const recordKey = (card) => `${card.row.table}:${card.row.recordId}`;
 function Card({ card, now, onTryAgain, onGotIt, sending, sent, fadeDelayMs, message }) {
   // Wide: a card's button is at the right end of its card (rules_global.wide_v2 C).
   const { wide } = useLayoutContext();
+  // Owner (view only): his phone sends nothing, also not a record kept from an earlier role.
+  const viewer = useIsViewer();
   const messageId = `not-sent-message-${card.row.id}`;
   if (sent) {
     return (
@@ -145,7 +148,7 @@ function Card({ card, now, onTryAgain, onGotIt, sending, sent, fadeDelayMs, mess
       <CardHead card={card} />
       <p className="text-[17px] text-[#0F172A]">{reasonText(card.kind, now)}</p>
       {message && <p id={messageId} role="status" data-not-sent-message="" className="text-[17px] text-[#0F172A]">{message}</p>}
-      {canTryAgain(card) && (
+      {canTryAgain(card) && !viewer && (
         // While it is sent, the button itself says why it waits ("Sending…").
         <PosActionBar pane={wide}>
           <PosSecondaryButton type="button" data-not-sent-try-again="" disabled={sending} aria-describedby={message ? messageId : undefined} onClick={() => onTryAgain(card)} className="w-full">

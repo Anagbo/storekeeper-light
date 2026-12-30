@@ -1,5 +1,6 @@
 import { db as defaultDb } from "./db.js";
 import { addEvent } from "./envelope.js";
+import { assertCan } from "./ownerOnly.js";
 import { runTransactionWithTimeout } from "./runTransactionWithTimeout.js";
 import { getCreditEventAmountPesewas, getCreditReason, isCreditEvent } from "../lib/creditReason.js";
 import { findSignature, isValidSignature, SIGNATURE_TARGET_TYPES, thinSignature } from "../lib/signature.js";
@@ -23,6 +24,7 @@ async function getTarget(database, targetType, targetId) {
 // never makes an old credit need or not need a signature). The amount and the reason are a snapshot
 // of the credit as it was when the customer signed.
 export async function attachSignature({ targetType = "transaction", targetId, strokes, now = Date.now() }, database = defaultDb) {
+  assertCan("manage_customers");
   if (!SIGNATURE_TARGET_TYPES.has(targetType)) throw new TypeError("A signature needs a debt or a credit to sign.");
   const thinned = thinSignature(strokes);
   if (!isValidSignature(thinned)) throw new TypeError("Draw a signature first.");

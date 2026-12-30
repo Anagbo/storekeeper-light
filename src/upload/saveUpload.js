@@ -236,7 +236,8 @@ export async function saveStockUpload({ read, uploadId, arrivedOn, ticked = [], 
       kind: UPLOAD_KINDS.stock, read, uploadId, now,
       content: { ticked: tickText(ticked), leftOut: rowText(leftOut), arrivedOn },
       tables: [shop.products, shop.stockEvents, shop.transactions],
-      needs: ["edit_items", "receive_stock"],
+      // As the button on Stock arrived; a new selling price is an item edit, as in recordStockArrived.
+      needs: ["upload_stock", "receive_stock", ...(ticked.length ? ["edit_items"] : [])],
       // The events of the file's own items: read once, also for the on-hand. The file named them the last time
       // too, on whichever phone that was, so no other event and no sale is looked at.
       async findBefore() {

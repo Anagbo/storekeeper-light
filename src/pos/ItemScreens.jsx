@@ -36,7 +36,7 @@ import { countStockLevels, stockLevel } from "../lib/stockLevel.js";
 import { useLeaveGuard } from "./leaveGuard.js";
 import { useLayoutContext } from "./layout.js";
 import { useKeyboardInset } from "./useShowAboveKeyboard.js";
-import { useCan } from "../sync/role.js";
+import { useCan, useIsViewer } from "../sync/role.js";
 import { useOtherSellerChosen } from "./otherSeller.js";
 import OtherPrices, { useItemLevelPrices } from "./ItemLevelPrices.jsx";
 
@@ -171,8 +171,10 @@ function ItemsFoot({ limit, edits, rail, onStarterList, onUpload }) {
   );
 }
 
-// Under 39's title, for a salesperson only: the soft grey note.
+// Under 39's title, for a salesperson only: the soft grey note. Not for the owner who may only look: it says to ask the
+// owner, and he has no words of his own yet.
 function ViewOnlyNote({ className = "" }) {
+  if (useIsViewer()) return null;
   return <p data-view-only="" className={`${SOFT_TILE} px-5 py-4 text-[17px] font-body text-[#475569] ${className}`}>{t("items.viewOnly")}</p>;
 }
 
@@ -219,6 +221,8 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   const [typing, typingHandlers] = useTyping();
   const result = useActiveProducts();
   const products = result?.products ?? NO_PRODUCTS;
+  const receives = useCan("receive_stock");
+  const stockRow = products.length > 0 && (receives || counts);
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
   const openItem = (itemId, shown) => {
     const scrollTop = globalThis.document?.querySelector?.("[data-page-area]")?.scrollTop ?? 0;
@@ -252,7 +256,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   }
 
   return (
-    <PosPage className={`flex flex-col gap-3 ${products.length > 0 ? BOTTOM_ROW_PAGE : ""}`}>
+    <PosPage className={`flex flex-col gap-3 ${stockRow ? BOTTOM_ROW_PAGE : ""}`}>
       <ScreenHeader title={t("items.title")} onBack={onBack} wide={wide} />
       {!edits && <ViewOnlyNote />}
       {/* Not before the items are read: a shop without any has neither the row nor Find item. */}
@@ -302,11 +306,11 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
       </div>
       {/* The phone bottom bar (as 56 and 63), in the page column (PosPinnedBar): it sticks to the bottom of the
           page area, directly above the tab bar, and the list's end scrolls clear above it. */}
-      {products.length > 0 && (
+      {stockRow && (
         <PosPinnedBar aboveTabBar data-stock-buttons="" className="border-t border-edge pt-3">
           <StockUndoStrip className="-mx-4 -mt-3 mb-3 border-b border-edge px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" />
-          <div className={`mx-auto grid max-w-3xl ${counts ? "grid-cols-2" : ""} gap-2`}>
-            <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.arrived")}</PosSecondaryButton>
+          <div className={`mx-auto grid max-w-3xl ${receives && counts ? "grid-cols-2" : ""} gap-2`}>
+            {receives && <PosSecondaryButton type="button" onClick={() => onNavigate("StockArrived")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.arrived")}</PosSecondaryButton>}
             {counts && <PosSecondaryButton type="button" onClick={() => onNavigate("CountStock")} className="h-12 min-h-12! whitespace-nowrap px-2!">{t("stock.count")}</PosSecondaryButton>}
           </div>
         </PosPinnedBar>
@@ -936,6 +940,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
   const edits = useCan("edit_items");
   const seesCost = useSeesRowCosts();
   const counts = useCan("count_stock");
+  const receives = useCan("receive_stock");
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState(null);
   // The item just removed by 42: left out of the rows in the same render that closes the dialog, so its
@@ -1006,7 +1011,7 @@ function ItemsWide({ mode, params, onBack, onNavigate, onUpdateParams }) {
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           {products.length > 0 && (
             <>
-              <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("StockArrived"))} className="whitespace-nowrap">{t("stock.arrived")}</PosSecondaryButton>
+              {receives && <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("StockArrived"))} className="whitespace-nowrap">{t("stock.arrived")}</PosSecondaryButton>}
               {counts && <PosSecondaryButton type="button" onClick={() => askFirst(() => onNavigate("CountStock"))} className="whitespace-nowrap">{t("stock.count")}</PosSecondaryButton>}
             </>
           )}

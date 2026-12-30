@@ -149,10 +149,12 @@ function SpentButton({ onNavigate, className = "", wide = false, icon = true }) 
 // rules_global.home_layout point 2: Sell (the stronger one, a little wider) and Money spent side by side, both 56px.
 // Without record_expenses Sell has the row alone. Below 400px (layout.js narrow) Money spent drops its plus icon so
 // its label stays on one line beside Sell; the label and the accessible name are unchanged.
-function PhoneActions({ onNavigate, recordsSpent, narrow }) {
+// Without sell too (the owner who may only look) there is no row.
+function PhoneActions({ onNavigate, sells, recordsSpent, narrow }) {
+  if (!sells && !recordsSpent) return null;
   return (
-    <div data-home-actions="" className={recordsSpent ? "grid grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-3" : "flex"}>
-      <SellButton onNavigate={onNavigate} className="h-14 text-[28px]!" />
+    <div data-home-actions="" className={sells && recordsSpent ? "grid grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-3" : "flex"}>
+      {sells && <SellButton onNavigate={onNavigate} className="h-14 text-[28px]!" />}
       {recordsSpent && <SpentButton onNavigate={onNavigate} icon={!narrow} className="h-14 whitespace-nowrap px-3" />}
     </div>
   );
@@ -366,6 +368,10 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
   const seesSpent = useCan("view_today_spent");
   // The Money spent button opens Spent money (record_expenses).
   const recordsSpent = useCan("record_expenses");
+  // Every owner and salesperson has these three; a plan or the owner who may only look (viewer) can lack them.
+  const sells = useCan("sell");
+  const seesOwed = useCan("view_owed");
+  const seesItems = useCan("view_items");
   const wide = layout.wide;
   const latest = !wide && transactionsPlacement === "latest";
   const range = useTodayRange();
@@ -438,7 +444,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
 
   if (!wide) {
     // ROW: the last row of the Today card; someone with no Today card gets the row alone in a card.
-    const transactionsRow = transactionsPlacement === "row" ? <TransactionsRow onNavigate={onNavigate} /> : null;
+    const transactionsRow = transactionsPlacement === "row" && seesToday ? <TransactionsRow onNavigate={onNavigate} /> : null;
     const hasTodayCard = seesSpent || seesToday;
     return (
       <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 px-4 sm:px-6">
@@ -452,11 +458,11 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
             <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} footer={transactionsRow} />
             {transactionsRow && !hasTodayCard && <section data-home-transactions-row-card="" className="rounded-[18px] border border-edge bg-white px-[17px]">{transactionsRow}</section>}
             <Uncounted data={data} />
-            <PhoneActions onNavigate={onNavigate} recordsSpent={recordsSpent} narrow={layout.narrow} />
-            {latest && <LatestTransactions rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} />}
-            <StockNotice slim attention={data.stock} onNavigate={onNavigate} />
+            <PhoneActions onNavigate={onNavigate} sells={sells} recordsSpent={recordsSpent} narrow={layout.narrow} />
+            {latest && seesToday && <LatestTransactions rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} />}
+            {seesItems && <StockNotice slim attention={data.stock} onNavigate={onNavigate} />}
             {/* "Nobody owes" (14 Nov 2026): no Owed card. */}
-            {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} />}
+            {seesOwed && urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} />}
             {/* rules_global.home_layout point 5: no separate Today’s transactions button any more (ROW or LATEST above). */}
             {/* layout_v2 point 10 (V2-3b): no My money button here; the Money slot of the bar opens it. */}
             {/* Last in the Home stack (wiring, 1 and 2 Dec 2026). */}
@@ -470,7 +476,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
 
   const sidebar = layout.mode === "sidebar";
   // Two columns (Owed 2/3, transactions 1/3) only when the row has at least HOME_TWO_COLUMN_MIN_PX.
-  const twoColumns = sidebar && urgent.length > 0 && lowerWidth >= HOME_TWO_COLUMN_MIN_PX;
+  const twoColumns = sidebar && seesOwed && seesToday && urgent.length > 0 && lowerWidth >= HOME_TWO_COLUMN_MIN_PX;
   return (
     // Money on wide screens uses equal-width digits (wide_layout.sizes), so the whole page is tabular-nums.
     <PosPage wide rail={!sidebar} className="flex flex-col gap-5 tabular-nums">
@@ -482,10 +488,10 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
       {/* rules_global.wide_v2 HOME ROW (owner 23 Dec 2026): Sell and Money spent directly under the title, above the setup
           card, so they are in the window at once; they do not wait for the figures. The same width and height; Sell is the
           primary look, Money spent the secondary; both 64px high. Without record_expenses Sell keeps its half. */}
-      <div data-home-actions="" className="grid grid-cols-2 gap-4">
-        <SellButton wide onNavigate={onNavigate} className="h-16" />
+      {(sells || recordsSpent) && <div data-home-actions="" className="grid grid-cols-2 gap-4">
+        {sells && <SellButton wide onNavigate={onNavigate} className="h-16" />}
         {recordsSpent && <SpentButton wide onNavigate={onNavigate} className="h-16 whitespace-nowrap" />}
-      </div>
+      </div>}
       {topNote}
       {noticeLine}
       {setupCard}
@@ -494,13 +500,13 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
           <div data-home-row-1="" className="flex flex-col empty:hidden">
             <MoneyLeftBlock seesSpent={seesSpent} seesToday={seesToday} data={data} hidden={hidden} onToggleHidden={toggleHidden} wide />
           </div>
-          <StockNotice wide slim attention={data.stock} onNavigate={onNavigate} />
+          {seesItems && <StockNotice wide slim attention={data.stock} onNavigate={onNavigate} />}
           <Uncounted data={data} />
           {/* Row 2: Owed to you; row 3: Today's transactions full width (wiring 22 Home, 21 Nov 2026: five-digit
               amounts do not fit beside the Owed card at 17px). Nobody owes: the table is the only card. */}
           <div ref={lowerRef} data-home-row-2="" data-columns={twoColumns ? 2 : 1} className={twoColumns ? "grid min-h-[240px] grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-stretch gap-5" : "flex flex-col gap-5"}>
-            {urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} wide />}
-            {twoColumns ? (
+            {seesOwed && urgent.length > 0 && <OwedCard data={data} hidden={hidden} urgent={urgent} onNavigate={onNavigate} onWhatsApp={onWhatsApp} wide />}
+            {!seesToday ? null : twoColumns ? (
               <div data-home-transactions-slot="" className="relative min-w-0">
                 <TransactionsCard seesSpent={seesSpent} rows={data.table ?? null} hidden={hidden} onNavigate={onNavigate} layout={layout} rail={!sidebar} narrow />
               </div>

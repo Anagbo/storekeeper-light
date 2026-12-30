@@ -49,7 +49,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   [POS_ROUTES.EditItem]: "edit_items",
   [POS_ROUTES.HowMuchIsItem]: "edit_items",
   [POS_ROUTES.UploadItems]: "edit_items",
-  [POS_ROUTES.UploadStock]: "edit_items",
+  [POS_ROUTES.UploadStock]: "upload_stock",
   [POS_ROUTES.YourStarterList]: "edit_items",
   [POS_ROUTES.YourStarterListGrouped]: "edit_items",
   [POS_ROUTES.HowDoYouWantToSell]: "edit_items",
@@ -78,6 +78,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   [POS_ROUTES.TodaysTransactions]: "view_today",
   [POS_ROUTES.MyItems]: "view_items",
   [POS_ROUTES.Customers]: "manage_customers",
+  [POS_ROUTES.CustomerSignature]: "manage_customers",
   [POS_ROUTES.StockArrived]: "receive_stock"
 });
 

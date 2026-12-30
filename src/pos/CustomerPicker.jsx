@@ -6,6 +6,7 @@ import { displayName } from "../lib/displayName.js";
 import { effectiveLevelId } from "../lib/itemPrice.js";
 import { formatGhs } from "../lib/money.js";
 import { hasSearchText, matchesSearch } from "../lib/searchMatch.js";
+import { useCan } from "../sync/role.js";
 import { posText as t } from "./i18n.js";
 import { AddButton, TickBadge, useTaskColumn } from "./PosComponents.jsx";
 import { SectionHeading } from "./ScreenHeader.jsx";
@@ -115,6 +116,7 @@ function sheetPeople(customers, levels) {
 // people scroll between the search and New person.
 export default function CustomerPicker({ picker, query, onQuery, selectedId = null, pinnedId = null, levels = null, onSelect, onNew, compact = false, underSearch = null, fill = false }) {
   const { customers, loading, error } = picker;
+  const addsPeople = useCan("manage_customers");
   const filteredCustomers = useMemo(() => {
     // The same rule as 32: case and spaces ignored, name or phone.
     if (hasSearchText(query)) return customers.filter((customer) => matchesSearch(query, customer.name, customer.phone));
@@ -150,7 +152,7 @@ export default function CustomerPicker({ picker, query, onQuery, selectedId = nu
       {fill ? <div data-people-scroll="" className="-m-1 min-h-0 flex-1 overflow-y-auto p-1">{people}</div> : people}
       {error && <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{error}</p>}
       {/* rules_global.button_system.open_text_sweep: "+ New person" is the add look on every path. */}
-      <AddButton onClick={onNew} className={fill ? "shrink-0 max-w-60" : ""}>{t("credit.newPerson")}</AddButton>
+      {addsPeople && <AddButton onClick={onNew} className={fill ? "shrink-0 max-w-60" : ""}>{t("credit.newPerson")}</AddButton>}
     </>
   );
 }

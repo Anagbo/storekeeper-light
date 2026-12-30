@@ -363,6 +363,7 @@ export function StockOnCredit({ params, onBack, onUpdateParams, onSaveExpense })
 
 export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = null }) {
   const receivesStock = useCan("receive_stock");
+  const pays = useCan("record_expenses");
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [editing, setEditing] = useState(null);
   const wideDialog = useWideDialogs();
@@ -441,7 +442,7 @@ export function YouOweSuppliers({ onBack, onNavigate, onPay, onSaveSupplier = nu
                 wording="supplier"
                 onEdit={onSaveSupplier ? () => setEditing(supplier) : undefined}
                 editLabel={t("supplier.editAria", { name })}
-                action={{ label: t("supplier.pay"), ariaLabel: t("supplier.payAria", { name }), icon: Wallet, outlined: true, onClick: () => { setSelectedSupplier(supplier); setAmount((supplier.balancePesewas / 100).toFixed(2)); setPaidWith("cash"); setError(""); } }}
+                action={pays && { label: t("supplier.pay"), ariaLabel: t("supplier.payAria", { name }), icon: Wallet, outlined: true, onClick: () => { setSelectedSupplier(supplier); setAmount((supplier.balancePesewas / 100).toFixed(2)); setPaidWith("cash"); setError(""); } }}
                 phone={supplier.phone}
                 callLabel={t("supplier.call", { name })}
               />

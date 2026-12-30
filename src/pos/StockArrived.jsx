@@ -133,8 +133,11 @@ export default function StockArrived({ params = {}, onBack, onSaved, onUpload, o
   const showCost = useCan("set_costs");
   // A new selling price is an item edit (cost_price_check rule 1): edit_items too.
   const showPrice = useCan("edit_items");
-  // A file has new prices too: both rights. A locked phone has not the first.
-  const mayUpload = useCan("receive_stock") && showPrice;
+  // Upload stock is a right of its own (upload_stock; capabilities.js has the rule for an older server). A locked phone
+  // has it not.
+  const uploads = useCan("upload_stock");
+  const receives = useCan("receive_stock");
+  const mayUpload = uploads && receives;
   const { mode, wide } = useLayoutContext();
   const first = wide ? FIRST_STOCK_TILES.wide : FIRST_STOCK_TILES.phone;
   const [limit, setLimit] = useState(first);

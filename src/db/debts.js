@@ -295,6 +295,7 @@ export async function recordCreditSale({
   attemptId,
   now = Date.now()
 }) {
+  assertCan("sell");
   const cleanName = name.trim();
   const cleanPhone = phone.trim();
   const cleanNote = note.trim() || "Sale";
@@ -647,6 +648,7 @@ export async function recordCreditSale({
 }
 
 export async function recordDebtCollection({ debtId, parts, attemptId, now = Date.now() }) {
+  assertCan("take_debt_payment");
   if (!debtId) throw new TypeError("A debt is required to record a collection.");
   const { normalizedParts, totalPesewas } = normalizeCollectionParts(parts);
   // Read from the raw parts: normalizing keeps only method and amount (F1).

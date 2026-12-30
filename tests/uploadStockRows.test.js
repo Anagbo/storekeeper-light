@@ -103,7 +103,7 @@ test("a date that is refused says the words of a failed save", () => {
 
 test("Upload stock needs both rights", () => {
   const open = (...rights) => screenAllowed({ current: POS_ROUTES.UploadStock, params: {} }, (name) => rights.includes(name));
-  assert.deepEqual([open("edit_items", "receive_stock"), open("edit_items"), open("receive_stock"), open()], [true, false, false, false]);
+  assert.deepEqual([open("upload_stock", "receive_stock"), open("upload_stock"), open("receive_stock"), open("edit_items", "receive_stock"), open()], [true, false, false, false, false]);
 });
 
 test("Back keeps the lines typed on Stock arrived, and Done keeps them for the next time it opens", () => {

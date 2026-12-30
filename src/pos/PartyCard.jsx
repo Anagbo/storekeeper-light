@@ -3,6 +3,7 @@ import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
 import { localDateString } from "../utils/installments.js";
 import { hasUsablePhone } from "../lib/phoneNumber.js";
+import { useCan } from "../sync/role.js";
 import { posText as t } from "./startTexts.js";
 import { AddButton, PosStatusTag } from "./PosComponents.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
@@ -105,7 +106,10 @@ export function PartyCard({
 }) {
   const shown = displayName(name);
   const callHref = callAnyNumber ? telHrefFor(phone) : callHrefFor(phone);
-  const ActionIcon = action.icon;
+  // No action (a person who may only look): Call alone takes its place with its word, and nothing at all leaves no row.
+  const ActionIcon = action?.icon;
+  const callAlone = !action && !whatsapp?.onClick && !extra;
+  const mainPlace = `flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-control border-2 border-transparent px-4 text-lg font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`;
   // rules_global.owed_redesign, CUSTOMER CARDS (21 Dec 2026), phone: the tag is on the name's row, 12px
   // after the name, centred with it and the amount; it drops under the name only when the two do not fit.
   // The amount keeps its own column, so it never moves under the name. A date (46) has its own line.
@@ -159,10 +163,10 @@ export function PartyCard({
   return (
     <Frame {...rest} className={`flex min-w-0 ${wide ? "flex-row items-center gap-4" : "flex-col gap-3"} ${framed ? "rounded-[20px] border border-edge bg-white p-4" : ""}`}>
       {wide ? <div className="min-w-0 flex-1">{top}</div> : top}
-      <div className={`flex min-w-0 ${wide ? "shrink-0 gap-3" : "gap-2"} ${cardWide ? "mt-auto justify-end" : ""}`}>
-        <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`flex ${wide ? "h-12 w-40 shrink-0" : cardWide ? "h-[52px] w-48 shrink-0" : "h-[52px] min-w-0 flex-1"} items-center justify-center gap-2 rounded-control border-2 border-transparent px-4 text-lg font-button ${action.outlined ? SECONDARY_TINT : "bg-primary text-on-primary"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
+      {(action || whatsapp?.onClick || callHref || extra) && <div className={`flex min-w-0 ${wide ? "shrink-0 gap-3" : "gap-2"} ${cardWide ? "mt-auto justify-end" : ""}`}>
+        {action && <button type="button" aria-label={action.ariaLabel} onClick={action.onClick} className={`${mainPlace} ${action.outlined ? SECONDARY_TINT : "bg-primary text-on-primary"}`}>
           {ActionIcon && <ActionIcon size={22} aria-hidden="true" className="shrink-0" />}{action.label}
-        </button>
+        </button>}
         {/* rules_global.whatsapp_links: a button that calls the shared opener (src/lib/openWhatsApp.js). */}
         {whatsapp?.onClick && (
           <button type="button" onClick={whatsapp.onClick} aria-label={whatsapp.label} className={`${SQUARE}${wide ? " h-12! w-12!" : ""}`}>
@@ -170,13 +174,13 @@ export function PartyCard({
           </button>
         )}
         {callHref && (
-          <a href={callHref} aria-label={callLabel} className={`${SQUARE}${wide ? " h-12! w-12!" : ""}`}>
-            <Phone size={22} aria-hidden="true" />
+          <a href={callHref} aria-label={callLabel} className={callAlone ? `${mainPlace} ${SECONDARY_TINT}` : `${SQUARE}${wide ? " h-12! w-12!" : ""}`}>
+            <Phone size={22} aria-hidden="true" />{callAlone && t("collect.call")}
           </a>
         )}
-        {!callHref && reserveCall && <span data-call-slot="" aria-hidden="true" className="h-[52px] w-[52px] shrink-0" />}
+        {!callHref && reserveCall && action && <span data-call-slot="" aria-hidden="true" className="h-[52px] w-[52px] shrink-0" />}
         {extra}
-      </div>
+      </div>}
     </Frame>
   );
 }
@@ -190,6 +194,10 @@ export function PartyCard({
 export function PersonRow({ name, amountPesewas, dueDate, today, wording = "person", phone, onOpen, onCollect, collectLabel, onWhatsApp, onAddContact, wide = false, collectOutlined = false, maskedAmount = null, tagsBelow = false, levelTag = null, ...rest }) {
   const shown = displayName(name);
   const saved = hasSavedPhone(phone);
+  // Collect and the reminder (it saves an event) are take_debt_payment, the contact is manage_customers: every owner and
+  // salesperson has both; the owner who may only look has neither.
+  const collects = useCan("take_debt_payment");
+  const addsContact = useCan("manage_customers");
   return (
     <PartyCard
       framed={false}
@@ -206,12 +214,12 @@ export function PersonRow({ name, amountPesewas, dueDate, today, wording = "pers
       dueDate={dueDate}
       today={today}
       wording={wording}
-      action={{ label: t("home.collect"), ariaLabel: collectLabel ?? t("home.collectPayment", { name: shown }), icon: Banknote, outlined: collectOutlined, onClick: onCollect }}
-      whatsapp={saved ? { onClick: onWhatsApp, label: t("home.whatsappCustomer", { name: shown }), icon: <WhatsAppIcon size={24} /> } : null}
+      action={collects ? { label: t("home.collect"), ariaLabel: collectLabel ?? t("home.collectPayment", { name: shown }), icon: Banknote, outlined: collectOutlined, onClick: onCollect } : null}
+      whatsapp={saved && collects ? { onClick: onWhatsApp, label: t("home.whatsappCustomer", { name: shown }), icon: <WhatsAppIcon size={24} /> } : null}
       phone={phone}
       callAnyNumber
       callLabel={t("home.callCustomer", { name: shown })}
-      extra={saved ? null : (
+      extra={saved || !addsContact ? null : (
         // open_text_sweep (17 Nov 2026): "+ Add contact" is the add look, beside Collect.
         <AddButton onClick={onAddContact} aria-label={t("contact.addFor", { name: shown })} className="w-auto! shrink-0 px-3!">
           {t("contact.add")}

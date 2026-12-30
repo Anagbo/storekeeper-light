@@ -627,6 +627,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
   // Undo after a payment is correct_debts: without it (a salesperson) there is no Undo and the receipt
   // does not wait for it.
   const canUndo = useCan("correct_debts");
+  const managesCustomers = useCan("manage_customers");
   const [undoSeconds, setRemainingSeconds] = useState(() => Math.max(0, Math.ceil((result.undoExpiresAt - Date.now()) / 1000)));
   const remainingSeconds = canUndo ? undoSeconds : 0;
   const [busy, setBusy] = useState(false);
@@ -704,7 +705,7 @@ export function PaymentReceived({ params, onHome, onNavigate, onSaveCustomerCont
     </PosSecondaryButton>
   );
   const done = <PosPrimaryButton type="button" onClick={onHome} className="h-[68px] min-h-0 rounded-[20px] text-2xl">{t("collect.done")}</PosPrimaryButton>;
-  const addPhoneButton = receiptsOn && !receiptPhone && !undone && (
+  const addPhoneButton = managesCustomers && receiptsOn && !receiptPhone && !undone && (
     <AddButton data-add-phone="" onClick={() => setContactEditorOpen(true)} className="mt-1">
       {t("collect.addPhoneForReceipt")}
     </AddButton>
@@ -810,6 +811,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   // Corrections are correct_debts, Add to debt is add_manual_debt (a salesperson has neither).
   const canCorrect = useCan("correct_debts");
   const canAddDebt = useCan("add_manual_debt");
+  // Collect and the reminder; the contact and the signature. Every owner and salesperson has both rights, the owner who
+  // may only look (viewer) has neither: his page has Call, the record and what happened.
+  const collects = useCan("take_debt_payment");
+  const managesCustomers = useCan("manage_customers");
   // WIDE PERSON GRID (wiring 29 and 43): three columns on the wide page; two in the pane from 1024 (layout.js, the
   // breakpoint of the wide My money). Below that two 200px columns do not fit and the pane is the phone's arrangement.
   const { wide, wideMyMoney } = useLayoutContext();
@@ -1046,7 +1051,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
   );
   // Beside Collect: Reminder (29) and Call. 43 has the wide WhatsApp reminder above; in the grid it takes Reminder's cell.
   const actionClass = grid ? GRID_ACTION_BUTTON : ACTION_BUTTON;
-  const reminderButton = data && !isLate && reminderControl({
+  const reminderButton = collects && data && !isLate && reminderControl({
     label: "Reminder",
     ariaLabel: `WhatsApp reminder for ${displayName(data.name)}`,
     className: `${actionClass} ${ACTION_SECONDARY}`,
@@ -1056,10 +1061,10 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
     ? <a href={`tel:${phone}`} className={`${actionClass} ${ACTION_SECONDARY}`}>
         <Phone size={26} aria-hidden="true" /><span>{t("collect.call")}</span>
       </a>
-    : !embedded && <button type="button" disabled aria-disabled="true" className={`${actionClass} cursor-not-allowed border-transparent bg-[#E2E8F0] text-[#64748B]`}>
+    : collects && !embedded && <button type="button" disabled aria-disabled="true" className={`${actionClass} cursor-not-allowed border-transparent bg-[#E2E8F0] text-[#64748B]`}>
         <Phone size={26} aria-hidden="true" /><span>{t("collect.call")}</span>
       </button>;
-  const lateReminder = isLate && reminderText && reminderControl({
+  const lateReminder = collects && isLate && reminderText && reminderControl({
     label: t("collect.remindOnWhatsApp"),
     className: grid
       ? `${actionClass} ${ACTION_SECONDARY}`
@@ -1069,7 +1074,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       ? <><WhatsAppIcon size={26} /><span className="min-w-0 max-w-32 text-balance">{t("collect.remindOnWhatsApp")}</span></>
       : <><WhatsAppIcon /> {t("collect.remindOnWhatsApp")}</>
   });
-  const collectButton = data && (
+  const collectButton = collects && data && (
     <button type="button" disabled={data.balancePesewas <= 0 || !data.debt?.id} onClick={() => onCollect({ ...data.debt, customerName: data.name })} className={`${actionClass} ${ACTION_PRIMARY}`}>
       <Banknote size={26} aria-hidden="true" /><span>{t("collect.collect")}</span>
     </button>
@@ -1081,7 +1086,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
       Correct balance
     </PosSecondaryButton>
   );
-  const editContactButton = embedded && (
+  const editContactButton = managesCustomers && embedded && (
     <PosSecondaryButton type="button" onClick={() => setContactEditorOpen(true)} className={grid ? "w-full" : "mt-2 w-full"}>
       <UserRoundPen size={20} aria-hidden="true" />{t("collect.editContact")}
     </PosSecondaryButton>
@@ -1124,7 +1129,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               <strong className="line-clamp-2 break-words text-[22px] font-name leading-tight">{displayName(data.name)}</strong>
               {data.ghanaCardNumber && <span className="text-[17px] text-slate-800">{t("collect.customerId", { number: maskGhanaCard(data.ghanaCardNumber) })}</span>}
             </span>
-            {!embedded && (
+            {!embedded && managesCustomers && (
               <button type="button" onClick={() => setContactEditorOpen(true)} className={`shrink-0 rounded-xl border-2 border-transparent ${SECONDARY_TINT} px-2 py-2 text-[17px] font-button`}>
                 <UserRoundPen size={20} className="mx-auto" aria-hidden="true" />{t("collect.editContact")}
               </button>
@@ -1169,12 +1174,12 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               {/* Action buttons (wiring 29 and 43): one row that never wraps at 340px and wider, icon above
                   the label, 48px or taller. 29: Collect | WhatsApp | Call. 43: Collect | Call. Call is greyed
                   and disabled without a valid phone (D3: in the pane it is left out, no empty column). */}
-              <div data-row="debtor-actions" className={`grid gap-2 ${embedded ? "" : "sm:gap-3 "}${ACTION_COLUMNS[actionCount]}`}>
+              {actionCount > 0 && <div data-row="debtor-actions" className={`grid gap-2 ${embedded ? "" : "sm:gap-3 "}${ACTION_COLUMNS[actionCount]}`}>
                 {collectButton}
                 {reminderButton}
                 {callButton}
-              </div>
-              {!isLate && lastReminderLine}
+              </div>}
+              {!lateReminder && lastReminderLine}
               {/* Wiring 29/43 (16 Nov 2026): "Show {Name} the record" under the Last reminder line opens 73,
                   look-only, for the customer to read. */}
               {showRecordButton}
@@ -1267,7 +1272,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
               <LimitedList rows={data.history} resetKey={data.customerId}>{(shownRows) => (
               <ul className="flex min-w-0 flex-col gap-2.5">
                 {shownRows.map((event) => {
-                  const signature = !event.signed && event.transactionId && event.signatureRequired ? (
+                  const signature = managesCustomers && !event.signed && event.transactionId && event.signatureRequired ? (
                     <AddButton plus={false} onClick={() => onNavigate("CustomerSignature", { transactionId: event.transactionId })}>
                       {t("creditRow.getSignature")}
                     </AddButton>
@@ -1301,7 +1306,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
           )}
         </>
       )}
-      {contactEditorOpen && data && (
+      {managesCustomers && contactEditorOpen && data && (
         <CustomerContactEditor
           customer={data}
           onClose={() => setContactEditorOpen(false)}

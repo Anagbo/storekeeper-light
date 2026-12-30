@@ -60,6 +60,8 @@ const TEXTS = {
   "home.collectPayment": "Collect payment from {name}",
   "home.whatsappCustomer": "WhatsApp {name}",
   "home.callCustomer": "Call {name}",
+  // Also on a debtor's page (29, 43).
+  "collect.call": "Call",
   "home.transactionsLink": "Today’s transactions",
   "home.seeAll": "See all",
   "home.moreSeeAll": "+{count} more · See all",

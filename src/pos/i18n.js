@@ -891,7 +891,6 @@ addTexts({
   "collect.notSet": "date not set",
   "collect.collect": "Collect",
   "collect.whatsapp": "WhatsApp",
-  "collect.call": "Call",
   "collect.paymentHistory": "Payment history",
   "collect.noPaymentHistory": "No payments recorded yet.",
   "collect.customerId": "ID {number}",

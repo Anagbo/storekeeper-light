@@ -1,5 +1,6 @@
 import { db } from "./db.js";
 import { addThing, updateThing } from "./envelope.js";
+import { assertCan } from "./ownerOnly.js";
 import { createId, isRecordId } from "../lib/ids.js";
 
 // nameLower is a search aid only (target-data-model.md section 4): never a key. Two people may share
@@ -56,4 +57,11 @@ export async function upsertCustomer({
   };
   await addThing(database.customers, newCustomer);
   return newCustomer;
+}
+
+// A person saved by itself, from Customers or the customer sheet of Sell. A person made with a credit sale or a debt
+// belongs to that save and its right.
+export async function saveCustomer(person) {
+  assertCan("manage_customers");
+  return upsertCustomer(person);
 }

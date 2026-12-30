@@ -153,6 +153,9 @@ export default function MyMoney({
   const canViewProfit = useCan("view_profit");
   const showProfit = canViewProfit && Boolean(report?.showProfit);
   const showCombinedProfit = canViewProfit && shownCombined?.showProfit === true;
+  const setsCosts = useCan("set_costs");
+  const seesOwed = useCan("view_owed");
+  const seesSuppliers = useCan("view_suppliers");
   // The profit block (one shop or All shops): the counted card only when N is at least 1, and the
   // Estimated profit figure ({ amount, method }) from rules_global.blended_profit.
   const items = allShops ? shownCombined?.itemProfit ?? null : (report?.itemProfit?.countedLines > 0 ? report.itemProfit : null);
@@ -315,7 +318,7 @@ export default function MyMoney({
                     <>
                       <p className="text-helper font-body leading-snug text-[#475569]">{t("money.profitGuess")}</p>
                       {/* Wiring 33 PROFIT COST BUTTON: one shop only, while a current item in the period has no cost. */}
-                      {!allShops && report.profitDetails?.canAddCosts && <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>}
+                      {!allShops && setsCosts && report.profitDetails?.canAddCosts && <PosSecondaryButton type="button" data-add-costs="" onClick={() => onNavigate("MyItems")} className={`mt-1 ${w("w-full max-w-[240px]", "w-full")}`}>{t("money.addCosts")}</PosSecondaryButton>}
                     </>
                   )}
                 </section>
@@ -343,19 +346,21 @@ export default function MyMoney({
               period={isButtonPeriod ? capitalize(periodWords) : rangeDates}
               hidden={hidden}
               wide={wide}
-              onAddCost={(itemId) => { setDetailsOpen(false); onNavigate("EditItem", { itemId }); }}
+              onAddCost={setsCosts ? (itemId) => { setDetailsOpen(false); onNavigate("EditItem", { itemId }); } : null}
               onClose={() => setDetailsOpen(false)}
             />
           );
 
           // (6) Balances right now: they do not change with the period. Not in All shops (part 2): they,
           // Where the money went and Sales by seller belong to one shop.
-          const tilesEl = !allShops && (
-          <div data-tiles="" className={`grid min-w-0 ${w("grid-cols-1 gap-5", "grid-cols-2 gap-2")}`}>
-            {[
-              ["PeopleWhoOweYou", "money.owedToYou", report.debtPesewas, "money.seeWho"],
-              ["YouOweSuppliers", "money.supplierBalances", report.supplierBalancePesewas, "money.seeList"]
-            ].map(([route, label, pesewas, link]) => wide ? (
+          // Each only with the right to open what it leads to; one alone is as wide as the row.
+          const tiles = [
+            seesOwed && ["PeopleWhoOweYou", "money.owedToYou", report?.debtPesewas, "money.seeWho"],
+            seesSuppliers && ["YouOweSuppliers", "money.supplierBalances", report?.supplierBalancePesewas, "money.seeList"]
+          ].filter(Boolean);
+          const tilesEl = !allShops && tiles.length > 0 && (
+          <div data-tiles="" className={`grid min-w-0 ${w("grid-cols-1 gap-5", tiles.length > 1 ? "grid-cols-2 gap-2" : "gap-2")}`}>
+            {tiles.map(([route, label, pesewas, link]) => wide ? (
               // Wide (D7, wide_v2 F): a white card with the label, then the amount and a 160px outlined button beside it (under it when they do not fit); the whole card opens the screen too.
               <div key={route} data-link-card={route} onClick={() => onNavigate(route)} className="amount-fit-container flex min-w-0 cursor-pointer flex-col gap-3 rounded-[18px] border border-edge bg-white p-[25px] text-slate-950">
                 <CardTitle as="span">{t(label)}</CardTitle>

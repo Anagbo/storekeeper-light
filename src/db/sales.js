@@ -47,6 +47,7 @@ export async function recordCashSale({
   attemptId,
   now = Date.now()
 }) {
+  assertCan("sell");
   const items = withPriceLevel(normalizeSaleItems(saleItems), priceLevelId);
   if (!Number.isSafeInteger(amountPesewas) || amountPesewas <= 0) {
     throw new TypeError("Sale amount must be a positive whole-pesewa amount.");

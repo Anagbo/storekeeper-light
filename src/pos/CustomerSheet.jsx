@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { db } from "../db/db.js";
-import { upsertCustomer } from "../db/customers.js";
+import { saveCustomer } from "../db/customers.js";
 import { customerLevels, mayBuyAt, ownLinesOutside } from "../lib/customerLevels.js";
 import { displayName } from "../lib/displayName.js";
 import { useCan } from "../sync/role.js";
@@ -128,7 +128,7 @@ export default function CustomerSheet({ sale, onChosen, onAsk, onLevel, onClose 
     setSaving(true);
     setFailed(false);
     try {
-      choose(await upsertCustomer(person));
+      choose(await saveCustomer(person));
     } catch (error) {
       console.error("Could not save the new customer.", error);
       setFailed(true);

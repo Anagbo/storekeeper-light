@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { upsertCustomer } from "../db/customers.js";
+import { saveCustomer } from "../db/customers.js";
 import { db } from "../db/db.js";
 import { isDeleted } from "../db/envelope.js";
 import { customerLevels } from "../lib/customerLevels.js";
@@ -146,7 +146,7 @@ export default function Customers({ onBack, onNavigate, onSaveCustomerContact, l
     setSaving(true);
     setFailed(false);
     try {
-      show((await upsertCustomer(entry))?.id);
+      show((await saveCustomer(entry))?.id);
     } catch (error) {
       console.error("Could not save the new customer.", error);
       setFailed(true);
