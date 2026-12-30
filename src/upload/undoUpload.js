@@ -21,8 +21,19 @@ import { undoNeeds } from "./undoRights.js";
 // and its events, an old price is a change like any other, and a delivery line is taken back with an opposite event
 // (correctDeliveryLine with 0). That event carries the uploadId, which tells every phone that the upload was undone.
 
-// Everything the plan looks at, each table read once for all rows.
-async function planNow(database, upload) {
+// What was sold of the watched items, and the ids of the records it was read from: { ids, milli }. Reading every sale is
+// most of the time of an undo, and the question has just done it. A record of transactions never changes (an event), so
+// with the same ids the sum of the question still stands; with any other id all sales are read again. The ids are read
+// first: a sale that is saved meanwhile is not among them.
+async function soldNow(database, watched, known) {
+  if (!watched.length) return { ids: new Set(), milli: new Map() };
+  const ids = new Set(await database.transactions.toCollection().primaryKeys());
+  if (known && known.ids.size === ids.size && [...ids].every((id) => known.ids.has(id))) return known;
+  return { ids, milli: await soldMilliFor(watched, database) };
+}
+
+// Everything the plan looks at, each table read once for all rows. knownSold: what soldNow gave for the question.
+async function planNow(database, upload, knownSold = null) {
   const stock = upload.kind === UPLOAD_KINDS.stock;
   const own = stock ? (await database.stockEvents.bulkGet(upload.stockEventIds)).filter(Boolean) : [];
   // The items whose stock and sales matter: of an items file only the new ones.
@@ -32,14 +43,15 @@ async function planNow(database, upload) {
   const events = await Promise.all(watched.map((productId) => database.stockEvents.where("productId").equals(productId).toArray()));
   const products = new Map((await database.products.bulkGet(productIds)).filter(Boolean).map((item) => [item.id, item]));
   const levelPrices = upload.createdItemIds.length ? await database.itemPrices.toArray() : [];
+  const sold = await soldNow(database, watched, knownSold);
   const plan = planUndo({
     upload, products,
     eventsOf: new Map(watched.map((productId, index) => [productId, events[index]])),
-    sold: watched.length ? await soldMilliFor(watched, database) : new Map(),
+    sold: sold.milli,
     levelPriced: new Set(levelPrices.filter((price) => !isDeleted(price)).map(({ productId }) => productId)),
     mayCost: can("set_costs")
   });
-  return { plan, products };
+  return { plan, products, sold };
 }
 
 // Correcting a delivery is the owner's: on a shared phone nobody else may be chosen (assertMayCorrect, src/db/stock.js).
@@ -55,12 +67,13 @@ async function uploadToUndo(database, uploadId) {
   return upload;
 }
 
-// The numbers of the question: { ok: true, shopId, uploadId, goBack, stay } or { ok: false, problem }.
+// The numbers of the question: { ok: true, shopId, uploadId, goBack, stay, sold } or { ok: false, problem }. sold is only
+// for undoUpload (soldNow).
 export async function askUndo({ uploadId }, database = currentShopDatabase()) {
   const shop = resolveDatabase(database);
   try {
-    const { plan: { goBack, stay } } = await planNow(shop, await uploadToUndo(shop, uploadId));
-    return { ok: true, shopId: (await getMeta(shop)).shopId, uploadId, goBack, stay };
+    const { plan: { goBack, stay }, sold } = await planNow(shop, await uploadToUndo(shop, uploadId));
+    return { ok: true, shopId: (await getMeta(shop)).shopId, uploadId, goBack, stay, sold };
   } catch (error) {
     return { ok: false, problem: problemOf(error) };
   }
@@ -91,7 +104,7 @@ export async function undoUpload({ question, attemptId, now = Date.now() }, data
       const meta = (await shop.meta.get(META_KEY)) ?? (await getMeta(shop));
       if (shopId !== meta.shopId) refuse(SAVE_CODES.otherShop);
       const upload = await uploadToUndo(shop, uploadId);
-      const { plan, products } = await planNow(shop, upload);
+      const { plan, products } = await planNow(shop, upload, question.sold);
       if (!plan.goBack || plan.goBack !== goBack || plan.stay !== stay) refuse(UNDO_CODES.otherNumbers, { goBack: plan.goBack, stay: plan.stay });
 
       // Later than the upload, also when the clock of the phone went back: the later time wins on every phone.

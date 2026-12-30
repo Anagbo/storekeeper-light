@@ -70,6 +70,15 @@ async function seedShop({ items, sales }) {
     const result = await (kind === "stock" ? saveStockUpload(input) : saveItemsUpload(input));
     return { readIn, savedIn: performance.now() - saving, result };
   };
+  // The question and the undo of the upload that was just saved (rules_global.upload_undo).
+  window.undoLast = async (uploadId) => {
+    const { askUndo, undoUpload } = await import("./src/upload/undoUpload.js");
+    const start = performance.now();
+    const question = await askUndo({ uploadId });
+    const asked = performance.now();
+    const answer = question.ok ? await undoUpload({ question, attemptId: crypto.randomUUID() }) : question;
+    return { askedIn: asked - start, undoneIn: performance.now() - asked, counts: [question.goBack, question.stay], ok: answer.ok, problem: answer.problem };
+  };
   // What a stock save cannot do without: every sale read once. And the same delivery typed in Stock arrived, 20 lines.
   window.salesOnce = async (count) => {
     const { soldMilliFor } = await import("./src/db/onHand.js");
@@ -114,6 +123,27 @@ for (const what of ["newItems", "changedItems", "stock"]) {
       });
     });
   }
+}
+
+// Upload run 5, ITEM 7. Target: 500 rows undone in 6 s or less.
+for (const what of ["newItems", "changedItems", "stock"]) {
+  test(`undoing 500 rows: ${what}`, { skip, timeout: 300_000 }, async (t) => {
+    await withEdgeApp({ seeds: { shop: seedOf(2000) } }, async (app) => {
+      await app.open("shop", 390, 844);
+      await sleep(1000);
+      const times = { askedIn: [], undoneIn: [] };
+      for (let round = 0; round < ROUNDS; round += 1) {
+        await slow(app, 1);
+        const { result } = await app.evaluate(`window.upload("${what}", 500)`, 120_000);
+        assert.equal(result.ok, true, JSON.stringify(result));
+        await slow(app, RATE);
+        const { counts, ok, problem, ...took } = await app.evaluate(`window.undoLast("${result.uploadId}")`, 120_000);
+        assert.deepEqual([ok, counts], [true, [500, 0]], JSON.stringify(problem));
+        for (const [name, value] of Object.entries(took)) times[name].push(value);
+      }
+      t.diagnostic(`undo of ${what}, 500 rows, CPU ${RATE}x slower: question ${list(times.askedIn)} ms; undone ${list(times.undoneIn)} ms`);
+    });
+  });
 }
 
 test("the sales read once, and a typed delivery of 20 lines", { skip, timeout: 300_000 }, async (t) => {
