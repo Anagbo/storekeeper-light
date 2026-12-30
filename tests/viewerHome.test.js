@@ -1,0 +1,64 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import { textOf, walk } from "./helpers/renderJsx.js";
+import { freshShop, openAs } from "./helpers/roleApp.js";
+
+// Home of the owner who may only look, for now: today's Home without Sell, Collect, WhatsApp and Add contact. It opens
+// with no items, with two shops and without a network, on the phone, the rail and the sidebar.
+const realNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+const realFetch = globalThis.fetch;
+let app;
+
+afterEach(() => {
+  app?.restoreConsole();
+  if (realNavigator) Object.defineProperty(globalThis, "navigator", realNavigator);
+  globalThis.fetch = realFetch;
+});
+
+function offline() {
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: false, userAgent: "test" } });
+  globalThis.fetch = async () => { throw new TypeError("Failed to fetch"); };
+}
+
+const buttons = () => [...walk(app.view.tree)].filter((node) => node.type === "button" || (node.type === "a" && node.props?.href));
+const nameOf = (node) => String(node.props?.["aria-label"] ?? textOf(node)).trim();
+const CHANGES = /\bSell\b|Collect|WhatsApp|Add |New |contact|Money spent|Stock arrived|Upload|starter|Close|Set up/i;
+
+const SHOPS = {
+  "no items and nothing sold": async () => {},
+  "two shops": async (m, shopId) => {
+    const other = await m.shops.createShop("Tema");
+    await m.rememberShopAccounts([shopId, other.id], { userId: "u-1", role: "viewer" }, { replace: true });
+    await m.shops.openShop(shopId);
+  },
+  "without a network, with items, a sale and people who owe": async (m) => {
+    for (const name of ["Rice", "Beans"]) await m.products.createProduct({ name, pricePesewas: 1_000 });
+    await m.sales.recordCashSale({ amountPesewas: 5_000 });
+    await m.debts.recordCreditSale({ amountPesewas: 5_000, name: "Ama", phone: "0244123456" });
+    await m.debts.recordCreditSale({ amountPesewas: 9_000, name: "Kofi" });
+    offline();
+  }
+};
+
+for (const [name, seed] of Object.entries(SHOPS)) {
+  for (const width of [412, 768, 1280]) {
+    test(`Home of a viewer at ${width}, ${name}`, async () => {
+      const { m, shopId } = await freshShop();
+      await seed(m, shopId);
+      const queued = await m.db.outbox.count();
+      app = await openAs(m, shopId, "viewer", { width });
+      app.expectAtHome();
+      const shown = buttons().map(nameOf);
+      assert.deepEqual(shown.filter((label) => CHANGES.test(label)), [], shown.join(" | "));
+      // No row that is left with nothing in it.
+      for (const node of walk(app.view.tree)) {
+        if (node.props?.["data-home-actions"] !== undefined) assert.ok([...walk(node)].some((entry) => entry.type === "button"), "an empty row of buttons");
+      }
+      assert.match(app.text(), /today/i);
+      if (/people who owe/.test(name)) assert.match(app.text(), /Kofi/);
+      assert.deepEqual(app.errors, []);
+      assert.equal(await m.db.outbox.count(), queued, "nothing written");
+    });
+  }
+}
