@@ -81,7 +81,7 @@ const arrivalOf = (event) => (Number.isSafeInteger(event.arrivedAt) ? event.arri
 
 // rules_global.delivery_correction point 8a: the first line a corrected one replaced (correctionOf, link by
 // link), or the event itself. A link that is not on this phone ends the walk; a loop of links cannot hang it.
-function firstOriginal(event, byId) {
+export function firstOriginal(event, byId) {
   const seen = new Set();
   let first = event;
   while (first.correctionOf && !seen.has(first.id) && byId.has(first.correctionOf)) {

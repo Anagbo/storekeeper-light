@@ -10,8 +10,10 @@ import { can } from "../sync/role.js";
 import { deriveOnHand, stockEventProblem } from "../utils/derivedStock.js";
 import { MARK_CODES, OUTCOMES, SAVE_CODES, SAVE_NOTE_CODES } from "./codes.js";
 import { UPLOAD_KINDS } from "./format.js";
-import { keepOldValues } from "./oldValues.js";
+import { ITEM_FIELDS, itemSeal } from "./itemFields.js";
+import { keepOldValues, savedAtHere } from "./oldValues.js";
 import { checkAgain } from "./readUpload.js";
+import { assertMay, problemOf, refuse } from "./refusal.js";
 
 // Saves the checked rows of a file (readUpload.js): one transaction, all of it or nothing. Still no words:
 // { ok: true, kind, uploadId, savedAt, created, changed, arrived, deliveryId, notes } or { ok: false, problem },
@@ -26,38 +28,6 @@ import { checkAgain } from "./readUpload.js";
 //
 // Every record it makes or changes carries uploadId and uploadFingerprint as plain fields, so they travel inside
 // `payload` and `changes`, where the server keeps them.
-
-class UploadRefused extends Error {
-  constructor(code, details = {}) {
-    super(`The upload was not saved: ${code}.`);
-    this.name = "UploadRefused";
-    this.problem = { code, ...details };
-  }
-}
-
-const refuse = (code, details) => { throw new UploadRefused(code, details); };
-
-// Dexie wraps it: in a failed bulk write, or when the transaction could not be finished.
-const isStorageFull = (error) => Boolean(error) &&
-  (error.name === "QuotaExceededError" || isStorageFull(error.inner) || (error.failures ?? []).some(isStorageFull));
-
-const CODE_OF_ERROR = Object.freeze({
-  SaveAttemptMismatchError: SAVE_CODES.uploadIdUsed,
-  SaveTimeoutError: SAVE_CODES.timedOut,
-  SaveOutcomeUnknownError: SAVE_CODES.unknown
-});
-
-function problemOf(error) {
-  if (error instanceof UploadRefused) return error.problem;
-  if (isStorageFull(error)) return { code: SAVE_CODES.storageFull };
-  if (Object.hasOwn(CODE_OF_ERROR, error?.name)) return { code: CODE_OF_ERROR[error.name] };
-  console.error("The upload could not be saved.", error);
-  return { code: SAVE_CODES.failed };
-}
-
-function assertMay(...names) {
-  for (const needs of names) if (!can(needs)) refuse(SAVE_CODES.notAllowed, { needs });
-}
 
 // The same file was saved before: the newest record that says so, with the time it was given the fingerprint.
 function assertNotSavedBefore(records, savedAtOf, { fingerprint }, agreedUploadId) {
@@ -106,13 +76,20 @@ const checkedEvent = (event) => {
   return event;
 };
 
-const oldValuesOf = (item) => ({
-  productId: item.id,
-  pricePesewas: item.defaultPricePesewas ?? null,
-  costPesewas: item.cost_price_pesewas ?? null,
-  lowStockAtMilli: item.lowStockAtMilli ?? null,
-  trackStock: item.trackStock === true
-});
+// What the undo of a changed item needs: its values and the stamps of an earlier upload before this one, and `set`, the
+// values this one gives it (undoPlan.js). Without set_costs no cost is among them.
+function oldValuesOf(item, changes, mayCost) {
+  const fields = Object.entries(ITEM_FIELDS);
+  return {
+    productId: item.id,
+    ...Object.fromEntries(fields.map(([name, field]) => [name, item[field] ?? null])),
+    ...(!mayCost && { costPesewas: null }),
+    trackStock: item.trackStock === true,
+    uploadId: item.uploadId ?? null,
+    uploadFingerprint: item.uploadFingerprint ?? null,
+    set: Object.fromEntries(fields.filter(([, field]) => field in changes).map(([name, field]) => [name, changes[field]]))
+  };
+}
 
 // The one path of both kinds. `records({ stamp, products, byId, mayCost })` gives { added, edited, events,
 // deliveryId, costRows }; `needs` are the capabilities, `findBefore` looks for the same file.
@@ -141,8 +118,10 @@ async function saveUpload({ kind, read, uploadId, content, tables, now, needs, f
     await writeItemRecords(database, { meta, now, added, edited, events });
     await keepOldValues(database, {
       uploadId, kind, savedAt: now, deliveryId,
-      before: changed.map(({ current }) => ({ ...oldValuesOf(current), ...(!mayCost && { costPesewas: null }) })),
+      before: changed.map(({ current, changes }) => oldValuesOf(current, changes, mayCost)),
       createdItemIds: added.map(({ id }) => id),
+      // As they were saved, in the same order: the undo deletes a new item only when nobody changed it.
+      createdSeals: added.map(itemSeal),
       stockEventIds: events.map(({ id }) => id)
     });
     return {
@@ -205,7 +184,12 @@ export async function saveItemsUpload({ read, uploadId, ticked = [], leftOut = [
       content: { ticked: tickText(ticked), leftOut: rowText(leftOut) },
       tables: [shop.products, shop.stockEvents],
       needs: ["edit_items", ...(counts ? ["count_stock"] : [])],
-      findBefore: (products) => assertNotSavedBefore(products, (item) => item.fieldClock?.uploadFingerprint?.t ?? item.updatedAt, read, agreedUploadId),
+      // An undo gives an item the fingerprint of an earlier upload back, with the time of the undo: this phone knows
+      // when that upload was made.
+      async findBefore(products) {
+        const savedAt = await savedAtHere(shop);
+        assertNotSavedBefore(products, (item) => savedAt.get(item.uploadId) ?? item.fieldClock?.uploadFingerprint?.t ?? item.updatedAt, read, agreedUploadId);
+      },
       records({ stamp, mayCost, byId }) {
         const made = { added: [], edited: [], events: [], costRows: [] };
         for (const row of rows) {
@@ -259,7 +243,10 @@ export async function saveStockUpload({ read, uploadId, arrivedOn, ticked = [], 
         const productIds = [...new Set(read.rows.map(({ itemId }) => itemId).filter(Boolean))];
         // One request an item: anyOf walks the events one by one, which is much slower for a file of 500 items.
         held = (await Promise.all(productIds.map((productId) => shop.stockEvents.where("productId").equals(productId).toArray()))).flat();
-        assertNotSavedBefore(held, ({ createdAt }) => createdAt, read, agreedUploadId);
+        // Only the undo of an upload puts an uploadId on the event that takes a line back: a line corrected by hand
+        // still says that the file was uploaded.
+        const undone = new Set(held.filter(({ reversalOf, uploadId: undoneId }) => reversalOf && undoneId).map(({ reversalOf }) => reversalOf));
+        assertNotSavedBefore(held.filter(({ id }) => !undone.has(id)), ({ createdAt }) => createdAt, read, agreedUploadId);
       },
       async records({ stamp, mayCost, byId }) {
         const deliveryId = createId();

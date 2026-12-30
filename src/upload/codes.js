@@ -79,6 +79,23 @@ export const SAVE_CODES = Object.freeze({
   failed: "save_failed" // any other error
 });
 
+// Why an upload was not undone, besides the codes above. Nothing was undone.
+export const UNDO_CODES = Object.freeze({
+  gone: "undo_gone", // undone already, or no longer among the uploads this phone keeps
+  otherNumbers: "undo_other_numbers" // { goBack, stay } not the numbers the person saw: ask again with these
+});
+
+// Why a row of an upload stays as it is.
+export const STAY_CODES = Object.freeze({
+  sold: "sold", // a new item
+  tooFew: "too_few", // stock: more was sold since than would be left without these goods
+  counted: "counted", // counted or adjusted since; a new item: any stock record but its starting count
+  changed: "changed", // the item no longer has what the upload gave it, or is not counted any more
+  corrected: "corrected", // stock: the delivery line was corrected
+  deleted: "deleted",
+  notAllowed: "not_allowed" // only a cost would go back, and the person may not set costs
+});
+
 // Said about a file that was saved.
 export const SAVE_NOTE_CODES = Object.freeze({
   costsLeftOut: "costs_left_out" // { rows } the person may not set costs

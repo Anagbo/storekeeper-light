@@ -9,6 +9,7 @@ import { closeShop, deleteShop, openShop, withShopDatabase } from "../src/db/sho
 import { login, setApiUrl, setAuthFetch } from "../src/sync/auth.js";
 import { CAPABILITIES } from "../src/sync/capabilities.js";
 import { toWire } from "../src/sync/wire.js";
+import { itemSeal } from "../src/upload/itemFields.js";
 import { forgetOldValuesAfterSignIn, loadOldValues, OLD_VALUES_KEY } from "../src/upload/oldValues.js";
 import { buildBackup } from "../src/utils/backup.js";
 import { freshUploadShop, itemNamed, openAnotherShop, uploadItems, uploadStock, without } from "./helpers/uploadShop.js";
@@ -35,13 +36,19 @@ test("price, cost, warning and counting of before, and the ids of everything tha
   assert.deepEqual(kept, [
     {
       uploadId: items.uploadId, kind: "items", savedAt: items.savedAt, deliveryId: null,
-      before: [{ productId: milo.id, pricePesewas: 513, costPesewas: 437, lowStockAtMilli: 2000, trackStock: true }],
-      createdItemIds: [bread.id, gari.id], stockEventIds: await ids(items)
+      before: [{
+        productId: milo.id, pricePesewas: 513, costPesewas: 437, lowStockAtMilli: 2000, trackStock: true, uploadId: null, uploadFingerprint: null,
+        set: { pricePesewas: 600, costPesewas: 450, lowStockAtMilli: 3000 }
+      }],
+      createdItemIds: [bread.id, gari.id], createdSeals: [bread, gari].map(itemSeal), stockEventIds: await ids(items)
     },
     {
       uploadId: stock.uploadId, kind: "stock", savedAt: stock.savedAt, deliveryId: stock.deliveryId,
-      before: [{ productId: milo.id, pricePesewas: 600, costPesewas: 450, lowStockAtMilli: 3000, trackStock: true }],
-      createdItemIds: [], stockEventIds: await ids(stock)
+      before: [{
+        productId: milo.id, pricePesewas: 600, costPesewas: 450, lowStockAtMilli: 3000, trackStock: true, uploadId: items.uploadId, uploadFingerprint: bread.uploadFingerprint,
+        set: { costPesewas: 480 }
+      }],
+      createdItemIds: [], createdSeals: [], stockEventIds: await ids(stock)
     }
   ]);
   assert.deepEqual([kept[0].stockEventIds.length, kept[1].stockEventIds.length], [1, 2]);
@@ -80,9 +87,10 @@ test("without set_costs they are not given out and no old cost is kept", async (
   await uploadItems(["Milo,6,,,,"]);
   await without(shopId, "set_costs");
   assert.deepEqual(await loadOldValues(), []);
-  await uploadItems(["Milo,7,,,,"]);
+  await uploadItems(["Milo,7,4.90,,,"]);
   await without(shopId);
   assert.deepEqual((await loadOldValues()).map(({ before }) => before[0].costPesewas), [437, null]);
+  assert.deepEqual((await loadOldValues()).map(({ before }) => before[0].set), [{ pricePesewas: 600 }, { pricePesewas: 700 }]);
 });
 
 async function signIn(reply) {
