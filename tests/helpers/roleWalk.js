@@ -121,8 +121,10 @@ export function stops(role, [width]) {
     ["A debtor", async (app) => { if (!wide) await app.click("^Open Nana"); }],
     money && ["My money", (app) => app.tab("Money")],
     money && ["More details", wide ? side("MoreDetails") : (app) => app.click("^More details")],
+    // On the phone it is on Home; the owner who may only look has it in his menu.
     ["Today’s transactions", wide ? side("TodaysTransactions") : async (app) => {
-      await app.tab("Home");
+      if (role === "viewer") await app.openMenu();
+      else await app.tab("Home");
       await app.click("^Today’s transactions");
     }],
     ["Settings", wide ? side("SettingsProfitTools") : (app) => app.menuRow("Settings")]

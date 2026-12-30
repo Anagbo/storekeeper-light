@@ -3,7 +3,7 @@ import { isDeleted } from "./envelope.js";
 import { getPreference } from "./preferences.js";
 import { visitSaleBatches } from "./onHand.js";
 import { isRecordId } from "../lib/ids.js";
-import { can } from "../sync/role.js";
+import { can, isViewer } from "../sync/role.js";
 import { collectSaleReversals } from "../utils/derivedStock.js";
 import { recentSales } from "../utils/runOut.js";
 import { allocateStockBatches, collectSaleLines } from "../utils/stockBatches.js";
@@ -12,9 +12,10 @@ import { allocateStockBatches, collectSaleLines } from "../utils/stockBatches.js
 // screen keeps the result in memory while it is open.
 
 // May the person see what a delivery cost and earned? The same two rules as the profit on My money: the
-// capability, and the Settings switch that hides profit. The caller of loadStockBatches asks this.
+// capability, and the Settings switch that hides profit (not from the owner who may only look, rules_global.view_only_owner
+// point 6). The caller of loadStockBatches asks this.
 export async function canSeeBatchCosts() {
-  return can("view_profit") && (await getPreference("showEstimatedProfit", true)) !== false;
+  return can("view_profit") && (isViewer() || (await getPreference("showEstimatedProfit", true)) !== false);
 }
 
 function withoutCost(records, field) {

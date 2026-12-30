@@ -17,15 +17,17 @@ const START = {
   shops: 2, profit: true, offline: false, delay: 0, pageSize: 500,
   // items of each shop; big: the first shop sells for ₵1,234,567.00; costless: the shops whose items have no cost.
   items: 12, big: true, costless: [], empty: false,
+  // cost: what one of every item cost. costsSent: the costs are in the records also without the profit switch.
+  cost: 300, costsSent: false,
   // The pages of these shops do not come: after this many pages of a shop nothing is answered.
   stopAfter: null, stopShop: null
 };
 
-function recordsOf(shop, { at, items, big, costless, empty }) {
+function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne }) {
   const shopId = viewerShopId(shop);
   const own = { shopId, deviceId: "other-phone", actorId: "owner-1", v: 1 };
   const kept = (record, minutes = 0) => ({ ...record, ...own, createdAt: at - minutes * 60_000, updatedAt: at - minutes * 60_000 });
-  const cost = costless.includes(shop) ? null : 300;
+  const cost = costless.includes(shop) ? null : costOfOne;
   const things = [["shop", kept({ id: shopId, name: SHOP_NAMES[shop % SHOP_NAMES.length], country: "GH", currency: "GHS" }, 60)]];
   const events = [];
   const products = Array.from({ length: items }, (_, n) => kept(product({
@@ -99,7 +101,7 @@ export async function startViewerServer(rights, start = {}) {
     const shopId = searchParams.get("shopId");
     pages[shopId] = (pages[shopId] ?? 0) + 1;
     if (state.stopAfter !== null && shopId === viewerShopId(state.stopShop ?? 0) && pages[shopId] > state.stopAfter) return new Promise(() => {});
-    const page = server.pull({ shopId, since: Number(searchParams.get("since") ?? 0), limit: Math.min(state.pageSize, Number(searchParams.get("limit") ?? 500)), role: state.profit ? "owner" : "viewer" });
+    const page = server.pull({ shopId, since: Number(searchParams.get("since") ?? 0), limit: Math.min(state.pageSize, Number(searchParams.get("limit") ?? 500)), role: state.profit || state.costsSent ? "owner" : "viewer" });
     // The same server after a reload.
     return reply(200, { ...page, serverEpoch: "viewer-epoch" });
   });

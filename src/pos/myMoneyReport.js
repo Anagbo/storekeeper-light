@@ -11,6 +11,7 @@ import { estimatedProfitOf } from "../lib/blendedProfit.js";
 import { buildProfitDetails } from "./profitDetails.js";
 import { biggestFirst, salesByDay, salesBySeller, spentByCategory, tieToFigure } from "./myMoneyBreakdowns.js";
 import { currentActorId } from "../db/envelope.js";
+import { isViewer } from "../sync/role.js";
 import { SELLERS_KEY } from "../sync/sellerList.js";
 import { posText as t } from "./i18n.js";
 
@@ -200,7 +201,8 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     // Profit details: the items' names now, and whether Add cost can open each one.
     (async () => (database.products ? database.products.toArray() : []))().catch(() => [])
   ]);
-  const showProfit = profitSetting?.value !== false;
+  // Not for the owner who may only look: view_profit alone decides for him (rules_global.view_only_owner point 6).
+  const showProfit = isViewer() || profitSetting?.value !== false;
   // The four-week average is for This week only, never for another week or a picked range.
   const averageProfitPesewas = showProfit && periodObject.kind === "week" ? await loadAverageWeeklyProfit(current, database) : null;
   return {
