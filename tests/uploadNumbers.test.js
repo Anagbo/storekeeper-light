@@ -73,8 +73,8 @@ test("money is never a floating-point number: 0.1 + 0.2, 1.005, and every amount
   }
 });
 
-// The two files that write to the database (run 2); every other file here is the reader.
-const SAVES = ["oldValues.js", "saveUpload.js"];
+// The files of the save (run 2) and of the undo (run 5), which work with the database; every other file here is the reader.
+const SAVES = ["itemFields.js", "oldValues.js", "refusal.js", "saveUpload.js", "undoPlan.js", "undoUpload.js"];
 
 test("the reader never uses floats or the form's own number readers", () => {
   const folder = new URL("../src/upload/", import.meta.url);
@@ -83,7 +83,7 @@ test("the reader never uses floats or the form's own number readers", () => {
     assert.doesNotMatch(code, /parseFloat|toFixed|Math\.round|toPesewas|parseQuantityMilli|cleanQuantityText/, name);
     if (SAVES.includes(name)) continue;
     assert.doesNotMatch(code, /from "(?:\.\.\/(?!lib\/)|[^.])/, `${name}: only this folder and src/lib are imported`);
-    assert.doesNotMatch(code, /from "\.\/(?:saveUpload|oldValues)\.js"/, `${name}: the reader does not need the database`);
+    assert.doesNotMatch(code, /from "\.\/(?:itemFields|oldValues|refusal|saveUpload|undoPlan|undoUpload)\.js"/, `${name}: the reader does not need the database`);
   }
 });
 
