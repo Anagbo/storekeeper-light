@@ -17,7 +17,8 @@ import WideDialog, { useWideDialogs } from "./WideDialog.jsx";
 // question; the other questions keep sweep_30b point 33).
 // `pair`, `note`: the same file again (rules_global.upload_stock point 5). The second answer comes first and Stay, the main
 // button, last: on the phone under it, on wide beside it, at the right. `note` is a line under the question.
-export default function LeaveDraftDialog({ amountPesewas, question, note, leaveLabel, stayLabel, onStay, onLeave, onDismiss = onStay, narrowOnWide = false, pair = false }) {
+// `busy`: what was answered is being done (Undo this upload?, rules_global.upload_undo): both buttons wait.
+export default function LeaveDraftDialog({ amountPesewas, question, note, leaveLabel, stayLabel, onStay, onLeave, onDismiss = onStay, narrowOnWide = false, pair = false, busy = false }) {
   const stayRef = useRef(null);
   const leaveRef = useRef(null);
   const wideDialog = useWideDialogs();
@@ -47,12 +48,12 @@ export default function LeaveDraftDialog({ amountPesewas, question, note, leaveL
 
   // open_text_sweep (17 Nov 2026): the shared main and leave buttons (Leave goes without doing it), kept 60px.
   const stay = (
-    <PosPrimaryButton ref={stayRef} type="button" autoFocus onClick={onStay} className="min-h-[60px]!">
+    <PosPrimaryButton ref={stayRef} type="button" autoFocus disabled={busy} onClick={onStay} className="min-h-[60px]!">
       {stayLabel ?? t("leaveDraft.stay")}
     </PosPrimaryButton>
   );
   const leave = (
-    <LeaveButton ref={leaveRef} onClick={onLeave} className="min-h-[60px]!">
+    <LeaveButton ref={leaveRef} disabled={busy} onClick={onLeave} className="min-h-[60px]!">
       {leaveLabel ?? t("leaveDraft.leave")}
     </LeaveButton>
   );

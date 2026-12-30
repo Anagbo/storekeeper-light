@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { CircleCheck, Download, Upload } from "lucide-react";
+import { CircleCheck, Download, Undo2, Upload } from "lucide-react";
 import { currentShopDatabase } from "../db/db.js";
 import { getMeta } from "../db/meta.js";
 import { currentShopCountry } from "../db/shopState.js";
@@ -24,6 +24,7 @@ import { StripCard, StripTable } from "./Strips.jsx";
 import TickBox from "./TickBox.jsx";
 import { downloadExample, downloadLeftOut } from "./uploadDownloads.js";
 import { countToSave, downloadReasons, firstTicks, GROUPS, hasBox, keptTicks, rowsLeftOut, rowsOfTile, stockSteps, tickedChanges, TILES, untickedRows, uploadView, valuesLine, withAllChanges } from "./uploadRows.js";
+import { LastUploadCard, UndoButton, UndoneLine, useUploadUndo } from "./UploadUndo.jsx";
 import { FILE_WORDS, SAVE_NOTE_WORDS, SAVE_WORDS } from "./uploadWords.js";
 
 // Wiring 95 Upload items (rules_global.upload_items) and 96 Upload stock (rules_global.upload_stock): one screen, three
@@ -83,7 +84,7 @@ function Step({ nth, children }) {
   );
 }
 
-function Choose({ kind, wide, reading, refusal, arrivedOn, onArrivedOn, onChoose }) {
+function Choose({ kind, wide, reading, refusal, undo, undone, arrivedOn, onArrivedOn, onChoose }) {
   const stock = kind === "stock";
   return (
     <>
@@ -112,6 +113,8 @@ function Choose({ kind, wide, reading, refusal, arrivedOn, onArrivedOn, onChoose
         </Step>
       </PosCard>
       <p className="text-center text-balance text-[17px] font-body text-[#475569]">{t("upload.nothingSavedYet")}</p>
+      {undone && <UndoneLine />}
+      <LastUploadCard undo={undo} wide={wide} disabled={reading} buttonClass={downloadButton(wide)} problem={undo.problem && <Problem className="mt-3">{undo.problem}</Problem>} />
     </>
   );
 }
@@ -284,16 +287,22 @@ function LeftOutNames({ names, leftOut }) {
   );
 }
 
-function Saved({ wide, result, headingRef, onDone, onDownload }) {
+// undone: Upload undone takes the place of the result (rules_global.upload_undo point 7).
+function Saved({ wide, result, undo, undone, headingRef, onDone, onDownload }) {
   const { saved, leftOut, names, notes, reasons } = result;
+  const Icon = undone ? Undo2 : CircleCheck;
   return (
-    <PosCard data-upload-saved="" className={`mx-auto w-full max-w-[640px] ${wide ? "p-6!" : ""}`}>
+    <PosCard data-upload-saved="" data-upload-undone={undone ? "" : undefined} className={`mx-auto w-full max-w-[640px] ${wide ? "p-6!" : ""}`}>
       <SectionHeading ref={headingRef} tabIndex={-1} className="flex min-w-0 items-center gap-3 p-0! outline-none">
-        <CircleCheck size={30} aria-hidden="true" className="shrink-0 text-primary" />{countWords("saved", saved)}
+        <Icon size={30} aria-hidden="true" className="shrink-0 text-primary" />{undone ? t("upload.undone") : countWords("saved", saved)}
       </SectionHeading>
-      {notes.map(({ code }) => <p key={code} data-upload-note="" className="mt-2 text-[17px] font-body">{SAVE_NOTE_WORDS[code]()}</p>)}
-      <PosPrimaryButton type="button" onClick={onDone} className={`mt-4 ${wide ? "w-60! max-w-full" : ""}`}>{t("setup.done")}</PosPrimaryButton>
-      {leftOut > 0 && (
+      {!undone && notes.map(({ code }) => <p key={code} data-upload-note="" className="mt-2 text-[17px] font-body">{SAVE_NOTE_WORDS[code]()}</p>)}
+      <div className={`mt-4 flex gap-3 ${wide ? "flex-wrap" : "flex-col"}`}>
+        <PosPrimaryButton type="button" onClick={onDone} className={wide ? "w-60! max-w-full" : ""}>{t("setup.done")}</PosPrimaryButton>
+        {undo.last && !undone && <UndoButton undo={undo} className={downloadButton(wide)} />}
+      </div>
+      {!undone && undo.problem && <Problem className="mt-3">{undo.problem}</Problem>}
+      {!undone && leftOut > 0 && (
         <div data-upload-left-out="" className="mt-4 border-t border-edge pt-4">
           <CardTitle>{countWords("leftOut", leftOut)}</CardTitle>
           <LeftOutNames names={names} leftOut={leftOut} />
@@ -335,14 +344,19 @@ export default function UploadItems({ kind = "items", params = {}, shopName, onB
   const [asked, setAsked] = useState(before?.asked ?? null);
   const [agreed, setAgreed] = useState(before?.agreed ?? null);
   const [result, setResult] = useState(before?.result ?? null);
+  // How many uploads were undone here: said until the next file.
+  const [undone, setUndone] = useState(before?.undone ?? 0);
   useEffect(() => {
-    const mine = { kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result };
+    const mine = { kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result, undone };
     openNow = mine;
     return () => { if (openNow === mine) openNow = null; };
-  }, [kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result]);
+  }, [kind, arrivedOn, step, refusal, check, ticks, error, unknown, asked, agreed, result, undone]);
   const input = useRef(null);
   const title = useRef(null);
   const savedHeading = useRef(null);
+  const undo = useUploadUndo({ kind, step, savedId: result?.uploadId, onUndone: () => setUndone((count) => count + 1) });
+  // The button that opened the question is gone then: the result is read on SAVED, the title on CHOOSE.
+  useEffect(() => { if (undone) (savedHeading.current ?? title.current)?.focus?.({ preventScroll: true }); }, [undone]);
   const busy = useRef(false);
   const open = useRef(true);
   useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
@@ -390,6 +404,7 @@ export default function UploadItems({ kind = "items", params = {}, shopName, onB
     setReading(true);
     setRefusal("");
     setError("");
+    setUndone(0);
     let read, onHand;
     try {
       ({ read, onHand } = await readAgainstItems(kind, file));
@@ -436,7 +451,7 @@ export default function UploadItems({ kind = "items", params = {}, shopName, onB
       setUnknown(answer.problem?.code === SAVE_CODES.unknown);
       if (answer.ok) {
         const out = rowsLeftOut(view.rows, ticks);
-        setResult({ saved: own.savedCount(answer), notes: answer.notes, leftOut: out.length, names: out.map(({ name }) => name).filter(Boolean).slice(0, NAMES_SHOWN), read, reasons: downloadReasons(out) });
+        setResult({ uploadId: answer.uploadId, saved: own.savedCount(answer), notes: answer.notes, leftOut: out.length, names: out.map(({ name }) => name).filter(Boolean).slice(0, NAMES_SHOWN), read, reasons: downloadReasons(out) });
         setStep("saved");
       } else if (answer.problem.code === SAVE_CODES.sameFile) setAsked(answer.problem);
       else if (answer.problem.code === SAVE_CODES.checkAgain) await checkAgain();
@@ -481,7 +496,7 @@ export default function UploadItems({ kind = "items", params = {}, shopName, onB
       </div>
       {/* No accept: some phones give a .csv another type and would show it grey. The reader refuses what is no CSV. */}
       <input data-field-exempt="file" ref={input} type="file" onChange={(event) => void chooseFile(event)} className="hidden" tabIndex={-1} />
-      {step === "choose" && <Choose kind={kind} wide={wide} reading={reading} refusal={refusal} arrivedOn={arrivedOn} onArrivedOn={setArrivedOn} onChoose={chooseAnother} />}
+      {step === "choose" && <Choose kind={kind} wide={wide} reading={reading} refusal={refusal} undo={undo} undone={undone > 0} arrivedOn={arrivedOn} onArrivedOn={setArrivedOn} onChoose={chooseAnother} />}
       {checking && (
         <>
           <CheckList
@@ -501,7 +516,8 @@ export default function UploadItems({ kind = "items", params = {}, shopName, onB
           <CheckButtons wide={wide} rail={rail} n={n} saving={saving} reading={reading} error={error} onSave={() => void save()} onChoose={chooseAnother} />
         </>
       )}
-      {step === "saved" && <Saved wide={wide} result={result} headingRef={savedHeading} onDone={onDone} onDownload={() => downloadLeftOut(result.read, result.reasons)} />}
+      {step === "saved" && <Saved wide={wide} result={result} undo={undo} undone={undone > 0} headingRef={savedHeading} onDone={onDone} onDownload={() => downloadLeftOut(result.read, result.reasons)} />}
+      {undo.question}
       {asked && (
         <LeaveDraftDialog
           question={saveWords({ ...asked, date: formatDate(asked.savedAt) })}
