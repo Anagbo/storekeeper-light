@@ -37,6 +37,9 @@ const allowed = {
     // The shop dropdown is 320px since sweep_30b point U13 (24 Dec 2026), so it is no longer in this range.
     ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"]
   ],
+  "NewVersionMessage.jsx": [
+    ['wide ? "max-w-60 shrink-0"', "max-w-60", "wide Home Update now, beside A new version is ready (30 Dec 2026)"]
+  ],
   "PartyCard.jsx": [
     ['wide ? "h-12 w-40 shrink-0"', "w-40", "wide Home Collect-first row"],
     ['cardWide ? "h-[52px] w-48 shrink-0"', "w-48", "wide supplier card Pay"]
