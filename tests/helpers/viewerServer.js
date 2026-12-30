@@ -169,7 +169,7 @@ export async function startViewerServer(rights, start = {}) {
     ownMs += performance.now() - from;
     return { ok: true, status: 200, text: async () => text };
   });
-  await setApiUrl("http://fake.test");
+  await setApiUrl("https://fake.test");
   // refresh: his session is asked anew now, as the app does when its access token has ended.
   window.__server = { set, asked, session, refresh: async () => { await refresh(); return true; }, state: () => state, ownMs: () => ownMs };
   return window.__server;

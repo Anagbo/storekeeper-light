@@ -9,7 +9,7 @@ const { roles } = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.
 const seedOf = (whole) => `
   await openFreshShop();
   const auth = await import("./src/sync/auth.js");
-  await auth.setApiUrl("http://fake.test");
+  await auth.setApiUrl("https://fake.test");
   ${whole ? `
   const { openFirstShop, runViewerShops } = await import("./src/sync/viewerShops.js");
   await openFirstShop(await auth.login({ phone: "0244123456", pin: "1234", country: "GH" }));
