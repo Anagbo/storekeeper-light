@@ -151,7 +151,7 @@ function ShopTable({ rows, kinds, hidden }) {
   return (
     <div className={`${WHITE} overflow-hidden`}>
       <table data-viewer-shops="" className="w-full border-collapse">
-        <thead className="bg-[#F1F5F9]">
+        <thead className="bg-light-tile">
           <tr className="text-[17px] text-[#475569]">
             <th scope="col" className="py-2.5 pl-5 text-left font-name">{t("staff.shop")}</th>
             {heads.map((head) => <th key={head} scope="col" className="whitespace-nowrap py-2.5 pl-4 text-right font-name">{head}</th>)}

@@ -130,7 +130,9 @@ test("every sign-in screen goes through it", () => {
   const code = readFileSync("src/pos/SignInScreens.jsx", "utf8");
   assert.equal(code.match(/await openShopAfterSignIn\(/g).length, 3);
   assert.equal(code.match(/\bafterSignIn\(/g).length, 1, "only inside openShopAfterSignIn");
-  assert.match(code, /await forgetOldValuesAfterSignIn\(\);\s+return afterSignIn\(/);
+  // The owner who may only look opens one shop first (viewerShops.js); before either way the old costs are gone.
+  assert.equal(code.match(/\bopenFirstShop\(/g).length, 1, "only inside openShopAfterSignIn");
+  assert.match(code, /await forgetOldValuesAfterSignIn\(\);\s+(?:\/\/.*\s+)?if \(isViewerSession\(\)\) return .*openFirstShop\(reply, options\);\s+return afterSignIn\(/);
 });
 
 test("they go with the shop when it leaves the phone", async () => {

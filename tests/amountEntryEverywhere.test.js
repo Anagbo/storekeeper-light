@@ -248,6 +248,7 @@ const NUMBER_ALLOWED = [
   ["lib/subscriptionTrial.js", "Number(value)", "trial length from the build environment"],
   ["pos/historyRows.js", "Number(timestamp)", "a timestamp (moved from DebtCollection.jsx, 16 Nov 2026)"],
   ["pos/DebtCollection.jsx", "Number(debt.lastReminderAt)", "a timestamp"],
+  ["pos/viewerHomeFigures.js", "Number(totalPesewas)", "the BigInt value of a shop's shelf back to whole pesewas, checked as safe right after"],
   ["pos/invoice/pdfWriter.js", "Number(value.toFixed(3))", "a position or size on the PDF page without trailing zeros"],
   ["pos/momoConfig.js", "Number(text)", "fee from the build environment, checked as digits first"],
   ["pos/planPayments.js", "Number(payment.createdAt)", "a timestamp"],

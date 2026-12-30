@@ -67,7 +67,7 @@ const ALLOWED = [
   ["pos/ItemScreens.jsx", "const viewer = useIsViewer();", "the words of an empty Items: No items yet."],
   ["pos/MyMoney.jsx", "const viewer = useIsViewer();", "the name at the top left: All shops while he looks at all"],
   ["pos/SignInScreens.jsx", "if (isViewerSession()) return", "his sign-in waits for one shop only; shows nothing"],
-  ["pos/SignInScreens.jsx", "const viewerHere = params.role === \"viewer\";", "the words of 78, from the role in the server's reply"],
+  ["pos/SignInScreens.jsx", "const viewerHere = isViewerAccount(params);", "the words of 78, from the role in the server's reply"],
   ["pos/combinedMoney.js", "if (isViewer()) {", "whose shops; can(\"view_all_shops\") decides whether they show"],
   ["pos/combinedMoney.js", "export const showsProfit = (openRead) => isViewer() ||", "the shop's switch Show estimated profit hides nothing from him; every caller asks can(\"view_profit\") as well"],
   ["pos/myMoneyReport.js", "const showProfit = isViewer() ||", "the same; My money draws it only with can(\"view_profit\")"],

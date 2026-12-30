@@ -3,7 +3,7 @@ import { useBackHandler } from "./browserBack.js";
 import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
-import { isViewerSession, ownerChoosesPin, pinChangeRoleParams } from "../sync/role.js";
+import { isViewerAccount, isViewerSession, ownerChoosesPin, pinChangeRoleParams } from "../sync/role.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { isLocked } from "../sync/ownerLock.js";
@@ -250,7 +250,7 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
   // number; unknown is a salesperson. Read once, so nothing moves while the PIN is being saved.
   const [ownerHere] = useState(() => ownerChoosesPin(params, phone));
   // The owner who may only look: an owner added this person, no shop did (rules_global.view_only_owner).
-  const viewerHere = params.role === "viewer";
+  const viewerHere = isViewerAccount(params);
   const [temporary, setTemporary] = useState(() => heldTemporaryPin());
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");

@@ -44,7 +44,9 @@ export const ALLOW = {
   // Charts.
   "ColumnChart.jsx rows": "charts: columns, labels and the screen reader copy (the shown list is limited)",
   // Fixed sets: choices, menus, facts of one record.
-  "AccountSheet.jsx rowsFor(ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone)": "menu rows",
+  "AccountSheet.jsx rowsFor(rows, allowed).filter((row) => ownerAlone || !row.ownerAlone)": "menu rows",
+  "ViewerHome.jsx rows": "the shops of the viewer's Home, already limited: LimitedList around ShopList and ShopTable",
+  "ViewerHome.jsx heads": "the column heads Sales, Profit and Stock",
   "AmountKeypad.jsx AMOUNT_KEYPAD_LAST_ROW": "keypad keys",
   "ExportButtons.jsx FORMATS": "the two file types, Excel and CSV",
   "AuthForm.jsx notes": "the lines of one error",

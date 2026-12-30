@@ -104,6 +104,12 @@ const allowed = {
   "TodaysTransactions.jsx": [
     ['rail ? "w-full min-w-0" : "w-40"', "w-40", "sidebar Today’s transactions date action"]
   ],
+  "ShopChoice.jsx": [
+    ['layout.wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown in the title row, for the owner who may only look (view_only_owner)"]
+  ],
+  "ViewerHome.jsx": [
+    ['wide ? "w-60 shrink-0"', "w-60", "wide shop dropdown on the Home of the owner who may only look (view_only_owner)"]
+  ],
   "TransactionTable.jsx": [
     ["personColumn && <col", "width: 160", "Person table column"]
   ],
