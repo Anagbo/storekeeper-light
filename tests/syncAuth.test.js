@@ -275,6 +275,35 @@ test("auth: every refresh sends the contract body (refresh token and device id);
   assert.equal((await appDb.meta.get("auth")).refreshToken, fixture("refresh").response.refreshToken, "the rotated token replaces the old one");
 });
 
+// view-owner-2, item 1: the server refuses every change that carries a viewer's access token, so the calls that
+// sign in, renew or end a session carry none: the refresh token or the PIN in the body is their proof. For everybody.
+test("auth: login, change-pin, refresh, recover-owner-pin and logout send no Authorization header, also while a valid access token is held", async () => {
+  for (const role of ["owner", "salesperson", "viewer"]) {
+    const answerSession = (name) => () => reply(200, session(name, { role, userId: `u-${role}`, shopIds: [`s-${role}`] }));
+    for (const name of ["login", "change-pin", "refresh", "recover-owner-pin"]) routes[`POST /v1/auth/${name}`] = answerSession(name);
+    routes["POST /v1/auth/logout"] = answer("logout");
+    routes["GET /v1/devices"] = answer("devices");
+    const phone = "0244123456";
+    const steps = {
+      login: () => login({ phone, pin: "482913" }),
+      "change-pin": () => changePin({ phone, pin: "305718", newPin: "860241" }),
+      refresh: () => refresh(),
+      "recover-owner-pin": () => recoverOwnerPin({ phone, recoveryCode: "7KQM-H4XP-2RTW", newPin: "715284" }),
+      logout: () => logout()
+    };
+    await login({ phone, pin: "482913" });
+    for (const [name, step] of Object.entries(steps)) {
+      // The token is there and is sent with an ordinary request: the step before had one to send.
+      await listDevices();
+      assert.match(calls.at(-1).authorization, /^Bearer /, `${role}: a token is held before ${name}`);
+      calls = [];
+      await step();
+      assert.deepEqual(calls.map((call) => call.path), [`/v1/auth/${name}`], `${role}: ${name}`);
+      assert.equal(calls[0].authorization, undefined, `${role}: no Authorization header on ${name}`);
+    }
+  }
+});
+
 test("auth: the access token's end comes from accessExpiresAt", async () => {
   await signIn({ accessExpiresAt: Date.now() + 10 * 60_000 });
   routes["POST /v1/auth/refresh"] = () => reply(200, session("refresh"));
