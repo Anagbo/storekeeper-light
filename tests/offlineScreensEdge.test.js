@@ -238,6 +238,9 @@ const OVERLAYS = {
       await app.click("^Next · ");
       await app.click("^MoMo$");
       await app.click("^Next$");
+      // The tile looks the same before the saved payout number is read, and opens the set up screen until then.
+      await app.shows("^ ?Phone request");
+      await new Promise((resolve) => { setTimeout(resolve, 1000); });
       await app.click("^Phone request");
       await app.shows("^ ?Send request$");
     }
