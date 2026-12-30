@@ -25,5 +25,5 @@ Settings shows both, for example `Version 2.0.0 (a1b2c3d)`.
 
 The old tag `v2-release` stays, as another name for `v2.0.0`.
 
-2.2.1 is this release (fixes on Home, Sell, Items and phone fields). The next free number is 2.2.2 (fixes) or
-2.3.0 (features).
+2.3.0 is this release (upload of items and stock with undo, Stock arrived, Sell and Items layouts, and fixes). The
+next free number is 2.3.1 (fixes) or 2.4.0 (features).

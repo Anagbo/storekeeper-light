@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.3.0 (30 Dec 2026)
+
+- Fix, phone, Sell and Items: the first tap after typing in Find item is no longer lost, and a quick second tap no longer adds the wrong item; the rows come back 0.7 s after the last press (live since 2.2.1 on Sell).
+- Fix, Sell and Items: the sync strip under the header takes no tap below itself, so a row can be pressed on its very top edge.
+- Fix: Waiting to sync stays while the phone tries to send for less than a second, so the page no longer jumps under a finger.
+- Upload items: items are added or changed from a CSV file; an example file can be downloaded, the rows are checked before saving, unticked and unchanged example rows are left out, and the checked rows are saved all together or not at all.
+- Upload stock: one delivery with its date is saved from a CSV file, with its costs and the ticked prices, showing the stock before and after.
+- Upload items and Upload stock: a person who may undo can undo an upload, from the saved screen or from Last upload; a file that is completely undone no longer counts as uploaded before.
+- Stock arrived: a few items with Show more on every size, and Upload stock.
+- Stock arrived, rail and wide screens: two parts, the items and This delivery, with the date before anything is tapped.
+- Stock arrived: with many items the first tile answers much sooner.
+- Sell, rail and wide screens: only the sale lines scroll; Total, the payment tiles and the button stay in view.
+- Sell, rail and wide screens: New item, Other amount, Show more and Show less stay in view under the tiles.
+- Sell, rail and wide screens: the payment tiles and Done are 56px high, with one icon beside the word.
+- Sell and Stock arrived: Show more and Show less each stay on one line on a 340px phone.
+- Items, phone: New item, Starter list and Upload are in one row that stays in view with the title and Find item, and Back returns to the same place in the list.
+- Items, rail and wide screens: Starter list and Upload items stay in view under the list; from 1000px the list on the rail is 340px wide.
+- Start: the first load is lighter; the MoMo phone request screens, access lost, Your shops, the records question and the texts of later screens load when they are needed.
+
 ## 2.2.1 (29 Dec 2026)
 
 - Home: Needs attention is a list of at most 3 items, one row each with its stock tag (finished items first, then the lowest against their warning level), in place of the line of counts and names; the total follows the title.
