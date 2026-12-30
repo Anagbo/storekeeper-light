@@ -27,8 +27,7 @@ const allowed = {
   ],
   "ItemScreens.jsx": [
     ['wide && !dialog ? "max-w-[240px] self-end"', "max-w-[240px]", "wide starter list footer, the page only (sweep_30b point 33)"],
-    ["choose(\"new\")", "max-w-60", "wide Items header New item"],
-    ["data-new-item=", "max-w-60", "wide My items New item under the header (screen_hierarchy g)"]
+    ["choose(\"new\")", "max-w-60", "wide Items header New item"]
   ],
   "LocalRecordsNote.jsx": [
     ['wide ? "min-w-[200px] max-w-60"', "max-w-60", "wide Home local-records notice"]
