@@ -106,7 +106,8 @@ const MEASURE = `(frame, win, doc) => {
     return { name: row.dataset.eventDetail, label: label.textContent, value: value.textContent, labelLines: textLines(label), labelBox: box(label), valueBox: box(value), rowBox: box(row), fontSize: win.getComputedStyle(row.parentElement).fontSize, valueOverflow: value.scrollWidth > value.clientWidth + 0.5 };
   });
   const chipLines = [...doc.querySelectorAll("[data-split-row]")].map((row) => { const line = row.querySelector("[data-row-line]"); return { method: row.dataset.splitRow, line: box(line), row: box(row), lineOverflow: line.scrollWidth > line.clientWidth + 0.5 }; });
-  const buttons = [...doc.querySelectorAll("button")].map((b) => ({ text: b.textContent.replace(/\\s+/g, " ").trim(), lines: textLines(b), box: box(b), overflow: b.scrollWidth > b.clientWidth + 0.5 }));
+  const buttons = [...doc.querySelectorAll("button")].map((b) => ({ text: b.textContent.replace(/\\s+/g, " ").trim(), name: b.getAttribute("aria-label"), lines: textLines(b), box: box(b), overflow: b.scrollWidth > b.clientWidth + 0.5 }));
+  const find = doc.querySelector("[data-find-row]");
   const owe = doc.querySelector("[data-owe-row]");
   const oweRow = owe && { label: owe.querySelector("[data-owe-label]").textContent, labelLines: textLines(owe.querySelector("[data-owe-label]")), labelBox: box(owe.querySelector("[data-owe-label]")), sub: box(owe.querySelector("[data-owe-sub]")), amount: box(owe.querySelector("[data-owe-amount]")), row: box(owe), subFont: win.getComputedStyle(owe.querySelector("[data-owe-sub]")).fontSize };
   const hint = doc.querySelector("[data-empty-hint]");
@@ -117,7 +118,7 @@ const MEASURE = `(frame, win, doc) => {
   const chips = [...doc.querySelectorAll("article [data-chip]")].map((chip) => ({ box: box(chip), card: box(chip.closest("article")) }));
   return {
     pageOverflow: doc.scrollingElement.scrollWidth > win.innerWidth || doc.body.scrollWidth > win.innerWidth,
-    rows, chipLines, buttons, oweRow, tiles, chips,
+    rows, chipLines, buttons, oweRow, tiles, chips, find: find && box(find),
     hint: hint && { box: box(hint), lines: textLines(hint), font: win.getComputedStyle(hint).fontSize, input: Boolean(input) }
   };
 }`;
@@ -194,9 +195,10 @@ test("chunk B screens at 340, 360 and 393px: 16 status rows, 30 owe row and butt
     }
     if (result.page === "39 items") {
       assert.equal(result.hint, null, `${where}: no hint with items`);
-      // The bottom bar (Stock arrived, Count stock) comes after the page's own controls.
-      const last = result.buttons.filter((button) => !/^(Stock arrived|Count stock)$/.test(button.text)).at(-1);
-      assert.equal(last.text, "Upload items", `${where}: Upload items is last, after the starter list (items_page point 4)`);
+      // rules_global.items_page point 4, PHONE (30 Dec 2026): one row above Find item; no second one after the items.
+      const adds = result.buttons.filter((button) => /new item|starter|upload/i.test(`${button.name} ${button.text}`));
+      assert.deepEqual(adds.map((button) => button.name), ["New item", "Add from starter list", "Upload items"], `${where}: the three add buttons, once each, in this order (items_page point 4)`);
+      for (const button of adds) assert.ok(button.box.bottom <= result.find.top + 0.5, `${where} / ${button.name}: above Find item`);
     }
     if (result.page === "24") {
       for (const tile of result.tiles) {
