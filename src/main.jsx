@@ -24,14 +24,7 @@ setHomeTransactionsPlacement(import.meta.env.DEV ? devHomeTransactions() : BUILT
 
 if ("serviceWorker" in navigator) {
   if (import.meta.env.PROD) {
-    const hadController = Boolean(navigator.serviceWorker.controller);
-    let reloadingForUpdate = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !reloadingForUpdate) {
-        reloadingForUpdate = true;
-        window.location.reload();
-      }
-    });
+    // A new version never reloads the app by itself: only a tap on Update now does (src/pos/newVersion.js).
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch((error) => {
         console.error("The offline app shell could not be registered.", error);

@@ -52,14 +52,14 @@ test("D9: a new service worker waits instead of taking over (and reloading) in t
   const worker = read("src/sw.js");
   const installHandler = worker.match(/addEventListener\("install"[\s\S]*?\}\);/)?.[0] ?? "";
   assert.doesNotMatch(installHandler, /skipWaiting/, "install must not call skipWaiting");
-  // The explicit message path stays, for a future "Update ready" prompt.
+  // The explicit message path is the tap on Update now (tests/newVersion.test.js).
   assert.match(worker, /event\.data\?\.type === "SKIP_WAITING"/);
 });
 
+// Changed 30 Dec 2026 (rules_global.new_version_message): the start of the app no longer follows a take-over.
 test("D9: the page reloads for an update only when the update was asked for", () => {
-  const main = read("src/main.jsx");
-  assert.match(main, /controllerchange/);
-  assert.match(main, /hadController/);
+  assert.doesNotMatch(read("src/main.jsx"), /controllerchange/);
+  assert.match(read("src/pos/newVersion.js"), /if \(!taken \|\| !free\(\)\) return;/);
 });
 
 test("D10: a navigation to /api is never answered with index.html", () => {

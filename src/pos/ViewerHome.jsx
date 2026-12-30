@@ -211,7 +211,7 @@ function useFigures(choice) {
   return useMemo(() => figures && withStockValues(figures, stock?.which === which ? stock.values : null), [figures, stock, which]);
 }
 
-export function ViewerHome({ layout, onTopName, onNavigate }) {
+export function ViewerHome({ layout, onTopName, onNavigate, newVersion = null }) {
   // His shops are brought up to date when Home opens.
   useEffect(() => { runViewerShops().catch(() => {}); }, []);
   const { wide } = layout;
@@ -239,6 +239,7 @@ export function ViewerHome({ layout, onTopName, onNavigate }) {
         wide={wide}
         right={<HideAmountsButton hidden={hidden} onToggle={() => saveHideAmounts(!hidden).catch(() => {})} disabled={!figures} className={`border-transparent ${SECONDARY_TINT}`} />}
       />
+      {newVersion}
       {controls}
       {!figures ? <PosCard><p role="status" className="text-[17px] font-body">{t("viewerHome.loading")}</p></PosCard> : <>
         <Cards figures={figures} wide={wide} hidden={hidden} />

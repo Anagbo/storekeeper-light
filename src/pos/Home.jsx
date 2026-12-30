@@ -363,7 +363,7 @@ function CompactTransactionRow({ row, hidden, measure = false }) {
 // transactionsPlacement: where the phone shows Today’s transactions (VITE_HOME_TRANSACTIONS, src/config/homeTransactions.js).
 // setupCard: the owner's setup card (rules_global.setup_checklist, SetupChecklistSlot.jsx), full width: first on the phone
 // Home, under the Sell and Money spent row on wide.
-export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, topNote = null, setupCard = null,transactionsPlacement = homeTransactionsPlacement() }) {
+export default function Home({ onNavigate, notice = "", shopName, layout = PHONE_LAYOUT, newVersion = null, topNote = null, setupCard = null, transactionsPlacement = homeTransactionsPlacement() }) {
   const seesToday = useCan("view_today");
   const seesSpent = useCan("view_today_spent");
   // The Money spent button opens Spent money (record_expenses).
@@ -448,6 +448,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
     const hasTodayCard = seesSpent || seesToday;
     return (
       <PosPage style={{ paddingTop: 14 }} className="flex flex-col gap-3 px-4 sm:px-6">
+        {newVersion}
         {topNote}
         {noticeLine}
         {setupCard}
@@ -485,6 +486,7 @@ export default function Home({ onNavigate, notice = "", shopName, layout = PHONE
         {/* The rail has no room for the date under the shop name (D6): it sits on a row under the header. */}
         {!sidebar && <p data-home-date="" className="text-center text-helper font-body text-slate-600">{formatWeekdayDate(range.start)}</p>}
       </div>
+      {newVersion}
       {/* rules_global.wide_v2 HOME ROW (owner 23 Dec 2026): Sell and Money spent directly under the title, above the setup
           card, so they are in the window at once; they do not wait for the figures. The same width and height; Sell is the
           primary look, Money spent the secondary; both 64px high. Without record_expenses Sell keeps its half. */}

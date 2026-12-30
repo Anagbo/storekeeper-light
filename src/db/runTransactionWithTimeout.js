@@ -21,6 +21,11 @@ export class SaveOutcomeUnknownError extends Error {
   }
 }
 
+// The saves that have not ended yet, also one that ran out of time and did not answer: a new version of the app is not
+// looked for and not started meanwhile (src/pos/newVersion.js).
+let running = 0;
+export const saveRunning = () => running > 0;
+
 // D11: when the timer fires, cancel the transaction and then wait (up to graceMs) for its
 // real result. A transaction that still commits is a success; a cancelled one is a
 // SaveTimeoutError; no answer at all is a SaveOutcomeUnknownError.
@@ -34,8 +39,10 @@ export function runTransactionWithTimeout(db, tables, operation, timeoutMs = SAV
     if (timedOut) throw new SaveTimeoutError();
     return operation();
   });
-  // Keep a late rejection from being reported as unhandled.
-  transactionPromise.catch(() => {});
+  running += 1;
+  // Also keeps a late rejection from being reported as unhandled.
+  const ended = () => { running -= 1; };
+  transactionPromise.then(ended, ended);
 
   const timeoutPromise = new Promise((resolve) => {
     timeoutId = setTimeout(() => {

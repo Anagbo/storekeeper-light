@@ -22,6 +22,8 @@ export const screenLoaders = {
   viewer: () => import("./viewerGroup.js"),
   signIn: () => import("./signInGroup.js"),
   setupCard: () => import("./SetupChecklistCard.jsx"),
+  // The message on Home, and the look for a new version on every page.
+  newVersion: () => import("./NewVersionMessage.jsx"),
   // The phone request of a MoMo payment (56 to 59): off until it is set up, so no sale waits for it.
   momoRequest: () => import("./MoMoRequestScreens.jsx"),
   // Drawn over the app, each on its own occasion (LateOverlay.jsx), and the net for a route with no screen.

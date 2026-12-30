@@ -56,8 +56,8 @@ registerRoute(
 );
 
 // D9: a new service worker waits for the app to be closed. It used to skip waiting on install,
-// which reloaded the page in the middle of a sale and lost the draft. SKIP_WAITING below is
-// kept for a future "Update ready" prompt. Until then the old one keeps all its files, so a screen the open
+// which reloaded the page in the middle of a sale and lost the draft. SKIP_WAITING below is sent only
+// by a tap on Update now on Home (rules_global.new_version_message). Until then the old one keeps all its files, so a screen the open
 // page asks for late (src/pos/lazyScreens.jsx) still comes, of the same version (tests/appUpdateEdge.test.js).
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
@@ -66,5 +66,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") void self.skipWaiting();
+  // How many windows of the app are open, also those of an older version: asked of a waiting worker (src/pos/newVersion.js).
+  if (event.data?.type === "COUNT_WINDOWS") {
+    event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(({ length }) => event.ports[0].postMessage(length)));
+  }
   if (event.data?.type === "KEEP_EXPORT_FILE") event.waitUntil(keepExportFiles());
 });

@@ -15,6 +15,8 @@ const NOT_REACHED = /Could not reach the server\. Check your connection and try 
 function watchFiles(m) {
   const watch = { asked: [], refuse: null, stall: null };
   for (const [group, load] of Object.entries(m.screenLoaders)) {
+    // No screen: fetched once for everybody, after the first screen (rules_global.new_version_message).
+    if (group === "newVersion") continue;
     m.screenLoaders[group] = () => {
       watch.asked.push(group);
       if (watch.stall === group) return new Promise(() => {});

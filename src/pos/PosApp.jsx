@@ -70,6 +70,7 @@ import { useOwnerShops } from "../sync/ownerShops.js";
 import { useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
 import { useAccessLost } from "./useAccessLost.js";
 import LocalRecordsNote from "./LocalRecordsNote.jsx";
+import { takeOpenHome } from "./openHomeOnce.js";
 import { createBrowserBack, isAtHomeRoot, isAtRoot, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
@@ -262,7 +263,10 @@ export default function PosApp() {
     dropSaleDraft();
     dropStockUndo();
     const start = takeStartRoute();
+    const afterUpdate = takeOpenHome();
     if (!start && pinChangeInterrupted()) return signInAgainState(startStateFor(can), { notice: "temporaryPin" });
+    // The one reload of Update now opens Home again.
+    if (!start && afterUpdate) return landingState(createRouteState(POS_ROUTES.Home), can, isLocked());
     // Add a shop (86) hands over { route, params }: the new shop opens on Sell (no first-run setup).
     // The app opens on Sell (layout_v2 point 2); a start on Home (older callers) is the same. Home for a person who may
     // not sell (startStateFor).
@@ -1084,11 +1088,14 @@ export default function PosApp() {
       onDetails={() => navigate(POS_ROUTES.SaleRecorded, { viewSaleId: lastSale.transactionId, viewFrom: "strip" })}
     />
   ) : null;
+  // rules_global.new_version_message: on Home only. Its file also looks for a new version, on every page.
+  const NewVersionMessage = useLazyPart("newVersion", "NewVersionMessage", setupReady);
+  const newVersion = NewVersionMessage && <NewVersionMessage state={routeState} wide={layout.wide} />;
   const content = route === POS_ROUTES.Sell && routeState.params[START_ROOT] ? (
     // The start is being read (20 or 15): nothing of Sell is drawn until the shop is known.
     <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>
   ) : route === POS_ROUTES.Home && viewerStage ? (
-    <ViewerHome layout={layout} onTopName={setTopName} onNavigate={navigate} />
+    <ViewerHome layout={layout} onTopName={setTopName} onNavigate={navigate} newVersion={newVersion} />
   ) : viewerStage && route === POS_ROUTES.UndoneAndChanged ? (
     <ViewerChanges layout={layout} onTopName={setTopName} onBack={navigateBack} />
   ) : route === POS_ROUTES.Home ? (
@@ -1097,6 +1104,7 @@ export default function PosApp() {
       notice={notice}
       shopName={shopName}
       layout={layout}
+      newVersion={newVersion}
       topNote={<LocalRecordsNote wide={layout.wide} />}
       setupCard={<SetupChecklistSlot onNavigate={navigate} wide={layout.wide} />}
     />
