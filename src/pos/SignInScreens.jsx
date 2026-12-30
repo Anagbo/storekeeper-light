@@ -247,6 +247,8 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
   // the note). The role of the sign-in's reply; an older server sends none, then what this phone kept of the
   // number; unknown is a salesperson. Read once, so nothing moves while the PIN is being saved.
   const [ownerHere] = useState(() => ownerChoosesPin(params, phone));
+  // The owner who may only look: an owner added this person, no shop did (rules_global.view_only_owner).
+  const viewerHere = params.role === "viewer";
   const [temporary, setTemporary] = useState(() => heldTemporaryPin());
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
@@ -350,10 +352,10 @@ export function ChoosePin({ params = {}, onBack, onNavigate, onSignedIn, onSignI
   const wide = Boolean(useTaskColumn());
   // With no Back on the screen the phone's Back does nothing (rules_global.device_back_key point 4).
   useBackHandler(!onBack, () => {});
-  const note = ownerHere ? null : <AuthHelper>{t("auth.choosePinNote")}</AuthHelper>;
+  const note = ownerHere ? null : <AuthHelper>{t(viewerHere ? "auth.choosePinNoteViewer" : "auth.choosePinNote")}</AuthHelper>;
   return (
     <AuthPage title={t("auth.choosePinTitle")} onBack={onBack ? () => { if (!busy) onBack(); } : undefined} action={onBack ? null : signOutButton}>
-      <IntroTile before={t(ownerHere ? "auth.choosePinIntroBeforeOwner" : "auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t("auth.choosePinIntroAfter")} />
+      <IntroTile before={t(ownerHere ? "auth.choosePinIntroBeforeOwner" : viewerHere ? "auth.choosePinIntroBeforeViewer" : "auth.choosePinIntroBefore")} strong={t("auth.choosePinIntroStrong")} after={t(viewerHere ? "auth.choosePinIntroAfterViewer" : "auth.choosePinIntroAfter")} />
       <form onSubmit={submit} className="flex flex-col gap-4" autoComplete="off">
         <PinField label={t("auth.newPin")} value={pin} onChange={change(setPin)} ariaInvalid={refusedField(failure, "pin", "newPin")} describedBy={refusedField(failure, "pin", "newPin") ? "choose-pin-error" : undefined} />
         <PinField label={t("auth.newPinAgain")} value={again} onChange={change(setAgain)} />

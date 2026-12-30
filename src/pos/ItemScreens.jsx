@@ -100,10 +100,11 @@ const NO_PRODUCTS = [];
 // Without edit_items only the words.
 function NoItemsPanel({ edits, wide = false, rail = false, inert, onStarterList, onUpload, onNewItem }) {
   const buttons = !wide ? "gap-3" : rail ? "mx-auto w-full max-w-[340px] gap-3" : "grid-cols-3 gap-3";
+  const viewer = useIsViewer();
   return (
     <div data-items-none="" inert={inert || undefined} aria-hidden={inert || undefined} className="flex flex-1 flex-col justify-center">
       <div data-items-none-panel="" className={`mx-auto flex w-full max-w-[700px] flex-col rounded-[20px] border border-edge bg-white text-center ${wide ? "gap-6 p-8" : "gap-4 p-4"}`}>
-        <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : "items.emptyForSalesperson")}</p>
+        <p data-empty-hint="" className="text-[17px] font-body">{t(edits ? "items.empty" : viewer ? "items.emptyForViewer" : "items.emptyForSalesperson")}</p>
         {edits && (
           <div data-items-none-buttons="" className={`grid ${buttons}`}>
             <PosSecondaryButton type="button" onClick={onStarterList} className="min-h-14! whitespace-nowrap px-2!">{t("items.starterList")}</PosSecondaryButton>

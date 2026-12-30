@@ -465,6 +465,18 @@ test("74 to 78: the reply’s role decides the top line and the note; without it
   assert.deepEqual(await opened("salesperson"), { params: { phone, role: "salesperson" }, ...asSales });
 });
 
+test("74 to 78, the owner who may only look: the confirmed words, and nothing of an owner who can reset the PIN", async () => {
+  routes["POST /v1/auth/login"] = () => [403, { error: "pin_change_required", role: "viewer" }];
+  const { view, done } = signIn();
+  await fillSignIn(view);
+  await submit(view);
+  const [[, params]] = done.navigated;
+  const text = textOf(choosePin({ params }).tree).replace(/\s+/g, " ");
+  assert.ok(text.includes("You got a temporary PIN. Choose your own now."), text);
+  assert.match(text, /Only you should know this PIN\.(?! Your owner)/);
+  assert.doesNotMatch(text, /Your owner|support gave|to continue/);
+});
+
 test("78: the salesperson note is hidden for a number kept here as an owner’s, and shown to anyone else", async () => {
   const NOTE = /Only you should know this PIN\. Your owner can reset it if you forget it\./;
   const shopId = app.currentShopId();

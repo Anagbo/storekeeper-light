@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { textOf, walk } from "./helpers/renderJsx.js";
-import { freshShop, openAs } from "./helpers/roleApp.js";
+import { freshShop, openAs, reloadQueries } from "./helpers/roleApp.js";
 
 // The Home of the owner who may only look (src/pos/ViewerHome.jsx) opens with no items, with two shops and without a
 // network, on the phone, the rail and the sidebar, and nothing on it changes something. Its figures and its looks:
@@ -41,6 +41,31 @@ const SHOPS = {
     offline();
   }
 };
+
+for (const width of [412, 1280]) {
+  test(`his words at ${width}: No items yet., and no note about records on this phone`, async () => {
+    const { m, shopId } = await freshShop();
+    // What a salesperson's sign-in leaves for its note: a shop set aside, with what was in it (src/db/shops.js).
+    const aside = await m.shops.createShop("Set aside");
+    await m.shops.openShop(shopId);
+    await m.shops.parkShop(aside.id, { items: 2, sales: 1 });
+    const opened = async (role) => {
+      app = await openAs(m, shopId, role, { width });
+      reloadQueries();
+      await app.settle();
+    };
+    await opened("salesperson");
+    assert.match(app.text(), /Got it/, "the note is there for a salesperson");
+    app.restoreConsole();
+    await opened("viewer");
+    assert.doesNotMatch(app.text(), /Got it/);
+    await app.tap("Items");
+    reloadQueries();
+    await app.settle();
+    assert.match(app.text(), /No items yet\./);
+    assert.doesNotMatch(app.text(), /Got it|The owner adds them|starter list/);
+  });
+}
 
 for (const [name, seed] of Object.entries(SHOPS)) {
   for (const width of [412, 768, 1280]) {

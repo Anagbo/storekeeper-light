@@ -250,6 +250,7 @@ addTexts({
   "items.loadFailed": "Items could not be loaded. Try again.",
   "items.noMatches": "No items match that search.",
   "items.empty": "You have no items yet. Add one or choose from the starter list.",
+  "items.emptyForViewer": "No items yet.",
   "items.starterList": "Add from starter list",
   "items.starterTitle": "Your starter list",
   "items.starterHint": "Untick what you don’t sell.",
@@ -1032,6 +1033,10 @@ addTexts({
   "auth.wrongPhoneOrCode": "Check the number and recovery code.",
   "auth.savingPin": "Saving your PIN…",
   "auth.choosePinNote": "Only you should know this PIN. Your owner can reset it if you forget it.",
+  // The owner who may only look: an owner added this person (rules_global.view_only_owner).
+  "auth.choosePinIntroBeforeViewer": "You got a",
+  "auth.choosePinIntroAfterViewer": "Choose your own now.",
+  "auth.choosePinNoteViewer": "Only you should know this PIN.",
   "auth.connectTitle": "Connect my shop",
   "auth.connectIntroBefore": "Your shop is only on this phone.",
   "auth.connectIntroStrong": "Connect it",
