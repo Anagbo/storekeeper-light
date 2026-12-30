@@ -24,9 +24,9 @@ const VISITS = [
   { name: "17 Who owes you (Add debt)", seed: "base", steps: ["^Owed$", "Add debt$"], add: [{ text: "+ New person", height: 52, full: true }] },
   // 45: "+ New supplier" is the add radio variant (60px like the rows), "Show all 5 suppliers" is other.
   { name: "45 Stock on credit", seed: "suppliers", steps: ["tab:Home", "^Money spent", "type:10", "^Stock$", "^No$"], add: [{ text: "+ New supplier", height: 60, sameWidthAs: "Kofi Wholesale" }], other: ["Show all 5 suppliers"] },
-  // 39: all three add (no solid green button on 39, accepted 17 Nov 2026). The two that end the list are dashed and have
-  // no + (rules_global.items_page point 4, 29 Dec 2026), the only ones.
-  { name: "39 My items", seed: "base", steps: ["tab:Items"], add: [{ text: "+ New item", height: 52, full: true }, { text: "Add from starter list", height: 52, full: true, dashed: true }, { text: "Upload items", height: 52, full: true, dashed: true }] },
+  // 39: all three add (no solid green button on 39, accepted 17 Nov 2026), in one row of 48px under the title, not dashed
+  // (rules_global.items_page point 4, 30 Dec 2026). short: the words where the long ones do not fit, at 340 and 360.
+  { name: "39 My items", seed: "base", steps: ["tab:Items"], add: [{ text: "+ New item", short: "+ New", height: 48 }, { text: "Starter list", short: "Starter", height: 48 }, { text: "Upload", height: 48 }] },
   // 28 (receipts on, no phone saved): "+ Add phone number".
   { name: "28 Payment received", seed: "base", steps: ["^Owed$", "^Collect from Amoto", "^Received$"], add: [{ text: "+ Add phone number", height: 52, full: true }] },
   // 29: "+ Add to debt" on its own line under What happened; GH₵27 is under the signature threshold.
@@ -52,8 +52,9 @@ const WIDTHS = [340, 360, 393];
 test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, no fill, one line", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 900_000 }, async () => {
   const notes = [];
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    for (const visit of VISITS) {
+    for (const listed of VISITS) {
       for (const width of WIDTHS) {
+        const visit = { ...listed, add: listed.add.map((one) => (one.short && width < 393 ? { ...one, text: one.short } : one)) };
         const label = `${visit.name} ${width}px`;
         try {
           await app.open(visit.seed, width, 800);
@@ -73,14 +74,14 @@ test("the add look fits at 340, 360 and 393px: dashed 2px green, 14px corners, n
           // transparent at rest so the size never changes) and the same corners and height.
           // 16b a (17 Dec 2026): at rest the frame is the 1px #94A3B8 line of the white secondary look; the
           // outer size is still the same (border-box). Never dashed.
-          assert.match(c.border, expected.dashed ? /^dashed 1px / : /^solid 1px /, `${what}: a ${expected.dashed ? "dashed" : "solid"} 1px frame`);
+          assert.match(c.border, /^solid 1px /, `${what}: a solid 1px frame`);
           if (expected.disabled) {
             assert.equal(c.background, "rgb(226, 232, 240)", `${what}: disabled is the grey #E2E8F0`);
             assert.equal(c.color, "rgb(100, 116, 139)", `${what}: disabled, #64748B label`);
             const off = await app.evaluate(`[...document.querySelectorAll('[data-look="add"]')].filter((b) => b.textContent.trim() === ${JSON.stringify(expected.text)}).map((b) => b.disabled && b.getAttribute("aria-disabled") === "true")`);
             assert.deepEqual(off, [true], `${what}: disabled and aria-disabled`);
           } else {
-            assert.equal(c.border.replace(/^(solid|dashed) 1px /, ""), "rgb(148, 163, 184)", `${what}: the #94A3B8 line at rest (sweep_30b point 1)`);
+            assert.equal(c.border.replace(/^solid 1px /, ""), "rgb(148, 163, 184)", `${what}: the #94A3B8 line at rest (sweep_30b point 1)`);
           }
           assert.equal(c.radius, expected.radius ?? "14px", `${what}: ${expected.radius ?? "14px"} corners`);
           if (expected.sameRadiusAs) {

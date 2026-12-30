@@ -241,7 +241,7 @@ test("Upload items, the whole way with real files", { skip: browser ? false : "n
         await app.click("^Leave$");
         await step(app, "choose");
         await app.click("^Back$");
-        await waitFor(() => app.evaluate(`!!document.querySelector("[data-list-end]")`), "the Items list");
+        await waitFor(() => app.evaluate(`!!document.querySelector("[data-list-end], [data-add-row]")`), "the Items list");
       });
 
       await t.test("a salesperson: nothing of it on Items", async () => {
@@ -249,7 +249,7 @@ test("Upload items, the whole way with real files", { skip: browser ? false : "n
           await app.open("salesperson", width, height);
           await app.tab("Items");
           await waitFor(() => app.evaluate(`!!document.querySelector("[data-item-name]")`), "the items");
-          assert.equal(await app.evaluate(`document.querySelectorAll("[data-upload-items], [data-starter-list], [data-list-end]").length`), 0);
+          assert.equal(await app.evaluate(`document.querySelectorAll("[data-upload-items], [data-starter-list], [data-list-end], [data-add-row]").length`), 0);
         }
       });
 

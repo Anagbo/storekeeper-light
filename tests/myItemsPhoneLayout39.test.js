@@ -32,7 +32,7 @@ const TITLE_ROW = `(() => {
     text: add.innerText.replace(/\\s+/g, " ").trim(),
     background: style.backgroundColor,
     headerButtons: row.querySelectorAll("button").length,
-    full: add.getBoundingClientRect().width - row.getBoundingClientRect().width,
+    full: document.querySelector("[data-add-row]").getBoundingClientRect().width - row.getBoundingClientRect().width,
     count: [...document.querySelectorAll("main button")].filter((b) => /New( item)?$/.test(b.textContent.trim())).length,
     page: document.documentElement.scrollWidth - innerWidth,
     width: innerWidth
@@ -40,7 +40,7 @@ const TITLE_ROW = `(() => {
 })()`;
 
 // sweep_30b point 22 (24 Dec 2026): Items is a tab, like Sell: no Back in its header (it had one).
-test("39 phone header: Items with no Back, then a full-width New item button directly under it at 320, 340, 390 and 411px", { skip, timeout: 600_000 }, async () => {
+test("39 phone header: Items with no Back, then the row that begins with New item directly under it at 320, 340, 390 and 411px", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [320, 340, 390, 411]) {
         const seed = "five";
@@ -51,8 +51,9 @@ test("39 phone header: Items with no Back, then a full-width New item button dir
         assert.equal(row.headerButtons, 0, `${at}: no button in the header`);
         assert.ok(row.add.top >= row.row.bottom && row.add.top - row.row.bottom <= 16, `${at}: directly under the header`);
         for (const part of ["title", "add"]) assert.ok(!row[part].cut && row[part].left >= 0 && row[part].right <= row.width + 0.5, `${at}: ${part} is whole (${JSON.stringify(row[part])})`);
-        assert.ok(Math.abs(row.full) < 0.5 && row.add.height >= 51.5, `${at}: full width, 48px or more (${row.add.height})`);
-        assert.equal(row.text, "+ New item", at);
+        // The row of the three ways to add an item (items_page point 4, 30 Dec 2026; itemsTopRowEdge.test.js).
+        assert.ok(Math.abs(row.full) < 0.5 && Math.abs(row.add.height - 48) < 0.5, `${at}: the row has the full width and is 48px high (${row.add.height})`);
+        assert.equal(row.text, width < 369 ? "+ New" : "+ New item", at);
         // Point 13 (17 Dec 2026): the add button is the secondary tint (was white with a dashed border).
         assert.equal(row.background, "rgb(255, 255, 255)", `${at}: the secondary white (16b a, was the tint #EEF5F0)`);
         assert.equal(row.count, 1, `${at}: one New item button`);
@@ -131,8 +132,7 @@ const AT_END = `(() => {
   const buttons = [...document.querySelectorAll("main button")];
   const bar = document.querySelector("[data-stock-buttons]");
   const row = buttons.filter((b) => /^Item [0-9]/.test(b.textContent)).at(-1);
-  const starter = buttons.find((b) => /Add from starter list$/.test(b.textContent.trim()));
-  const upload = buttons.find((b) => b.textContent.trim() === "Upload items");
+  const less = document.querySelector("main [data-show-less]");
   const hit = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
   const style = bar && getComputedStyle(bar);
   return {
@@ -140,8 +140,7 @@ const AT_END = `(() => {
     look: bar && { position: style.position, background: style.backgroundColor, rule: style.borderTopWidth + " " + style.borderTopColor },
     buttons: bar ? [...bar.querySelectorAll("button")].map((b) => ({ ...box(b), text: b.textContent.trim(), look: b.dataset.look, background: getComputedStyle(b).backgroundColor, cut: b.scrollWidth > b.clientWidth + 0.5, hit: hit(b) })) : [],
     row: row && { ...box(row), hit: hit(row) },
-    starter: starter && { ...box(starter), hit: hit(starter) },
-    upload: upload && { ...box(upload), hit: hit(upload) },
+    less: less && { ...box(less), hit: hit(less) },
     stockButtons: buttons.filter((b) => /^(Stock arrived|Count stock)$/.test(b.textContent.trim())).length,
     page: document.documentElement.scrollWidth - innerWidth,
     tabTop: document.querySelector("[data-tab-bar]")?.getBoundingClientRect().top ?? innerHeight,
@@ -151,9 +150,8 @@ const AT_END = `(() => {
 
 test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end scrolls clear above it", { skip, timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
-    // Upload items ends the list, under the starter list (items_page point 4, 29 Dec 2026); in half a screen the last row
-    // is above both, and no longer in view with them.
-    const check = (found, at, parts = ["row", "starter", "upload"]) => {
+    // Show less ends the list (items_page point 4, 30 Dec 2026: the starter list and Upload items are in the row on top).
+    const check = (found, at, parts = ["row", "less"]) => {
       // V2-2 H: the bar is in the page column, directly ABOVE the tab bar (it was fixed to the screen bottom, under
       // the tab bar, so a tap on Stock arrived landed on the Items tab). Full width, its bottom on the top of the Sell
       // circle's 8px float clearance over the tab bar (V2-3b).
@@ -176,7 +174,7 @@ test("39 phone: Stock arrived and Count stock in a bottom bar; the list's end sc
       await showAll(app);
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-stock-chip]").length === 20`), "20 items");
       await app.evaluate(`document.querySelector("main input").focus()`);
-      check(await app.evaluate(AT_END), `${width}px, keyboard`, ["starter", "upload"]);
+      check(await app.evaluate(AT_END), `${width}px, keyboard`);
 
       await openItems(app, "none", width);
       const none = await app.evaluate(AT_END);

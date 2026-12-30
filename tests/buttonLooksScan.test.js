@@ -100,9 +100,12 @@ const ACTIONS = [
   ["29/43 Get signature (no +)", "DebtCollection.jsx", "AddButton", /plus=\{false\}/, /t\("creditRow\.getSignature"\)/],
   ["45 + New supplier (radio)", "SupplierScreens.jsx", "AddButton", /role="radio"/, /t\("expense\.newSupplierRow"\)/],
   ["28 + Add phone", "DebtCollection.jsx", "AddButton", /setContactEditorOpen/, /t\("collect\.addPhoneForReceipt"\)/],
-  ["39 + New item", "ItemScreens.jsx", "AddButton", /"NewItem"/, /t\("items\.new"\)/],
-  // The two that end the list of Items, dashed and without a + (rules_global.items_page point 4, 29 Dec 2026).
-  ["39 Add from starter list", "ItemScreens.jsx", "AddButton", /dashed plus=\{false\} data-starter-list=""/, /t\("items\.starterList"\)/],
+  // The phone's row under the title: three outlines, not dashed (rules_global.items_page point 4, 30 Dec 2026).
+  ["39 + New item", "ItemScreens.jsx", "AddButton", /^<AddButton data-new-item="" aria-label=\{t\("items\.new"\)\}/, /"items\.new"\)/],
+  ["39 Starter list, phone", "ItemScreens.jsx", "AddButton", /^<AddButton plus=\{false\} data-starter-list="" aria-label=\{t\("items\.starterList"\)\}/, /"items\.starterShort"\)/],
+  ["39 Upload, phone", "ItemScreens.jsx", "AddButton", /^<AddButton plus=\{false\} data-upload-items="" aria-label=\{t\("upload\.title"\)\}/, /t\("items\.uploadShort"\)/],
+  // The two in the foot of wide Items, dashed and without a + (rules_global.items_page point 4, 29 Dec 2026).
+  ["39 Add from starter list", "ItemScreens.jsx", "AddButton", /dashed plus=\{false\} data-starter-list=""/, /"items\.starterList"\)/],
   ["39 Upload items", "ItemScreens.jsx", "AddButton", /dashed plus=\{false\} data-upload-items=""/, /t\("upload\.title"\)/],
   // 22 Today’s transactions: no button any more (rules_global.home_layout point 5, 20 Dec 2026): a row of the Today
   // card or the Latest card instead (homeLayout.test.js).

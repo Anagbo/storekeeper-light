@@ -404,6 +404,10 @@ addTexts({
   "items.addOne": "Add 1 item",
   "items.addCount": "Add {count} items",
   "items.starterShort": "Starter list",
+  // The row under the title of Items on the phone (rules_global.items_page point 4, words approved 30 Dec 2026).
+  "items.newShort": "New",
+  "items.starterShortest": "Starter",
+  "items.uploadShort": "Upload",
   "items.tickToAdd": "Tick an item to add it.",
   "items.countOne": "1 item",
   "items.countMany": "{count} items",

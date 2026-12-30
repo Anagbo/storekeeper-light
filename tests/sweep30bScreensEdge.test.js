@@ -384,16 +384,17 @@ test("Items with no items at 340, 360, 1024 and 1280px: one panel, three equal b
 });
 
 // items_page point 4, changed by the owner (24 Dec 2026 11:42): "on the Items page 'Add from starter list' has NO item cap".
-// It was not there above 20 items.
-test("Items at 360px: Add from starter list is there with 24 items, not under an empty None left (items_page 4)", { skip, timeout: 300_000 }, async () => {
+// It was not there above 20 items. Since 30 Dec 2026 it is in the row under the title on the phone, so it stays there
+// under an empty filter too.
+test("Items at 360px: Add from starter list is there with 24 items, and with an empty None left (items_page 4)", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await openItems(app, "shop", 360, 740);
-    const starter = `/Add from starter list/.test(document.querySelector("main").textContent)`;
+    const starter = `!!document.querySelector('main [data-add-row] button[aria-label="Add from starter list"]')`;
     assert.equal(await app.evaluate(starter), true, "24 items");
     await app.click("None left$");
     await waitFor(() => app.evaluate(`!document.querySelector("main [data-item-name]")`), "nothing under None left");
     await shoot(app, "items-none-left-360");
-    assert.equal(await app.evaluate(starter), false, "under the empty line");
+    assert.equal(await app.evaluate(starter), true, "the row stays over the empty line");
   });
 });
 

@@ -6,6 +6,7 @@ import { saleStripPlacement } from "../config/saleStrip.js";
 import SellModeSwitch from "./SellModeSwitch.jsx";
 import CustomerTile from "./CustomerTile.jsx";
 import { PosPage } from "./PosComponents.jsx";
+import { PHONE_STUCK } from "./ListFoot.jsx";
 import SellBar, { SELL_BAR_PX } from "./SellBar.jsx";
 import OverStockNotice from "./OverStockNotice.jsx";
 import { isOverStock } from "./useStockOf.js";
@@ -29,10 +30,9 @@ import { useChargeSheet } from "./useChargeSheet.js";
 // are for the switch's tick. 6px more below than the page's gap: a tile's Less pill takes a tap 18px above its tile,
 // and nothing may lie over that. With the customer's sheet in them the rows go over the bar. On the shorter screen
 // those 6px come out of the gap above Find item, so the tiles keep their place and four rows of them show.
-const STUCK = "top-0 z-[6] -mx-4 -mt-2 bg-white px-4 pt-2 sm:-mx-6 sm:px-6";
-const TOP_ROWS = `contents [@media(min-height:700px)]:sticky [@media(min-height:700px)]:mb-1.5 [@media(min-height:700px)]:flex [@media(min-height:700px)]:flex-col [@media(min-height:700px)]:gap-3 has-[[aria-modal]]:z-[60] ${STUCK}`;
-const FIND_ROW = `[@media(max-height:699px)]:sticky [@media(max-height:699px)]:-mt-3 [@media(max-height:699px)]:mb-1.5 [@media(max-height:699px)]:pt-1.5 ${STUCK}`;
-const FIND_ROW_TYPING = `sticky mb-1.5 ${STUCK}`;
+const TOP_ROWS = `contents [@media(min-height:700px)]:sticky [@media(min-height:700px)]:mb-1.5 [@media(min-height:700px)]:flex [@media(min-height:700px)]:flex-col [@media(min-height:700px)]:gap-3 has-[[aria-modal]]:z-[60] ${PHONE_STUCK}`;
+const FIND_ROW = `[@media(max-height:699px)]:sticky [@media(max-height:699px)]:-mt-3 [@media(max-height:699px)]:mb-1.5 [@media(max-height:699px)]:pt-1.5 ${PHONE_STUCK}`;
+const FIND_ROW_TYPING = `sticky mb-1.5 ${PHONE_STUCK}`;
 
 // How long the over-stock notice of a tap stays over the tiles.
 const OVER_STOCK_NOTICE_MS = 5000;

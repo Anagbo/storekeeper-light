@@ -314,7 +314,7 @@ test("a page is titled as its row in the bar or the sidebar: Items at 360, Items
   await withEdgeApp({ seeds, startUp: true }, async (app) => {
     await open(app, "item", 360);
     await app.tab("Items");
-    await waitFor(() => app.evaluate(`!!document.querySelector("main [data-find-group]")`), "39 on the phone");
+    await waitFor(() => app.evaluate(`!!document.querySelector("main [data-find-row]")`), "39 on the phone");
     assert.deepEqual(await app.evaluate(TITLES), ["Items"]);
     await open(app, "item", 1280);
     await waitFor(() => app.evaluate(`!!document.querySelector("[data-sell-items-wide]")`), "20 on wide");

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check, Search, Trash2, Upload } from "lucide-react";
 import { db } from "../db/db.js";
@@ -15,7 +15,8 @@ import { SearchInput, TextInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
 import { CountTiles } from "./CountTiles.jsx";
 import { LIST_STEP, LimitedList, ListButtons, listButtonSize, useLimit } from "./LimitedList.jsx";
-import { FOOT_BUTTON, FootRow, ListFoot } from "./ListFoot.jsx";
+import { FOOT_BUTTON, FootRow, ListFoot, PHONE_STUCK, useNarrowerThan } from "./ListFoot.jsx";
+import { keepTileClear } from "./SellItemsParts.jsx";
 import { shortSaveName } from "./saveLabel.js";
 import { AddButton, BOTTOM_ROW_PAGE, ChoiceChip, LeaveButton, PosActionBar, PosPage, PosPinnedBar, PosPrimaryButton, PosSecondaryButton, WIDE_LIST_PANEL_PX, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading, SheetHeader } from "./ScreenHeader.jsx";
@@ -114,15 +115,46 @@ function NoItemsPanel({ edits, wide = false, rail = false, inert, onStarterList,
   );
 }
 
-// The end of the list on the phone, however many items there are (rules_global.items_page point 4): dashed, as wide as the
-// list, after Show more. Not under a filter's or a search's empty line.
-function ListEnd({ onStarterList, onUpload }) {
+// The three ways to add an item on the phone, one row under the title (rules_global.items_page point 4, 30 Dec 2026): each
+// as wide as its words need, together the full width. Where one would have less than 8px free at a side: three equal
+// buttons with short words and no icon. Read aloud with the full words in both. ADD_ROW_PX: the words, the icon, the
+// borders, 8px at each side and the two gaps.
+const ADD_ROW_PX = 337;
+const ADD_ROW_BUTTON = "h-12 min-h-12! whitespace-nowrap px-2! text-[17px]!";
+function AddItemRow({ onNewItem, onStarterList, onUpload }) {
+  const [row, setRow] = useState(null);
+  const short = useNarrowerThan(row, ADD_ROW_PX);
+  const button = `${ADD_ROW_BUTTON} ${short ? "" : "w-auto! flex-auto"}`;
   return (
-    <div data-list-end="" className="flex shrink-0 flex-col gap-2">
-      <AddButton dashed plus={false} data-starter-list="" onClick={onStarterList}>{t("items.starterList")}</AddButton>
-      <AddButton dashed plus={false} data-upload-items="" onClick={onUpload}><Upload size={22} aria-hidden="true" className="shrink-0" />{t("upload.title")}</AddButton>
+    <div ref={setRow} data-add-row={short ? "short" : "long"} className={short ? "grid grid-cols-3 gap-2" : "flex gap-2"}>
+      <AddButton data-new-item="" aria-label={t("items.new")} onClick={onNewItem} className={button}>{t(short ? "items.newShort" : "items.new")}</AddButton>
+      <AddButton plus={false} data-starter-list="" aria-label={t("items.starterList")} onClick={onStarterList} className={button}>{t(short ? "items.starterShortest" : "items.starterShort")}</AddButton>
+      <AddButton plus={false} data-upload-items="" aria-label={t("upload.title")} onClick={onUpload} className={button}>{!short && <Upload size={22} aria-hidden="true" className="shrink-0" />}{t("items.uploadShort")}</AddButton>
     </div>
   );
+}
+
+// That row and Find item stay in view under the shop bar while the items scroll, with the means of the top rows of Sell
+// (SellWithItems.jsx); the title and the count tiles scroll away. While Find item is typed in, or in a window less than
+// 500px high, Find item alone. The 8px of white under them lie in the page's gap, so they move nothing.
+const UNDER_ROWS = "-mb-2 pb-2";
+const TOP_ROWS = `contents [@media(min-height:500px)]:sticky [@media(min-height:500px)]:flex [@media(min-height:500px)]:flex-col [@media(min-height:500px)]:gap-3 ${UNDER_ROWS} ${PHONE_STUCK}`;
+const FIND_ROW = `[@media(max-height:499px)]:sticky ${PHONE_STUCK} [@media(max-height:499px)]:-mb-2 [@media(max-height:499px)]:pb-2`;
+const FIND_ROW_TYPING = `sticky ${UNDER_ROWS} ${PHONE_STUCK}`;
+
+// Is Find item being typed in? The end is told a moment later: the tap that takes the focus away lands on what it was
+// aimed at, before the row comes back over it.
+const ROW_BACK_MS = 300;
+function useTypingInFind() {
+  const [typing, setTyping] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const report = (next, wait) => {
+    clearTimeout(timer.current);
+    if (wait) timer.current = setTimeout(() => setTyping(next), wait);
+    else setTyping(next);
+  };
+  return [typing, { onFocus: () => report(true), onBlur: () => report(false, ROW_BACK_MS) }];
 }
 
 // The same on wide (point 4, 29 Dec 2026): a foot under the rows that never scrolls away, like the bar of the form beside
@@ -133,15 +165,7 @@ const STARTER_WORDS_PX = 164;
 const STARTER_FOOT_PX = 2 * (STARTER_WORDS_PX + 2 * 12) + 8;
 function ItemsFoot({ limit, edits, rail, onStarterList, onUpload }) {
   const [foot, setFoot] = useState(null);
-  const [short, setShort] = useState(rail);
-  useLayoutEffect(() => {
-    if (!foot || typeof ResizeObserver !== "function") return undefined;
-    const read = () => setShort(foot.clientWidth < STARTER_FOOT_PX);
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(foot);
-    return () => observer.disconnect();
-  }, [foot]);
+  const short = useNarrowerThan(foot, STARTER_FOOT_PX, rail);
   if (!limit.more && !limit.less && !edits) return null;
   return (
     <ListFoot boxRef={setFoot} data-items-foot="">
@@ -202,14 +226,32 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   const edits = useCan("edit_items");
   const seesCost = useSeesRowCosts();
   const counts = useCan("count_stock");
-  const [query, setQuery] = useState("");
+  // Where the list was when an item was opened: what was searched, how many rows showed and how far it was scrolled. Back
+  // (and Save) opens it there again, one time (as Today's transactions).
+  const [place] = useState(() => params.itemsPlace ?? null);
+  const [query, setQuery] = useState(place?.query ?? "");
+  const [typing, typingHandlers] = useTypingInFind();
   const result = useActiveProducts();
   const products = result?.products ?? NO_PRODUCTS;
   const { filter, choose: chooseFilter, items: filteredItems } = useItemFilter(products, query, params, onUpdateParams);
+  const openItem = (itemId, shown) => {
+    const scrollTop = globalThis.document?.querySelector?.("[data-page-area]")?.scrollTop ?? 0;
+    onUpdateParams?.({ itemsPlace: { query, shown, scrollTop } });
+    onNavigate("EditItem", { itemId });
+  };
+  const ready = Boolean(result);
+  useEffect(() => {
+    if (!place || !ready || typeof globalThis.requestAnimationFrame !== "function") return undefined;
+    const frame = globalThis.requestAnimationFrame(() => {
+      const area = globalThis.document?.querySelector?.("[data-page-area]");
+      if (area) area.scrollTop = place.scrollTop;
+      onUpdateParams?.({ itemsPlace: undefined });
+    });
+    return () => globalThis.cancelAnimationFrame?.(frame);
+  }, [ready]);
 
-  // PHONE LAYOUT (39): with items, "+ New item" is a full-width button directly under the header
-  // (screen_hierarchy g, 240px at most on wide), then Find item, the filters, the list, "+ Add from starter list".
-  // With no items there is only NoItemsPanel (rules_global.items_page point 3).
+  // PHONE LAYOUT (39): with items, the row of the three ways to add one, then Find item, the filters and the list
+  // (AddItemRow). With no items there is only NoItemsPanel (rules_global.items_page point 3).
   const { wide } = useLayoutContext();
   const empty = Boolean(result) && !result.error && result.products.length === 0;
 
@@ -226,31 +268,32 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
   return (
     <PosPage className={`flex flex-col gap-3 ${products.length > 0 ? BOTTOM_ROW_PAGE : ""}`}>
       <ScreenHeader title={t("items.title")} onBack={onBack} wide={wide} />
-      {/* rules_global.button_system.open_text_sweep: "+ New item" is the add look. */}
-      {result && edits && <AddButton data-new-item="" aria-label={t("items.new")} className={wide ? "max-w-60 self-center" : ""} onClick={() => onNavigate("NewItem")}>{t("items.new")}</AddButton>}
       {!edits && <ViewOnlyNote />}
-      {/* Find item and the filters are one group: nothing sits between them. Not before the items are read: a shop
-          without any has neither. */}
-      {result && <div data-find-group="" className="flex flex-col gap-2">
-        <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
-          <Search size={24} aria-hidden="true" />
-          <span className="sr-only">{t("items.find")}</span>
-          <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
-        </label>
-        {products.length > 0 && <ItemFilterTiles products={products} filter={filter} onChoose={chooseFilter} wide={wide} />}
+      {/* Not before the items are read: a shop without any has neither the row nor Find item. */}
+      {result && <div data-sell-stuck="" className={typing ? "contents" : TOP_ROWS}>
+        {edits && <AddItemRow onNewItem={() => onNavigate("NewItem")} onStarterList={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })} onUpload={() => onNavigate("UploadItems")} />}
+        <div data-sell-stuck="" data-find-row="" className={typing ? FIND_ROW_TYPING : FIND_ROW} {...typingHandlers}>
+          <label className="flex min-h-14 items-center gap-2 rounded-2xl border border-slate-500 px-3">
+            <Search size={24} aria-hidden="true" />
+            <span className="sr-only">{t("items.find")}</span>
+            <SearchInput thing="item" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-lg font-input outline-none" />
+          </label>
+        </div>
       </div>}
+      <div className="flex flex-col gap-3" onFocus={keepTileClear}>
+      {products.length > 0 && <ItemFilterTiles products={products} filter={filter} onChoose={chooseFilter} wide={wide} />}
       {result === undefined ? (
         <p role="status" className="rounded-xl bg-light-press p-3 font-body">{t("items.loading")}</p>
       ) : result.error ? (
         <p role="alert" className="rounded-xl border-2 border-status-red-900 bg-status-red-100 p-3 font-name text-status-red-950">{result.error}</p>
       ) : filteredItems.length ? (
         <div className="flex flex-col gap-2">
-          <LimitedList rows={filteredItems} resetKey={`${filter}|${query}`} rowSelector="button">{(shownRows) => (
+          <LimitedList rows={filteredItems} resetKey={`${filter}|${query}`} start={place?.shown ?? null} rowSelector="button">{(shownRows, shown) => (
           shownRows.map((item) => {
             const warns = seesCost && warnsOfCost(item);
             return (
               // rules_global.visual_system point 4 (run 3): an Items row is a card, a 1px #E2E8F0 hairline (no 2px outline).
-              <ItemRow key={item.id} edits={edits} onOpen={() => onNavigate("EditItem", { itemId: item.id })} className={`flex min-h-[60px] items-center gap-x-3 rounded-2xl border border-edge bg-white px-3 text-left ${warns ? "flex-wrap" : ""}`}>
+              <ItemRow key={item.id} edits={edits} onOpen={() => openItem(item.id, shown)} className={`flex min-h-[60px] items-center gap-x-3 rounded-2xl border border-edge bg-white px-3 text-left ${warns ? "flex-wrap" : ""}`}>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <strong data-item-name="" className={`${ITEM_NAME} text-lg`}>{item.name}</strong>
                   {seesCost && hasNoCost(item) && <CostNotSetLine />}
@@ -270,7 +313,7 @@ function MyItems({ params = {}, onBack, onNavigate, onUpdateParams }) {
       ) : (
         <p className="rounded-xl border-2 border-edge-mid bg-white p-4 font-body">{noItemsText(query, filter)}</p>
       )}
-      {edits && filteredItems.length > 0 && <ListEnd onStarterList={() => onNavigate("YourStarterList", { returnRoute: "MyItems" })} onUpload={() => onNavigate("UploadItems")} />}
+      </div>
       {/* The phone bottom bar (as 56 and 63), in the page column (PosPinnedBar): it sticks to the bottom of the
           page area, directly above the tab bar, and the list's end scrolls clear above it. */}
       {products.length > 0 && (

@@ -86,6 +86,7 @@ test("39 Stock arrived and Count stock open 80 and 81; the dashed buttons stay",
     assert.deepEqual(opened, ["StockArrived", "CountStock"]);
     const text = textOf(view.tree);
     assert.match(text, /New item/);
-    assert.match(text, /Add from starter list/);
+    // The phone shows Starter list (items_page point 4, 30 Dec 2026).
+    assert.match(text, wide ? /Add from starter list/ : /Starter list/);
   }
 });

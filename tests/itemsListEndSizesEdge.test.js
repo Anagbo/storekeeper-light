@@ -4,10 +4,10 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { picture, shopItems } from "./helpers/uploadScreen.js";
 import { assertFits, atEverySize, isTable, LAYOUT, SIZES } from "./helpers/uploadSizes.js";
 
-// rules_global.items_page points 3 and 4 at every size of rules_global.screen_sizes, in a real browser. On the phone Add
-// from starter list and Upload items end the list, one under the other; on rail and wide they and Show more, Show less
-// stand in a foot under the rows that never scrolls away. A shop with no items has one panel with three equal buttons.
-// With $env:UPLOAD_PICTURES = "1" each state is also kept as a picture in agent-handoff/pictures/upload3.
+// rules_global.items_page points 3 and 4 at every size of rules_global.screen_sizes, in a real browser. On rail and wide
+// Add from starter list and Upload items stand with Show more and Show less in a foot under the rows that never scrolls
+// away; on the phone they are in the row under the title (itemsTopRowEdge.test.js). A shop with no items has one panel
+// with three equal buttons. With $env:UPLOAD_PICTURES = "1" each state is also kept as a picture.
 
 const BUTTONS = `(() => {
   const round = Math.round;
@@ -33,7 +33,7 @@ const BUTTONS = `(() => {
     end: all("[data-list-end] button"), more: all("main [data-list-buttons] button"),
     foot: foot && box(foot), rowsBox: rowsBox && box(rowsBox), rows: all("main [data-item-row]"),
     panel: all("[data-items-none-buttons] button"), pageBottom: round(document.querySelector("[data-page-area]").getBoundingClientRect().bottom),
-    starters: [...document.querySelectorAll("main button")].filter((el) => /starter list/i.test(el.textContent) && !el.closest("[data-list-end], [data-items-none-buttons]")).length
+    starters: [...document.querySelectorAll("main button")].filter((el) => /starter list/i.test(el.textContent) && !el.closest("[data-list-end], [data-add-row], [data-items-none-buttons]")).length
   };
 })()`;
 
@@ -73,9 +73,9 @@ test("Items with 0, 1 and 7 items: where the buttons are", { skip: browser ? fal
           return;
         }
         const rail = width >= 768 && !isTable(size);
-        // The short words where the long ones would have less than 12px free at each side.
-        assert.deepEqual(end.map(({ text, border, icon }) => [text, border, icon]), [[width >= 768 && longFree < 12 ? "Starter list" : "Add from starter list", "dashed", false], ["Upload items", "dashed", !rail]], `${where}: ${longFree}px free`);
         if (width >= 768) {
+          // The short words where the long ones would have less than 12px free at each side.
+          assert.deepEqual(end.map(({ text, border, icon }) => [text, border, icon]), [[longFree < 12 ? "Starter list" : "Add from starter list", "dashed", false], ["Upload items", "dashed", !rail]], `${where}: ${longFree}px free`);
           console.log(`${where}: list ${listWidth}px, the long words ${Math.round(longWords * 10) / 10}px, ${Math.round(longFree * 10) / 10}px free at each side: ${end[0].text}`);
           assert.ok(end[0].spare >= 12, `${where}: 12px at each side of ${end[0].text}`);
           if (rail) assert.equal(listWidth, width >= 1000 ? 340 : 260, `${where}: the list`);
@@ -84,13 +84,9 @@ test("Items with 0, 1 and 7 items: where the buttons are", { skip: browser ? fal
           if (count === 1) assert.equal(more.length, 0, `${where}: no row for Show more`);
           return;
         }
-        assert.equal(foot, null, `${where}: no foot on the phone`);
-        assert.ok(end[0].bottom < end[1].top, `${where}: one under the other`);
-        assert.equal(more.length, count === 7 ? 1 : 0, where);
-        for (const button of [...more, ...end]) assert.deepEqual([button.left, button.right], [end[0].left, end[0].right], `${where}: one width`);
-        const free = await app.evaluate(`(() => { const area = document.querySelector("[data-page-area]"); area.scrollTop = area.scrollHeight; return document.querySelector("main [data-pinned-bar]").getBoundingClientRect().top - document.querySelector("[data-list-end]").getBoundingClientRect().bottom; })()`);
-        assert.ok(free >= 0, `${where}: at the end of the list both buttons are above the bar (${free}px)`);
-        if (count === 7) await picture(app, `items-7-${size}-end`);
+        // The phone: the buttons are in the row under the title (itemsTopRowEdge.test.js), only Show more after the list.
+        assert.deepEqual([foot, end], [null, []], `${where}: nothing at the end of the list on the phone`);
+        assert.deepEqual(more.map(({ text }) => text), count === 7 ? ["Show more"] : [], where);
       });
     }
   });

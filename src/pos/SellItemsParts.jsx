@@ -465,10 +465,11 @@ export function ItemTiles({ cart, products, result, normalizedQuery, onChoose, o
 }
 
 // sell_tiles_four points 12 and 13: a tile that takes the keyboard's focus is never left behind the rows that stay at
-// the top (data-sell-stuck, where they are sticky) or behind the foot. Asked a frame later: the browser scrolls after the
-// focus event.
+// the top (data-sell-stuck, where they are sticky) or behind the foot. The rows of Items on the phone the same, over
+// Stock arrived and Count stock (items_page point 4). Asked a frame later: the browser scrolls after the focus event.
+const FEET = "[data-sell-foot], [data-stock-buttons]";
 export function keepTileClear({ target }) {
-  if (!target.matches?.(":focus-visible") || target.closest("[data-sell-foot]")) return;
+  if (!target.matches?.(":focus-visible") || target.closest(FEET)) return;
   requestAnimationFrame(() => {
     const area = target.closest("[data-page-area]");
     if (!area) return;
@@ -476,7 +477,7 @@ export function keepTileClear({ target }) {
     const under = Math.max(0, ...[...area.querySelectorAll("[data-sell-stuck]")]
       .filter((row) => getComputedStyle(row).position === "sticky")
       .map((row) => row.getBoundingClientRect().bottom - top));
-    const foot = area.querySelector("[data-sell-foot]");
+    const foot = area.querySelector(FEET);
     if (under > 0) area.scrollTop -= under + 8;
     else if (foot && bottom > foot.getBoundingClientRect().top) area.scrollTop += bottom - foot.getBoundingClientRect().top + 8;
   });

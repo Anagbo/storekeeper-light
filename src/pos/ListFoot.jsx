@@ -1,3 +1,5 @@
+import { useLayoutEffect, useState } from "react";
+
 // The pinned foot under a list on rail and wide: Items (rules_global.items_page point 4), Sell
 // (rules_global.sell_tiles_four point 13) and Stock arrived (rules_global.stock_arrived_layout point 2), all 29 Dec 2026.
 // Rows of 48px buttons of one width; one alone takes its row.
@@ -7,7 +9,27 @@
 // tile's Less pill takes a tap 18px above its tile.
 export const STUCK_ROWS = "sticky top-0 z-[6] -mx-2 -mt-3 mb-1.5 flex flex-col gap-3 bg-white px-2 pt-3";
 
+// The same on the phone, on Sell (SellWithItems.jsx) and on Items (items_page point 4): white from edge to edge, 8px over
+// the first row, no gap under the shop bar. The screen adds when it sticks. keepTileClear (SellItemsParts.jsx) knows
+// these rows by data-sell-stuck.
+export const PHONE_STUCK = "top-0 z-[6] -mx-4 -mt-2 bg-white px-4 pt-2 sm:-mx-6 sm:px-6";
+
 export const FOOT_BUTTON = "h-12 min-h-12! w-full whitespace-nowrap px-1! text-[17px]!";
+
+// Is `box` narrower than the long words of its buttons need (px)? The width of the box decides, not the window's, and
+// before the first paint, so nothing jumps. No ResizeObserver (tests): `start`.
+export function useNarrowerThan(box, px, start = false) {
+  const [narrow, setNarrow] = useState(start);
+  useLayoutEffect(() => {
+    if (!box || typeof ResizeObserver !== "function") return undefined;
+    const read = () => setNarrow(box.clientWidth < px);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box, px]);
+  return narrow;
+}
 
 // sticks: the list scrolls with the page (Sell), so the foot stands under it and stops at the bottom of the window. White,
 // and it takes over the page's 40px at the bottom, so nothing shows beside or under it and it does not move at the

@@ -120,7 +120,7 @@ test("the list limit and the Items count tiles at 340 and 1280", { skip, timeout
       await app.open("shop", width, height);
 
       await app.tab("Items");
-      const rows = wide ? "[data-item-row]" : "main [data-find-group] ~ div.flex-col:not([data-list-end]) > button";
+      const rows = wide ? "[data-item-row]" : "main button:has([data-item-name])";
       await waitFor(() => app.evaluate(`document.querySelectorAll("[data-item-filter]").length === 3`), `${width}px: the tiles`);
       const tiles = await app.evaluate(`[...document.querySelectorAll("[data-item-filter]")].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), top: r.top, height: r.height, width: r.width, right: r.right }; })`);
       // 24 items have a delivery; the other 192 have nothing on hand.
