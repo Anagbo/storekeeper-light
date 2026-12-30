@@ -1,0 +1,237 @@
+// rules_global.view_only_owner points 6 and 8: the shops of the owner who may only look load by themselves. Fetched
+// only for him (PosApp.jsx, signInFlow.js, startUp.js); an owner and a salesperson keep their own way (join.js,
+// combinedRefresh.js).
+// - One run at a time over the shops of his session, the open one first, one shop after another: a shop that is
+//   missing or half loaded is loaded or continued, any other is pulled. A shop that fails does not stop the others and
+//   is tried again at the next run. A run starts when Home opens, when the app comes back to the front, when the
+//   network is back and every 10 minutes while the app is visible.
+// - After every refresh of the session: a shop no longer in it loses its copy, a new one is loaded.
+// - The profit switch: a copy loaded with view_profit when the session has it no longer (or the other way round) is
+//   emptied and loaded anew, only after the server has answered for that shop. (The profit itself hides at once: every
+//   screen asks can("view_profit").) A copy that holds something unsent, left from an earlier role, is never emptied
+//   or removed.
+import Dexie from "dexie";
+import { appDb } from "../db/appDb.js";
+import { shopDatabaseName } from "../db/db.js";
+import { shopAccount } from "../db/shopAccounts.js";
+import { copyExists, emptyCopy, forgetCopy, holdsUnsent, loadCopies, markCopy, withCopy } from "../db/viewerCopies.js";
+import { currentShopId, deleteShop, isParked, lastUsedShop, listShops } from "../db/shops.js";
+import { getAuthState, loadSessionShops, subscribeAuth, syncTransport } from "./auth.js";
+import { oneAtATime, startCombinedRefresh } from "./combinedRefresh.js";
+import { startShopSync } from "./engine.js";
+import { joinShop } from "./join.js";
+import { callServer, readSyncState } from "./push.js";
+import { isViewerAccount, isViewerSession, planFor } from "./role.js";
+import { switchShop } from "./shopSwitch.js";
+import { afterSignIn, signInRunning } from "./signInFlow.js";
+import { PULL_VISIBLE_INTERVAL_MS } from "./syncPolicy.js";
+
+// What the screens follow. work: { [shopId]: "loading" | "updating" | "failed" }; reads goes up when a copy has
+// changed, so the figures are read again.
+let state = { work: {}, reads: 0 };
+const listeners = new Set();
+
+export const viewerShopsState = () => state;
+export function subscribeViewerShops(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function show(shopId, work, changed = false) {
+  const { [shopId]: _old, ...others } = state.work;
+  state = { work: work ? { ...others, [shopId]: work } : others, reads: state.reads + (changed ? 1 : 0) };
+  for (const listener of listeners) listener();
+}
+
+const online = () => typeof navigator === "undefined" || navigator.onLine !== false;
+const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
+const sessionShopIds = () => (isViewerSession() ? getAuthState().shopIds.filter((id) => typeof id === "string" && id) : []);
+
+// Does the session give the right to see profit in this shop? (can() is about the open shop.)
+const seesProfit = (shopId) => planFor({ auth: getAuthState(), shopId, account: shopAccount(shopId) }).capabilities.includes("view_profit");
+
+// Is everything of the shop on this phone? copy: its mark; none is a copy from before the marks.
+const isWhole = (row, copy) => Boolean(row) && copy?.done !== false;
+
+// The copy fits the right the session has now, or is emptied so that it can be loaded with it. true: go on.
+async function fitToRight(shopId, { fetchPage }) {
+  const fits = async () => (await loadCopies())[shopId]?.profit === seesProfit(shopId);
+  if (!(await copyExists(shopId))) {
+    await markCopy(shopId, { profit: seesProfit(shopId), done: false });
+    return true;
+  }
+  if (await fits()) return true;
+  if (await withCopy(shopId, holdsUnsent)) return false;
+  show(shopId, "loading");
+  // The server first: without it he keeps what is on the phone. Asking may refresh the session too, so look again.
+  await callServer(fetchPage, { shopId, since: 0, limit: 1 });
+  if (await fits()) return true;
+  const empty = async () => {
+    // In this order a stop halfway empties it again and never takes a half emptied copy for a whole one.
+    await markCopy(shopId, { profit: null, done: false });
+    if (!(await withCopy(shopId, emptyCopy))) return false;
+    await markCopy(shopId, { profit: seesProfit(shopId) });
+    return true;
+  };
+  const emptied = await (currentShopId() === shopId ? startShopSync(shopId).alone(empty) : oneAtATime(empty));
+  show(shopId, "loading", true);
+  return emptied;
+}
+
+// The open shop is pulled by its own engine, never by a second one; a pull that just ended counts.
+const JUST_NOW_MS = 10_000;
+async function pullOpenShop(shopId, since) {
+  const engine = startShopSync(shopId);
+  await engine.idle();
+  if (engine.getStatus().lastSyncedAt >= since) return;
+  const { error, skipped } = (await engine.run("foreground")) ?? {};
+  if (error || skipped) throw error ?? new Error(`Not pulled: ${skipped}.`);
+}
+
+async function pullOtherShop(shopId) {
+  let failed = false;
+  await startCombinedRefresh([shopId], { openId: currentShopId(), onShop: (_id, status) => { failed = status === "failed"; } }).done;
+  if (failed) throw new Error("Not pulled.");
+}
+
+// One shop, loaded or brought up to date; asked for twice at once, it is done once. onlyLoad: a whole one is left as it is.
+const underWay = new Map();
+function bringShop(shopId, options) {
+  if (!underWay.has(shopId)) underWay.set(shopId, bringOnce(shopId, options).finally(() => underWay.delete(shopId)));
+  return underWay.get(shopId);
+}
+
+async function bringOnce(shopId, { onlyLoad = false, startedAt = Date.now(), fetchPage = syncTransport.fetchPage } = {}) {
+  const row = await appDb.shops.get(shopId);
+  const copy = (await loadCopies())[shopId];
+  const matched = copy?.profit === seesProfit(shopId);
+  const whole = isWhole(row, copy);
+  if (onlyLoad && matched && whole) return;
+  show(shopId, whole ? "updating" : "loading");
+  await fitToRight(shopId, { fetchPage });
+  if (!row) await joinShop(shopId, { open: false, fetchPage });
+  // A copy that was just emptied is pulled whatever the engine did a moment ago.
+  else if (currentShopId() === shopId) await pullOpenShop(shopId, matched && whole ? startedAt - JUST_NOW_MS : Infinity);
+  else await pullOtherShop(shopId);
+  // A run of the pull ends at a number of pages: then the rest comes with the next one.
+  if (!(await withCopy(shopId, readSyncState)).pullPending) await markCopy(shopId, { done: true });
+  show(shopId, null, true);
+}
+
+// The first shop after a sign-in: signInFlow.js waits for it and says when it fails.
+export async function loadFirstShop(shopId) {
+  try {
+    await bringShop(shopId);
+  } catch (error) {
+    show(shopId, "failed");
+    throw error;
+  }
+}
+
+// The copies of shops that are no longer his. The open one is left first, for one he still has.
+async function dropGoneShops(ids) {
+  const { userId } = getAuthState();
+  const copies = await loadCopies();
+  const rows = (await listShops()).filter((row) => !isParked(row));
+  const mine = rows.filter(({ id }) => id in copies || shopAccount(id)?.userId === userId).map(({ id }) => id);
+  for (const shopId of new Set([...mine, ...Object.keys(copies)])) {
+    if (ids.includes(shopId)) continue;
+    if (currentShopId() === shopId) {
+      const next = await lastUsedShop(rows.filter(({ id }) => ids.includes(id) && isWhole(true, copies[id])).map(({ id }) => id));
+      if (next) await switchShop(next);
+      else await resumeFirstShop();
+      if (currentShopId() === shopId) continue;
+    }
+    const exists = await copyExists(shopId);
+    if (exists && await withCopy(shopId, holdsUnsent)) continue;
+    if (mine.includes(shopId)) await deleteShop(shopId);
+    else if (exists) await Dexie.delete(shopDatabaseName(shopId));
+    await forgetCopy(shopId);
+    show(shopId, null, true);
+  }
+}
+
+async function pass({ onlyLoad }) {
+  const startedAt = Date.now();
+  const listed = sessionShopIds();
+  // A sign-in that has not opened one of his shops yet loads the first itself (loadFirstShop).
+  if (!listed.length) return;
+  await dropGoneShops(listed).catch((error) => console.warn("A shop could not be taken off this phone.", error?.message ?? error));
+  if (!listed.includes(currentShopId())) return;
+  for (const shopId of [currentShopId(), ...listed.filter((id) => id !== currentShopId())]) {
+    if (!online()) return;
+    // The session may have changed while the shop before it was loading.
+    if (!sessionShopIds().includes(shopId)) continue;
+    try {
+      await bringShop(shopId, { onlyLoad, startedAt });
+    } catch (error) {
+      console.warn(`Shop ${shopId} could not be loaded.`, error?.status ?? error?.message ?? error);
+      show(shopId, "failed");
+    }
+  }
+}
+
+let running = null;
+let changed = false;
+
+// One run; asked for while one is under way, it is that one. The session changed meanwhile: once more over the list,
+// for the shops that are new, gone or loaded with another right.
+export function runViewerShops({ onlyLoad = false } = {}) {
+  if (running) {
+    changed ||= onlyLoad;
+    return running;
+  }
+  running = (async () => {
+    try {
+      for (let next = onlyLoad; ; next = true) {
+        changed = false;
+        await pass({ onlyLoad: next });
+        if (!changed) return;
+      }
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+// Closed while the first shop was loading: its sign-in goes on where it stopped (the app shows that it is loading).
+export async function resumeFirstShop() {
+  if (!isViewerSession() || signInRunning() || !online()) return;
+  const shopIds = sessionShopIds();
+  if (!shopIds.length || shopIds.includes(currentShopId())) return;
+  await afterSignIn({ shopIds }).catch((error) => console.warn("The first shop could not be loaded.", error?.message ?? error));
+}
+
+async function look() {
+  if (!isViewerSession() || !visible()) return;
+  await resumeFirstShop();
+  await runViewerShops();
+}
+
+let started = false;
+export function startViewerShops({ target = globalThis, page = target.document, timers = globalThis } = {}) {
+  if (!started) {
+    started = true;
+    page?.addEventListener?.("visibilitychange", look);
+    target.addEventListener?.("pageshow", look);
+    target.addEventListener?.("online", look);
+    timers.setInterval(look, PULL_VISIBLE_INTERVAL_MS)?.unref?.();
+    // Not the sign-in itself: nobody waits for it here, and its first shop is loaded by signInFlow.js.
+    subscribeAuth((auth) => { if (isViewerSession(auth)) void runViewerShops({ onlyLoad: true }); });
+  }
+  return runViewerShops();
+}
+
+/**
+ * His shops, for a screen: { openId, shops: [{ id, name, whole }] } in the order of the session. whole: everything of it
+ * is on this phone, so its figures count and it can be opened. Signed out: the shops this phone holds for him.
+ */
+export async function loadViewerShops() {
+  const [rows, copies, session] = await Promise.all([listShops(), loadCopies(), loadSessionShops().catch(() => [])]);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const list = isViewerSession() ? session : rows.filter(({ id }) => isViewerAccount(shopAccount(id)));
+  return {
+    openId: currentShopId(),
+    shops: list.map(({ id, name }) => ({ id, name: byId.get(id)?.name || name || "", whole: isWhole(byId.get(id), copies[id]) }))
+  };
+}

@@ -280,8 +280,19 @@ export function createSyncEngine({
       suspendTimers();
       listeners.clear();
     },
-    // In flight now (tests).
-    idle: () => current ?? Promise.resolve()
+    // In flight now.
+    idle: () => current ?? Promise.resolve(),
+    // Runs a task while no sync of this shop runs; a sync asked for meanwhile comes after it.
+    async alone(task) {
+      while (current) await current;
+      const done = Promise.resolve().then(task);
+      const over = () => {
+        current = null;
+        if (pending.size) void request([]);
+      };
+      current = done.then(over, over);
+      return done;
+    }
   };
 }
 

@@ -44,7 +44,9 @@ const RAW_IDB = /\bobjectStore\(/g;
 const ALLOWED = new Map([
   ["src/db/envelope.js", "the central writer"],
   // Same envelope, clocks and outbox rows; tests/uploadSaveItems.test.js and uploadSaveStock.test.js compare them.
-  ["src/db/envelopeBulk.js", "the central writer for one save of many items (an upload)"]
+  ["src/db/envelopeBulk.js", "the central writer for one save of many items (an upload)"],
+  // Writes no record: tests/viewerShopsLoad.test.js (a copy with something unsent is left as it is).
+  ["src/db/viewerCopies.js", "empties the copy of a shop of the owner who may only look, before it is loaded anew"]
 ]);
 
 function sourceFiles(dir) {

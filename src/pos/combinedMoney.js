@@ -16,8 +16,8 @@ import { estimatedProfitOf } from "../lib/blendedProfit.js";
 import { isSaleRecord } from "../lib/money.js";
 import { getAuthState, loadSessionShops } from "../sync/auth.js";
 import { ownerShopsFrom } from "../sync/ownerShops.js";
-import { can, isOwnerSession } from "../sync/role.js";
-import { biggestFirst, tieToFigure } from "./myMoneyBreakdowns.js";
+import { can, isOwnerSession, isViewer } from "../sync/role.js";
+import { biggestFirst, salesBySeller, tieToFigure } from "./myMoneyBreakdowns.js";
 import { dailySalesBreakdown, SHOW_PROFIT_PREFERENCE, summarizeMyMoneyChecked, withCorrections } from "./myMoneyReport.js";
 
 // Who sees All shops (part 1, WHO): the switcher's rule, an owner with manage_shops and 2 or more of
@@ -28,8 +28,16 @@ export const NO_COMBINED = Object.freeze({ combine: false, shops: [], listedIds:
 // rules_global.money_controls: the shop row is drawn only with two or more shops in the list above.
 export const showShopRow = (info) => Boolean(info?.combine) && info.shops.length >= 2;
 
-export async function loadCombinedShops({ currentId = getShopState().shopId, accountOf = shopAccount, auth = getAuthState(), mayManage = () => can("manage_shops"), readSessionShops = loadSessionShops } = {}) {
+export async function loadCombinedShops({ currentId = getShopState().shopId, accountOf = shopAccount, auth = getAuthState(), mayManage = () => can("view_all_shops"), readSessionShops = loadSessionShops } = {}) {
   const rows = await listShops();
+  // The owner who may only look (rules_global.view_only_owner): the shops of his session, one that is not whole on this
+  // phone yet as a row without figures.
+  if (isViewer()) {
+    const { shops } = await (await import("../sync/viewerShops.js")).loadViewerShops();
+    const here = shops.filter(({ id, whole }) => whole || (id === currentId && rows.some((row) => row.id === id)));
+    if (here.length < 2 || !mayManage()) return NO_COMBINED;
+    return { combine: true, openId: currentId, shops: here.map(({ id, name }) => ({ id, name, parked: false })), listedIds: here.map(({ id }) => id), sessionShops: shops };
+  }
   const session = isOwnerSession(auth) && auth.userId ? auth : null;
   const { owner, shops } = ownerShopsFrom(rows, { currentId, accountOf, ownerSession: session ? { userId: session.userId } : null });
   if (!owner || shops.length < 2 || !mayManage()) return NO_COMBINED;
@@ -71,11 +79,14 @@ export const SUMMED_FIELDS = Object.freeze([
 
 // One shop's figures, as its own My money works them out. period: the screen's period object, for the shop's
 // Sold each day (rules_global.all_shops_charts point 2), worked out from the same records; null without one.
-export function shopMoneyFigures(transactions, products = [], period = null) {
+// countSales: also how many sales there are, as in the daily summary (src/export/dailySummary.js); only Home of the
+// owner who may only look shows it.
+export function shopMoneyFigures(transactions, products = [], period = null, countSales = false) {
   const { summary, countable, skipped } = summarizeMyMoneyChecked(transactions);
   const counted = getItemProfit(countable, products);
   return {
     summary,
+    ...(countSales && { salesCount: salesBySeller(countable).reduce((sum, seller) => sum + seller.count, 0) }),
     dailySales: period ? dailySalesBreakdown(countable, period, summary.sales) : null,
     itemProfit: withCorrections(counted, summary.corrected),
     // rules_global.blended_profit: this shop's Estimated profit from ITS OWN S, Sc and Pc.
@@ -111,7 +122,7 @@ function addSafely(total, value) {
  * dailySales is the included shops' days added up, null without a period or with no shop included.
  * salesByShop: the Sales of each included shop, biggest first, and their Total; null with no shop included.
  */
-export function combineShopMoney(entries, { openCurrency, period = null }) {
+export function combineShopMoney(entries, { openCurrency, period = null, countSales = false }) {
   const salesOfDay = new Map();
   const summary = Object.fromEntries(SUMMED_FIELDS.map((field) => [field, 0]));
   const lines = { profitPesewas: 0, countedLines: 0, totalLines: 0 };
@@ -132,7 +143,7 @@ export function combineShopMoney(entries, { openCurrency, period = null }) {
       moneyLeft: null
     };
     if (reason) return row;
-    const figures = shopMoneyFigures(entry.read.transactions, entry.read.products, period);
+    const figures = shopMoneyFigures(entry.read.transactions, entry.read.products, period, countSales);
     for (const field of SUMMED_FIELDS) summary[field] = addSafely(summary[field], figures.summary[field]);
     for (const { day, pesewas } of figures.dailySales?.days ?? []) salesOfDay.set(day, addSafely(salesOfDay.get(day) ?? 0, pesewas));
     estimated.amount = addSafely(estimated.amount, figures.estimated.amount);
@@ -200,8 +211,9 @@ export async function readShopEntries({
   return { entries, openRead, openCurrency: openRead?.found ? openRead.currency : null };
 }
 
-// Both profit figures of All shops follow the open shop's Settings switch, as on its own page.
-export const showsProfit = (openRead) => openRead?.record?.[SHOW_PROFIT_PREFERENCE] !== false;
+// Both profit figures of All shops follow the open shop's Settings switch, as on its own page. The switch does not hide
+// the profit from the owner who may only look (rules_global.view_only_owner point 6): view_profit alone decides for him.
+export const showsProfit = (openRead) => isViewer() || openRead?.record?.[SHOW_PROFIT_PREFERENCE] !== false;
 
 // The shops of readShopEntries (same argument) added up, with what the screen needs to show them.
 // failedIds: shops whose refresh failed (their figures are kept; only the line changes).

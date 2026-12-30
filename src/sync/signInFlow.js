@@ -20,7 +20,7 @@ import { heldShop } from "./accessLost.js";
 import { startShopSync } from "./engine.js";
 import { joinShop } from "./join.js";
 import { askLocalRecordsQuestion, planShopLimit } from "./localRecordsQuestion.js";
-import { isOwnerSession } from "./role.js";
+import { isOwnerSession, isViewerSession } from "./role.js";
 
 let startRoute = null;
 
@@ -87,9 +87,26 @@ export function pinChangeInterrupted() {
 // Returns { joined, opened, replaced, parked (shop ids or null), question (true when wiring 90 is
 // asked and nothing is opened yet), sync: Promise | null }.
 // `next` is the route to start on when the app remounts on a joined shop.
-export async function afterSignIn(reply, {
+export async function afterSignIn(reply, options) {
+  signIns += 1;
+  try {
+    return await openAfterSignIn(reply, options);
+  } finally {
+    signIns -= 1;
+  }
+}
+
+let signIns = 0;
+export const signInRunning = () => signIns > 0;
+
+// The owner who may only look (rules_global.view_only_owner point 8) waits for one shop: viewerShops.js loads the others
+// while he can already look.
+const loadViewersFirst = async (shopId) => (await import("./viewerShops.js")).loadFirstShop(shopId);
+
+async function openAfterSignIn(reply, {
   next = null,
-  join = joinShop,
+  viewer = isViewerSession(),
+  join = viewer ? loadViewersFirst : joinShop,
   open = openShop,
   remove = deleteShop,
   countRecords = countLocalRecords,
@@ -115,7 +132,7 @@ export async function afterSignIn(reply, {
   // Wiring 92: a shop with held records is never the empty one removed below.
   const empty = current ? !counts.hasRecords && !(await isHeld(current)) : false;
   const joined = [];
-  for (const shopId of shopIds) {
+  for (const shopId of viewer ? [await lastUsed(shopIds)] : shopIds) {
     if (await appDb.shops.get(shopId)) continue;
     await join(shopId, { open: false });
     joined.push(shopId);

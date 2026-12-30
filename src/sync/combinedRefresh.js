@@ -12,7 +12,7 @@ import { pullOnce } from "./pull.js";
 
 // Every refresh pull, whichever queue asks for it, runs after the one before has ended: never two at once.
 let chain = Promise.resolve();
-function oneAtATime(run) {
+export function oneAtATime(run) {
   const next = chain.then(run);
   chain = next.catch(() => {});
   return next;
