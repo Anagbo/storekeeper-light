@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan, useIsViewer } from "../sync/role.js";
-import { useSetTopName } from "./topName.js";
 import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
 
 // rules_global.profit_amount_colour: a profit is neutral #0F172A like every amount; a loss uses a real
@@ -23,7 +22,7 @@ import { PosCard, PosPage, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { phoneHeroSize, wideHeroSize, SECONDARY_TINT, SOFT_HERO, SOFT_HERO_LABEL } from "./softTile.js";
 import { loadCombinedMoney as defaultLoadCombined, loadCombinedShops as defaultLoadShops, NO_COMBINED, showShopRow } from "./combinedMoney.js";
-import { ShopDropdown, ShopRows, shopLabel } from "./MyMoneyShops.jsx";
+import { ShopDropdown, ShopRows, shopLabel, useSetTopName } from "./MyMoneyShops.jsx";
 import { EXPORT_WIDTH_PX, ExportButtons } from "./ExportButtons.jsx";
 import { MoreDetailsRow } from "./MoreDetails.jsx";
 import { StripCard, StripTable, StripTotal } from "./Strips.jsx";
@@ -81,7 +80,7 @@ function MoneySection({ heading, children }) {
 // rules_global.combined_money part 1: a row tapped in All shops opens that shop on My money with the
 // same period, handed over in the route parameters (the app remounts on a shop switch).
 export default function MyMoney({
-  onNavigate, layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames, params = {},
+  onNavigate, onTopName, layout = PHONE_LAYOUT, loadStaffNames = defaultLoadStaffNames, params = {},
   loadShops = defaultLoadShops, loadCombined = defaultLoadCombined, switchTo = switchShop, startRefresh = startCombinedRefresh
 }) {
   const wide = layout.wideMyMoney;
@@ -105,7 +104,7 @@ export default function MyMoney({
   const allShops = shopsInfo.combine && view === "all";
   // The owner who may only look has the name of what he sees at the top left.
   const viewer = useIsViewer();
-  useSetTopName(viewer && allShops ? t("money.allShops") : null);
+  useSetTopName(viewer && allShops ? t("money.allShops") : null, onTopName);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const period = choice.kind;

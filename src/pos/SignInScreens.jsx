@@ -3,7 +3,7 @@ import { useBackHandler } from "./browserBack.js";
 import { authErrorKind, changePin, dropPendingUnlinks, getAuthState, login, logout, PHONE_USED_BY_OTHER, recoverOwnerPin } from "../sync/auth.js";
 import { authFailure } from "./authFailure.js";
 import { accessLostReason, noteAccessLost } from "../sync/accessLost.js";
-import { ownerChoosesPin, pinChangeRoleParams } from "../sync/role.js";
+import { isViewerSession, ownerChoosesPin, pinChangeRoleParams } from "../sync/role.js";
 import { afterSignIn, dropTemporaryPin, heldTemporaryPin, holdRecoveryCode, holdTemporaryPin } from "../sync/signInFlow.js";
 import { dropJustSignedIn, noteJustSignedIn } from "../sync/signInNotice.js";
 import { isLocked } from "../sync/ownerLock.js";
@@ -38,6 +38,8 @@ function showAccessLost(error, setFailure) {
 // see costs, whatever the shops do after that.
 async function openShopAfterSignIn(reply, options) {
   await forgetOldValuesAfterSignIn();
+  // The owner who may only look waits for one shop only.
+  if (isViewerSession()) return (await import("../sync/viewerShops.js")).openFirstShop(reply, options);
   return afterSignIn(reply, options);
 }
 

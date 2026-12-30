@@ -11,9 +11,8 @@ const seedOf = (whole) => `
   const auth = await import("./src/sync/auth.js");
   await auth.setApiUrl("http://fake.test");
   ${whole ? `
-  const { afterSignIn } = await import("./src/sync/signInFlow.js");
-  const { runViewerShops } = await import("./src/sync/viewerShops.js");
-  await afterSignIn(await auth.login({ phone: "0244123456", pin: "1234", country: "GH" }));
+  const { openFirstShop, runViewerShops } = await import("./src/sync/viewerShops.js");
+  await openFirstShop(await auth.login({ phone: "0244123456", pin: "1234", country: "GH" }));
   await runViewerShops();` : `
   await auth.login({ phone: "0244123456", pin: "1234", country: "GH" });`}`;
 

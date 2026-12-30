@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Store } from "lucide-react";
 import { Dropdown } from "./Dropdown.jsx";
 import { Amount } from "./HiddenAmount.jsx";
@@ -19,6 +20,15 @@ export function shopLabel(name, parked = false) {
 export function ShopDropdown({ options, value, onChoose, labelledBy, className = "" }) {
   const shown = (options.find((option) => option.value === value) ?? options[0]).value;
   return <Dropdown name="shop" icon={Store} options={options} value={shown} onChoose={(picked) => { if (picked !== shown) onChoose(picked); }} labelledBy={labelledBy} className={className} />;
+}
+
+// The name at the top left while a screen shows more than the open shop (All shops): only for the owner who may only
+// look (rules_global.view_only_owner). null: the open shop's name, as for everybody else. onTopName: PosApp.jsx.
+export function useSetTopName(name, onTopName) {
+  useEffect(() => {
+    onTopName?.(name);
+    return () => onTopName?.(null);
+  }, [name, onTopName]);
 }
 
 const REASON_WORDS = {

@@ -28,7 +28,7 @@ const COSTS = `(async () => {
 test("his shops load in front of him: the first opens Home, the next says Loading… until it is there; closed halfway it goes on", { skip: !browser, timeout: 300_000 }, async () => {
   await withViewerApp({ first: { whole: false, shops: 2, pageSize: 10, stopAfter: 1, stopShop: 1 }, half: { whole: false, shops: 2, pageSize: 5, stopAfter: 1, stopShop: 0 } }, async (app) => {
     await app.open("first", 412, 915);
-    await until(app, ({ cards }) => cards.length === 3, "Home with the first shop");
+    await until(app, ({ cards, shops }) => cards.length === 3 && shops[0]?.[1] === "Updated TIME", "Home with the first shop");
     const one = await homeOf(app);
     assert.equal(one.cards[0][2], "₵1,234,588.00", "the cards add the shops that are there");
     assert.deepEqual(one.shops.map(([name, line]) => [name, line]), [["Madina", "Updated TIME"], [LONG_NAME, "Loading…"]]);
@@ -72,6 +72,7 @@ test("a third shop appears after a refresh; the profit switch off hides profit a
     await until(app, ({ cards, shops }) => cards.length === 3 && cards[1][1] === "Profit" && shops.every(([, line]) => line === "Updated TIME"), "Home with profit again");
 
     // No network, and the app closed and opened: his figures are there, each shop with its time.
+    await homeStands(app);
     const before = await homeOf(app);
     await server(app, { offline: true });
     await app.reload();

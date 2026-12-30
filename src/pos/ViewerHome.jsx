@@ -11,13 +11,12 @@ import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
 import { LimitedList } from "./LimitedList.jsx";
 import { MY_MONEY_PERIODS, PeriodChoice } from "./MyMoneyDates.jsx";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
-import { rowLine, ShopDropdown, shopLabel } from "./MyMoneyShops.jsx";
+import { rowLine, ShopDropdown, shopLabel, useSetTopName } from "./MyMoneyShops.jsx";
 import { PosCard, PosPage } from "./PosComponents.jsx";
 import { POS_ROUTES } from "./routes.js";
 import { CardTitle, ScreenHeader, SectionHeading } from "./ScreenHeader.jsx";
 import { openShopOn, shopOptions, useViewerShops } from "./ShopChoice.jsx";
 import { SECONDARY_TINT } from "./softTile.js";
-import { useSetTopName } from "./topName.js";
 import { readStockValues, readViewerShops, viewerHomeFigures, withStockValues } from "./viewerHomeFigures.js";
 import { posText as t } from "./viewerTexts.js";
 
@@ -223,7 +222,7 @@ function useFigures({ info, view, period, reads, pulledAt, seesProfit }) {
   return useMemo(() => figures && withStockValues(figures, stock?.which === which ? stock.values : null), [figures, stock, which]);
 }
 
-export function ViewerHome({ layout }) {
+export function ViewerHome({ layout, onTopName }) {
   // The period he chose last on this phone; nothing is read before it is known.
   const [kind, setKind] = useState(null);
   useEffect(() => {
@@ -237,10 +236,10 @@ export function ViewerHome({ layout }) {
     setKind(value);
     appDb.settings.put({ key: PERIOD_KEY, value }).catch(() => {});
   };
-  return <HomeOf layout={layout} kind={kind ?? "month"} ready={kind !== null} choose={choose} />;
+  return <HomeOf layout={layout} kind={kind ?? "month"} ready={kind !== null} choose={choose} onTopName={onTopName} />;
 }
 
-function HomeOf({ layout, kind, ready, choose }) {
+function HomeOf({ layout, kind, ready, choose, onTopName }) {
   const { wide } = layout;
   const { info, work, reads } = useViewerShops();
   const [chosenView, setChosenView] = useState(homeView);
@@ -256,7 +255,7 @@ function HomeOf({ layout, kind, ready, choose }) {
   const figures = useFigures({ info: ready ? info : null, view, period, reads, pulledAt, seesProfit });
   // Hidden until the setting is known, as on My money: an amount never flashes.
   const hidden = useLiveQuery(async () => (await appDb.settings.get(HIDE_AMOUNTS_PREFERENCE))?.value === true, [], true);
-  useSetTopName(several && view === "all" ? t("money.allShops") : null);
+  useSetTopName(several && view === "all" ? t("money.allShops") : null, onTopName);
 
   const openShop = (id) => {
     showView("shop");

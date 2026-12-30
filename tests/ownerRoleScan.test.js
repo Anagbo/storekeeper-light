@@ -8,7 +8,7 @@ import { test } from "node:test";
 // outside src/sync and src/db is reviewed here, with the reason it shows no owner data (or which run hides it).
 // A new use fails this test: ask can("...") instead, or add it here with its reason.
 // The owner who may only look (viewer, rules_global.view_only_owner) is asked for in the same way.
-const ASKS_WHO = /\b(?:useIsOwner|isOwner|isOwnerSession|isOwnerAccount|isSalespersonAccount|isListedOwner|useIsViewer|isViewer|isViewerSession|isViewerAccount|isListedViewer|currentRole|roleInShop)\s*\(|\.role\b/;
+const ASKS_WHO = /\b(?:useIsOwner|isOwner|isOwnerSession|isOwnerAccount|isSalespersonAccount|isListedOwner|useIsViewer|useViewerStage|isViewer|isViewerSession|isViewerAccount|isListedViewer|currentRole|roleInShop)\s*\(|\.role\b/;
 // In a file that asks useIsOwner() or isOwner(), every line that uses the answer is reviewed too.
 const KEEPS_ANSWER = /\b(?:useIsOwner|isOwner)\s*\(/;
 const USES_ANSWER = /\bowner\b/;
@@ -63,7 +63,14 @@ const ALLOWED = [
   ["pos/SettingsScreens.jsx", "const viewer = useIsViewer();", "the account's line with the role word, never the number"],
   ["pos/ItemScreens.jsx", "if (useIsViewer()) return null;", "hides the salesperson's note that says to ask the owner"],
   ["pos/NotSent.jsx", "const viewer = useIsViewer();", "no Try again: his phone sends nothing, whatever his rights"],
-  ["pos/PosApp.jsx", "const looks = isViewerSession() && route === POS_ROUTES.MyMoney;", "asks for a sync on My money, a route view_reports closes"],
+  ["pos/PosApp.jsx", "const viewerStage = useViewerStage();", "his own Home instead of the shop's (its profit asks can(\"view_profit\")), his shop dropdown, waiting for his first shop, and a sync on My money, a route view_reports closes"],
+  ["pos/ItemScreens.jsx", "const viewer = useIsViewer();", "the words of an empty Items: No items yet."],
+  ["pos/MyMoney.jsx", "const viewer = useIsViewer();", "the name at the top left: All shops while he looks at all"],
+  ["pos/SignInScreens.jsx", "if (isViewerSession()) return", "his sign-in waits for one shop only; shows nothing"],
+  ["pos/SignInScreens.jsx", "const viewerHere = params.role === \"viewer\";", "the words of 78, from the role in the server's reply"],
+  ["pos/combinedMoney.js", "if (isViewer()) {", "whose shops; can(\"view_all_shops\") decides whether they show"],
+  ["pos/combinedMoney.js", "export const showsProfit = (openRead) => isViewer() ||", "the shop's switch Show estimated profit hides nothing from him; every caller asks can(\"view_profit\") as well"],
+  ["pos/myMoneyReport.js", "const showProfit = isViewer() ||", "the same; My money draws it only with can(\"view_profit\")"],
   ["pos/useLockRow.js", "connected === true && isOwnerSession(auth)", "who may lock: the Lock row itself, no owner data"],
   ["pos/useRequireItems.js", "const owner = useIsOwner();", "items required: a locked phone follows the salesperson rule (point 4)"],
   ["pos/useRequireItems.js", "return (locked || !owner) && required && hasItems;", "the same"]

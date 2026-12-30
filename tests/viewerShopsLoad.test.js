@@ -10,8 +10,8 @@ import { getAuthState, login, refresh, resetAuthMemory, setApiUrl, setAuthFetch 
 import { stopShopSync } from "../src/sync/engine.js";
 import { resetServerAwake } from "../src/sync/push.js";
 import { can } from "../src/sync/role.js";
-import { afterSignIn } from "../src/sync/signInFlow.js";
-import { loadViewerShops, resumeFirstShop, runViewerShops, viewerShopsState } from "../src/sync/viewerShops.js";
+import { switchShop } from "../src/sync/shopSwitch.js";
+import { loadViewerShops, openFirstShop, resumeFirstShop, runViewerShops, setShopOpener, viewerShopsState } from "../src/sync/viewerShops.js";
 import { loadCombinedShops } from "../src/pos/combinedMoney.js";
 import { createFakeServer } from "./helpers/fakeServer.js";
 import { readFileSync } from "node:fs";
@@ -84,6 +84,7 @@ beforeEach(async () => {
   }
   server = { records, shopIds: [ONE, TWO], profit: true, offline: false, fail: null, pageSize: 500, pulls: [], pushes: 0, atOnce: 0, mostAtOnce: 0 };
   setAuthFetch(answer);
+  setShopOpener(switchShop); // As the app does (ShopChoice.jsx).
   await setApiUrl("http://fake.test");
   await startShops();
 });
@@ -95,7 +96,7 @@ afterEach(async () => {
 
 async function signIn() {
   const session = await login({ phone: PHONE, pin: "1234", country: "GH" });
-  return afterSignIn(session);
+  return openFirstShop(session);
 }
 const productsOf = (shopId) => withCopy(shopId, (database) => database.products.toArray());
 const costsOf = async (shopId) => (await productsOf(shopId)).filter((product) => product.cost_price_pesewas !== undefined).length;
@@ -141,6 +142,14 @@ test("All shops of My money asks for view_all_shops, not for an owner account, a
   assert.equal((await loadCombinedShops({ mayManage: () => false })).combine, false);
   await markCopy(TWO, { done: false });
   assert.equal((await loadCombinedShops()).combine, false);
+});
+
+test("the sign-in screen and the app ask for the first shop at the same moment: it is loaded and opened once", async () => {
+  const session = await login({ phone: PHONE, pin: "1234", country: "GH" });
+  const [fromScreen] = await Promise.all([openFirstShop(session), resumeFirstShop(), openFirstShop(session)]);
+  assert.equal(fromScreen.opened, ONE);
+  assert.equal(currentShopId(), ONE);
+  assert.equal(server.pulls.filter(({ shopId, since }) => shopId === ONE && since === 0).length, 1);
 });
 
 test("closed in the middle of the first shop: it goes on at the next start, from the page it had", async () => {

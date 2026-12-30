@@ -131,7 +131,10 @@ test("Upload stock is a right of its own: with it and without edit_items the but
 test("the person who may only look: Call stays on a debtor and in Owed, and nothing beside it is grey", async () => {
   const { debtorAma } = await seed();
   await open("viewer", contract.roles.viewer);
-  for (const go of [() => app.toHome(), () => goTo(app, "PeopleWhoOweYou"), () => goTo(app, "DebtorDetail", debtorAma)]) {
+  // His own Home (ViewerHome.jsx) names nobody who owes: Owed by its tab.
+  await app.toHome();
+  assert.equal(shows(/^Call|Collect|WhatsApp|remind|Sell/i), false, names().join(" | "));
+  for (const go of [() => app.tap("Owed"), () => goTo(app, "DebtorDetail", debtorAma)]) {
     await go();
     assert.ok(shows(/^Call/), names().join(" | "));
     assert.equal(shows(/Collect|WhatsApp|remind|contact|signature|Sell/i), false, names().join(" | "));

@@ -22,8 +22,7 @@ import { startShopSync } from "./engine.js";
 import { joinShop } from "./join.js";
 import { callServer, readSyncState } from "./push.js";
 import { isViewerAccount, isViewerSession, planFor } from "./role.js";
-import { switchShop } from "./shopSwitch.js";
-import { afterSignIn, signInRunning } from "./signInFlow.js";
+import { afterSignIn } from "./signInFlow.js";
 import { PULL_VISIBLE_INTERVAL_MS } from "./syncPolicy.js";
 
 // What the screens follow. work: { [shopId]: "loading" | "updating" | "failed" }; reads goes up when a copy has
@@ -117,14 +116,21 @@ async function bringOnce(shopId, { onlyLoad = false, startedAt = Date.now(), fet
   show(shopId, null, true);
 }
 
-// The first shop after a sign-in: signInFlow.js waits for it and says when it fails.
-export async function loadFirstShop(shopId) {
+// The first shop after a sign-in: the sign-in screen waits for it and says when it fails.
+async function loadFirstShop(shopId) {
   try {
     await bringShop(shopId);
   } catch (error) {
     show(shopId, "failed");
     throw error;
   }
+}
+
+// How another shop is opened (switchShop of shopSwitch.js), given by the app (PosApp.jsx): imported here it would be a file
+// of its own in everybody's first load. Without it the open shop stays until the next run.
+let openAnother = null;
+export function setShopOpener(open) {
+  openAnother = open;
 }
 
 // The copies of shops that are no longer his. The open one is left first, for one he still has.
@@ -137,7 +143,7 @@ async function dropGoneShops(ids) {
     if (ids.includes(shopId)) continue;
     if (currentShopId() === shopId) {
       const next = await lastUsedShop(rows.filter(({ id }) => ids.includes(id) && isWhole(true, copies[id])).map(({ id }) => id));
-      if (next) await switchShop(next);
+      if (next) await openAnother?.(next);
       else await resumeFirstShop();
       if (currentShopId() === shopId) continue;
     }
@@ -194,12 +200,25 @@ export function runViewerShops({ onlyLoad = false } = {}) {
   return running;
 }
 
+// What happens after his sign-in: he waits for one shop (point 8), the others load while he can already look. Asked for
+// by the sign-in screen and by resumeFirstShop, perhaps at the same moment: it is done once, for both.
+let opening = null;
+export function openFirstShop(reply, options) {
+  opening ??= (async () => {
+    const shopIds = reply?.shopIds ?? [];
+    // The open one when it is his, else the shop used last on this phone, else the first.
+    const first = shopIds.includes(currentShopId()) ? currentShopId() : await lastUsedShop(shopIds);
+    return afterSignIn({ ...reply, shopIds: first ? [first] : [] }, { ...options, join: loadFirstShop });
+  })().finally(() => { opening = null; });
+  return opening;
+}
+
 // Closed while the first shop was loading: its sign-in goes on where it stopped (the app shows that it is loading).
 export async function resumeFirstShop() {
-  if (!isViewerSession() || signInRunning() || !online()) return;
+  if (!isViewerSession() || !online()) return;
   const shopIds = sessionShopIds();
   if (!shopIds.length || shopIds.includes(currentShopId())) return;
-  await afterSignIn({ shopIds }).catch((error) => console.warn("The first shop could not be loaded.", error?.message ?? error));
+  await openFirstShop({ shopIds }).catch((error) => console.warn("The first shop could not be loaded.", error?.message ?? error));
 }
 
 async function look() {
@@ -219,7 +238,7 @@ export function startViewerShops({ target = globalThis, page = target.document, 
     // Not the sign-in itself: nobody waits for it here, and its first shop is loaded by signInFlow.js.
     subscribeAuth((auth) => { if (isViewerSession(auth)) void runViewerShops({ onlyLoad: true }); });
   }
-  return runViewerShops();
+  return resumeFirstShop().then(() => runViewerShops());
 }
 
 /**

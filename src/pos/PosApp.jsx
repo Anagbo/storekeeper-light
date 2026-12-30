@@ -59,7 +59,7 @@ import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
 import { useTypingOnSellShown } from "./typingOnSell.js";
 import { absorbSaleDraft, dropSaleDraft, openedSell, pricesSaleOn, repriceRouteState, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
-import { can, isOwnerSession, isViewerSession, useCan, useCanCheck, useIsViewer, useViewerStage } from "../sync/role.js";
+import { can, isOwnerSession, useCan, useCanCheck, useViewerStage } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import SignedInLine from "./SignedInLine.jsx";
@@ -81,7 +81,6 @@ import { posText as t } from "./startTexts.js";
 import { spentSavedNotice, stockSavedNotice } from "./expenseNotice.js";
 import { PosBottomNav, PosHeader, PosPage, PosSideNav, TaskColumnContext } from "./PosComponents.jsx";
 import { PageBackContext, ShopChoiceContext } from "./ScreenHeader.jsx";
-import { useTopName } from "./topName.js";
 import LateOverlay from "./LateOverlay.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import Sell from "./Sell.jsx";
@@ -179,12 +178,6 @@ const LocalRecordsQuestion = lazyScreen("recordsQuestion", "default");
 const PlannedScreen = lazyScreen("planned", "default");
 const ViewerHome = lazyScreen("viewer", "ViewerHome");
 
-// The pages that show one shop, where the owner who may only look chooses which (rules_global.view_only_owner).
-const SHOP_CHOICE_ROUTES = new Set([
-  POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.TodaysTransactions,
-  POS_ROUTES.MoreDetails, POS_ROUTES.WhatSells, POS_ROUTES.CustomersAndSellers, POS_ROUTES.HowMyStockFared
-]);
-
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
 // 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.
 function getRawSavedShopName() {
@@ -270,9 +263,9 @@ export default function PosApp() {
     // Add a shop (86) hands over { route, params }: the new shop opens on Sell (no first-run setup).
     // The app opens on Sell (layout_v2 point 2); a start on Home (older callers) is the same. Home for a person who may
     // not sell (startStateFor).
-    if (start && typeof start === "object") return start.route === POS_ROUTES.Home || start.route === POS_ROUTES.Sell ? startStateFor(can, start.params)
-      // under: the page a report was opened from, when another shop was chosen on it (ShopChoice.jsx).
-      : start.under ? pushRoute(createRouteState(start.under), start.route, start.params) : createRouteState(start.route, start.params);
+    // A whole state: a report with the page it was opened from under it, when another shop was chosen on it (ShopChoice.jsx).
+    if (start?.current) return start;
+    if (start && typeof start === "object") return start.route === POS_ROUTES.Home || start.route === POS_ROUTES.Sell ? startStateFor(can, start.params) : createRouteState(start.route, start.params);
     return !start || start === POS_ROUTES.Home || start === POS_ROUTES.Sell ? startStateFor(can) : createRouteState(start);
   });
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
@@ -302,12 +295,9 @@ export default function PosApp() {
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
   const blocked = !screenAllowed(routeState, useCanCheck(), useIsLocked());
   useEffect(() => { if (blocked) commit(startStateFor(can)); }, [blocked]);
-  // The owner who may only look (rules_global.view_only_owner point 8): his shops load by themselves.
-  const viewer = useIsViewer();
+  // The owner who may only look (rules_global.view_only_owner point 8): his shops load by themselves (ShopChoice.jsx).
   const viewerStage = useViewerStage();
-  useEffect(() => {
-    if (viewerStage) import("../sync/viewerShops.js").then((file) => file.startViewerShops()).catch(() => {});
-  }, [viewerStage]);
+  const viewerParts = useLazyPart("viewer", "viewerParts", viewerStage);
   // Price levels: when the level of the sale moves (a customer or a level chosen, a level archived), every cart line
   // not priced by hand is priced at it at once, in the draft and on the screens that hold the cart. Lines that are
   // already at the level are left alone, so this asks nothing of any other change.
@@ -1003,8 +993,8 @@ export default function PosApp() {
   const route = pageState.current;
   // No page of the shop that is open while his first own one is loading; the sign-in screens stay.
   const loadingFirstShop = viewerStage === "waiting" && !AUTH_FLOW_ROUTES.has(route);
-  const ShopChoice = useLazyPart("viewer", "ShopChoice", viewer && SHOP_CHOICE_ROUTES.has(route));
-  const shownName = useTopName() ?? shopName;
+  const [topName, setTopName] = useState(null);
+  const shownName = topName ?? shopName;
   const reconnecting = route === POS_ROUTES.ReconnectShop;
   const hidePhoneHeader = route === POS_ROUTES.SignIn || reconnecting;
   const showResend = !accessLost && !hidePhoneHeader && route !== POS_ROUTES.ChoosePin;
@@ -1012,8 +1002,7 @@ export default function PosApp() {
   const staffPane = layout.wide && route === POS_ROUTES.SettingsProfitTools && pageState.params?.settingsSection === "staff";
   useEffect(() => {
     // The owner who may only look (viewer) gets the newest figures there too; his run only pulls (engine.js).
-    const looks = isViewerSession() && route === POS_ROUTES.MyMoney;
-    if (!blocked && (looks || (isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices || staffPane)))) {
+    if (!blocked && ((viewerStage && route === POS_ROUTES.MyMoney) || (isOwnerSession() && (route === POS_ROUTES.MyMoney || route === POS_ROUTES.StaffAndDevices || staffPane)))) {
       const shopId = currentShopId();
       if (shopId) void startShopSync(shopId).run("ownerView");
     }
@@ -1095,8 +1084,8 @@ export default function PosApp() {
   const content = route === POS_ROUTES.Sell && routeState.params[START_ROOT] ? (
     // The start is being read (20 or 15): nothing of Sell is drawn until the shop is known.
     <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>
-  ) : route === POS_ROUTES.Home && viewer ? (
-    <ViewerHome layout={layout} />
+  ) : route === POS_ROUTES.Home && viewerStage ? (
+    <ViewerHome layout={layout} onTopName={setTopName} />
   ) : route === POS_ROUTES.Home ? (
     <Home
       onNavigate={navigate}
@@ -1320,7 +1309,7 @@ export default function PosApp() {
       onNewSale={() => switchTab(POS_ROUTES.Sell)}
     />
   ) : route === POS_ROUTES.MyMoney ? (
-    <MyMoney onNavigate={navigate} layout={layout} params={routeState.params} />
+    <MyMoney onNavigate={navigate} onTopName={setTopName} layout={layout} params={routeState.params} />
   ) : route === POS_ROUTES.TodaysTransactions ? (
     // layout_v2 point 11: a tappable row opens 30 in view mode, pushed on 24; 24 keeps its scroll. Phone only: the
     // wide table (WideTransactions) never draws the row and is not given onOpenSale.
@@ -1504,7 +1493,7 @@ export default function PosApp() {
   const page = (
     <PosErrorBoundary key={`${route}:${pickRemount}`} onBack={navigateBack}>
       <Suspense fallback={<PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}>
-        {setupReady && !blocked && !loadingFirstShop ? <ShopChoiceContext.Provider value={ShopChoice && <ShopChoice route={route} params={pageState.params} layout={layout} />}>{content}</ShopChoiceContext.Provider> : <PosPage><TimedLoading text={t("app.loadingScreen")} onTryAgain={() => window.location.reload()} /></PosPage>}
+        {setupReady && !blocked && !loadingFirstShop ? <ShopChoiceContext.Provider value={viewerParts?.choiceOn(route, layout)}>{content}</ShopChoiceContext.Provider> : <PosPage><TimedLoading text={t("app.loadingScreen")} onTryAgain={() => window.location.reload()} /></PosPage>}
       </Suspense>
     </PosErrorBoundary>
   );
@@ -1576,7 +1565,7 @@ export default function PosApp() {
       </div>
       {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
       {!layout.wide && showsBottomBar(route, routeState.params) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
-      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shownName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shownName} rows={viewerParts?.menuRows} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && lockRow !== "unlock" && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {lockSheet === "set" && <SetLockPin onCancel={() => setLockSheet(null)} />}
       {lockSheet === "unlock" && <UnlockPhone onCancel={() => setLockSheet(null)} onUnlocked={unlocked} onForgot={forgotLockPin} />}

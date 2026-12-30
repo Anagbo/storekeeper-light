@@ -157,7 +157,7 @@ export default function PeopleWhoOweYou({ onBack, onNavigate, onCollect, shopNam
   return (
     <PosPage className="mx-auto flex max-w-2xl flex-col gap-4">
       {/* The phone has no title row here to hold it. */}
-      <ShopChoiceContext.Consumer>{(choice) => choice}</ShopChoiceContext.Consumer>
+      <ShopChoiceContext.Consumer>{(withChoice) => withChoice?.(null)}</ShopChoiceContext.Consumer>
       <OwedSummary filter={filter} searching={searching} totalPesewas={totalPesewas} showTotal={listed.length > 0} addDebtButton={addDebtButton} />
       <OwedFilterTiles filter={filter} setFilter={setFilter} counts={counts} />
       <SearchField value={query} onChange={setQuery} />

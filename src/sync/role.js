@@ -84,11 +84,12 @@ export function isViewerSession(auth = getAuthState()) {
   return auth?.state === "signedIn" && isViewerAccount(auth);
 }
 
-// null: not such a session. "waiting": none of his shops is open yet (his first one is loading, viewerShops.js), else "here".
+// The owner who may only look, for the app itself. "waiting": he is signed in and none of his shops is open yet (his first
+// one is loading, viewerShops.js); "here": the open shop is one of his, signed in or not; null: somebody else.
 const viewerStage = () => {
-  if (!isViewerSession()) return null;
   const { shopIds } = getAuthState();
-  return shopIds.length && !shopIds.includes(getShopState().shopId) ? "waiting" : "here";
+  if (isViewerSession() && shopIds.length && !shopIds.includes(getShopState().shopId)) return "waiting";
+  return isViewer() ? "here" : null;
 };
 export const useViewerStage = () => useSyncExternalStore(subscribe, viewerStage);
 

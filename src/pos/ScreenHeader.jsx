@@ -32,7 +32,7 @@ export const PageBackContext = createContext(true);
 export function ScreenHeader({ title, onBack, backProps, right = null, rightWidth = 48, wide = false, atLeft = false, titleProps, className = "" }) {
   const pageBack = useContext(PageBackContext);
   const back = Boolean(onBack) && pageBack;
-  const choice = useContext(ShopChoiceContext);
+  const withChoice = useContext(ShopChoiceContext);
   const size = wide ? "text-[30px]" : "text-2xl";
   if (atLeft) {
     return (
@@ -44,8 +44,8 @@ export function ScreenHeader({ title, onBack, backProps, right = null, rightWidt
     );
   }
   const bar = (
-    <div data-header-bar="" className={`flex min-w-0 items-center ${choice && wide ? "flex-1 basis-80" : ""} ${className}`}>
-      {back ?<PosBackButton iconOnly onClick={onBack} {...backProps} className="mr-3" /> : <Spacer side="left" />}
+    <div data-header-bar="" className={`flex min-w-0 items-center ${className}`}>
+      {back ? <PosBackButton iconOnly onClick={onBack} {...backProps} className="mr-3" /> : <Spacer side="left" />}
       {right && rightWidth > 48 && <span aria-hidden="true" className="h-12 min-w-0 shrink-[1000000]" style={{ width: rightWidth - 48 }} />}
       <h1 {...titleProps} className={`flex min-w-0 grow justify-center font-title leading-tight text-[#0F172A] outline-none ${size}`}>
         <span data-header-title="" className={`min-w-0 ${back || right ? "text-left" : "text-center"} [overflow-wrap:anywhere]`}>{title}</span>
@@ -53,11 +53,11 @@ export function ScreenHeader({ title, onBack, backProps, right = null, rightWidt
       {right ? <div data-header-right="" className="ml-3 flex shrink-0 items-center">{right}</div> : <Spacer side="right" />}
     </div>
   );
-  if (!choice) return bar;
-  return <div data-header-choice="" className={`flex min-w-0 ${wide ? "flex-wrap items-center justify-end gap-x-4 gap-y-3" : "flex-col gap-2.5"}`}>{bar}{choice}</div>;
+  return withChoice ? withChoice(bar) : bar;
 }
 
-// The shop dropdown of the owner who may only look, on a page of one shop (PosApp.jsx gives it); null for everybody else.
+// The owner who may only look, on a page of one shop: puts his shop dropdown to the title row (ShopChoice.jsx); null for
+// everybody else.
 export const ShopChoiceContext = createContext(null);
 
 // sweep_30b point 43: the grab handle at the top of every sheet that rises from the bottom of the phone (edge:

@@ -8,7 +8,7 @@ import { isPendingChoice, lastUsedShop, listShops, parkShop, startShops } from "
 import { getAuthState, loadAuth } from "./auth.js";
 import { askLocalRecordsQuestion, planShopLimit } from "./localRecordsQuestion.js";
 import { loadOwnerLock } from "./ownerLock.js";
-import { isOwnerSession, isViewerSession } from "./role.js";
+import { isOwnerSession } from "./role.js";
 
 async function resumeQuestion() {
   const rows = await listShops();
@@ -37,11 +37,5 @@ export async function startUp() {
   await loadOwnerLock();
   if (await resumeQuestion()) return { question: true };
   await startShops();
-  void resumeViewer().catch(() => {});
   return { question: false };
-}
-
-// The owner who may only look closed the app while his first shop was loading: it goes on (src/sync/viewerShops.js).
-async function resumeViewer() {
-  if (isViewerSession(await loadAuth())) await (await import("./viewerShops.js")).resumeFirstShop();
 }

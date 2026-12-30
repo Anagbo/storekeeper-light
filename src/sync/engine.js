@@ -285,12 +285,11 @@ export function createSyncEngine({
     // Runs a task while no sync of this shop runs; a sync asked for meanwhile comes after it.
     async alone(task) {
       while (current) await current;
-      const done = Promise.resolve().then(task);
-      const over = () => {
+      const done = task();
+      current = done.catch(() => {}).then(() => {
         current = null;
         if (pending.size) void request([]);
-      };
-      current = done.then(over, over);
+      });
       return done;
     }
   };
