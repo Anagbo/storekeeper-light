@@ -136,13 +136,14 @@ const FILE_BUTTON = (selector) => `(() => {
   const el = document.querySelector(${JSON.stringify(selector)}), { width, height, left, right } = el.getBoundingClientRect(), icon = el.querySelector("svg");
   return { phase: el.dataset.filePhase, size: [width, height], label: el.textContent, disabled: el.disabled, busy: el.getAttribute("aria-busy"), spins: icon ? getComputedStyle(icon).animationName !== "none" : null, inside: left >= 0 && right <= innerWidth && el.scrollWidth <= el.clientWidth, sideways: document.documentElement.scrollWidth > innerWidth };
 })()`;
-// One button from the tap to the tick and back, with its pictures.
-async function threeStates(app, selector, label, name, other = "") {
+// One button from the tap to the tick and back, with its pictures. atRest: spins of the idle button, null when nothing
+// stands in its slot (Share), false when a still icon does (the download icon of Excel and CSV).
+async function threeStates(app, selector, label, name, other = "", atRest = null) {
   const look = () => app.evaluate(FILE_BUTTON(selector));
   const phase = (wanted) => waitFor(async () => { const seen = await look(); return seen.phase === wanted && seen; }, `${name}: ${wanted}`);
   const idle = await phase("idle");
   const same = { size: idle.size, label, inside: true, sideways: false };
-  assert.deepEqual(idle, { ...same, phase: "idle", disabled: false, busy: null, spins: null }, name);
+  assert.deepEqual(idle, { ...same, phase: "idle", disabled: false, busy: null, spins: atRest }, name);
   await app.evaluate(`(window.__hold = true, document.querySelector(${JSON.stringify(selector)}).click(), true)`);
   assert.deepEqual(await phase("busy"), { ...same, phase: "busy", disabled: true, busy: "true", spins: true }, name);
   if (other) assert.equal(await app.evaluate(`document.querySelector(${JSON.stringify(other)}).disabled`), true, `${name}: the other button waits`);
@@ -186,8 +187,8 @@ test("a pressed button shows it; Share, Excel and CSV keep their size while busy
       if (width < 768) await openDownload(app);
       await sleep(400);
       await pressed(app, "[data-export=xlsx]", "--color-light", `${width}px Excel`);
-      await threeStates(app, "[data-export=xlsx]", "Excel", `download-${width}`, "[data-export=csv]");
-      await threeStates(app, "[data-export=csv]", "CSV", `download-csv-${width}`, "[data-export=xlsx]");
+      await threeStates(app, "[data-export=xlsx]", "Excel", `download-${width}`, "[data-export=csv]", false);
+      await threeStates(app, "[data-export=csv]", "CSV", `download-csv-${width}`, "[data-export=xlsx]", false);
       if (width < 768) assert.equal(await count(app, "[data-download-sheet]"), 1, "the Download sheet stays open");
     }
   });
