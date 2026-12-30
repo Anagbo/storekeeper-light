@@ -246,7 +246,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
 // opens its root with a fresh stack (PosApp switchTab); the active one has aria-current and, never colour alone,
 // the selected fill, the dark-green bold label and a 3px dark-green bar (Sell: a mint ring round the circle).
 // A slot shows only if can() allows its root: Items needs view_items, Owed view_owed, Money (My money 33)
-// view_reports; Home and Sell always. `covers` are the screens the slot covers (Home also covers Today's
+// view_reports, Sell sell (every owner and salesperson has it); Home always. `covers` are the screens the slot covers (Home also covers Today's
 // transactions 24 and the Collect sheet 25 opened from it). `side`: which side of Sell the tab sits on.
 // bottom_bar_today (20 Dec 2026): where Money is not allowed, Today (24) takes the empty place, before Owed.
 // `name`: the accessible name where it says more than the word.
@@ -311,7 +311,7 @@ function SellSlot({ label, Icon, active, badge, badgeWords, onOpen }) {
   );
 }
 
-function TabSlot({ route, label, name, Icon, active, onOpen }) {
+function TabSlot({ route, label, name, Icon, width = "w-1/2 flex-none", active, onOpen }) {
   return (
     <button
       type="button"
@@ -319,7 +319,7 @@ function TabSlot({ route, label, name, Icon, active, onOpen }) {
       onClick={() => onOpen(route)}
       aria-current={active ? "page" : undefined}
       aria-label={name}
-      className={`relative flex min-h-12 min-w-12 w-1/2 flex-none flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-accent bg-light-tab font-button text-accent-word" :"border-transparent font-button text-slate-800"}`}
+      className={`relative flex min-h-12 min-w-12 ${width} flex-col items-center justify-start gap-0.5 border-t-[3px] pb-2 pt-2 text-[12px] leading-[14px] ${TAB_FOCUS} ${active ? "border-accent bg-light-tab font-button text-accent-word" :"border-transparent font-button text-slate-800"}`}
     >
       <Icon size={20} aria-hidden="true" />
       <span>{label}</span>
@@ -349,25 +349,32 @@ export function PosBottomNav({ current, onNavigate, badge = null }) {
   const onSellTab = sell.covers.includes(current);
   const showBadge = badge && !onSellTab ? badge : null;
   const badgeWords = showBadge?.kind === "items" ? t(showBadge.count === 1 ? "sellItems.saleCountOne" : "sellItems.saleCountMany", { count: showBadge.count }) : "";
+  const slot = ({ route, label, name, icon }, width) => (
+    <TabSlot key={route} route={route} label={t(label)} name={name ? t(name) : undefined} Icon={icon} width={width} active={holder?.route === route} onOpen={onNavigate} />
+  );
   const side = (where) => (
     <div data-tab-side={where} className="flex min-w-0 flex-1 items-stretch justify-center">
-      {tabs.filter((tab) => tab.side === where).map(({ route, label, name, icon }) => (
-        <TabSlot key={route} route={route} label={t(label)} name={name ? t(name) : undefined} Icon={icon} active={holder?.route === route} onOpen={onNavigate} />
-      ))}
+      {tabs.filter((tab) => tab.side === where).map((tab) => slot(tab))}
     </div>
   );
+  // rules_global.view_only_owner: without the right sell no circle, and nothing floats: the tabs share the row equally.
+  const sells = tabs.includes(sell);
   return (
     <>
-      <TabFloatSpace />
+      {sells && <TabFloatSpace />}
       {/* The bar is 56px high plus the safe area (the same on every phone width); a 1px #E2E8F0 line above it.
           A tab inside (layout_v2 point 5): the 3px active bar, 8px, the 20px icon, 2px, the 12px label (14px
           line), 8px; the safe area is added under that. No side padding: five slots of 68px at 340.
           In the page column under the page area (flex-none), not over it. */}
       <nav aria-label={t("nav.main")} data-tab-bar="" className="relative z-30 box-border w-full flex-none h-[calc(56px+env(safe-area-inset-bottom))] border-t border-edge bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex h-[55px] max-w-3xl items-stretch">
-          {side("left")}
-          <SellSlot label={t(sell.label)} Icon={sell.icon} active={onSellTab} badge={showBadge} badgeWords={badgeWords} onOpen={onNavigate} />
-          {side("right")}
+          {sells ? (
+            <>
+              {side("left")}
+              <SellSlot label={t(sell.label)} Icon={sell.icon} active={onSellTab} badge={showBadge} badgeWords={badgeWords} onOpen={onNavigate} />
+              {side("right")}
+            </>
+          ) : tabs.map((tab) => slot(tab, "flex-1"))}
         </div>
       </nav>
     </>

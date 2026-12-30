@@ -49,7 +49,7 @@ import {
   afterStockUpload,
   withoutStockDraft
 } from "./routes.js";
-import { closedWhileLocked, screenAllowed } from "./ownerRoutes.js";
+import { closedWhileLocked, landingState, screenAllowed, startStateFor } from "./ownerRoutes.js";
 import { chargeDraft, clearLastSale, closeCharge, patchChargeDraft, repriceSaleDraft, saleCustomerOf, saleDraftProgress, saleLineLevelsOf, SaleMoneyContext, showLastSale, useLastSale, useSaleDraft } from "./saleDraft.js";
 import { saleHoldsMoney } from "./paymentAmount.js";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -70,7 +70,7 @@ import { useOwnerShops } from "../sync/ownerShops.js";
 import { useLocalRecordsQuestion } from "../sync/localRecordsQuestion.js";
 import { useAccessLost } from "./useAccessLost.js";
 import LocalRecordsNote from "./LocalRecordsNote.jsx";
-import { createBrowserBack, useBackHandler } from "./browserBack.js";
+import { createBrowserBack, isAtHomeRoot, isAtRoot, useBackHandler } from "./browserBack.js";
 import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
 import Home from "./Home.jsx";
@@ -258,11 +258,12 @@ export default function PosApp() {
     dropSaleDraft();
     dropStockUndo();
     const start = takeStartRoute();
-    if (!start && pinChangeInterrupted()) return signInAgainState(startRouteState(), { notice: "temporaryPin" });
+    if (!start && pinChangeInterrupted()) return signInAgainState(startStateFor(can), { notice: "temporaryPin" });
     // Add a shop (86) hands over { route, params }: the new shop opens on Sell (no first-run setup).
-    // The app opens on Sell (layout_v2 point 2); a start on Home (older callers) is the same.
-    if (start && typeof start === "object") return start.route === POS_ROUTES.Home || start.route === POS_ROUTES.Sell ? startRouteState(start.params) : createRouteState(start.route, start.params);
-    return !start || start === POS_ROUTES.Home || start === POS_ROUTES.Sell ? startRouteState() : createRouteState(start);
+    // The app opens on Sell (layout_v2 point 2); a start on Home (older callers) is the same. Home for a person who may
+    // not sell (startStateFor).
+    if (start && typeof start === "object") return start.route === POS_ROUTES.Home || start.route === POS_ROUTES.Sell ? startStateFor(can, start.params) : createRouteState(start.route, start.params);
+    return !start || start === POS_ROUTES.Home || start === POS_ROUTES.Sell ? startStateFor(can) : createRouteState(start);
   });
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
   // as it did when it came back from 61, so it shows the new part.
@@ -278,8 +279,8 @@ export default function PosApp() {
   // Every route change goes through here so the browser history stays in step (browserBack.js).
   function commit(update) {
     let next = typeof update === "function" ? update(withStoredKept(routeRef.current)) : update;
-    // A screen the person may not open: the start (Sell), as Home was before layout_v2 point 12.
-    if (!screenAllowed(next, can, isLocked())) next = startRouteState();
+    // A screen the person may not open: their start (Sell; Home without the right sell).
+    next = landingState(next, can, isLocked());
     next = absorbSaleDraft(next);
     if (next === routeRef.current) return;
     routeRef.current = next;
@@ -290,7 +291,7 @@ export default function PosApp() {
   // A screen whose capability the person no longer has when it is already showing (a sign-in on it, the
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
   const blocked = !screenAllowed(routeState, useCanCheck(), useIsLocked());
-  useEffect(() => { if (blocked) commit(startRouteState()); }, [blocked]);
+  useEffect(() => { if (blocked) commit(startStateFor(can)); }, [blocked]);
   // Price levels: when the level of the sale moves (a customer or a level chosen, a level archived), every cart line
   // not priced by hand is priced at it at once, in the draft and on the screens that hold the cart. Lines that are
   // already at the level are left alone, so this asks nothing of any other change.
@@ -337,7 +338,9 @@ export default function PosApp() {
       history: window.history,
       getState: () => routeRef.current,
       goBack: () => backFromScreen((state) => phoneBackState(state, { wide: wideRef.current })),
-      previousState: (state) => phoneBackState(state, { wide: wideRef.current })
+      // As commit does with it: a Back to a screen the person may not open ends on their start.
+      previousState: (state) => landingState(phoneBackState(state, { wide: wideRef.current }), can, isLocked()),
+      atRoot: (state) => (can("sell") ? isAtRoot(state) : isAtHomeRoot(state))
     });
     browserBackRef.current = controller;
     controller.sync();
@@ -600,6 +603,8 @@ export default function PosApp() {
   // Sell opened from anywhere, on Items or the keypad as sellOpening.js says. push: over the page it was opened on
   // (Home's Sell button, the wide sidebar on every page); otherwise a fresh stack (the bottom bar, New sale).
   async function openSell({ push = false, viaSidebar = false } = {}) {
+    // Without the right to sell nobody is asked who is selling: their start, Home.
+    if (!can("sell")) return goToStart();
     const origin = routeRef.current;
     const onItems = await sellOpensOnItems();
     const enter = () => {

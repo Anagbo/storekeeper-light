@@ -72,13 +72,18 @@ export function isAtRoot(state) {
   return ROOT_ROUTES.has(state.current) && state.history.length === 0;
 }
 
+// For a person who may not sell the start is Home (rules_global.view_only_owner), so Home is the root.
+export function isAtHomeRoot(state) {
+  return isAtRoot(state) || (state.current === "Home" && state.history.length === 0);
+}
+
 const MAX_DEPTH = 50;
 
 // How many Backs lead from this screen to the start: previousState says where one Back goes.
-export function backDepth(state, previousState) {
+export function backDepth(state, previousState, atRoot = isAtRoot) {
   let depth = 0;
   let current = state;
-  while (!isAtRoot(current) && depth < MAX_DEPTH) {
+  while (!atRoot(current) && depth < MAX_DEPTH) {
     const next = previousState(current);
     depth += 1;
     if (next === current) break;
@@ -90,8 +95,9 @@ export function backDepth(state, previousState) {
 // history: window.history (or a test double). getState: the current in-app state.
 // goBack: runs the in-app back (PosApp's phone back for the current screen).
 // previousState: where that back goes, without doing it.
+// atRoot: whether a state is the start, where the press leaves the app.
 // defer: runs the history update once the screen has settled (sheets register and leave after a render).
-export function createBrowserBack({ history, getState, goBack, previousState, defer = (run) => setTimeout(run, 0) }) {
+export function createBrowserBack({ history, getState, goBack, previousState, atRoot = isAtRoot, defer = (run) => setTimeout(run, 0) }) {
   let index = history.state?.posDepth ?? 0; // the entry showing; 0 is the page itself
   let top = index;                          // the furthest entry still ahead
   let tapped = true;                        // false after a back or forward, until the next tap
@@ -108,7 +114,7 @@ export function createBrowserBack({ history, getState, goBack, previousState, de
   // Makes the browser history as deep as the app.
   function match() {
     if (disposed || store.movingTo !== null) return;
-    const want = backDepth(getState(), previousState) + handlers.length;
+    const want = backDepth(getState(), previousState, atRoot) + handlers.length;
     if (want < index) {
       travel(want - index);
     } else if (tapped) {
@@ -158,7 +164,7 @@ export function createBrowserBack({ history, getState, goBack, previousState, de
       sync();
       return;
     }
-    if (isAtRoot(getState())) {
+    if (atRoot(getState())) {
       // Entries left over with nothing to go back to: leave the app now, do not ask for a second press.
       history.back();
       return;

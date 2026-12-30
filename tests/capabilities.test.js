@@ -98,9 +98,19 @@ test("capabilities: owner and salesperson matrix, every route and Menu row", () 
   for (const route of ["TodaysTransactions", "PeopleWhoOweYou", "DebtorDetail", "MyItems", "StockArrived"]) {
     assert.equal(screenAllowed({ current: route }, allowedBy(noToday)), false, route);
   }
-  for (const route of ["Sell", "CollectPayment", "Home", "SettingsProfitTools"]) {
+  for (const route of ["Home", "SettingsProfitTools"]) {
     assert.equal(screenAllowed({ current: route }, allowedBy({ capabilities: [] })), true, `never gated: ${route}`);
   }
+  // Selling and collecting are gated since the owner who may only look (30 Dec 2026).
+  const viewer = planFor({ auth: { state: "signedIn", role: "viewer", shopIds: ["s"] }, shopId: "s", account: null });
+  const looks = Object.values(POS_ROUTES).filter((route) => screenAllowed({ current: route }, allowedBy(viewer)));
+  for (const route of ["Sell", "SellWithItems", "HowManyItem", "ReviewAndPay", "SplitPayment", "WhoOwesYou", "NewPerson", "WhenWillTheyPay", "ALittleAtATime", "CollectPayment", "CollectPayPart", "Customers", "StockArrived", "SpentMoney", "UploadStock"]) {
+    assert.equal(looks.includes(route), false, `viewer: ${route}`);
+  }
+  for (const route of ["Home", "MyItems", "PeopleWhoOweYou", "DebtorDetail", "MyMoney", "MoreDetails", "TodaysTransactions", "YouOweSuppliers", "ItemDeliveries", "SettingsProfitTools", "SignIn"]) {
+    assert.equal(looks.includes(route), true, `viewer: ${route}`);
+  }
+  assert.equal(screenAllowed({ current: "SplitPayment", params: { debtId: "d" } }, (name) => name === "sell"), false, "the parts of a collection");
 });
 
 test("capabilities: a phone that never signed in has all 31 and no limits", () => {

@@ -1,7 +1,7 @@
 // What each screen needs (capabilities, src/sync/role.js can()). PosApp sends a person without it Home
 // instead, and the Menu and sidebar leave its row out. The pilot owner has every capability; a
 // salesperson has none of the OWNER_ONLY_ROUTES ones.
-import { POS_ROUTES } from "./routes.js";
+import { createRouteState, POS_ROUTES, startRouteState } from "./routes.js";
 
 export const OWNER_ONLY_ROUTES = Object.freeze({
   // Items: changing items and prices (a salesperson views My items and records Stock arrived).
@@ -34,9 +34,17 @@ export const OWNER_ONLY_ROUTES = Object.freeze({
 });
 
 const MANUAL_DEBT = "add_manual_debt";
+const COLLECT = "take_debt_payment";
 
-// Route → the capability it needs. Sell and Collect payment are never gated here.
+// Route → the capability it needs. Every owner and salesperson has sell and take_debt_payment; the owner who may only
+// look (rules_global.view_only_owner) has neither.
 export const ROUTE_CAPABILITIES = Object.freeze({
+  ...Object.fromEntries([
+    POS_ROUTES.Sell, POS_ROUTES.SellWithItems, POS_ROUTES.HowManyItem, POS_ROUTES.ReviewAndPay, POS_ROUTES.SplitPayment,
+    POS_ROUTES.WhoOwesYou, POS_ROUTES.NewPerson, POS_ROUTES.WhenWillTheyPay, POS_ROUTES.ALittleAtATime
+  ].map((route) => [route, "sell"])),
+  [POS_ROUTES.CollectPayment]: COLLECT,
+  [POS_ROUTES.CollectPayPart]: COLLECT,
   [POS_ROUTES.NewItem]: "edit_items",
   [POS_ROUTES.EditItem]: "edit_items",
   [POS_ROUTES.HowMuchIsItem]: "edit_items",
@@ -76,7 +84,20 @@ export const ROUTE_CAPABILITIES = Object.freeze({
 // The capability a screen needs, or null.
 export function screenCapability({ current, params }) {
   if (params?.manualDebt === true) return MANUAL_DEBT;
+  // The parts of a payment (16): of a sale, or of a collection when it names the debt.
+  if (current === POS_ROUTES.SplitPayment && params?.debtId) return COLLECT;
   return ROUTE_CAPABILITIES[current] ?? null;
+}
+
+// Where a person starts, and where a screen they may not open ends: Sell, and Home for a person who may not sell
+// (rules_global.view_only_owner: without the right sell nobody lands on Sell).
+export function startStateFor(allowed, params = {}) {
+  return allowed("sell") ? startRouteState(params) : createRouteState(POS_ROUTES.Home);
+}
+
+// The state itself when the person may open it, else their start.
+export function landingState(routeState, allowed, locked = false) {
+  return screenAllowed(routeState, allowed, locked) ? routeState : startStateFor(allowed);
 }
 
 // rules_global.owner_lock point 4: closed while the phone is locked. A salesperson's account opens Not sent (79) for
