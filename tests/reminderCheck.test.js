@@ -250,7 +250,7 @@ test("every reminder button on 22, 32, 29 and 43 goes through the one shared che
     if (file === "src/pos/OwedScreens.jsx") assert.match(source, /onWhatsApp=\{\(event\) => onWhatsApp\(event, customer, reminderText\)\}/, "32: the row's WhatsApp (in PersonRow) gets the check");
   }
   assert.match(read("src/pos/PartyCard.jsx"), /<button type="button" onClick=\{whatsapp\.onClick\}/, "22's PartyCard WhatsApp is a button that passes the tap on");
-  assert.match(read("src/pos/PartyCard.jsx"), /whatsapp=\{saved \? \{ onClick: onWhatsApp,/, "PersonRow passes the tap to the row's WhatsApp");
+  assert.match(read("src/pos/PartyCard.jsx"), /whatsapp=\{saved && collects \? \{ onClick: onWhatsApp,/, "PersonRow passes the tap to the row's WhatsApp");
   assert.match(read("src/pos/DebtCollection.jsx"), /reminders\.onReminder\(event, \{ person: reminderPerson, lastReminderAt, share: shareReminder \}\)/, "the share-sheet button too");
 });
 

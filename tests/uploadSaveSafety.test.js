@@ -28,10 +28,13 @@ test("each right that is missing refuses the whole file, inside the save", async
   const items = await readRows("items", ["Milo,6,,,,", "Bread,5,,7,,"]);
   const uncounted = await readRows("items", ["Milo,6,,,,", "Bread,5,,,,"]);
   const stock = await readStock(["Milo,10,,"]);
+  const priced = await readStock(["Milo,10,,7"]);
   const saveItems = (read) => saveItemsUpload({ read, uploadId: createId(), ticked: allTicks(read) });
   const cases = [
     ["edit_items", () => saveItems(uncounted)], ["count_stock", () => saveItems(items)],
-    ["edit_items", () => saveStock(stock)], ["receive_stock", () => saveStock(stock)]
+    // Upload stock is a right of its own; a ticked new selling price is an item edit too.
+    ["upload_stock", () => saveStock(stock)], ["receive_stock", () => saveStock(stock)],
+    ["edit_items", () => saveStock(priced, { ticked: allTicks(priced) })]
   ];
   for (const [needs, save] of cases) {
     await without(shopId, needs);

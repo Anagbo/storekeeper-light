@@ -61,6 +61,8 @@ const ALLOWED = [
   ["pos/staffNames.js", "isListedViewer(person)", "a person on the staff list: the setup card does not count him as a salesperson"],
   ["pos/MenuAccount.jsx", "const viewer = useIsViewer();", "the role word Owner (view only)"],
   ["pos/SettingsScreens.jsx", "const viewer = useIsViewer();", "the account's line with the role word, never the number"],
+  ["pos/ItemScreens.jsx", "if (useIsViewer()) return null;", "hides the salesperson's note that says to ask the owner"],
+  ["pos/NotSent.jsx", "const viewer = useIsViewer();", "no Try again: his phone sends nothing, whatever his rights"],
   ["pos/PosApp.jsx", "const looks = isViewerSession() && route === POS_ROUTES.MyMoney;", "asks for a sync on My money, a route view_reports closes"],
   ["pos/useLockRow.js", "connected === true && isOwnerSession(auth)", "who may lock: the Lock row itself, no owner data"],
   ["pos/useRequireItems.js", "const owner = useIsOwner();", "items required: a locked phone follows the salesperson rule (point 4)"],

@@ -127,7 +127,7 @@ test("74: signing in to the open shop sends the international number, then pushe
   await fillSignIn(view);
   await submit(view);
   const login = calls.find((call) => call.path === "/v1/auth/login");
-  assert.deepEqual(Object.keys(login.body).sort(), ["deviceId", "deviceName", "phone", "pin"]);
+  assert.deepEqual(Object.keys(login.body).sort(), ["deviceId", "deviceName", "knownRoles", "phone", "pin"]);
   assert.equal(login.body.phone, "+233244123456");
   assert.equal(done.signedIn, 1, "the flow is left (back to where it was opened)");
   assert.equal(app.getAuthState().state, "signedIn");
