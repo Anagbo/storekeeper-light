@@ -200,7 +200,10 @@ test("Find item alone while it is typed in and in a low window; the row stays wh
     // A tap on the item right under Find item while it has the focus opens that item, not the button that comes back.
     await app.evaluate(`(document.querySelector("[data-find-row] input").focus({ preventScroll: true }), true)`);
     await sleep(100);
-    const target = await app.evaluate(`(() => { const under = document.querySelector("[data-find-row] label").getBoundingClientRect().bottom + 8; const row = [...document.querySelectorAll("main [data-item-name]")].map((el) => el.closest("button")).find((el) => el.getBoundingClientRect().top >= under); const r = row.getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20, name: row.querySelector("[data-item-name]").textContent }; })()`);
+    // The list is moved so that an item begins right under Find item: where the row comes back.
+    const target = await app.evaluate(`(() => { const under = document.querySelector("[data-find-row] label").getBoundingClientRect().bottom + 10; const row = document.querySelectorAll("main [data-item-name]")[60].closest("button"); document.querySelector("[data-page-area]").scrollTop += row.getBoundingClientRect().top - under; const r = row.getBoundingClientRect(); return { x: r.left + 40, y: r.top + 20, name: row.querySelector("[data-item-name]").textContent }; })()`);
+    await sleep(100);
+    assert.ok(target.y < before.find.bottom, `the tap (${target.y}) is where Find item comes back (${before.find.bottom})`);
     await app.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: target.x, y: target.y }] });
     await app.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await waitFor(() => app.evaluate(`[...document.querySelectorAll("main input")].some((el) => el.value === ${JSON.stringify(target.name)})`), `the form of ${target.name}`);
