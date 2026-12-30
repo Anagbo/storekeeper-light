@@ -59,7 +59,7 @@ import { isViewableSale } from "./saleView.js";
 import SaleStrip from "./SaleStrip.jsx";
 import { useTypingOnSellShown } from "./typingOnSell.js";
 import { absorbSaleDraft, dropSaleDraft, openedSell, pricesSaleOn, repriceRouteState, withSaleDraft, withStoredKept } from "./saleDraftRoutes.js";
-import { can, isOwnerSession, isViewerSession, useCan, useCanCheck } from "../sync/role.js";
+import { can, isOwnerSession, isViewerSession, useCan, useCanCheck, useIsViewer, useViewerStage } from "../sync/role.js";
 import { startShopSync } from "../sync/engine.js";
 import { pinChangeInterrupted, takeStartRoute } from "../sync/signInFlow.js";
 import SignedInLine from "./SignedInLine.jsx";
@@ -80,7 +80,8 @@ import WhatsAppOfflineSheet from "./WhatsAppOfflineSheet.jsx";
 import { posText as t } from "./startTexts.js";
 import { spentSavedNotice, stockSavedNotice } from "./expenseNotice.js";
 import { PosBottomNav, PosHeader, PosPage, PosSideNav, TaskColumnContext } from "./PosComponents.jsx";
-import { PageBackContext } from "./ScreenHeader.jsx";
+import { PageBackContext, ShopChoiceContext } from "./ScreenHeader.jsx";
+import { useTopName } from "./topName.js";
 import LateOverlay from "./LateOverlay.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import Sell from "./Sell.jsx";
@@ -107,7 +108,7 @@ import { HowManyItem, HowMuchIsItem, quantityTitleKey } from "./SetupScreens.jsx
 import { PHONE_REQUEST_ENABLED, getMerchantMomoSettings } from "./momoConfig.js";
 import { MoMoChoice, MoMoDirect } from "./MoMoScreens.jsx";
 import { nameWithQuantity } from "../lib/quantity.js";
-import { lazyScreen } from "./lazyScreens.jsx";
+import { lazyScreen, useLazyPart } from "./lazyScreens.jsx";
 import SetupChecklistSlot from "./SetupChecklistSlot.jsx";
 import { TimedLoading } from "./TimedLoading.jsx";
 import { firstScreenShown } from "../firstScreen.js";
@@ -176,6 +177,13 @@ const AccessLost = lazyScreen("accessLost", "default");
 const ShopSwitcher = lazyScreen("shops", "default");
 const LocalRecordsQuestion = lazyScreen("recordsQuestion", "default");
 const PlannedScreen = lazyScreen("planned", "default");
+const ViewerHome = lazyScreen("viewer", "ViewerHome");
+
+// The pages that show one shop, where the owner who may only look chooses which (rules_global.view_only_owner).
+const SHOP_CHOICE_ROUTES = new Set([
+  POS_ROUTES.MyItems, POS_ROUTES.PeopleWhoOweYou, POS_ROUTES.TodaysTransactions,
+  POS_ROUTES.MoreDetails, POS_ROUTES.WhatSells, POS_ROUTES.CustomersAndSellers, POS_ROUTES.HowMyStockFared
+]);
 
 // What was really saved, or "" when no name was ever saved (Settings then shows My shop as a placeholder).
 // 1G-1: the name lives in the open shop's `shop` record (src/db/shops.js), read before the first render.
@@ -262,7 +270,9 @@ export default function PosApp() {
     // Add a shop (86) hands over { route, params }: the new shop opens on Sell (no first-run setup).
     // The app opens on Sell (layout_v2 point 2); a start on Home (older callers) is the same. Home for a person who may
     // not sell (startStateFor).
-    if (start && typeof start === "object") return start.route === POS_ROUTES.Home || start.route === POS_ROUTES.Sell ? startStateFor(can, start.params) : createRouteState(start.route, start.params);
+    if (start && typeof start === "object") return start.route === POS_ROUTES.Home || start.route === POS_ROUTES.Sell ? startStateFor(can, start.params)
+      // under: the page a report was opened from, when another shop was chosen on it (ShopChoice.jsx).
+      : start.under ? pushRoute(createRouteState(start.under), start.route, start.params) : createRouteState(start.route, start.params);
     return !start || start === POS_ROUTES.Home || start === POS_ROUTES.Sell ? startStateFor(can) : createRouteState(start);
   });
   // Bumped when a MoMo pick is applied on the asking screen without opening 61: the screen starts again,
@@ -292,6 +302,12 @@ export default function PosApp() {
   // start route, a plan change) closes too; nothing of it is drawn meanwhile.
   const blocked = !screenAllowed(routeState, useCanCheck(), useIsLocked());
   useEffect(() => { if (blocked) commit(startStateFor(can)); }, [blocked]);
+  // The owner who may only look (rules_global.view_only_owner point 8): his shops load by themselves.
+  const viewer = useIsViewer();
+  const viewerStage = useViewerStage();
+  useEffect(() => {
+    if (viewerStage) import("../sync/viewerShops.js").then((file) => file.startViewerShops()).catch(() => {});
+  }, [viewerStage]);
   // Price levels: when the level of the sale moves (a customer or a level chosen, a level archived), every cart line
   // not priced by hand is priced at it at once, in the draft and on the screens that hold the cart. Lines that are
   // already at the level are left alone, so this asks nothing of any other change.
@@ -985,6 +1001,10 @@ export default function PosApp() {
   const pageState = !collectOnWide ? routeState
     : COLLECT_OPENERS.has(collectOpener?.current) ? collectOpener : createRouteState(POS_ROUTES.Home);
   const route = pageState.current;
+  // No page of the shop that is open while his first own one is loading; the sign-in screens stay.
+  const loadingFirstShop = viewerStage === "waiting" && !AUTH_FLOW_ROUTES.has(route);
+  const ShopChoice = useLazyPart("viewer", "ShopChoice", viewer && SHOP_CHOICE_ROUTES.has(route));
+  const shownName = useTopName() ?? shopName;
   const reconnecting = route === POS_ROUTES.ReconnectShop;
   const hidePhoneHeader = route === POS_ROUTES.SignIn || reconnecting;
   const showResend = !accessLost && !hidePhoneHeader && route !== POS_ROUTES.ChoosePin;
@@ -1075,6 +1095,8 @@ export default function PosApp() {
   const content = route === POS_ROUTES.Sell && routeState.params[START_ROOT] ? (
     // The start is being read (20 or 15): nothing of Sell is drawn until the shop is known.
     <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>
+  ) : route === POS_ROUTES.Home && viewer ? (
+    <ViewerHome layout={layout} />
   ) : route === POS_ROUTES.Home ? (
     <Home
       onNavigate={navigate}
@@ -1482,7 +1504,7 @@ export default function PosApp() {
   const page = (
     <PosErrorBoundary key={`${route}:${pickRemount}`} onBack={navigateBack}>
       <Suspense fallback={<PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>}>
-        {setupReady && !blocked ? content : <PosPage><TimedLoading text={t("app.loadingScreen")} onTryAgain={() => window.location.reload()} /></PosPage>}
+        {setupReady && !blocked && !loadingFirstShop ? <ShopChoiceContext.Provider value={ShopChoice && <ShopChoice route={route} params={pageState.params} layout={layout} />}>{content}</ShopChoiceContext.Provider> : <PosPage><TimedLoading text={t("app.loadingScreen")} onTryAgain={() => window.location.reload()} /></PosPage>}
       </Suspense>
     </PosErrorBoundary>
   );
@@ -1503,7 +1525,7 @@ export default function PosApp() {
     <div className="pos-app flex max-w-full flex-col overflow-x-clip text-slate-950" style={POS_THEME.cssVariables} data-layout={layout.mode} inert={Boolean(accessLost)}>
       {!layout.wide && !hidePhoneHeader && (
         <PosHeader
-          shopName={shopName}
+          shopName={shownName}
           sync={headerSync}
           onSyncChip={openSyncChip}
           onMenu={openMenu}
@@ -1523,7 +1545,7 @@ export default function PosApp() {
             current={sideSection(routeState)}
             onNavigate={chooseFromSidebar}
             ownerAlone={ownerAlone}
-            shopName={shopName}
+            shopName={shownName}
             onOpenShops={isSetupFlow || SIGN_IN_ROUTES.has(route) ? null : openShops}
             sync={headerSync}
             onSyncChip={openSyncChip}
@@ -1554,7 +1576,7 @@ export default function PosApp() {
       </div>
       {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
       {!layout.wide && showsBottomBar(route, routeState.params) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
-      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shopName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
+      {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shownName} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
       {signOutAsk && lockRow !== "unlock" && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
       {lockSheet === "set" && <SetLockPin onCancel={() => setLockSheet(null)} />}
       {lockSheet === "unlock" && <UnlockPhone onCancel={() => setLockSheet(null)} onUnlocked={unlocked} onForgot={forgotLockPin} />}

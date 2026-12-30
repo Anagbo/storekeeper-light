@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Lock, LockOpen, LogIn, LogOut, Settings, TrendingUp, UserRound, Users } from "lucide-react";
+import { List, Lock, LockOpen, LogIn, LogOut, Settings, TrendingUp, UserRound, Users } from "lucide-react";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";
 import { SHEET_EDGE } from "./softTile.js";
 import { posText as t } from "./startTexts.js";
@@ -7,7 +7,7 @@ import { rowsFor } from "./ownerRoutes.js";
 import { getAuthState, subscribeAuth } from "../sync/auth.js";
 import { switchSeller } from "../sync/sellingAs.js";
 import { useIsLocked } from "../sync/ownerLock.js";
-import { useCanCheck, useIsOwner } from "../sync/role.js";
+import { useCanCheck, useIsOwner, useIsViewer } from "../sync/role.js";
 import { ShopChevron } from "./PosComponents.jsx";
 import { accountName, AccountRole } from "./MenuAccount.jsx";
 import { useSellerList } from "./sellingAsHooks.js";
@@ -29,6 +29,9 @@ export const ACCOUNT_ROWS = Object.freeze([
   { route: "SettingsProfitTools", label: "menu.settings", detail: "menu.settingsDetail", ownerDetail: true, icon: Settings }
 ]);
 
+// The Home of the owner who may only look has no way to it (rules_global.view_only_owner point 6).
+const TODAY_ROW = Object.freeze({ route: "TodaysTransactions", label: "menu.transactions", icon: List });
+
 const ROW = "flex min-h-14 w-full items-center gap-3.5 px-4 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring";
 
 // The buttons Tab moves between inside the sheet (the focus stays in it).
@@ -44,6 +47,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
   const LockIcon = lockRow === "unlock" ? LockOpen : Lock;
   const allowed = useCanCheck();
   const owner = useIsOwner();
+  const viewer = useIsViewer();
   // manage_staff is the owner's alone, and a locked phone does not have it: its Settings has only the account rows.
   const ownersLine = ownerAlone && allowed("manage_staff");
   const auth = useSyncExternalStore(subscribeAuth, getAuthState);
@@ -123,7 +127,7 @@ export default function AccountSheet({ current, shopName, ownerAlone = false, on
           ) : (
             <div data-account-row="shop" className={ROW}>{personAndShop}</div>
           )}
-          {rowsFor(ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone).map(({ route, label, detail, ownerDetail, icon: Icon }) => (
+          {rowsFor(viewer ? [TODAY_ROW, ...ACCOUNT_ROWS] : ACCOUNT_ROWS, allowed).filter((row) => ownerAlone || !row.ownerAlone).map(({ route, label, detail, ownerDetail, icon: Icon }) => (
             <button key={route} type="button" data-account-row={route} onClick={() => onChoose(route)} aria-current={route === current ? "page" : undefined} className={`${ROW} text-[19px] font-button`}>
               <Icon size={26} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0 flex-1">

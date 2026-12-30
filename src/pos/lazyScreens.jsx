@@ -18,6 +18,8 @@ export const screenLoaders = {
   people: () => import("./peopleGroup.js"),
   credit: () => import("./creditGroup.js"),
   records: () => import("./recordsGroup.js"),
+  // The owner who may only look: his Home, the shop dropdown of his other pages, and the loading of his shops.
+  viewer: () => import("./viewerGroup.js"),
   signIn: () => import("./signInGroup.js"),
   setupCard: () => import("./SetupChecklistCard.jsx"),
   // The phone request of a MoMo payment (56 to 59): off until it is set up, so no sale waits for it.

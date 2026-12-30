@@ -4,8 +4,9 @@ import { afterEach, test } from "node:test";
 import { textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, openAs } from "./helpers/roleApp.js";
 
-// Home of the owner who may only look, for now: today's Home without Sell, Collect, WhatsApp and Add contact. It opens
-// with no items, with two shops and without a network, on the phone, the rail and the sidebar.
+// The Home of the owner who may only look (src/pos/ViewerHome.jsx) opens with no items, with two shops and without a
+// network, on the phone, the rail and the sidebar, and nothing on it changes something. Its figures and its looks:
+// viewerHomeFigures.test.js, viewerHomeEdge.test.js, viewerHomeLayoutEdge.test.js.
 const realNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
 const realFetch = globalThis.fetch;
 let app;
@@ -56,7 +57,12 @@ for (const [name, seed] of Object.entries(SHOPS)) {
         if (node.props?.["data-home-actions"] !== undefined) assert.ok([...walk(node)].some((entry) => entry.type === "button"), "an empty row of buttons");
       }
       assert.match(app.text(), /today/i);
-      if (/people who owe/.test(name)) assert.match(app.text(), /Kofi/);
+      // The Home of an owner or a salesperson is no longer drawn for him.
+      assert.doesNotMatch(app.text(), /Kofi/);
+      if (/a sale/.test(name)) {
+        for (let tries = 0; tries < 10 && !/Sales₵/.test(app.text()); tries += 1) await app.settle(4, { tap: false });
+        assert.match(app.text(), /Sales₵190\.00.*2 items/, "what is on the phone");
+      }
       assert.deepEqual(app.errors, []);
       assert.equal(await m.db.outbox.count(), queued, "nothing written");
     });
