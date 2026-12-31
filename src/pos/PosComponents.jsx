@@ -157,7 +157,8 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
   const locked = useIsLocked();
   const accountLabel = accountName(auth, owner, locked);
   // The name beside the Menu icon, only on a phone that several people sell on: who is selling now matters there.
-  // Below 400px (layout.js narrow) it is shorter, so "My shop" stays whole beside the widest chip.
+  // Below 400px (layout.js narrow) it is shorter, so "My shop" stays whole. It never stands beside the widest chip:
+  // with Sign in nobody is signed in, so there is no name.
   const { shared } = useSellerList();
   const menuName = shared && accountLabel ? accountFirstName(accountLabel) : "";
   const { narrow } = useLayoutContext();
@@ -200,7 +201,7 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         {!hideMenu && (
           <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`pointer-events-auto flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${!menuName ? "" : narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" />
-            {menuName && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[68px]" : "max-w-[132px]"}`}>{menuName}</span>}
+            {menuName && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{menuName}</span>}
           </button>
         )}
       </div>
@@ -551,9 +552,11 @@ function SideConnectionStatus({ rail = false, sync = null }) {
   const word = !online ? t("status.offlineWord") : unreachable ? t("status.serverUnreachable") : t("status.onlineWord");
   // Green (the cloud and the word) only when nothing is unsent.
   const saved = sync?.kind === "saved";
+  // On the rail the line Syncing… above is for a screen reader only (but for a resend), so its icon stands here.
+  const syncingOnRail = rail && sync?.kind === "syncing" && !sync.resend;
   return (
     <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? `${word} · ${savedWords}` : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-0.5 flex min-h-8 items-center gap-1.5 border-t-2 border-edge-soft pt-1 ${rail ? "w-[60px] justify-center" : "px-1"}`}>
-      <span className="grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <SyncIcon kind={saved ? "saved" : "device"} size={24} className={saved ? "text-status-green-800" : "text-slate-700"} />}</span>
+      <span className="grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <SyncIcon kind={saved ? "saved" : syncingOnRail ? "syncing" : "device"} size={24} className={saved ? "text-status-green-800" : "text-slate-700"} />}</span>
       <span data-side-status="" className={rail ? "sr-only" : "whitespace-nowrap text-[17px] leading-tight"}>
         <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : saved ? "var(--color-status-online-text)" : "var(--color-slate-700)" }}>{word}</span>
         <span className={online && unreachable ? "sr-only" : "text-slate-700"}> · {savedWords}</span>

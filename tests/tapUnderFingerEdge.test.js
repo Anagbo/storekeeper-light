@@ -13,8 +13,11 @@ const ONLY = process.env.TAP_PAGE;
 const SHOP = stockShop({ more: 40 });
 const SEEDS = {
   plain: SHOP,
-  // "Waiting to sync" for 25 minutes: the strip under the header.
+  // Offline: the strip under the header.
   strip: `${SHOP}
+  Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });`,
+  // "Waiting to sync" for 25 minutes: the amber chip in the header, and the phone tries to send again and again.
+  waiting: `${SHOP}
   const { appDb } = await import("./src/db/appDb.js");
   await appDb.settings.put({ key: "connectedShopIds", value: [shopId] });
   await appDb.meta.put({ key: "auth", refreshToken: "stub-refresh", refreshExpiresAt: Date.now() + 86400000, userId: "u1", role: "owner", shopIds: [shopId], phone: "+233244123456", name: "Ama" });
@@ -74,7 +77,7 @@ const TOOLS = `(() => {
   let last = "";
   (function look() {
     const input = document.querySelector("main input");
-    const seen = "strip " + (document.querySelector("[data-sync-strip]")?.dataset.syncStrip ?? "none") + ", Find item " + (input ? Math.round(input.getBoundingClientRect().top) : "none");
+    const seen = "strip " + (document.querySelector("[data-sync-strip]")?.dataset.syncStrip ?? "none") + " chip " + (document.querySelector("[data-sync-chip]")?.dataset.syncChip ?? "none") + ", Find item " + (input ? Math.round(input.getBoundingClientRect().top) : "none");
     if (seen !== last) moves.push(now() + ": " + seen);
     last = seen;
     requestAnimationFrame(look);
@@ -168,7 +171,8 @@ const leaves = (page, kind) => page === "Items" || kind === "new" || kind === "b
 async function openPage(app, page, seed, [width, height]) {
   await app.open(seed, width, height);
   await app.send("Emulation.setFocusEmulationEnabled", { enabled: true });
-  if (seed === "strip") await waitFor(() => app.evaluate(`!!document.querySelector('[data-sync-strip="waiting"]')`), "the Waiting to sync strip", 30_000);
+  const mark = { strip: '[data-sync-strip="offline"]', waiting: '[data-sync-chip="waiting"]' }[seed];
+  if (mark) await waitFor(() => app.evaluate(`!!document.querySelector('${mark}')`), `the header's mark (${seed})`, 30_000);
   await app.evaluate(TOOLS);
   await PAGES[page].open(app);
 }
@@ -210,7 +214,7 @@ for (const size of SIZES) {
   test(`${at}: the tap after typing in Find item presses what is under the finger`, { skip, timeout: 900_000 }, async () => {
     await withEdgeApp({ seeds: SEEDS }, async (app) => {
       const wrong = [];
-      for (const page of ONLY ? [ONLY] : Object.keys(PAGES)) for (const seed of Object.keys(SEEDS)) {
+      for (const page of ONLY ? [ONLY] : Object.keys(PAGES)) for (const seed of ["plain", "strip"]) {
         await openPage(app, page, seed, size);
         for (const kind of PAGES[page].kinds) {
           const told = [];
@@ -234,11 +238,15 @@ for (const size of SIZES) {
 test("Two items tapped right after typing: each one once, and no other", { skip, timeout: 900_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS }, async (app) => {
     const wrong = [];
+    let tried = 0;
     for (const size of SIZES) for (const page of ONLY ? [ONLY] : ["Sell", "Stock arrived"]) for (const seed of Object.keys(SEEDS)) {
       const [width, height] = size;
+      // The chip takes no height of the page: one size and one page are enough to see that it stays.
+      if (seed === "waiting" && (size !== SIZES[0] || page !== "Sell")) continue;
       const high = (to) => windowHeight(app, width, to);
       await openPage(app, page, seed, size);
       for (const keyboard of [false, true]) for (const gap of [80, 300, 500]) for (const scrollTop of keyboard && page === "Stock arrived" ? [200, 600] : [0, 600]) { // 200: with the keyboard up no whole tile is in view at 0
+        tried += 1;
         await atRest(app);
         await typeIn(app, QUERY, scrollTop);
         if (keyboard) {
@@ -264,11 +272,11 @@ test("Two items tapped right after typing: each one once, and no other", { skip,
         const line = `${size.join("x")} | ${page} | ${seed} | ${gap}ms${keyboard ? ", keyboard closes" : ""}${scrollTop ? ", scrolled" : ""}`;
         if (!right) wrong.push(`${line}: ${names.join(" + ")} -> ${clicks.map((name) => name ?? "nothing").join(" + ") || "nothing"}; ${before} -> ${after}; the second tile: ${placeBefore} -> ${placeThen}`);
       }
-      const strips = await app.evaluate(`window.__tap.moves.filter((move) => / strip /.test(move)).filter((move, at, all) => at === 0 || /strip (\\w+)/.exec(move)[1] !== /strip (\\w+)/.exec(all[at - 1])[1])`);
-      // The phone tries to send again and again: the strip does not go and come back with each try (28px under the finger).
-      if (seed === "strip") assert.equal(strips.length, 1, `${size.join("x")} | ${page} | the strip stays: ${strips.join("; ")}`);
+      const strips = await app.evaluate(`window.__tap.moves.filter((move) => / strip /.test(move)).filter((move, at, all) => at === 0 || /strip (\\w+ chip \\w+)/.exec(move)[1] !== /strip (\\w+ chip \\w+)/.exec(all[at - 1])[1])`);
+      // The phone tries to send again and again: neither the strip nor the chip goes and comes back with each try.
+      if (seed !== "plain") assert.equal(strips.length, 1, `${size.join("x")} | ${page} | the ${seed} stays: ${strips.join("; ")}`);
     }
     for (const line of wrong) console.log(line);
-    assert.equal(wrong.length, 0, `${wrong.length} wrong of ${SIZES.length * 2 * 2 * 12}`);
+    assert.equal(wrong.length, 0, `${wrong.length} wrong of ${tried}`);
   });
 });

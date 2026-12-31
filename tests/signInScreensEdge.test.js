@@ -117,13 +117,12 @@ test("74, 75, 76 and the header chips at 340, 390, 768 and 1280", { skip: browse
         assert.equal(m.text.startsWith(words.slice(0, 8)), true, `${at}: "${m.text}"`);
         assert.ok(m.scrollWidth <= m.innerWidth, `${at}: no sideways scroll`);
         if (m.phone) {
-          // layout_v2 point 3 (V2-1c): on the phone the words are a strip under the header, 28px or less, full width.
-          assert.ok(m.chip.h <= 28 + 0.5, `${at}: the strip is 28px or less (${m.chip.h})`);
-          assert.ok(Math.abs(m.chip.w - m.innerWidth) <= 0.5, `${at}: the strip is full width (${m.chip.w})`);
-          assert.ok(m.shop.w >= 40, `${at}: the shop name keeps some room (${m.shop.w})`);
-          assert.ok(m.chip.t >= m.shop.b - 0.5, `${at}: the strip is under the shop name row`);
-          assert.ok(m.chip.r <= m.innerWidth + 0.5, `${at}: the strip is inside the window`);
-          if (width >= 390) assert.equal(m.textCut, false, `${at}: the words are not cut at ${width}`);
+          // The chip next to the shop name (every state and size: headerChipEdge).
+          assert.ok(m.chip.h >= 48 - 0.5, `${at}: 48px tap target (${m.chip.h})`);
+          assert.ok(m.pill.h >= 40 - 0.5, `${at}: the chip is 40px (${m.pill.h})`);
+          assert.ok(m.shop.w >= 72, `${at}: the shop name keeps its room (${m.shop.w})`);
+          assert.ok(m.chip.l >= m.shop.r - 0.5 && m.chip.r <= m.innerWidth + 0.5, `${at}: beside the shop name, inside the window`);
+          assert.equal(m.textCut, false, `${at}: the words are not cut`);
         } else {
           assert.ok(m.chip.h >= 48 - 0.5, `${at}: 48px tap target (${m.chip.h})`);
         }

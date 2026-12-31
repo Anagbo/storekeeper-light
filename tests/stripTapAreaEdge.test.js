@@ -4,19 +4,11 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { press } from "./helpers/realTap.js";
 import { stockShop } from "./helpers/uploadStock.js";
 
-// SLOW tier, real Edge. The sync strip under the header (Waiting to sync, Offline) takes taps over 48px, but none below
-// itself: the rows that stay under it on Sell and Items are pressed on their very top edge. The room it needs is above
-// it, in the header, and the account button there keeps all of its own.
+// SLOW tier, real Edge. The strip under the header (Offline; the sync states are the chip) takes taps over 48px, but
+// none below itself: the rows that stay under it on Sell and Items are pressed on their very top edge. The room it needs
+// is above it, in the header, and the account button there keeps all of its own.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
-const SEEDS = {
-  waiting: `${stockShop({ more: 40 })}
-  const { appDb } = await import("./src/db/appDb.js");
-  await appDb.settings.put({ key: "connectedShopIds", value: [shopId] });
-  await appDb.meta.put({ key: "auth", refreshToken: "stub-refresh", refreshExpiresAt: Date.now() + 86400000, userId: "u1", role: "owner", shopIds: [shopId], phone: "+233244123456", name: "Ama" });
-  await recordCashSale({ amountPesewas: 500, cashReceivedPesewas: 500 });
-  await db.outbox.toCollection().modify({ createdAt: Date.now() - 25 * 60000 });`,
-  offline: stockShop({ more: 40 })
-};
+const SEEDS = { offline: stockShop({ more: 40 }) };
 
 // The controls of the fixed rows whose top edge (1px and 4px in) is not theirs; how much of the strip's own column takes
 // its tap, at the left and in the middle; and the points of the account button that are not its own.
@@ -36,7 +28,7 @@ const LOOK = `(() => {
 for (const [width, height] of [[340, 667], [412, 915]]) {
   test(`${width}x${height}: the strip takes no tap of the rows under it`, { skip, timeout: 300_000 }, async () => {
     await withEdgeApp({ seeds: SEEDS }, async (app) => {
-      for (const kind of ["waiting", "offline"]) for (const page of ["Sell", "Items"]) {
+      for (const kind of ["offline"]) for (const page of ["Sell", "Items"]) {
         const where = `${width}x${height}, ${kind}, ${page}`;
         await app.open(kind, width, height);
         if (kind === "offline") await app.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
