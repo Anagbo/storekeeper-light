@@ -35,10 +35,10 @@ async function sharedWithKofiChosen() {
   chooseSeller(KOFI, shopId);
 }
 
-test("the five kinds, and only those, may carry soldBy (contract allowedOn)", () => {
+test("the seven kinds, and only those, may carry soldBy (contract allowedOn)", () => {
   const allowed = fixture("shared-phone").soldBy.allowedOn;
-  assert.deepEqual(allowed, ["event/transaction/sale", "event/transaction/installment_sale", "event/transaction/installment_addon", "event/transaction/income", "event/payment"]);
-  for (const type of ["sale", "installment_sale", "installment_addon", "income"]) assert.equal(soldByAllowed("transactions", { type }), true, type);
+  assert.deepEqual(allowed, ["event/transaction/sale", "event/transaction/installment_sale", "event/transaction/installment_addon", "event/transaction/income", "event/transaction/return", "event/transaction/return_undo", "event/payment"]);
+  for (const type of ["sale", "installment_sale", "installment_addon", "income", "return", "return_undo"]) assert.equal(soldByAllowed("transactions", { type }), true, type);
   assert.equal(soldByAllowed("payments", {}), true);
   for (const type of ["expense", "manual_debt", "debt_adjustment", "income_reversal", "supplier_payment", "credit_sale"]) assert.equal(soldByAllowed("transactions", { type }), false, type);
   for (const table of ["reminders", "signatures", "stockEvents", "products", "customers"]) assert.equal(soldByAllowed(table, { type: "sale" }), false, table);

@@ -261,7 +261,7 @@ export async function requeueAll(database = defaultDb, now = Date.now()) {
 }
 
 // Shared phone (contract shared-phone.json, soldBy.allowedOn): the records that may carry soldBy.
-const SOLD_BY_TRANSACTIONS = new Set(["sale", "installment_sale", "installment_addon", "income"]);
+const SOLD_BY_TRANSACTIONS = new Set(["sale", "installment_sale", "installment_addon", "income", "return", "return_undo"]);
 export function soldByAllowed(tableName, record) {
   return tableName === "payments" || (tableName === "transactions" && SOLD_BY_TRANSACTIONS.has(record?.type));
 }

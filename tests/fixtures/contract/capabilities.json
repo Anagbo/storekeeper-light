@@ -5,12 +5,12 @@
     "receive_stock", "count_stock", "record_expenses", "view_suppliers", "view_reports", "view_profit",
     "manage_staff", "manage_shops", "change_shop_settings", "acknowledge_attention",
     "choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level",
-    "view_all_shops", "view_changes", "manage_viewers", "upload_stock"
+    "view_all_shops", "view_changes", "manage_viewers", "upload_stock", "record_returns", "undo_returns"
   ],
   "roles": {
     "owner": "all",
-    "viewer": ["view_today", "view_today_spent", "view_owed", "view_items", "view_suppliers", "view_reports", "view_profit", "view_all_shops", "view_changes"],
-    "salesperson": ["sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices"]
+    "salesperson": ["sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices", "record_returns"],
+    "viewer": ["view_today", "view_today_spent", "view_owed", "view_items", "view_suppliers", "view_reports", "view_profit", "view_all_shops", "view_changes"]
   },
   "neverRemovedByAPlan": ["sell", "take_debt_payment", "manage_staff"],
   "limits": {
@@ -35,11 +35,13 @@
     "event/transaction/income_reversal": "correct_debts",
     "event/transaction/expense": "record_expenses",
     "event/transaction/supplier_payment": "record_expenses",
+    "event/transaction/return": "record_returns (never a reversal: with a reversal field it is invalid)",
+    "event/transaction/return_undo": "undo_returns (never a reversal: with a reversal field it is invalid)",
     "event/reminder": "view_owed",
     "event/signature": "sell (targetType transaction) or manage_customers (targetType debt)",
     "event/stockEvent": "receive_stock (kind in, quantity above 0, no cost); set_costs (kind in with a cost); count_stock (anything else, plus set_costs with a cost)",
     "event/attentionAck": "acknowledge_attention",
-    "any event reversing another": "correct_debts",
+    "any event reversing another": "correct_debts (a return or return_undo is never one)",
     "thing/customer": "manage_customers; delete_records when deletedAt is set",
     "thing/debt": "manage_customers; delete_records when deletedAt is set",
     "thing/product": "edit_items; set_costs for cost fields; delete_records when deletedAt is set",
@@ -49,6 +51,8 @@
     "thing/itemPrice": "manage_price_levels",
     "POST /v1/shops/{shopId}/staff": "manage_staff, limit max_salespersons",
     "POST /v1/shops": "manage_shops, limit max_shops",
+    "GET /v1/shops/{shopId}/people": "none: the owner and viewers of the shop, never refused by a plan",
+    "GET /v1/shops/{shopId}/changes": "view_changes: the owner and viewers of the shop",
     "GET /v1/shops/{shopId}/devices/{deviceId}/sellers": "manage_staff",
     "POST /v1/shops/{shopId}/devices/{deviceId}/shared": "manage_staff to switch on; switching off is never refused by a plan",
     "POST /v1/shops/{shopId}/devices/{deviceId}/sellers": "manage_staff",

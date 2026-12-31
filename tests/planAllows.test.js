@@ -166,9 +166,9 @@ for (const [name, call] of Object.entries(CALLS)) {
     if (name === "refresh") await signInAs("owner", { userId: response.userId, shopIds: response.shopIds });
     setAuthFetch(async () => ({ ok: true, status, text: async () => JSON.stringify({ ...response, accessExpiresAt: Date.now() + 900_000 }) }));
     await call({ ...request, country: "GH" });
-    // The contract's auth replies do not list the two price level names and the four of the view-only owner yet
-    // (capabilities.json does).
-    const listed = ALL.filter((name) => !["manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock"].includes(name));
+    // The contract's auth replies do not list the two price level names, the four of the view-only owner and the two
+    // of returns yet (capabilities.json does).
+    const listed = ALL.filter((name) => !["manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock", "record_returns", "undo_returns"].includes(name));
     assert.deepEqual(response.planCapabilities, listed);
     assert.deepEqual(getAuthState().planCapabilities, listed);
     assert.deepEqual((await appDb.meta.get("auth")).planCapabilities, listed);

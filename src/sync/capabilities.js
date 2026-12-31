@@ -11,13 +11,15 @@ export const CAPABILITIES = Object.freeze([
   "receive_stock", "count_stock", "record_expenses", "view_suppliers", "view_reports", "view_profit",
   "manage_staff", "manage_shops", "change_shop_settings", "acknowledge_attention",
   "choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level",
-  "view_all_shops", "view_changes", "manage_viewers", "upload_stock"
+  "view_all_shops", "view_changes", "manage_viewers", "upload_stock", "record_returns", "undo_returns"
 ]);
 
 // What a salesperson could do before capabilities, and the invoice of a credit sale: also what an older
-// reply's role means.
+// reply's role means. record_returns (2.5.0) too, but the app offers it only while the shop's switch is on
+// (pos/useReturnsSettings.js); undoing a return is the owner's.
 export const SALESPERSON_CAPABILITIES = Object.freeze([
-  "sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices"
+  "sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices",
+  "record_returns"
 ]);
 
 // Owner (view only), role viewer (rules_global.view_only_owner point 3): looking, nothing else. Also what a reply

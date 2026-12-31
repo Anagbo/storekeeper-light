@@ -56,8 +56,10 @@ test("capabilities: the app's lists are the contract's", () => {
   assert.equal(contract.roles.owner, "all");
   assert.deepEqual([...SALESPERSON_CAPABILITIES], contract.roles.salesperson);
   // The two looks and the two price level names: the owner's only. The invoice: the owner's and the salesperson's.
-  assert.deepEqual(CAPABILITIES.slice(-9), ["choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock"]);
-  for (const name of ["choose_palette", "choose_export_look", "manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock"]) {
+  // A return (2.5.0): both may record one, only the owner may undo one, the viewer neither.
+  assert.deepEqual(CAPABILITIES.slice(-11), ["choose_palette", "choose_export_look", "invoices", "manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock", "record_returns", "undo_returns"]);
+  assert.equal(SALESPERSON_CAPABILITIES.includes("record_returns"), true);
+  for (const name of ["choose_palette", "choose_export_look", "manage_price_levels", "change_sale_price_level", "view_all_shops", "view_changes", "manage_viewers", "upload_stock", "undo_returns"]) {
     assert.equal(SALESPERSON_CAPABILITIES.includes(name), false, name);
   }
   // The owner who may only look (rules_global.view_only_owner point 3): nine looking rights, nothing that changes data.
@@ -113,8 +115,8 @@ test("capabilities: owner and salesperson matrix, every route and Menu row", () 
   assert.equal(screenAllowed({ current: "SplitPayment", params: { debtId: "d" } }, (name) => name === "sell"), false, "the parts of a collection");
 });
 
-test("capabilities: a phone that never signed in has all 31 and no limits", () => {
-  assert.equal(ALL.length, 31);
+test("capabilities: a phone that never signed in has all 33 and no limits", () => {
+  assert.equal(ALL.length, 33);
   for (const name of ALL) assert.equal(can(name), true, name);
   assert.equal(limit("max_shops"), null);
   assert.equal(limit("max_salespersons"), null);
