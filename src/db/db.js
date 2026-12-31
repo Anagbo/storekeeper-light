@@ -84,7 +84,7 @@ export const SHOP_SCHEMA = Object.freeze({
   priceLevels: "id",
   itemPrices: "id, productId, priceLevelId"
 });
-export const SHOP_SCHEMA_VERSION = 5;
+export const SHOP_SCHEMA_VERSION = 6;
 
 // Shop switcher (wiring 85): the read-write transactions running now on any shop database. A save
 // reaches its tables through `db`, which follows the open shop; the switch moves `db` only when none
@@ -146,8 +146,11 @@ export function createShopDatabase(shopId, { name = shopDatabaseName(shopId), in
   // One full pull: an app before version 5 moved its pull cursor past every priceLevel and itemPrice record
   // and kept none, so the cursor goes back to 0. The upgrade runs once per shop database, and what the
   // phone already holds is kept once (events by id, things merged by their clocks).
-  database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA).upgrade(tx =>
-    tx.table("syncState").where("key").equals("sync").modify(state => { state.cursor = 0; }));
+  const pullFromZero = tx => tx.table("syncState").where("key").equals("sync").modify(state => { state.cursor = 0; });
+  database.version(5).stores(SHOP_SCHEMA).upgrade(pullFromZero);
+  // Version 6 (no table or index changes): the same once more for returns (2.5.0), so none is missing. The ones an
+  // older app did keep are counted again by recountReturnsOnce (src/db/refusedReturns.js).
+  database.version(SHOP_SCHEMA_VERSION).stores(SHOP_SCHEMA).upgrade(pullFromZero);
   // IndexedDB orders equal index keys by primary key (opId). Boolean values cannot be index keys.
   database.outbox.hook("creating", (_key, row) => { row.pushPriority = row.resend ? 1 : 0; });
   database.shopId = shopId;

@@ -29,10 +29,10 @@ test("with no shop opened, tests reach the default test shop database", () => {
   assert.equal(NAME, "storekeeper-shop-test");
 });
 
-test("a shop database has every table of v18 plus the shop record, the sync tables and the price levels, at version 5", async () => {
+test("a shop database has every table of v18 plus the shop record, the sync tables and the price levels, at version 6", async () => {
   await db.open();
-  assert.equal(SHOP_SCHEMA_VERSION, 5);
-  assert.equal(db.verno, 5);
+  assert.equal(SHOP_SCHEMA_VERSION, 6);
+  assert.equal(db.verno, 6);
   assert.deepEqual(new Set(db.tables.map((table) => table.name)), new Set(Object.keys(SHOP_SCHEMA)));
   assert.deepEqual(Object.keys(SHOP_SCHEMA).filter((name) => !(name in SCHEMA_V18)), ["shop", "outbox", "syncState", "syncRejected", "priceLevels", "itemPrices"]);
   assert.deepEqual(Object.keys(SCHEMA_V16).filter((name) => !(name in SCHEMA_V15)), ["meta"]);

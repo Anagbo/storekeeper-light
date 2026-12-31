@@ -21,6 +21,18 @@ export async function recountReturn(record, database) {
   }
 }
 
+// An app before 2.5.0 kept the returns it pulled and counted them wrong, and a record that is already here changes
+// nothing when it is pulled again (src/db/db.js version 6). So their figures are worked out once when the shop opens.
+export const RETURNS_RECOUNT_KEY = "returnsRecounted";
+export async function recountReturnsOnce(database) {
+  if (await database.meta.get(RETURNS_RECOUNT_KEY)) return false;
+  await database.transaction("rw", ["meta", ...RETURN_FIGURE_TABLES], async () => {
+    for (const record of await database.transactions.where("type").equals(RETURN).toArray()) await recountReturn(record, database);
+    await database.meta.put({ key: RETURNS_RECOUNT_KEY, done: true });
+  });
+  return true;
+}
+
 // A return the server refused stays on this phone (Not sent, 79), but it counts for nothing: the mark goes on with
 // its refusal and comes off when the server takes it (src/sync/push.js). Local only, never sent. Any other record
 // is left alone.

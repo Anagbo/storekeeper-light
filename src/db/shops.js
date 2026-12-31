@@ -11,6 +11,7 @@ import { isOwnerSession, roleInShop } from "../sync/role.js";
 import { assertCan } from "./ownerOnly.js";
 import { loadShopAccounts } from "./shopAccounts.js";
 import { recountOnHandOnce } from "./onHand.js";
+import { recountReturnsOnce } from "./refusedReturns.js";
 import { getShopState, shopGeneration, subscribeShop, updateShopState } from "./shopState.js";
 
 export { shopGeneration, subscribeShop };
@@ -216,6 +217,12 @@ export async function openShop(shopId, { ownerChoice = false } = {}) {
     await recountOnHandOnce(database);
   } catch (error) {
     console.warn("The stock could not be counted again.", error);
+  }
+  // 2.5.0, the same way: what an older app kept of returns and counted wrong.
+  try {
+    await recountReturnsOnce(database);
+  } catch (error) {
+    console.warn("The returns could not be counted again.", error);
   }
   const previous = await whenNoShopWrite(() => {
     const before = openedDatabase;
