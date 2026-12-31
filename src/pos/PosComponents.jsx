@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Lock, LockOpen, Menu as MenuIcon, Package, ReceiptText, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
-import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncStatusView.js";
+import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncChipLabel.js";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./startTexts.js";

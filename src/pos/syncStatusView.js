@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useResendProgress } from "../hooks/useResendProgress.js";
 import { useSyncStatus } from "../hooks/useSyncStatus.js";
 import { useShopConnection } from "../sync/connection.js";
-import { posText as t } from "./startTexts.js";
 import { useOnline } from "./useOnline.js";
+
+export { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncChipLabel.js";
 
 // rules_global.sync_status (sign-in mock, 30 Nov 2026): what the header shows next to the shop name,
 // from useSyncStatus(). Today's two wordings stay; amber chips appear only when something needs the
@@ -16,7 +17,6 @@ import { useOnline } from "./useOnline.js";
 // - signIn: connected but signed out (session ended, device removed): amber chip "Sign in to sync", opens 74
 // - offline: the browser is offline (rules_global.connection_status, as today)
 export const SYNCING_AFTER_MS = 1000;
-export const CHIP_KINDS = new Set(["notSent", "signIn", "waiting"]);
 
 export function headerSyncKind({ status = {}, connected = false, online = true, syncingLong = false, resend = null }) {
   if (resend?.phase === "running") return { kind: "syncing", count: 0 };
@@ -29,19 +29,6 @@ export function headerSyncKind({ status = {}, connected = false, online = true, 
   if (connected && status.state !== "signedOut" && (status.pending ?? 0) === 0) return { kind: "saved", count: 0 };
   // Connected with records still unsent within the 20-minute window: grey, as on a device alone.
   return { kind: "device", count: 0 };
-}
-
-export function syncChipLabel({ kind, count }) {
-  if (kind === "notSent") return t("status.notSent", { count });
-  if (kind === "signIn") return t("status.signInToSync");
-  if (kind === "waiting") return t("status.waiting", { count });
-  return "";
-}
-
-// The words drawn on the chip: below 400px (layout.narrow) the waiting chip reads "Waiting (N)"; every
-// other chip keeps its label. The accessible name is always syncChipLabel (the full wording).
-export function syncChipShownLabel(sync, narrow = false) {
-  return narrow && sync.kind === "waiting" ? t("status.waitingShort", { count: sync.count }) : syncChipLabel(sync);
 }
 
 // The route a chip opens ("" for the waiting chip: it explains in place).
