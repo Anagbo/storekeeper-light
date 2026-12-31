@@ -9,11 +9,12 @@ import { AMBER_NOTICE, AMBER_NOTICE_TEXT } from "./softTile.js";
 // items and sales were taken at that moment and are kept on the parked shop's row (src/db/shops.js).
 // Got it removes them, for good. An owner never sees it.
 
-// Pure. Only the non-zero counts are named, as on 90.
+// Pure. Only the non-zero counts are named, as on 90. The keys are in full: the other words of 90 are not in the first
+// load (tests/startTexts.test.js).
 export function noteLine({ items = 0, sales = 0 } = {}) {
-  const texts = [["items", items], ["sales", sales]]
-    .filter(([, count]) => count > 0)
-    .map(([name, count]) => (count === 1 ? t(`localRecords.${name}One`) : t(`localRecords.${name}`, { count })));
+  const texts = [["localRecords.items", "localRecords.itemsOne", items], ["localRecords.sales", "localRecords.salesOne", sales]]
+    .filter(([, , count]) => count > 0)
+    .map(([many, one, count]) => (count === 1 ? t(one) : t(many, { count })));
   const list = texts.length === 2 ? t("localRecords.and", { first: texts[0], last: texts[1] }) : texts[0];
   return t(items + sales === 1 ? "localNote.lineOne" : "localNote.line", { list });
 }
