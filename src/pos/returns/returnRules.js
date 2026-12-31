@@ -1,8 +1,8 @@
 import { lineTotalPesewas } from "../../lib/quantity.js";
 import { deriveBalances } from "../../utils/derivedBalances.js";
 import { isSaleRecord } from "../../utils/financials.js";
-import { countedReturns, countSaleReturns, hasLiveReturn, jsonLines, liveReturnsBySale, shareOf, soldMilliOf } from "../../utils/returnsCounted.js";
-import { dayOf, isAddition } from "../owedByAge.js";
+import { countSaleReturns, hasLiveReturn, jsonLines, liveReturnsBySale, shareOf, soldMilliOf } from "../../utils/returnsCounted.js";
+import { dayOf, isAddition, returnedOffSales } from "../owedByAge.js";
 import { DESTINATIONS, RETURN_METHODS } from "./returnRecord.js";
 
 // The rules of a new return and of its undo (docs/handoff/returns-design.md, R3 to R5 and S1). Pure: no database, no
@@ -72,16 +72,9 @@ export function owedOnSale(sale, { transactions = [], payments = [] }) {
   return 0;
 }
 
-// What returns took off the debt of each sale: a Map saleId -> pesewas.
-function offBySale(transactions) {
-  const off = new Map();
-  for (const { record, offDebtPesewas } of countedReturns(transactions)) off.set(record.saleId, (off.get(record.saleId) ?? 0) + offDebtPesewas);
-  return off;
-}
-
 // Every credit of a debt without what was returned of it, newest first.
 function creditsOf(debtId, transactions) {
-  const off = offBySale(transactions);
+  const off = returnedOffSales(transactions);
   return transactions.filter((record) => record.debtId === debtId && isAddition(record)).sort(newestFirst)
     .map(({ id, signedAmountPesewas }) => ({ id, pesewas: Math.max(0, signedAmountPesewas - (off.get(id) ?? 0)) }));
 }
@@ -92,7 +85,7 @@ function creditsOf(debtId, transactions) {
 export function saleFigures(sale, { transactions = [], payments = [] }) {
   const totalPesewas = sale.amountPesewas;
   const owedPesewas = owedOnSale(sale, { transactions, payments });
-  const returnedPesewas = offBySale(transactions).get(sale.id) ?? 0;
+  const returnedPesewas = returnedOffSales(transactions).get(sale.id) ?? 0;
   const undone = new Set(transactions.map(({ reversalOf }) => reversalOf).filter(Boolean));
   const clearing = [...payments.filter(({ id }) => !undone.has(id)), ...transactions.filter(({ type }) => type === "debt_adjustment")]
     .filter((record) => record.debtId === sale.debtId && record.signedAmountPesewas < 0)

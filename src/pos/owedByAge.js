@@ -1,8 +1,10 @@
 import { hasSignedAmount } from "../utils/derivedBalances.js";
 import { isValidDateString, localDateString } from "../utils/installments.js";
+import { countedReturns } from "../utils/returnsCounted.js";
 
 // rules_global.group_c point 5: what each person owes now, by how long they have owed it. Payments clear the
-// oldest credit first, so what is still owed is the newest credit. Age is in whole calendar days on the phone’s
+// oldest credit first, so what is still owed is the newest credit; each credit is counted without what was returned
+// of it (as owedOnSale in returns/returnRules.js). Age is in whole calendar days on the phone’s
 // clock; day 0 is today.
 
 // Oldest first. from: the youngest age in days that is in the band.
@@ -28,6 +30,14 @@ export function dayOf(record) {
 // owed again. (With dayOf also what a return asks: src/pos/returns/returnRules.js.)
 export const isAddition = (record) => hasSignedAmount(record) && record.signedAmountPesewas > 0 && record.type !== "income_reversal";
 
+// What returns (2.5.0) took off the debt of each sale: a Map saleId -> pesewas. A return comes off its own sale, never
+// off the oldest credit as a payment does. transactions: also the undos of returns, which name no person.
+export function returnedOffSales(transactions) {
+  const off = new Map();
+  for (const { record, offDebtPesewas } of countedReturns(transactions)) off.set(record.saleId, (off.get(record.saleId) ?? 0) + offDebtPesewas);
+  return off;
+}
+
 function add(total, pesewas) {
   const sum = total + pesewas;
   if (!Number.isSafeInteger(sum)) throw new RangeError("What is owed exceeds the supported amount.");
@@ -47,10 +57,12 @@ function add(total, pesewas) {
 export function owedByAge(owed, transactions, now = Date.now()) {
   const today = localDateString(new Date(now));
   const additions = new Map(owed.filter(({ customerId, pesewas }) => customerId && pesewas > 0).map(({ customerId }) => [customerId, []]));
+  const returned = returnedOffSales(transactions);
   for (const record of transactions) {
     if (!isAddition(record)) continue;
     const day = dayOf(record);
-    if (day) additions.get(record.customerId)?.push({ day, pesewas: record.signedAmountPesewas });
+    const pesewas = record.signedAmountPesewas - (returned.get(record.id) ?? 0);
+    if (day && pesewas > 0) additions.get(record.customerId)?.push({ day, pesewas });
   }
 
   const bands = new Map(BANDS.map(({ id }) => [id, { id, pesewas: 0, people: [] }]));

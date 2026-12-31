@@ -2,6 +2,7 @@ import Dexie from "dexie";
 import { db } from "../db/db.js";
 import { matchesSearch } from "../lib/searchMatch.js";
 import { debtPersonName } from "../lib/debtName.js";
+import { RETURN_UNDO } from "../utils/returnsCounted.js";
 import { owedByAge } from "./owedByAge.js";
 
 export const OWED_PAGE_SIZE = 25;
@@ -35,13 +36,15 @@ export async function loadAllUnpaidDebts(database = db) {
 // and the name of a person go on from here, never the phone number.
 export async function loadOwedByAge(now = Date.now(), database = db) {
   const customers = (await database.customers.toArray()).map(({ id, name }) => ({ id, name }));
-  const [debts, transactions] = await database.transaction("r", database.debts, database.transactions, () => Promise.all([
+  // The undo of a return names no person, so the undos are read beside them.
+  const [debts, ofPeople, undos] = await database.transaction("r", database.debts, database.transactions, () => Promise.all([
     loadAllUnpaidDebts(database),
-    database.transactions.where("customerId").above("").toArray()
+    database.transactions.where("customerId").above("").toArray(),
+    database.transactions.where("type").equals(RETURN_UNDO).toArray()
   ]));
   const owed = groupUnpaidDebts(debts, customers)
     .map(({ id, customerId, customerName, balancePesewas }) => ({ id, customerId, name: customerName, pesewas: balancePesewas }));
-  return owedByAge(owed, transactions, now);
+  return owedByAge(owed, [...ofPeople, ...undos], now);
 }
 
 // A paid debt is due on no date (data model 1H-2: a payment no longer clears the agreed due date).

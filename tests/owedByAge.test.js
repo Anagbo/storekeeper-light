@@ -8,6 +8,10 @@ import { recordCreditSale, recordDebtCollection, undoDebtCollection } from "../s
 import { getOutstandingDebtPesewas } from "../src/lib/money.js";
 import { loadAllUnpaidDebts, loadOwedByAge } from "../src/pos/owed.js";
 import { owedByAge } from "../src/pos/owedByAge.js";
+import { returnRecord, returnUndoRecord } from "../src/pos/returns/returnRecord.js";
+import { owedOnSale } from "../src/pos/returns/returnRules.js";
+import { deriveBalances } from "../src/utils/derivedBalances.js";
+import { productIdFor, sale, saleLine } from "./helpers/builders.js";
 
 // The counting behind Who owes you, by how long (rules_global.group_c point 5), worked out by hand. Today is
 // Saturday 19 December 2026, 10:15. First the rule alone, then with records the app's own saves write.
@@ -162,6 +166,44 @@ test("random shops: the bands add up to the total, the rows of a band to the ban
   }
 });
 
+// Returns (2.5.0): ten pieces of 10.00 in August and four in December, on one debt.
+const pieces = (id, day, quantity) => sale({
+  id, type: "credit_sale", paymentType: "credit", customerId: "c-ama", debtId: "debt", createdAt: at(`${day}T12:00:00`), amountPesewas: quantity * 1_000,
+  creditExtendedPesewas: quantity * 1_000, signedAmountPesewas: quantity * 1_000, items: [saleLine({ quantity, unitPricePesewas: 1_000 }, { saved: true })]
+});
+const giveBack = (id, sold, quantity, offDebtPesewas = quantity * 1_000) => ({
+  id, ...returnRecord({
+    sale: sold, offDebtPesewas, paidBackPesewas: quantity * 1_000 - offDebtPesewas, paidBackMethod: "cash", now: NOW - 1_000,
+    lines: [{ lineIndex: 0, productId: productIdFor(1), quantityMilli: quantity * 1_000, refundPesewas: quantity * 1_000, destination: "shelf" }]
+  })
+});
+
+test("a return comes off its own sale: the bands are what owedOnSale says of each sale, and the total stays", () => {
+  const [august, december] = [pieces("august", "2026-08-10", 10), pieces("december", "2026-12-17", 4)];
+  const paid = { id: "paid", type: "payment", customerId: "c-ama", debtId: "debt", amountPesewas: 3_000, signedAmountPesewas: -3_000, createdAt: NOW - 5_000 };
+  const older = giveBack("r-1", august, 2);
+  const newer = giveBack("r-2", december, 3);
+  const undo = { id: "u-2", ...returnUndoRecord({ returned: newer, now: NOW }) };
+  for (const [what, returns, expected] of [
+    ["none", [], [7_000, 4_000]],
+    ["the older sale", [older], [5_000, 4_000]],
+    ["the newer sale", [newer], [7_000, 1_000]],
+    ["both", [older, newer], [5_000, 1_000]],
+    ["all of the newer sale", [giveBack("r-3", december, 4)], [7_000, 0]],
+    ["one that was undone", [newer, undo], [7_000, 4_000]],
+    ["one that was refused", [{ ...newer, refused: true }], [7_000, 4_000]]
+  ]) {
+    const transactions = [august, december, ...returns];
+    const records = { transactions, payments: [paid] };
+    const owed = deriveBalances(records).byDebt.get("debt");
+    const result = owedByAge(ama(owed), transactions, NOW);
+    assert.deepEqual([amounts(result)[0], amounts(result)[3]], expected, what);
+    assert.deepEqual([owedOnSale(august, records), owedOnSale(december, records)], expected, `${what}: owedOnSale`);
+    assert.deepEqual([result.totalPesewas, result.uncounted], [expected[0] + expected[1], 0], `${what}: the total`);
+    assert.equal(listed(result).length, expected.filter(Boolean).length, `${what}: nobody is listed with nothing`);
+  }
+});
+
 // With the app's own saves.
 beforeEach(async () => {
   mock.timers.reset();
@@ -221,7 +263,23 @@ test("saved records: an installment plan, an added debt with Taken on and money 
   assert.equal(JSON.stringify(result).includes("244000111"), false, "no phone number");
 });
 
-test("the records of the people are read once, by the customer index", async () => {
+test("saved records: a return on the newer sale, and its undo, which names no person", async () => {
+  const [august, december] = [pieces("august", "2026-08-10", 10), pieces("december", "2026-12-17", 4)];
+  const back = giveBack("r-1", december, 3);
+  await db.customers.put({ id: "c-ama", name: "Ama" });
+  await db.debts.put({ id: "debt", customerId: "c-ama", customerName: "Ama", status: "unpaid", amountPesewas: 11_000 });
+  await db.transactions.bulkPut([august, december, back]);
+  const returned = await loadOwedByAge();
+  assert.deepEqual(listed(returned), [["over90", "Ama", 10_000, "2026-08-10"], ["to7", "Ama", 1_000, "2026-12-17"]]);
+  await stillOwed(returned);
+  await db.transactions.put({ id: "u-1", ...returnUndoRecord({ returned: back, now: NOW }) });
+  await db.debts.update("debt", { amountPesewas: 14_000 });
+  const undone = await loadOwedByAge();
+  assert.deepEqual(amounts(undone), [10_000, 0, 0, 4_000]);
+  await stillOwed(undone);
+});
+
+test("the records of the people are read once, by the customer index, and the undos of returns by their type", async () => {
   await sell("Ama", 10_000, "2026-08-10");
   await sell("Kofi", 10_000, "2026-08-10");
   const { where, toArray } = db.transactions;
@@ -234,5 +292,5 @@ test("the records of the people are read once, by the customer index", async () 
     db.transactions.where = where;
     db.transactions.toArray = toArray;
   }
-  assert.deepEqual(reads, ["customerId"]);
+  assert.deepEqual(reads, ["customerId", "type"]);
 });
