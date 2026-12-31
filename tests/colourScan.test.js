@@ -30,7 +30,6 @@ const ALLOWED = [
   { token: /^bg-slate-100$/, files: ["pos/PinField.jsx"], reason: "disabled grey of a PIN box" },
   { token: /^bg-slate-200$/, files: ["pos/ItemScreens.jsx", "pos/OwedScreens.jsx", "pos/TodaysTransactions.jsx"], reason: "loading skeleton bars and the neutral Added tag" },
   { token: /^bg-slate-(300|400)$/, files: ["pos/MoMoSettings.jsx", "pos/SwitchRow.jsx"], reason: "the track of a switch that is off" },
-  { token: /^#94A3B8$/, files: ["pos/PosComponents.jsx"], reason: "the grey square of On this device (a status shape)" },
   { token: /^#(ffffff|0f172a|334155|64748b)$/, files: ["pos/theme.js", "pos/theme.css"], reason: "page shell tokens, measured by pageContrast.test.js" },
   { token: /^#(fff|64748B|0F172A)$/, files: ["styles.css"], reason: "white fields, example text and the neutral focus ring" },
   { token: /^#(17221d|f5f7f2)$/, files: ["styles.css"], reason: "the :root text and background before the app shell paints" },

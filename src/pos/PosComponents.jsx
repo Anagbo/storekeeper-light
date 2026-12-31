@@ -59,7 +59,7 @@ export function SyncChip({ sync, onClick, rail = false, closed = false }) {
 const HEADER_PILL = "flex h-10 min-w-12 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[17px] font-button";
 const HEADER_CHIP_LOOK = {
   saved: "border-light-ring bg-status-green-50 text-status-green-800",
-  calm: "border-edge-strong bg-slate-100 text-slate-700",
+  calm: "border-edge-strong bg-light-tile text-slate-700",
   amber: "border-status-amber bg-status-amber-soft text-status-brown"
 };
 function HeaderChip({ sync, onClick, closed = false }) {
