@@ -72,6 +72,8 @@ test("a viewer’s phone never asks for the file of the return screens, and Sell
   let asked = 0;
   m.screenLoaders.returns = () => { asked += 1; return originals.returns(); };
   await openSale("viewer", sold.id);
+  assert.match(app.text(), /₵294\.00/, "the sale is shown");
+  assert.equal(by("data-return-items"), null, "no button for a viewer");
   assert.equal(asked, 0);
   app.unmount();
   app.restoreConsole();
