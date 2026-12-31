@@ -58,9 +58,17 @@ export function notSentReason(row) {
   return "other";
 }
 
+// A return and its undo (2.5.0) are Record until the owner confirms a word for each: never Sale.
+const TRANSACTION_TYPE_KEYS = {
+  sale: "notSent.type.sale",
+  expense: "notSent.type.spent",
+  return: "notSent.type.record",
+  return_undo: "notSent.type.record"
+};
+
 export function notSentTypeKey(row, record) {
-  if (row.table === "transactions") return record?.type === "sale" ? "notSent.type.sale" : record?.type === "expense" ? "notSent.type.spent" : "notSent.type.record";
-  return TYPE_KEYS[row.table] ?? "notSent.type.record";
+  const keys = row.table === "transactions" ? TRANSACTION_TYPE_KEYS : TYPE_KEYS;
+  return keys[row.table === "transactions" ? record?.type : row.table] ?? "notSent.type.record";
 }
 
 const reasonText = (kind, now) => kind === "date" ? t("notSent.reasonDate", { date: formatDate(now) }) : t(`notSent.reason.${kind}`);
