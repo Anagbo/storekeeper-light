@@ -63,7 +63,8 @@ const NO_TITLE = [
   { key: "pos/OwnerLock.jsx LockSheet", reason: "the frame only (phone sheet or wide dialog); each lock sheet draws its own SheetHeader inside it" },
   // Owner decision 20 Dec (batch 4 report): the person page has no title, so there is no header to share. Its Back stays
   // the 48px arrow alone on its own row; "allow" names the one own part it may keep.
-  { key: "pos/DebtCollection.jsx DebtorDetail", allow: ["its own Back button"], reason: "no new text: the person page has no title; its Back is the 48px arrow alone on its own row" }
+  { key: "pos/DebtCollection.jsx DebtorDetail", allow: ["its own Back button"], reason: "no new text: the person page has no title; its Back is the 48px arrow alone on its own row" },
+  { key: "pos/IphoneHint.jsx IphoneHint", allow: ["its own title text (font-title)"], reason: "no title: the bold first sentence of the hint on Sign in (owner, returns run 5)" }
 ];
 const BARE = "a page or dialog with none of the shared parts";
 const found = files.flatMap((file) => ownHeadings(readFileSync(new URL(file, src), "utf8")).map((part) => ({ ...part, key: `${file} ${part.name}` })))
