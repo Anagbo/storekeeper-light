@@ -3,7 +3,7 @@ import { ChevronRight, History, Package, ShoppingCart, TrendingUp } from "lucide
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan } from "../sync/role.js";
 import { runViewerShops } from "../sync/viewerShops.js";
-import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
+import { Amount, HideAmountsButton, profitSumText } from "./HiddenAmount.jsx";
 import { LimitedList } from "./LimitedList.jsx";
 import { rowLine, shopLabel } from "./MyMoneyShops.jsx";
 import { PosCard, PosPage } from "./PosComponents.jsx";
@@ -64,7 +64,6 @@ function Cards({ figures, wide, hidden }) {
   const counts = lines && (lines.countedLines < lines.totalLines
     ? t("money.profitCounts", { counted: lines.countedLines, total: lines.totalLines })
     : lines.totalLines === 1 ? t("money.profitCountsOne") : t("money.profitCountsAll", { total: lines.totalLines }));
-  const parts = { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts };
   return (
     <div data-viewer-cards="" className={`grid min-w-0 ${wide ? `gap-4 ${kinds.profit ? "grid-cols-3" : "grid-cols-2"}` : "gap-2.5"}`}>
       <FigureCard name="sales" icon={ShoppingCart} label={t("money.sectionSales")} solid wide={wide} figure={<Pesewas value={figures.sales} hidden={hidden} />}>
@@ -76,9 +75,7 @@ function Cards({ figures, wide, hidden }) {
         <FigureCard name="profit" icon={TrendingUp} label={profitWords(kinds)} wide={wide} figure={figures.noProfitYet ? null : <Pesewas value={figures.profit} hidden={hidden} />}>
           {figures.noProfitYet && <CardLine data-no-profit-yet="">{t("money.noProfitYet")}</CardLine>}
           {kinds.profit === "counted" && <CardLine>{counts}</CardLine>}
-          {!figures.noProfitYet && kinds.profit === "estimated" && estimated.method === "cash" && !summary.returned && (
-            <CardLine>{summary.corrected > 0 ? amountText("money.profitSumCorrected", { ...parts, corrected: summary.corrected }, hidden) : amountText("money.profitSum", parts, hidden)}</CardLine>
-          )}
+          {!figures.noProfitYet && kinds.profit === "estimated" && estimated.method === "cash" && <CardLine data-profit-sum="">{profitSumText(summary, hidden)}</CardLine>}
         </FigureCard>
       )}
       <FigureCard name="stock" icon={Package} label={t("details.stock")} wide={wide} figure={<StockFigure kind={kinds.stock} stock={stock} hidden={hidden} />}>

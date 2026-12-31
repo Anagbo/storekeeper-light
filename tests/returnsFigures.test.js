@@ -12,8 +12,11 @@ import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { loadMyMoneyReport, summarizeMyMoneyChecked } from "../src/pos/myMoneyReport.js";
 import { returnRecord, returnUndoRecord } from "../src/pos/returns/returnRecord.js";
 import { createPosTransactionRows, withoutMoneySpent } from "../src/pos/transactionFeed.js";
+import { getLayout } from "../src/pos/layout.js";
 import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { payment, productIdFor, sale, saleLine, saleReversal } from "./helpers/builders.js";
+import { screenMoney } from "./helpers/money.js";
+import { loadJsx, render, setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 
 // Returns (2.5.0), the figures: a return counts on the day it was recorded, Sales stay as sold, and Home, My money and
 // the Daily summary say the same. Bread is 12.00 and cost 9.00; six of them are 72.00.
@@ -158,6 +161,39 @@ test("Home, My money, All shops and the Daily summary say the same Returned", as
   assert.deepEqual([report.spending.matches, report.spending.rows.map(({ name, pesewas }) => [name, pesewas])], [true, [["Refunds", 4800]]]);
   assert.equal(report.owedAtStart + report.summary.givenOnCredit, report.summary.collectedIn + report.summary.corrected + report.returnedOffDebt + report.owedAtEnd);
 });
+
+for (const lowered of [0, 700]) {
+  test(`the sum under the profit names what was returned and adds up${lowered ? ", also with corrected" : ""}`, async () => {
+    // No cost on the line, so the profit is the cash-based one, the only one with a sum under it.
+    const sold = sixBreads({ items: [saleLine({ quantity: 6, unitPricePesewas: 1200 }, { saved: true })] });
+    const expense = (id, category, amountPesewas) => ({ id, type: "expense", category, amountPesewas, total_amount: amountPesewas, payment_method: "cash", items_json: "[]", createdAt: at(9) });
+    const records = [sold, expense("stock", "stock", 3000), expense("taxi", "transport", 500), giveBack(sold, { quantity: 2 }),
+      ...(lowered ? [{ id: "lowered", type: "debt_adjustment", deltaPesewas: -lowered, amountPesewas: 0, createdAt: at(9) }] : [])];
+    const transactions = await saved(...records);
+    const report = await loadMyMoneyReport({ period: WEEK, now: NOW, database: db });
+    const numbers = [7200, 2400, 3000, 500, lowered];
+    const profit = numbers.slice(1).reduce((left, off) => left - off, numbers[0]);
+    assert.deepEqual([report.estimatedProfit.method, report.estimatedProfit.amount], ["cash", profit]);
+    const [sales, returned, stock, other, corrected] = numbers.map(screenMoney);
+    const expected = `Sales ${sales} − returned ${returned} − stock ${stock} − other costs ${other}${lowered ? ` − corrected ${corrected}` : ""}`;
+
+    const { default: MyMoney } = await loadJsx("src/pos/MyMoney.jsx");
+    setLiveQuery(() => report);
+    try {
+      for (const width of [412, 1280]) {
+        const { tree } = render({ type: MyMoney, props: { onNavigate() {}, layout: getLayout(width) } });
+        const card = [...walk(tree)].find((node) => node.props?.["data-card"] === "profit");
+        assert.ok(textOf(card).includes(screenMoney(profit)), textOf(card));
+        assert.equal(textOf([...walk(card)].find((node) => node.props?.["data-profit-sum"] !== undefined)), expected);
+      }
+    } finally {
+      setLiveQuery(null);
+    }
+    // The Home of the owner who may only look builds its sum from the same figures (its words: returnsProfitSumEdge).
+    const shop = shopMoneyFigures(transactions, []);
+    assert.deepEqual([shop.estimated.amount, shop.summary], [profit, report.summary]);
+  });
+}
 
 test("a customer’s history: a row Returned with what came off the debt; none for money paid back, an undone return or someone else’s", async () => {
   const [ama, kofi] = [onCredit(), onCredit({ customerId: "kofi", debtId: "kofis" })];

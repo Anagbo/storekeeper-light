@@ -891,6 +891,9 @@ addTexts({
   "money.noProfitYet": "No profit yet. Add what you paid for your stock to see it.",
   "money.profitSum": "Sales {sales} − stock {stock} − other costs {other}",
   "money.profitSumCorrected": "Sales {sales} − stock {stock} − other costs {other} − corrected {corrected}",
+  // Returns (2.5.0): the same two sums for a period with something returned.
+  "money.profitSumReturned": "Sales {sales} − returned {returned} − stock {stock} − other costs {other}",
+  "money.profitSumReturnedCorrected": "Sales {sales} − returned {returned} − stock {stock} − other costs {other} − corrected {corrected}",
   "money.averageFourWeeks": "Average of last 4 weeks: {amount}",
   // Wiring 33 PROFIT VIEW (24 Nov 2026): profit from the cost saved on each item sold.
   "money.profitTitle": "Profit {period}",

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan, useIsViewer } from "../sync/role.js";
-import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
+import { Amount, amountText, HideAmountsButton, profitSumText } from "./HiddenAmount.jsx";
 
 // rules_global.profit_amount_colour: a profit is neutral #0F172A like every amount; a loss uses a real
 // minus sign (U+2212), not a hyphen. Hidden amounts stay hidden.
@@ -342,12 +342,9 @@ export default function MyMoney({
                 {noProfit
                   ? <p data-no-profit-yet="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.noProfitYet")}</p>
                   : <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>}
-                {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one).
-                    Nor with something returned in the period: the line has no word for it, so it would not add up. */}
-                {!noProfit && estimated.method === "cash" && !summary.returned && (
-                  <p className={`break-words ${note("text-[17px] leading-snug")} text-slate-800`}>{summary.corrected > 0
-                    ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
-                    : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>
+                {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
+                {!noProfit && estimated.method === "cash" && (
+                  <p data-profit-sum="" className={`break-words ${note("text-[17px] leading-snug")} text-slate-800`}>{profitSumText(summary, hidden)}</p>
                 )}
                 {/* The four-week average (one shop, This week) is a cash-based figure: only beside one. */}
                 {!allShops && !noProfit && estimated.method === "cash" && report.averageProfitPesewas !== null && period === "week" && (
