@@ -24,8 +24,9 @@ const PERSON_TRANSACTION_TYPES = new Set([
   "manual_debt", "debt_adjustment", "credit_sale", "installment_sale", "installment_addon"
 ]);
 // About a person only when they name a debt: a payment of it, or the undo of that payment. A reversal
-// of a cash sale has no debt and no customer (the rule of needsSignedAmount in src/utils/consistency.js).
-const DEBT_TRANSACTION_TYPES = new Set(["income", "income_reversal"]);
+// of a cash sale has no debt and no customer (the rule of needsSignedAmount in src/utils/consistency.js). A
+// return too: it names one only when something comes off it.
+const DEBT_TRANSACTION_TYPES = new Set(["income", "income_reversal", "return"]);
 
 export function isAboutPerson(tableName, record) {
   if (["debts", "payments", "reminders", "signatures"].includes(tableName)) return true;

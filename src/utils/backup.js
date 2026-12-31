@@ -97,7 +97,7 @@ const THING_TABLES = new Set(["products", "customers", "suppliers", "debts", "pr
 const TRANSACTION_TYPES = new Set([
   "sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon",
   "income", "income_reversal", "debt_payment", "expense", "supplier_payment",
-  "manual_debt", "debt_adjustment"
+  "manual_debt", "debt_adjustment", "return", "return_undo"
 ]);
 const PAYMENT_METHODS = new Set(["cash", "momo"]);
 const DEBT_STATUSES = new Set(["unpaid", "paid"]);
