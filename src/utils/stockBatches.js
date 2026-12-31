@@ -3,6 +3,7 @@ import { saleLines as linesOfSale } from "../lib/itemProfit.js";
 import { isQuantityMilli, lineTotalPesewas } from "../lib/quantity.js";
 import { DEFAULT_UNIT } from "../lib/units.js";
 import { STOCK_SALE_TYPES } from "./derivedStock.js";
+import { countSaleReturns } from "./returnsCounted.js";
 
 // rules_global.batch_engine: which delivery (or opening stock, or found stock) each sale and loss took
 // its goods from, oldest first, worked out when read. An estimate: the shop may sell the newest first.
@@ -37,10 +38,14 @@ function compareKeys(left, right) {
 // over the sales for any number of items. wantedIds null = every item. Lines of undone sales are added too;
 // allocateStockBatches leaves them out (reversedSaleIds, from collectSaleReversals). Keypad and Other amount
 // lines have no productId and never join a batch.
-export function collectSaleLines(linesByProduct, transactions, wantedIds = null) {
+// returnsBySale (liveReturnsBySale): a line of which something came back also says how much went back on the shelf
+// (shelfMilli) and what was refunded for it, whatever became of the goods (refundPesewas). The rest is as it was sold.
+export function collectSaleLines(linesByProduct, transactions, wantedIds = null, returnsBySale = null) {
   const wanted = wantedIds && !(wantedIds instanceof Set) ? new Set(wantedIds) : wantedIds;
   for (const transaction of transactions) {
     if (!STOCK_SALE_TYPES.includes(transaction.type)) continue;
+    const returns = returnsBySale?.get(transaction.id);
+    const backByLine = returns && returnedByLine(transaction, returns);
     linesOfSale(transaction).forEach((line, position) => {
       const productId = line?.productId;
       if (!isRecordId(productId) || (wanted && !wanted.has(productId)) || !isQuantityMilli(line.quantityMilli)) return;
@@ -53,11 +58,38 @@ export function collectSaleLines(linesByProduct, transactions, wantedIds = null)
         quantityMilli: line.quantityMilli,
         unit: line.unit,
         unitPricePesewas: line.unitPricePesewas,
-        cost_at_sale_pesewas: line.cost_at_sale_pesewas
+        cost_at_sale_pesewas: line.cost_at_sale_pesewas,
+        ...backByLine?.get(position)
       });
     });
   }
   return linesByProduct;
+}
+
+// What came back of a sale, by line, over all its returns that stand: { shelfMilli, refundPesewas }.
+function returnedByLine(sale, returns) {
+  const back = new Map();
+  for (const { lines } of countSaleReturns(sale, returns)) {
+    for (const { lineIndex, quantityMilli, refundPesewas, destination } of lines) {
+      const before = back.get(lineIndex) ?? { shelfMilli: 0, refundPesewas: 0 };
+      back.set(lineIndex, {
+        shelfMilli: add(before.shelfMilli, destination === "shelf" ? quantityMilli : 0),
+        refundPesewas: add(before.refundPesewas, refundPesewas)
+      });
+    }
+  }
+  return back;
+}
+
+const lineSales = (line) => line.salesPesewas ?? lineTotalPesewas(line.unitPricePesewas, line.quantityMilli);
+
+// A line as the batches see it: what went back on the shelf was never taken from one, so it is not in the sequence;
+// damaged goods stay sold (the batch lost them). The refund of both comes off what the line brought in. null when all
+// of it went back on the shelf.
+function withoutReturned(line) {
+  if (line.refundPesewas === undefined) return line;
+  const quantityMilli = line.quantityMilli - line.shelfMilli;
+  return quantityMilli > 0 ? { ...line, quantityMilli, salesPesewas: Math.max(0, lineSales(line) - line.refundPesewas) } : null;
 }
 
 // The item's stock events without the reversed ones. An event and its reversal go as a pair. A reversal whose
@@ -291,12 +323,12 @@ export function allocateStockBatches({ productId, unit, stockEvents = [], saleLi
     if (rest > 0) batches.push(newBatch(event, rest, countTimes));
   };
 
-  for (const { event, line } of timeline(events, lines, eventsById(stockEvents))) {
+  for (const { event, line } of timeline(events, lines.map(withoutReturned).filter(Boolean), eventsById(stockEvents))) {
     if (line) {
       soldMilli = add(soldMilli, line.quantityMilli);
       if (!started) {
         before.outstandingMilli = add(before.outstandingMilli, line.quantityMilli);
-        addToGroup(before, line, line.quantityMilli, lineTotalPesewas(line.unitPricePesewas, line.quantityMilli));
+        addToGroup(before, line, line.quantityMilli, lineSales(line));
         continue;
       }
       const take = { at: line.createdAt, line, parts: new Map() };
@@ -320,7 +352,7 @@ export function allocateStockBatches({ productId, unit, stockEvents = [], saleLi
     const given = [...parts.values()].reduce(add, 0);
     const missing = line.quantityMilli - given;
     const quantities = missing > 0 ? [...parts.values(), missing] : [...parts.values()];
-    const money = splitPesewas(lineTotalPesewas(line.unitPricePesewas, line.quantityMilli), quantities);
+    const money = splitPesewas(lineSales(line), quantities);
     [...parts.keys()].forEach((batch, index) => {
       batch.salesPesewas = add(batch.salesPesewas, money[index]);
     });
@@ -352,7 +384,8 @@ export function allocateStockBatches({ productId, unit, stockEvents = [], saleLi
     lostMilli,
     leftMilli,
     onHandMilli: leftMilli - unassigned.outstandingMilli - before.outstandingMilli,
-    // The item's latest sale that was not undone, whatever batch gave it (or none did); null = never sold.
+    // The item's latest sale that was not undone, whatever batch gave it (or none did) and also when its goods came
+    // back (sales stay as sold); null = never sold.
     lastSaleAt: lines.reduce((last, { createdAt }) => (last === null || createdAt > last ? createdAt : last), null),
     unassigned,
     before,

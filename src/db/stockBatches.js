@@ -5,6 +5,7 @@ import { visitSaleBatches } from "./onHand.js";
 import { isRecordId } from "../lib/ids.js";
 import { can, isViewer } from "../sync/role.js";
 import { collectSaleReversals } from "../utils/derivedStock.js";
+import { liveReturnsBySale, RETURN, RETURN_UNDO } from "../utils/returnsCounted.js";
 import { recentSales } from "../utils/runOut.js";
 import { allocateStockBatches, collectSaleLines } from "../utils/stockBatches.js";
 
@@ -48,9 +49,12 @@ async function readFigures(shop, products, { withCost, now }) {
   for (const event of await shop.stockEvents.where("productId").anyOf([...wanted]).toArray()) {
     eventsByProduct.get(event.productId).push(event);
   }
-  const reversedSaleIds = collectSaleReversals(await shop.transactions.where("type").equals("income_reversal").toArray());
+  // What undoes or returns a sale is read first, as soldMilliFor (onHand.js) does.
+  const later = await shop.transactions.where("type").anyOf("income_reversal", RETURN, RETURN_UNDO).toArray();
+  const reversedSaleIds = collectSaleReversals(later);
+  const returnsBySale = liveReturnsBySale(later);
   const linesByProduct = new Map();
-  await visitSaleBatches(shop, (sales) => collectSaleLines(linesByProduct, sales, wanted));
+  await visitSaleBatches(shop, (sales) => collectSaleLines(linesByProduct, sales, wanted, returnsBySale));
 
   return new Map(products.map(({ id, unit }) => {
     const stockEvents = eventsByProduct.get(id);
