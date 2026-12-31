@@ -14,6 +14,7 @@ import { recomputeOnHand } from "../db/onHand.js";
 import { rememberSaleSellers, sellerOfRecord } from "../db/saleSellers.js";
 import { callServer, readSyncState, saveSyncState } from "./push.js";
 import { STOCK_SALE_TYPES } from "../utils/derivedStock.js";
+import { isReturnRecord, RETURN_UNDO } from "../utils/returnsCounted.js";
 import { EVENT_TABLES, THING_TABLES, tableOfEventType, tableOfThingKind } from "./syncedTables.js";
 import { canonicalJson, eventFromWire, pulledThingFromWire, sameEventContent } from "./wire.js";
 
@@ -69,11 +70,11 @@ async function rejectAsConflict(database, table, recordId, at, detail) {
   await database.syncRejected.add({ recordId, table, reason: "conflict", at });
 }
 
-// The transactions that change what is on hand: a sale, or the undo of one. An expense, a payment or any
-// other transaction never does (rules_global.stock_saves_one_pass point 2), so it costs no recount, which
-// reads every sale.
+// The transactions that change what is on hand: a sale, the undo of one, a return or its undo. An expense, a
+// payment or any other transaction never does (rules_global.stock_saves_one_pass point 2), so it costs no
+// recount, which reads every sale.
 function changesStock(transaction) {
-  return STOCK_SALE_TYPES.includes(transaction.type) || transaction.type === "income_reversal";
+  return STOCK_SALE_TYPES.includes(transaction.type) || transaction.type === "income_reversal" || isReturnRecord(transaction);
 }
 
 // What a page touched, for the cache recompute.
@@ -102,6 +103,11 @@ async function applyEvent(database, wire, touched, at) {
   if (typeof record.customerId === "string" && record.customerId) touched.customerIds.add(record.customerId);
   if (typeof record.debtId === "string" && record.debtId) touched.debtIds.add(record.debtId);
   if (table === "stockEvents" || (table === "transactions" && changesStock(record))) touched.stock = true;
+  if (record.type === RETURN_UNDO) {
+    // An undo names no person: the return it undoes does (when it is here; else its own arrival touches them).
+    const returned = await database.transactions.get(record.returnId ?? "");
+    if (returned?.customerId) touched.customerIds.add(returned.customerId);
+  }
   if (table === "transactions") {
     const seller = sellerOfRecord(record);
     if (seller) touched.sellers.add(seller);

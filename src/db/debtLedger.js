@@ -1,5 +1,5 @@
 import { db } from "./db.js";
-import { findCustomer, recomputeDebtCache, withoutDebtCacheFields } from "./debtCache.js";
+import { findCustomer, personTransactions, recomputeDebtCache, withoutDebtCacheFields } from "./debtCache.js";
 import { addEvent, addThing, updateThing } from "./envelope.js";
 import { assertCan } from "./ownerOnly.js";
 import { upsertCustomer } from "./customers.js";
@@ -72,7 +72,7 @@ function getDebtBalance(debt) {
 // A debt's derived balance, from the person's events (the same sum recomputeDebtCache writes).
 async function getDerivedDebtBalance(debt, database = db) {
   const [transactions, payments] = await Promise.all([
-    database.transactions.where("customerId").equals(debt.customerId).toArray(),
+    personTransactions(debt.customerId, database),
     database.payments.where("customerId").equals(debt.customerId).toArray()
   ]);
   return deriveBalances({ transactions, payments }).byDebt.get(debt.id) ?? 0;
@@ -579,11 +579,11 @@ export async function correctDebtBalance({
     // The person's current name (an older debt's copy only when the person has none).
     const customerName = debtPersonName(debt, customer);
     // Data model 1D: the correction is a delta from the balance the events give; the cache must agree.
-    const [personTransactions, personPayments] = await Promise.all([
-      db.transactions.where("customerId").equals(customer.id).toArray(),
+    const [transactions, personPayments] = await Promise.all([
+      personTransactions(customer.id),
       db.payments.where("customerId").equals(customer.id).toArray()
     ]);
-    const derived = deriveBalances({ transactions: personTransactions, payments: personPayments });
+    const derived = deriveBalances({ transactions, payments: personPayments });
     if ((derived.byDebt.get(debtId) ?? 0) !== previousBalancePesewas) {
       throw new Error("The debt events do not reconcile with the corrected balance.");
     }

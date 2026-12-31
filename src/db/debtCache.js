@@ -2,6 +2,7 @@ import { db } from "./db.js";
 import { writeCache } from "./envelope.js";
 import { deriveBalances } from "../utils/derivedBalances.js";
 import { derivePlanProgress } from "../utils/installments.js";
+import { RETURN, RETURN_UNDO } from "../utils/returnsCounted.js";
 
 // The part of the debt ledger that the first load needs (a pull and a credit sale end with it). What only the owed
 // screens write (Add to debt, a correction, a profile edit) is in debtLedger.js, which is not in the first load:
@@ -28,6 +29,16 @@ export async function findCustomer({ customerId }, database = db) {
   return (await database.customers.get(customerId)) ?? null;
 }
 
+// A person's transactions, as deriveBalances needs them: with the undos of their returns, which name the return and
+// the sale but no person.
+export async function personTransactions(customerId, database = db) {
+  const records = await database.transactions.where("customerId").equals(customerId).toArray();
+  const returnIds = new Set(records.filter(({ type }) => type === RETURN).map(({ id }) => id));
+  if (!returnIds.size) return records;
+  const undos = await database.transactions.where("type").equals(RETURN_UNDO).filter(({ returnId }) => returnIds.has(returnId)).toArray();
+  return [...records, ...undos];
+}
+
 // The one rule (data model 1D): sums the person's records that carry signedAmountPesewas and writes,
 // only through writeCache, customers.totalDebtPesewas and each of their debts' balance
 // (amountPesewas, the one balance field since 1H-1), status (paid at zero) and plan progress (installmentsRemaining = balance ÷ installment
@@ -42,7 +53,7 @@ export async function recomputeDebtCache(customerId, database = db) {
   if (!customer) throw new Error("The customer could not be found.");
   const [debts, transactions, payments] = await Promise.all([
     database.debts.where("customerId").equals(customer.id).toArray(),
-    database.transactions.where("customerId").equals(customer.id).toArray(),
+    personTransactions(customer.id, database),
     database.payments.where("customerId").equals(customer.id).toArray()
   ]);
   const derived = deriveBalances({ transactions, payments });

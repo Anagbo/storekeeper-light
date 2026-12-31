@@ -6,7 +6,9 @@ import { createId } from "../lib/ids.js";
 import { currentShopDatabase } from "../db/db.js";
 import { claimUnsentEvent } from "../db/envelope.js";
 import { getMeta } from "../db/meta.js";
+import { markReturnRefused, RETURN_FIGURE_TABLES } from "../db/refusedReturns.js";
 import { isParkedShop } from "../db/shops.js";
+import { isReturnRecord } from "../utils/returnsCounted.js";
 import { toWire } from "./wire.js";
 import { BACKOFF_BASE_MS, BACKOFF_MAX_MS, FIRST_REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from "./syncPolicy.js";
 
@@ -196,7 +198,10 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
   const rejected = new Map(reply.rejected.map((entry) => [entry.id, String(entry.reason ?? "rejected")]));
   const at = now();
   let rejectedCount = unsendable.length;
-  await database.transaction("rw", database.outbox, database.syncRejected, database.syncState, async () => {
+  // Returns in this batch: one that is refused counts for nothing from now on, one that is taken counts (again).
+  const returnIds = new Set(events.filter(({ payload }) => isReturnRecord(payload)).map(({ id }) => id));
+  const figureTables = returnIds.size ? RETURN_FIGURE_TABLES.map((name) => database.table(name)) : [];
+  await database.transaction("rw", [database.outbox, database.syncRejected, database.syncState, ...figureTables], async () => {
     const noted = new Set();
     for (const row of included) {
       if (rejected.has(row.recordId)) {
@@ -213,6 +218,7 @@ export async function pushOnce(shopId, { send, actorId = null, database = curren
         await database.outbox.update(row.opId, { tries: (row.tries ?? 0) + 1, lastError: "not_acknowledged" });
       }
     }
+    for (const id of returnIds) if (rejected.has(id) || accepted.has(id)) await markReturnRefused(database, id, rejected.has(id));
     // The push cursor is information only; `cursor` (the pull cursor) is never set from it.
     const update = { status: "idle", lastError: "", lastPushAt: at, lastPushCursor: reply.cursor ?? null };
     if (restore && accepted.size > 0 && !await database.outbox.where("pushPriority").equals(1).first()) {

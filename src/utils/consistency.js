@@ -7,6 +7,7 @@ import { findSignature, signaturesByTarget } from "../lib/signature.js";
 import { deriveOnHand, stockEventProblem } from "./derivedStock.js";
 import { removedFieldOf } from "../db/removedFields.js";
 import { isPlanActive } from "./installments.js";
+import { isReturnRecord, jsonLines, RETURN, RETURN_UNDO } from "./returnsCounted.js";
 
 // Data model 1F: every stock event is valid and names an item on this phone; a tracked item's
 // onHandMilli cache equals the sum of its events minus its sales; an item that is not tracked has
@@ -56,6 +57,19 @@ function addIssue(issues, code, message, recordId = "") {
 function checkReference(issues, records, record, field, targetName) {
   if (record[field] && !records.has(record[field])) {
     addIssue(issues, "missing_reference", `${targetName} ${record[field]} referenced by ${record.id ?? "(unknown)"} does not exist.`, record.id);
+  }
+}
+
+// Returns (2.5.0): both name their sale, an undo its return (it has no amount at all), and what comes off the debt
+// and what is paid back add up to the refunds of the lines.
+function checkReturn(issues, record, transactionIds) {
+  checkReference(issues, transactionIds, record, "saleId", "Sale");
+  checkReference(issues, transactionIds, record, "returnId", "Return");
+  if (record.type !== RETURN) return;
+  const { offDebtPesewas: offDebt, paidBackPesewas: paidBack } = record;
+  const refunds = jsonLines(record.lines_json).reduce((sum, line) => sum + line.refundPesewas, 0);
+  if (!isPesewaAmount(offDebt) || !isPesewaAmount(paidBack) || offDebt + paidBack !== refunds || record.signedAmountPesewas + offDebt !== 0) {
+    addIssue(issues, "invalid_amount", `Return ${record.id} has amounts that do not add up.`, record.id);
   }
 }
 
@@ -143,7 +157,8 @@ export async function checkLedgerConsistency(database = defaultDb) {
   const supplierIds = new Set(suppliers.map((record) => record.id));
 
   for (const record of transactions) {
-    if (!isPesewaAmount(amountOf(record))) {
+    if (isReturnRecord(record)) checkReturn(issues, record, transactionIds);
+    else if (!isPesewaAmount(amountOf(record))) {
       addIssue(issues, "invalid_amount", `Transaction ${record.id ?? "(unknown)"} has an invalid amount.`, record.id);
     }
     checkReference(issues, customerIds, record, "customerId", "Customer");
@@ -177,7 +192,10 @@ export async function checkLedgerConsistency(database = defaultDb) {
       }
     }
   }
-  const transactionsByCustomer = groupByCustomer(transactions);
+  // The undo of a return names no person: it counts with the return it undoes.
+  const transactionsByCustomer = groupByCustomer(transactions.map((record) => (record.type === RETURN_UNDO
+    ? { ...record, customerId: transactionsById.get(record.returnId)?.customerId }
+    : record)));
   const paymentsByCustomer = groupByCustomer(payments);
   const derivedByCustomer = new Map();
   const derivedFor = (customerId) => {

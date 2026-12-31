@@ -68,13 +68,16 @@ export const CACHE_FIELDS = Object.freeze({
 // - a signature's strokes (rules_global.customer_proof.sync: the drawing stays on this phone and in
 //   backup files);
 // - a price level's deletedAt: a level is archived, never deleted (README "Price levels"), so the null
-//   every new thing is stamped with stays here.
+//   every new thing is stamped with stays here;
+// - a transaction's refused: only on a return or its undo that the server refused, for as long as the refusal
+//   stands in syncRejected (src/db/refusedReturns.js). It is on the record so that every figure can leave it out.
 export const LOCAL_EVERYWHERE = Object.freeze(["fieldClock", "syncStatus", "synced", "ghanaCardNumber"]);
 export const LOCAL_ONLY_FIELDS = Object.freeze({
   customers: Object.freeze(["nameLower"]),
   suppliers: Object.freeze(["nameLower"]),
   reminders: Object.freeze(["nameLower"]),
   signatures: Object.freeze(["strokes"]),
+  transactions: Object.freeze(["refused"]),
   priceLevels: Object.freeze(["deletedAt"])
 });
 

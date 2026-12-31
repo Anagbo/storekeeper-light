@@ -432,7 +432,10 @@ export async function importDatabaseFromJson(jsonFile) {
                 ...record,
                 ghanaCardNumber: record.ghanaCardNumber ?? ""
               }))
-            : data[tableName];
+            : tableName === "transactions"
+              // A restored record is sent anew, so a refusal it had on the other phone is over (refusedReturns.js).
+              ? data[tableName].map(({ refused: _refused, ...record }) => record)
+              : data[tableName];
           const table = database.table(tableName);
           const existingRecords = await table.bulkGet(incomingRecords.map((record) => record[PRIMARY_KEYS[tableName]]));
           const isLedger = LEDGER_TABLES.has(tableName);

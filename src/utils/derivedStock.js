@@ -1,4 +1,5 @@
 import { isRecordId } from "../lib/ids.js";
+import { countSaleReturns, jsonLines, liveReturnsBySale } from "./returnsCounted.js";
 
 // Data model 1F (target-data-model.md section 12): what a tracked item has on hand is derived from
 // events, like a person's balance (section 5). Every stock event carries signedQuantityMilli: plus
@@ -63,13 +64,16 @@ function add(total, amount) {
   return sum;
 }
 
-function saleLines(transaction) {
-  try {
-    const lines = JSON.parse(transaction.items_json || "[]");
-    return Array.isArray(lines) ? lines : [];
-  } catch {
-    return [];
+// What came back to the shelf of a sale, by line: it was not sold after all. A damaged piece stays sold, so it
+// moves nothing (no stock event is written for either).
+function shelfMilliByLine(sale, returns) {
+  const back = new Map();
+  for (const { lines } of countSaleReturns(sale, returns)) {
+    for (const { lineIndex, quantityMilli, destination } of lines) {
+      if (destination === "shelf") back.set(lineIndex, (back.get(lineIndex) ?? 0) + quantityMilli);
+    }
   }
+  return back;
 }
 
 export function collectSaleReversals(transactions, reversed = new Set()) {
@@ -80,23 +84,27 @@ export function collectSaleReversals(transactions, reversed = new Set()) {
   return reversed;
 }
 
-export function addSoldMilliByProduct(sold, transactions, wanted, reversed) {
+// returnsBySale: the returns that stand (liveReturnsBySale), for what is on hand. Without it a sale counts as it was
+// sold (the best sellers).
+export function addSoldMilliByProduct(sold, transactions, wanted, reversed, returnsBySale = null) {
   for (const transaction of transactions) {
     if (!SALE_TYPES.includes(transaction.type) || reversed.has(transaction.id)) continue;
-    for (const line of saleLines(transaction)) {
+    const returns = returnsBySale?.get(transaction.id);
+    const back = returns && shelfMilliByLine(transaction, returns);
+    for (const [index, line] of jsonLines(transaction.items_json).entries()) {
       if (!isRecordId(line?.productId) || (wanted && !wanted.has(line.productId))) continue;
       if (!isQuantity(line.quantityMilli)) continue;
-      sold.set(line.productId, add(sold.get(line.productId) ?? 0, line.quantityMilli));
+      sold.set(line.productId, add(sold.get(line.productId) ?? 0, line.quantityMilli - (back?.get(index) ?? 0)));
     }
   }
   return sold;
 }
 
 // What each sale took away, per productId: the sum of quantityMilli of the item lines over sales that
-// were not reversed. Sales are never reversed today; a reversed sale is left out for when they are.
+// were not reversed, less what came back to the shelf.
 export function soldMilliByProduct(transactions = [], productIds = null) {
   const wanted = productIds ? new Set(productIds) : null;
-  return addSoldMilliByProduct(new Map(), transactions, wanted, collectSaleReversals(transactions));
+  return addSoldMilliByProduct(new Map(), transactions, wanted, collectSaleReversals(transactions), liveReturnsBySale(transactions));
 }
 
 // On hand per productId = the sum of signedQuantityMilli of its stock events minus what its sales

@@ -5,6 +5,7 @@ import { assertCan } from "./ownerOnly.js";
 import { accountCan } from "../sync/role.js";
 import { isRecordId } from "../lib/ids.js";
 import { addSoldMilliByProduct, collectSaleReversals, deriveOnHand, STOCK_SALE_TYPES, stockEventProblem } from "../utils/derivedStock.js";
+import { liveReturnsBySale, RETURN, RETURN_UNDO } from "../utils/returnsCounted.js";
 
 // The part of stock that the first load needs: the derived on-hand (a start, a pull), what a sale does to it, and the
 // count an item's save writes (products.js). What only the stock screens write (Stock arrived, Count stock, a corrected
@@ -37,12 +38,15 @@ export async function visitSaleBatches(database, visit) {
 }
 
 // A sale that an income_reversal names takes no stock away. The reversals are read first, by the type
-// index (a reversal may come after its sale in id order), so the sales are read once.
+// index (a reversal may come after its sale in id order), so the sales are read once. The returns and their undos
+// the same way: what came back to the shelf was not sold.
 export async function soldMilliFor(productIds, database) {
   const wanted = new Set(productIds);
-  const reversed = collectSaleReversals(await database.transactions.where("type").equals("income_reversal").toArray());
+  const later = await database.transactions.where("type").anyOf("income_reversal", RETURN, RETURN_UNDO).toArray();
+  const reversed = collectSaleReversals(later);
+  const returnsBySale = liveReturnsBySale(later);
   const sold = new Map();
-  await visitSaleBatches(database, (sales) => addSoldMilliByProduct(sold, sales, wanted, reversed));
+  await visitSaleBatches(database, (sales) => addSoldMilliByProduct(sold, sales, wanted, reversed, returnsBySale));
   return sold;
 }
 

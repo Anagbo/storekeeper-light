@@ -1,3 +1,5 @@
+import { countedReturns, isReturnRecord, returnsOffDebts } from "./returnsCounted.js";
+
 // Data model 1D (target-data-model.md section 5): what a person owes is derived from events. Every
 // record that changes it carries signedAmountPesewas: plus increases what they owe (a credit sale's Owe
 // part, Add to debt), minus decreases it (a debt payment row). A reversal is a new record with the
@@ -22,12 +24,15 @@ function add(total, amount) {
 
 // One person's records (their transactions and payments) → their balance, each debt's balance and the
 // money paid against each debt (debt payments minus undone ones; the plan card and the plan total).
+// A return (2.5.0) comes off last, only what counts of it (returnsCounted.js) and never more than is owed, so it
+// never takes a balance below zero. transactions must hold the undos of the person's returns too: they name no
+// person (personTransactions, src/db/debtCache.js).
 export function deriveBalances({ transactions = [], payments = [] }) {
   let totalPesewas = 0;
   const byDebt = new Map();
   const paidByDebt = new Map();
   const visit = (record, fromPayments) => {
-    if (!hasSignedAmount(record)) return;
+    if (!hasSignedAmount(record) || isReturnRecord(record)) return;
     const amount = record.signedAmountPesewas;
     totalPesewas = add(totalPesewas, amount);
     if (!record.debtId) return;
@@ -37,5 +42,9 @@ export function deriveBalances({ transactions = [], payments = [] }) {
   };
   for (const record of transactions) visit(record, false);
   for (const record of payments) visit(record, true);
+  for (const [debtId, off] of returnsOffDebts(countedReturns(transactions), byDebt)) {
+    totalPesewas -= off;
+    byDebt.set(debtId, (byDebt.get(debtId) ?? 0) - off);
+  }
   return { totalPesewas, byDebt, paidByDebt };
 }
