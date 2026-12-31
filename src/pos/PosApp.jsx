@@ -715,6 +715,10 @@ export default function PosApp() {
   function openReturn() {
     navigate(POS_ROUTES.SaleRecorded, { viewSaleId: routeRef.current.params.viewSaleId, returning: true });
   }
+  // Only while a return is on screen: a save that ends after the person left writes on no other page.
+  function keepReturnDraft(returnDraft) {
+    if (routeRef.current.params.returning) updateCurrentParams({ returnDraft });
+  }
 
   // Signed in (74, 78) or Done on 76: back to the screen that opened the sign-in screens, or Home.
   function leaveAuthFlow() {
@@ -1331,7 +1335,7 @@ export default function PosApp() {
     </>
   ) : route === POS_ROUTES.SaleRecorded && routeState.params.returning ? (
     // Return items (2.5.0), pushed on the sale it returns: Back and Done go back to that sale.
-    <ReturnScreens key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} onBack={navigateBack} />
+    <ReturnScreens key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} draft={routeState.params.returnDraft} onDraft={keepReturnDraft} onBack={navigateBack} />
   ) : route === POS_ROUTES.SaleRecorded && routeState.params.viewSaleId ? (
     // layout_v2 points 9 and 11: 30 in view mode, pushed on Sell (the strip's Details) or 24 (a row); Done is Back.
     // viewCredit: a credit sale, pushed on the customer's page (29/43).

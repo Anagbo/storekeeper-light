@@ -3,13 +3,12 @@ import { displayName } from "../../lib/displayName.js";
 import { formatDate, formatTime } from "../../lib/formatDate.js";
 import { formatGhs } from "../../lib/money.js";
 import { toInternationalPhone } from "../../lib/phoneNumber.js";
-import { formatQuantity } from "../../lib/quantity.js";
 import { jsonLines, soldMilliOf } from "../../utils/returnsCounted.js";
 import { PosActionBar, PosPage, useTaskColumn } from "../PosComponents.jsx";
 import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, SendReceiptButton, useReceiptActions } from "../ReceiptActions.jsx";
 import { getSaleReceiptText, isReceiptTemplatesEnabled } from "../receiptTemplates.js";
 import { ScreenHeader, SectionHeading } from "../ScreenHeader.jsx";
-import { ReturnGate, RETURNS_WIDTH_PX, RowsCard } from "./ReturnParts.jsx";
+import { lineLabel, ReturnGate, RETURNS_WIDTH_PX, RowsCard } from "./ReturnParts.jsx";
 import { posText as t } from "./returnsWords.js";
 import { creditFigures, useSaleReturns } from "./useSaleReturns.js";
 
@@ -55,7 +54,7 @@ export function CreditSaleView({ saleId, shopName, onBack, onReturn }) {
         data-credit-lines=""
         limitKey={saleId}
         rows={lines.map((line, index) => ({
-          key: `line-${index}`, label: `${line.name} × ${formatQuantity(soldMilliOf(line), line.unit)}`, value: formatGhs(line.total_amount ?? 0), amount: true
+          key: `line-${index}`, label: lineLabel(line, soldMilliOf(line)), value: formatGhs(line.total_amount ?? 0), amount: true
         }))}
         last={[
           { key: "total", label: t("review.total"), value: formatGhs(figures.totalPesewas), amount: true },

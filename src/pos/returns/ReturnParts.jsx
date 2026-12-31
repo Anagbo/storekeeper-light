@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Undo2 } from "lucide-react";
 import { displayName } from "../../lib/displayName.js";
-import { LimitedList } from "../LimitedList.jsx";
+import { formatQuantity } from "../../lib/quantity.js";
+import { LimitedList, LIST_STEP } from "../LimitedList.jsx";
 import { PosCard, PosPrimaryButton, PosResultBar, useTaskColumn } from "../PosComponents.jsx";
 import { posText as t } from "./returnsWords.js";
 import { REFUSAL_WORDS, useSaleReturns } from "./useSaleReturns.js";
@@ -36,22 +37,34 @@ export function SaleLine({ sale, customerName, className = "" }) {
   return words ? <p data-return-sale="" className={`text-[17px] font-body text-[#475569] [overflow-wrap:anywhere] ${className}`}>{words}</p> : null;
 }
 
-// A card of label and value rows: a long label or value goes on to a second line, never cut. rows: { key, label, value,
-// amount }. limited: a long list shows more on a tap; last: rows that always show.
-export function RowsCard({ rows, last = [], limitKey = "", ...props }) {
+// “Tyre × 2”: the number never stands alone on the next line.
+export const lineLabel = (line, quantityMilli) => `${line.name} ×\u00a0${formatQuantity(quantityMilli, line.unit)}`;
+
+// Label and value rows: a long label or value goes on to a second line, between two words. rows: { key, label, value, amount }.
+function Rows({ rows, ...props }) {
   return (
-    <LimitedList rows={rows} resetKey={limitKey}>{(shown) => (
-      <PosCard readOnly {...props} className="py-1!">
-        <dl className="divide-y divide-edge-soft">
-          {[...shown, ...last].map(({ key, label, value, amount = false }) => (
-            <div key={key} data-return-row={key} className="flex min-w-0 items-baseline justify-between gap-3 py-2.5 text-[17px]">
-              <dt className="min-w-0 font-body text-slate-700 [overflow-wrap:anywhere]">{label}</dt>
-              <dd className={amount ? "shrink-0 whitespace-nowrap font-amount text-[#0F172A]" : "min-w-0 max-w-[60%] text-right font-name text-[#0F172A] [overflow-wrap:anywhere]"}>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </PosCard>
-    )}</LimitedList>
+    <PosCard readOnly {...props} className="py-1!">
+      <dl className="divide-y divide-edge-soft">
+        {rows.map(({ key, label, value, amount = false }) => (
+          <div key={key} data-return-row={key} className="flex min-w-0 items-baseline justify-between gap-3 py-2.5 text-[17px]">
+            <dt className="min-w-0 font-body text-slate-700 [overflow-wrap:anywhere]">{label}</dt>
+            <dd className={amount ? "shrink-0 whitespace-nowrap font-amount text-[#0F172A]" : "min-w-min max-w-[60%] break-words text-right font-name text-[#0F172A]"}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </PosCard>
+  );
+}
+
+// A card of rows; a long list shows more on a tap. last: rows that always show, in the same card, or in one of their own
+// under Show more, so that the button stays with the list.
+export function RowsCard({ rows, last = [], limitKey = "", ...props }) {
+  const long = rows.length > LIST_STEP;
+  return (
+    <>
+      <LimitedList rows={rows} resetKey={limitKey} rowSelector="[data-return-row]">{(shown) => <Rows {...props} rows={long ? shown : [...shown, ...last]} />}</LimitedList>
+      {long && last.length > 0 && <Rows rows={last} />}
+    </>
   );
 }
 

@@ -7,24 +7,26 @@ import { formatQuantity } from "../../lib/quantity.js";
 import { isSaveOutcomeUnknown } from "../../lib/saveAttempt.js";
 import { askSellerFirst } from "../../sync/sellingAs.js";
 import { jsonLines } from "../../utils/returnsCounted.js";
-import { useBackHandler } from "../browserBack.js";
+import { useBackBlock, useBackHandler } from "../browserBack.js";
 import { LimitedList } from "../LimitedList.jsx";
 import { ChoiceChip, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, RESULT_BAR_PAGE, useTaskColumn } from "../PosComponents.jsx";
 import SaveAttemptNotice from "../SaveAttemptNotice.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "../ScreenHeader.jsx";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "../softTile.js";
 import { useSaveAttempt } from "../useSaveAttempt.js";
-import { Alert, ReturnFoot, RETURNS_WIDTH_PX, RowsCard, SaleLine } from "./ReturnParts.jsx";
+import { Alert, lineLabel, ReturnFoot, RETURNS_WIDTH_PX, RowsCard, SaleLine } from "./ReturnParts.jsx";
 import { canUndoReturn, lineRefund, planReturn, RETURN_REFUSAL } from "./returnRules.js";
 import { posText as t } from "./returnsWords.js";
 import { REFUSAL_WORDS, returnLines, stepMilli, useSaleReturns } from "./useSaleReturns.js";
 
 const STEP = `grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`;
 const PAGE = `${RESULT_BAR_PAGE} flex flex-col gap-3`;
-const lineLabel = (line, quantityMilli) => `${line.name} × ${formatQuantity(quantityMilli, line.unit)}`;
 
 // The pieces another phone returned meanwhile: the save, or the plan here, says there are not that many left.
 const GONE = new Set([RETURN_REFUSAL.tooMany, RETURN_REFUSAL.allReturned]);
+
+// step: items, where or recorded. chosen and damaged go by the line of the sale; saved is the record of the return.
+const NEW_DRAFT = Object.freeze({ step: "items", chosen: {}, damaged: {}, method: "cash", saved: null });
 
 // (a) One line of the sale: how many of it come back.
 function LineCard({ entry: { line, sold, returned, left }, quantity, onChange }) {
@@ -71,19 +73,19 @@ function moneyRows({ offDebtPesewas, paidBackPesewas }, name, paidLabel) {
 
 // The three screens of a return (returns-design.md): Return items, Where do they go? and Return recorded. Every
 // decision is planReturn's; the save makes the plan again from what is on the phone. Never a cost.
-export function ReturnScreens({ saleId, onBack }) {
+// draft, onDraft: what was chosen so far, kept with the page (its params), so that a turned tablet or a window made
+// wider, which draws the page anew, loses nothing.
+export function ReturnScreens({ saleId, draft, onDraft, onBack }) {
   const wide = Boolean(useTaskColumn());
   const data = useSaleReturns(saleId);
-  const [step, setStep] = useState("items");
-  const [chosen, setChosen] = useState({});
-  const [damaged, setDamaged] = useState({});
-  const [method, setMethod] = useState("cash");
+  const { step, chosen, damaged, method, saved } = { ...NEW_DRAFT, ...draft };
+  const keep = (change) => onDraft({ ...NEW_DRAFT, ...draft, ...change });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(null);
   const saveAttempt = useSaveAttempt();
-  const toItems = () => { if (!busy) { setMessage(""); setStep("items"); } };
+  const toItems = () => { if (!busy) { setMessage(""); keep({ step: "items" }); } };
   useBackHandler(step === "where", toItems);
+  useBackBlock(busy);
 
   if (!data) {
     return (
@@ -117,7 +119,7 @@ export function ReturnScreens({ saleId, onBack }) {
           <div className="flex min-w-0 flex-col gap-3">
             {shown.map((entry) => (
               <LineCard key={entry.lineIndex} entry={entry} quantity={Math.min(chosen[entry.lineIndex] ?? 0, entry.left)}
-                onChange={(quantity) => { setMessage(""); setChosen((current) => ({ ...current, [entry.lineIndex]: quantity })); }} />
+                onChange={(quantity) => { setMessage(""); keep({ chosen: { ...chosen, [entry.lineIndex]: quantity } }); }} />
             ))}
           </div>
         )}</LimitedList>
@@ -129,9 +131,8 @@ export function ReturnScreens({ saleId, onBack }) {
         }>
           <PosPrimaryButton type="button" data-return-next="" disabled={!lines.length || Boolean(data.refusal)} onClick={() => {
             // What shows is what is taken along: a number cut to what is left stays cut.
-            setChosen(Object.fromEntries(picked.map(({ lineIndex, quantity }) => [lineIndex, quantity])));
             setMessage("");
-            setStep("where");
+            keep({ step: "where", chosen: Object.fromEntries(picked.map(({ lineIndex, quantity }) => [lineIndex, quantity])) });
           }}>{t("credit.next")}</PosPrimaryButton>
         </ReturnFoot>
       </PosPage>
@@ -150,13 +151,12 @@ export function ReturnScreens({ saleId, onBack }) {
       lineIndex: Number(index), quantityMilli, ...(entries[index]?.line.productId && { destination: damaged[index] ? "damaged" : "shelf" })
     })) };
     try {
-      setSaved(await saveAttempt.run(content, (attemptId) => recordReturn({ ...content, attemptId })));
-      setStep("recorded");
+      keep({ step: "recorded", saved: await saveAttempt.run(content, (attemptId) => recordReturn({ ...content, attemptId })) });
     } catch (error) {
       console.error(`Could not record a return of sale ${saleId}.`, error);
       if (GONE.has(error?.code)) {
         setMessage(t("returns.otherPhone"));
-        setStep("items");
+        keep({ step: "items" });
       } else if (!isSaveOutcomeUnknown(error)) {
         setMessage(t(REFUSAL_WORDS[error?.code] ?? "upload.saveFailed"));
       }
@@ -172,7 +172,7 @@ export function ReturnScreens({ saleId, onBack }) {
     </section>
   );
   const paidBy = plan.ok && plan.paidBackPesewas > 0 && (
-    <Choice key="by" label={t("returns.refundedBy")} value={method} onChange={setMethod} disabled={busy} options={[["cash", t("collect.cash")], ["momo", t("collect.momo")]]} />
+    <Choice key="by" label={t("returns.refundedBy")} value={method} onChange={(by) => keep({ method: by })} disabled={busy} options={[["cash", t("collect.cash")], ["momo", t("collect.momo")]]} />
   );
   return (
     <PosPage key="where" taskWidth={RETURNS_WIDTH_PX} className={PAGE}>
@@ -181,7 +181,7 @@ export function ReturnScreens({ saleId, onBack }) {
         <div key={lineIndex} data-return-where="" className="flex min-w-0 flex-col gap-1.5">
           <p className="text-[17px] font-body text-[#475569] [overflow-wrap:anywhere]">{lineLabel(line, quantity)}</p>
           <Choice label={t("returns.where")} value={damaged[lineIndex] ? "damaged" : "shelf"} disabled={busy}
-            onChange={(to) => setDamaged((current) => ({ ...current, [lineIndex]: to === "damaged" }))}
+            onChange={(to) => keep({ damaged: { ...damaged, [lineIndex]: to === "damaged" } })}
             options={[["shelf", t("returns.shelf")], ["damaged", t("returns.damaged")]]} />
         </div>
       ))}</LimitedList>

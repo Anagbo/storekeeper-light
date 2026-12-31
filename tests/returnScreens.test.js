@@ -116,7 +116,7 @@ test("a cash sale: two of six and one of two, one of them damaged, by MoMo; then
   assert.match(textOf(by("data-money-back")), /₵102\.00/);
   await press(by("data-return-next"));
   assert.equal(all("data-return-where").length, 2);
-  assert.match(app.text(), /Tyre × 2/);
+  assert.match(app.text(), /Tyre ×\s2/);
   await press(all("data-return-choice", "damaged")[1]);
   assert.match(textOf(by("data-return-row", "paid-back")), /^Money back₵102\.00$/, "no named customer");
   assert.equal(by("data-return-row", "off-debt"), null);
@@ -128,8 +128,8 @@ test("a cash sale: two of six and one of two, one of them damaged, by MoMo; then
   assert.deepEqual([saved.paidBackPesewas, saved.paidBackMethod, saved.offDebtPesewas], [10_200, "momo", 0]);
   await again();
   assert.match(app.text(), /Return recorded/);
-  assert.match(textOf(by("data-return-row", "line-0")), /Tyre × 2Back on the shelf/);
-  assert.match(textOf(by("data-return-row", "line-1")), /Bread × 1Damaged/);
+  assert.match(textOf(by("data-return-row", "line-0")), /Tyre ×\s2Back on the shelf/);
+  assert.match(textOf(by("data-return-row", "line-1")), /Bread ×\s1Damaged/);
   assert.match(textOf(by("data-return-row", "paid-back")), /Refunded \(MoMo\)₵102\.00/);
   assert.equal(by("data-return-row", "now-owes"), null, "a cash sale owes nothing");
   assert.doesNotMatch(app.text(), /cost|profit/i);
