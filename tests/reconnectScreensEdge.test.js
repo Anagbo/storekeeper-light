@@ -10,7 +10,8 @@ const OFFLINE_HELPER = "No internet? Selling still works. Sign in when you are o
 const OFFER_TITLE = "Was your shop’s server reset?";
 const OFFER_BODY = "Your records are safe on this phone. You can connect the shop again.";
 // Nothing sticks out of the form: on wide the frame is the white panel (its action bar reaches the panel's edges).
-const FRAME_FITS = `((frame) => frame.scrollWidth <= frame.clientWidth)(column.closest("[data-task-column]") ?? column)`;
+// The row pinned to the bottom of the phone (Sign in) runs over the column's sides to those of the page: there the page is measured.
+const FRAME_FITS = `((frame) => frame.scrollWidth <= frame.clientWidth)(column.closest("[data-task-column]") ?? (column.querySelector("[data-pos-bottom-row]") ? column.parentElement : column))`;
 const OWNER_SEED = `
   const id = await openFreshShop();
   const { rememberOwner } = await import("./src/db/rememberedOwner.js");
@@ -186,8 +187,9 @@ test("74 puts the reconnect offer below the helper; both buttons fill the form o
       await checkFormLayout(app, { screen: 74, title: "Sign in", action: "Sign in", content: OFFER_BODY, width });
       const { signIn, forgot, helper, offer, solidButtons, fits, innerHeight } = await measureSignInFooter(app, OFFER_BODY);
       assert.equal(offer?.title, OFFER_TITLE, `${width}px: reconnect heading`);
-      // Wide: Sign in ends the panel, in its action bar, so it comes after them.
-      assert.ok(forgot.bottom <= helper.top && (width >= 768 ? signIn.top >= offer.reconnect.bottom || signIn.bottom <= innerHeight : signIn.bottom <= forgot.top), `${width}px: Sign in, Forgot, helper`);
+      // Sign in ends the page and stays in view: in the panel's action bar on wide, in the row pinned to the bottom of the phone.
+      assert.ok(forgot.bottom <= helper.top, `${width}px: Forgot, then the helper`);
+      assert.ok(width >= 768 ? signIn.top >= offer.reconnect.bottom || signIn.bottom <= innerHeight : signIn.top >= 0 && signIn.bottom <= innerHeight, `${width}px: Sign in is in view`);
       assert.ok(Math.abs(offer.top - helper.bottom - 12) <= 0.5, `${width}px: 12px above the divider`);
       assert.equal(offer.dividerWidth, 1, `${width}px: 1px divider`);
       assert.equal(offer.dividerColor, "rgb(226, 232, 240)", `${width}px: divider color`);
@@ -212,7 +214,8 @@ test("74 keeps the helper directly below Forgot your PIN? after a wrong answer f
     await submitSignIn(app, OTHER_PHONE);
     const after = await measureSignInFooter(app, "If your shop’s server was reset, ask your owner.");
     assert.equal(after.offer, null);
-    assert.ok(after.signIn.bottom <= after.forgot.top && after.forgot.bottom <= after.helper.top);
+    assert.ok(after.forgot.bottom <= after.helper.top);
+    assert.ok(after.signIn.top >= 0 && after.signIn.bottom <= after.innerHeight, "Sign in stays in view");
     assert.equal(after.helper.top - after.forgot.bottom, before.helper.top - before.forgot.bottom);
   });
 });
