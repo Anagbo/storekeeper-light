@@ -4,14 +4,14 @@ import { useSyncStatus } from "../hooks/useSyncStatus.js";
 import { useShopConnection } from "../sync/connection.js";
 import { useOnline } from "./useOnline.js";
 
-export { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncChipLabel.js";
+export { CHIP_KINDS, syncChipKind, syncChipLabel, syncChipShortLabel } from "./syncChipLabel.js";
 
 // rules_global.sync_status (sign-in mock, 30 Nov 2026): what the header shows next to the shop name,
 // from useSyncStatus(). Today's two wordings stay; amber chips appear only when something needs the
-// owner. Selling never waits for any of these.
-// - device: no account or never connected, or connected with records not sent yet: grey dot, "Saved on this device"
-// - saved: connected, signed in and nothing unsent (pending 0): green dot, "Saved ✓"
-// - syncing: a sync running for more than one second: "Syncing…" (neutral, small spinner)
+// owner. Selling never waits for any of these. The icon of each state: SyncIcon.jsx.
+// - device: no account or never connected, or connected with records not sent yet: grey phone, "Saved on this device"
+// - saved: connected, signed in and nothing unsent (pending 0): green cloud, "Saved ✓"
+// - syncing: a sync running for more than one second: "Syncing…" (grey cloud, turning arrows)
 // - waiting: records unsent for more than 20 minutes: amber chip "Waiting to sync (N)"
 // - notSent: records the server refused: amber chip "Not sent (N)", opens 79
 // - signIn: connected but signed out (session ended, device removed): amber chip "Sign in to sync", opens 74

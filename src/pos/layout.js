@@ -7,8 +7,8 @@ import { createContext, createElement, useContext, useEffect, useState } from "r
 //   1280px and up  "sidebar" — a 300px sidebar with icon and label
 // My money (33) keeps its phone layout below 1024px (wide_layout.screens["33"]), so the layout also
 // says whether My money is wide. Every screen gets this object from PosApp; none reads the width.
-// narrow (below 400px, a phone): the header's grey and amber waiting chips use their short wording
-// ("On this device", "Waiting (N)") so the shop name stays readable (decided 10 Dec 2026).
+// narrow (below 400px, a phone): the name on a shared phone's Menu button is shorter, so the shop name stays
+// readable, and Home's actions stand closer.
 export const LAYOUT_BREAKPOINTS = Object.freeze({ narrowPhone: 400, rail: 768, wideMyMoney: 1024, sidebar: 1280 });
 // Content never stretches past this; on wider screens it stays centred with the background around it.
 export const WIDE_CONTENT_MAX_PX = 1200;

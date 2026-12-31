@@ -189,11 +189,10 @@ test("62: Copy shows Copied on the button for two seconds, and copies the number
   }
 });
 
-// layout_v2 point 3 (V2-1): in a calm state the slim header shows the sync shape alone and its words are the
-// shape's accessible name (a strip shows them when something needs attention).
+// In a calm state the slim header shows the sync chip's icon alone and its words are the chip's accessible name.
 const headerStatus = (app) => {
   const header = nodes(app.view.tree).find((node) => node.props["data-pos-header"] !== undefined);
-  const named = header && nodes(header).find((node) => node.props["data-sync-dot"] !== undefined);
+  const named = header && nodes(header).find((node) => node.props["data-sync-chip"] !== undefined);
   return named?.props["aria-label"] ?? textOf(header ?? { props: {} });
 };
 

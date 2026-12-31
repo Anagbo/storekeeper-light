@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Loader2, Lock, LockOpen, Menu as MenuIcon, Package, ReceiptText, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
-import { CHIP_KINDS, syncChipLabel, syncChipShownLabel } from "./syncChipLabel.js";
+import { AlertTriangle, Banknote, BarChart3, Check, ChevronDown, Home as HomeIcon, List, Lock, LockOpen, Menu as MenuIcon, Package, ReceiptText, Settings, ShoppingCart, PanelLeft, Smartphone, Store, TrendingUp, UserRound, UsersRound, WifiOff } from "lucide-react";
+import { CHIP_KINDS, syncChipKind, syncChipLabel, syncChipShortLabel } from "./syncChipLabel.js";
+import SyncIcon from "./SyncIcon.jsx";
 import { useLayoutContext } from "./layout.js";
 import { formatWeekdayDate } from "../lib/formatDate.js";
 import { posText as t } from "./startTexts.js";
@@ -18,14 +19,9 @@ import { LOCK_ROWS } from "./useLockRow.js";
 import { useServerUnreachable } from "./useServerUnreachable.js";
 
 // rules_global.connection_status: offline is normal for this app, so it is amber-brown, never red.
-const ONLINE_GREEN = "var(--color-status-online)";
 const OFFLINE_BROWN = "var(--color-status-brown)";
 const AMBER = "var(--color-status-amber)";
 const STATUS_MESSAGE_MS = 6000;
-
-function OnlineDot() {
-  return <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: ONLINE_GREEN, boxShadow: "0 0 0 3px var(--color-status-online-halo)" }} />;
-}
 
 // Browser online but the server did not answer: a triangle, in the amber of the chips (layout_v2 point 3: a
 // state that needs attention changes the shape, never the colour alone).
@@ -33,40 +29,52 @@ function AmberDot() {
   return <AlertTriangle data-status-dot="unreachable" size={16} aria-hidden="true" className="shrink-0" style={{ color: AMBER }} />;
 }
 
-// rules_global.sync_status: no account or never connected, a grey square with "Saved on this device".
-const DEVICE_GREY = "#94A3B8";
-function DeviceDot() {
-  return <span aria-hidden="true" data-status-dot="device" className="inline-block h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: DEVICE_GREY }} />;
-}
+const CHIP_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring";
 
-// The amber notice chip (rules_global.sync_status): 40px tall inside a 48px tap target. It shrinks
-// (its words cut with an ellipsis) only after the shop name has shrunk to its smallest. The rail shows
-// it as a 48px amber square named with the chip's words.
-// narrow (layout.narrow, below 400px): the waiting chip draws "Waiting (N)"; its accessible name stays
-// the full label. The pill's side padding is 8px instead of 10px, so "Sign in to sync" leaves the shop
-// name "My shop" whole at 340px.
+// The amber notice of the sidebar (rules_global.sync_status): the state's icon and its full words, 40px tall inside a
+// 48px tap target. The rail shows the icon in a 48px amber square named with the words.
 // closed: it opens nothing (Not sent on a locked phone, rules_global.owner_lock point 4), said to a screen reader.
-export function SyncChip({ sync, onClick, rail = false, narrow = false, closed = false }) {
+export function SyncChip({ sync, onClick, rail = false, closed = false }) {
   const label = syncChipLabel(sync);
-  const shown = syncChipShownLabel(sync, narrow);
   if (rail) {
     return (
-      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} title={label} className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-status-amber bg-status-amber-soft text-status-brown focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
-        <AlertTriangle size={24} aria-hidden="true" />
+      <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} title={label} className={`grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border-2 border-status-amber bg-status-amber-soft text-status-brown ${CHIP_FOCUS}`}>
+        <SyncIcon kind={sync.kind} />
       </button>
     );
   }
   return (
-    <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} className="flex min-h-12 min-w-0 shrink items-center rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
-      <span className={`flex h-10 min-w-0 items-center rounded-[12px] border-2 border-status-amber bg-status-amber-soft ${narrow ? "px-2" : "px-2.5"} text-[17px] font-button text-status-brown`}>
-        <span className="min-w-0 truncate whitespace-nowrap">{shown}</span>
+    <button type="button" data-sync-chip={sync.kind} onClick={onClick} aria-label={label} aria-disabled={closed || undefined} className={`flex min-h-12 min-w-0 shrink items-center rounded-[12px] ${CHIP_FOCUS}`}>
+      <span className="flex h-10 min-w-0 items-center gap-1.5 rounded-[12px] border-2 border-status-amber bg-status-amber-soft px-2.5 text-[17px] font-button text-status-brown">
+        <SyncIcon kind={sync.kind} />
+        <span className="min-w-0 truncate whitespace-nowrap">{label}</span>
       </span>
     </button>
   );
 }
 
+// The chip of the phone header, next to the shop name: a 40px pill in a 48px tap target. The calm states (green saved,
+// grey device and syncing) are the icon alone; the amber ones add the number, or Sign in. It never shrinks: the shop
+// name does. Its accessible name is always the full wording. Syncing is a status, not a button (nothing opens).
+const HEADER_PILL = "flex h-10 min-w-12 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[17px] font-button";
+const HEADER_CHIP_LOOK = {
+  saved: "border-light-ring bg-status-green-50 text-status-green-800",
+  calm: "border-edge-strong bg-slate-100 text-slate-700",
+  amber: "border-status-amber bg-status-amber-soft text-status-brown"
+};
+function HeaderChip({ sync, onClick, closed = false }) {
+  const kind = syncChipKind(sync);
+  const look = CHIP_KINDS.has(kind) ? "amber" : kind === "saved" ? "saved" : "calm";
+  const short = syncChipShortLabel(sync);
+  const pill = <span data-chip-look={look} className={`${HEADER_PILL} ${HEADER_CHIP_LOOK[look]}`}><SyncIcon kind={kind} />{short && <span>{short}</span>}</span>;
+  if (kind === "syncing") {
+    return <p role={sync.resend?.phase === "running" ? undefined : "status"} data-syncing="" className="relative flex h-12 shrink-0 items-center">{pill}<span className="sr-only">{syncChipLabel(sync)}</span></p>;
+  }
+  return <button type="button" data-sync-chip={kind} onClick={onClick} aria-label={syncChipLabel(sync)} aria-disabled={closed || undefined} className={`flex h-12 shrink-0 items-center rounded-full ${CHIP_FOCUS}`}>{pill}</button>;
+}
+
 function SyncingLine({ className = "", resend = false, iconOnly = false }) {
-  return <p role={resend ? undefined : "status"} data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[17px] font-button text-slate-700 ${className}`}><Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" /><span className={iconOnly ? "sr-only" : undefined}>{t("app.syncing")}</span></p>;
+  return <p role={resend ? undefined : "status"} data-syncing="" className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[17px] font-button text-slate-700 ${className}`}><SyncIcon kind="syncing" size={22} /><span className={iconOnly ? "sr-only" : undefined}>{t("app.syncing")}</span></p>;
 }
 
 function OfflineIcon({ size = 16 }) {
@@ -134,11 +142,9 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // and sync state; a chip that opens a screen calls onSyncChip(kind). Without it, as before.
 // layout_v2 point 3 (SLIM HEADER): ONE row of 56px or less, sticky. The shop name on the left (one line,
 // ellipsis); on the right the sync indicator and the ACCOUNT BUTTON (point 4). No Menu word, no Home tile.
-// SYNC: a dot when all is fine; when something needs attention (offline, not synced for a while, not sent,
-// signed out) today's sync words appear on a thin strip under the header, and the header mark is an icon or
-// another shape, never colour alone. The calm states (all fine, syncing, On this device) get no strip, only
-// the header shape. The status is always in words for a screen reader; a tap opens the full status as before
-// (the Not sent chip opens 79).
+// SYNC: the chip (HeaderChip): an icon for every state, never colour alone; only the amber states add a number
+// or Sign in. Offline and the server not reached keep their words on a thin strip under the header. The status is
+// always in words for a screen reader; a tap opens the full status (Not sent opens 79, Sign in 74).
 // The account button: the three-lines icon and the signed-in person's first name (sweep_30b point 7; the full name
 // is its accessible name and on the account sheet); with nobody signed in only the icon, named Menu. 48px or more.
 // It opens the account sheet (AccountSheet.jsx), which replaces the drawer 23.
@@ -159,17 +165,16 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
     const timer = setTimeout(() => setExplained(false), STATUS_MESSAGE_MS);
     return () => clearTimeout(timer);
   }, [explained]);
-  // layout_v2 point 3: what needs attention (the states that show words on the strip): offline, not synced
-  // for a while, not sent, signed out. The calm states get NO strip: all fine (the dot), syncing (the spinner)
-  // and On this device (a shop that is not connected, which is normal): they show only the header shape,
-  // whose accessible name holds the words. `shape` is the header's mark, `words` the strip's one line.
+  // The sync states are the chip (HeaderChip), with no strip. The connection itself (offline, the server not
+  // reached) keeps its words on the strip under the header: `shape` is the header's mark, `words` the strip's one
+  // line. A chip that needs the owner comes first.
   const toggleExplained = () => setExplained((open) => !open);
-  const attention = statusLabel || sync?.kind === "syncing" ? null
-    : sync && CHIP_KINDS.has(sync.kind) ? { key: sync.kind, shape: <AlertTriangle size={20} aria-hidden="true" style={{ color: OFFLINE_BROWN }} />, words: syncChipShownLabel(sync, narrow), label: syncChipLabel(sync), amber: true, chip: sync.kind, onOpen: () => (sync.kind === "waiting" ? toggleExplained() : onSyncChip?.(sync.kind)) }
-    : unreachable && online ? { key: "unreachable", shape: <AmberDot />, words: t("status.serverUnreachable"), label: t("status.serverUnreachable"), amber: true, onOpen: toggleExplained }
-    : !online ? { key: "offline", shape: <OfflineIcon />, words: t("status.offlineWord"), label: t("status.nameOffline"), amber: true, onOpen: toggleExplained }
+  const chipKind = syncChipKind(sync);
+  const attention = statusLabel || chipKind === "syncing" || CHIP_KINDS.has(chipKind) ? null
+    : unreachable && online ? { key: "unreachable", shape: <AmberDot />, words: t("status.serverUnreachable"), label: t("status.serverUnreachable") }
+    : !online ? { key: "offline", shape: <OfflineIcon />, words: t("status.offlineWord"), label: t("status.nameOffline") }
     : null;
-  const deviceOnly = !attention && !statusLabel && sync?.kind === "device" && online;
+  const openChip = () => (chipKind === "notSent" || chipKind === "signIn" ? onSyncChip?.(chipKind) : toggleExplained());
   return (
     // rules_global.chrome_rules: a 1px #E2E8F0 line under the header; the 2px the old 3px bar took is
     // padding, so the header keeps its height and nothing moves.
@@ -183,23 +188,12 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
         {locked && <span data-header-lock="" role="img" aria-label={t("ownerLock.locked")} className="grid h-12 w-6 shrink-0 place-items-center text-[#0F172A]"><Lock size={20} strokeWidth={2.4} aria-hidden="true" /></span>}
         {statusLabel ? (
           <p className="flex shrink-0 items-center gap-1 text-[17px] font-button text-status-green-900"><Check size={16} aria-hidden="true" />{statusLabel}</p>
-        ) : sync?.kind === "syncing" ? (
-          <SyncingLine resend={sync.resend?.phase === "running"} iconOnly />
         ) : attention ? (
-          // Something needs attention: the header keeps only the shape (never colour alone); the words are
-          // on the strip under the header, which is the control (layout_v2 point 3).
+          // Offline, or the server is not reached: the header keeps only the shape (never colour alone); the words
+          // are on the strip under the header, which is the control (layout_v2 point 3).
           <span data-sync-shape={attention.key} aria-hidden="true" className="grid h-12 w-6 shrink-0 place-items-center">{attention.shape}</span>
-        ) : deviceOnly ? (
-          // On this device (calm, no strip): the square grey shape alone; its words are the button's name, for a
-          // screen reader (and the full status shows on a tap, as for the dot).
-          <button type="button" data-sync-dot="device" onClick={toggleExplained} aria-label={t("status.savedOnDevice")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
-            <DeviceDot />
-          </button>
         ) : (
-          // All is fine: the dot alone. Its words are the button's name, for a screen reader (and shown on a tap).
-          <button type="button" data-sync-dot="saved" onClick={() => setExplained((open) => !open)} aria-label={t("status.nameOnline")} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring">
-            <OnlineDot />
-          </button>
+          <HeaderChip sync={sync} onClick={openChip} closed={locked && chipKind === "notSent"} />
         )}
         {!hideMenu && (
           <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`pointer-events-auto flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
@@ -220,11 +214,9 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
       <button
         type="button"
         data-sync-strip={attention.key}
-        data-sync-chip={attention.chip}
-        onClick={attention.onOpen}
+        onClick={toggleExplained}
         aria-label={attention.label}
-        aria-disabled={(locked && attention.chip === "notSent") || undefined}
-        className={`relative z-[29] box-border flex h-7 w-full flex-none items-center border-b px-4 after:absolute after:inset-x-0 after:bottom-0 after:-top-5 after:content-[''] text-left text-[17px] font-button leading-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring ${attention.amber ? "border-status-amber bg-status-amber-soft text-status-brown" : "border-edge bg-white text-slate-700"}`}
+        className="relative z-[29] box-border flex h-7 w-full flex-none items-center border-b border-status-amber bg-status-amber-soft px-4 text-left text-[17px] font-button leading-none text-status-brown after:absolute after:inset-x-0 after:bottom-0 after:-top-5 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ring"
       >
         <span className="mx-auto flex w-full min-w-0 max-w-6xl items-center"><span className="min-w-0 truncate whitespace-nowrap">{attention.words}</span></span>
       </button>
@@ -555,11 +547,13 @@ function SideConnectionStatus({ rail = false, sync = null }) {
   const unreachable = useServerUnreachable();
   const savedWords = sync?.kind === "saved" ? t("status.savedCheck") : t("status.savedOnDevice");
   const word = !online ? t("status.offlineWord") : unreachable ? t("status.serverUnreachable") : t("status.onlineWord");
+  // Green (the cloud and the word) only when nothing is unsent.
+  const saved = sync?.kind === "saved";
   return (
-    <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? t("status.nameOnline") : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-0.5 flex min-h-8 items-center gap-1.5 border-t-2 border-edge-soft pt-1 ${rail ? "w-[60px] justify-center" : "px-1"}`}>
-      <span className="grid w-5 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <OnlineDot />}</span>
+    <div role="status" aria-label={unreachable ? t("status.serverUnreachable") : online ? `${word} · ${savedWords}` : t("status.nameOffline")} data-server-unreachable={unreachable ? "" : undefined} className={`mt-0.5 flex min-h-8 items-center gap-1.5 border-t-2 border-edge-soft pt-1 ${rail ? "w-[60px] justify-center" : "px-1"}`}>
+      <span className="grid w-6 shrink-0 place-items-center">{!online ? <OfflineIcon size={rail ? 22 : 16} /> : unreachable ? <AmberDot /> : <SyncIcon kind={saved ? "saved" : "device"} size={24} className={saved ? "text-status-green-800" : "text-slate-700"} />}</span>
       <span data-side-status="" className={rail ? "sr-only" : "whitespace-nowrap text-[17px] leading-tight"}>
-        <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : "var(--color-status-online-text)" }}>{word}</span>
+        <span className="font-button" style={{ color: !online || unreachable ? OFFLINE_BROWN : saved ? "var(--color-status-online-text)" : "var(--color-slate-700)" }}>{word}</span>
         <span className={online && unreachable ? "sr-only" : "text-slate-700"}> · {savedWords}</span>
       </span>
     </div>

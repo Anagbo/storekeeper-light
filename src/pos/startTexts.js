@@ -18,9 +18,6 @@ const TEXTS = {
   "status.onlineWord": "Online",
   "status.serverUnreachable": "Can’t reach the server",
   "status.savedOnDevice": "Saved on this device",
-  // Below 400px (layout.narrow) the waiting chip uses this; the accessible name keeps the full wording.
-  "status.waitingShort": "Waiting ({count})",
-  "status.nameOnline": "Online. Saved on this phone.",
   "status.nameOffline": "Offline. Saved on this phone.",
   "status.messageOnline": "You are online. Everything is saved on this phone.",
   "status.messageOffline": "You are offline. Everything is still saved on this phone. Sending by WhatsApp will wait until you are back online.",

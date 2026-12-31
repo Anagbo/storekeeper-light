@@ -23,7 +23,7 @@ function setOnline(onLine) {
   return { nav, win };
 }
 
-const ONLINE_NAME = "Online. Saved on this phone.";
+const ONLINE_NAME = "Saved on this device";
 const OFFLINE_NAME = "Offline. Saved on this phone.";
 const ONLINE_MESSAGE = "You are online. Everything is saved on this phone.";
 const OFFLINE_MESSAGE = "You are offline. Everything is still saved on this phone. Sending by WhatsApp will wait until you are back online.";
@@ -35,21 +35,19 @@ async function showHeader(props = {}) {
   return view;
 }
 
-const statusButton = (tree) => [...walk(tree)].find((node) => node.type === "button" && /Saved on this phone/.test(node.props?.["aria-label"] ?? ""));
+const statusButton = (tree) => [...walk(tree)].find((node) => node.type === "button" && /Saved on this (phone|device)/.test(node.props?.["aria-label"] ?? ""));
 const shapes = (tree) => [...walk(tree)];
 
-test("online: a bright green dot with a soft ring, then Saved ✓, named Online. Saved on this phone.", async () => {
+test("online with no sync state known: the grey phone alone, named Saved on this device; never green", async () => {
   setOnline(true);
   const { tree } = await showHeader();
   const button = statusButton(tree);
   assert.equal(button.props["aria-label"], ONLINE_NAME);
-  // layout_v2 point 3: when all is fine the status is the dot alone; its words are the button's name.
-  assert.equal(textOf(button), "");
-  assert.equal(button.props["data-sync-dot"], "saved");
-  const dot = shapes(button).find((node) => node.type === "span" && node.props.style?.backgroundColor === "var(--color-status-online)");
-  assert.ok(dot, "the green dot");
-  assert.match(JSON.stringify(dot.props.style), /box-?shadow|boxShadow/);
-  assert.ok(!shapes(button).some((node) => node.type?.displayName === "WifiOff" || node.type?.render?.displayName === "WifiOff"));
+  assert.equal(textOf(button), "", "the icon alone; its words are the button's name");
+  assert.equal(button.props["data-sync-chip"], "device");
+  assert.ok(shapes(button).some((node) => node.props?.["data-sync-icon"] === "device"), "the phone icon");
+  assert.doesNotMatch(JSON.stringify(shapes(button).map((node) => node.props?.className)), /green/);
+  assert.ok(!shapes(tree).some((node) => node.props?.["data-status-icon"] === "wifi-off"));
 });
 
 test("offline: a crossed-out Wi-Fi icon and Offline in amber-brown, never red", async () => {
@@ -98,7 +96,7 @@ test("Saving… shows while a save runs, in place of the connection status", asy
 
 test("wide layout: the sidebar ends with Online or Offline and Saved on this device, on one line (wide_v2 A)", async () => {
   const { PosSideNav } = await loadJsx("src/pos/PosComponents.jsx");
-  for (const [onLine, word, name] of [[true, "Online", ONLINE_NAME], [false, "Offline", OFFLINE_NAME]]) {
+  for (const [onLine, word, name] of [[true, "Online", "Online · Saved on this device"], [false, "Offline", OFFLINE_NAME]]) {
     setOnline(onLine);
     const view = render({ type: PosSideNav, props: { current: "Home", onNavigate() {} } });
     flushEffects(view);

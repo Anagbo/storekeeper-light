@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 import { hasRole } from "./helpers/themeColours.js";
 
-// Sign-in item 5: the header sync status (rules_global.sync_status), in today's "Saved" spot on the
-// phone header and at the bottom of the sidebar or rail.
+// Sign-in item 5: the header sync status (rules_global.sync_status): the chip with an icon next to the shop name on the
+// phone header (31 Dec 2026), and the full words with the same icon at the bottom of the sidebar or rail.
 
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} };
 globalThis.navigator ??= { onLine: true };
@@ -40,96 +40,95 @@ function header(sync, extra = {}) {
   const tree = render({ type: PosHeader, props: { shopName: "Ama’s Provision Store and Cold Drinks", statusLabel: "", onMenu() {}, sync, onSyncChip: (target) => opened.push(target), ...extra } });
   return { tree, opened };
 }
-const chipOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-sync-chip"] !== undefined);
-const shopOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-header-shop"] !== undefined);
+const having = (tree, attribute) => [...walk(tree.tree)].find((node) => node.props?.[attribute] !== undefined);
+const chipOf = (tree) => having(tree, "data-sync-chip");
+const markOf = (node) => [...walk(node)].find((item) => item.props?.["data-sync-icon"] !== undefined)?.props["data-sync-icon"];
+const pillOf = (tree) => having(tree, "data-chip-look");
 
-test("phone header: the chip words are on a 28px strip under the header, amber, never red; the header keeps a shape and the shop name", () => {
-  for (const [sync, label] of [[{ kind: "notSent", count: 2 }, "Not sent (2)"], [{ kind: "waiting", count: 3 }, "Waiting to sync (3)"], [{ kind: "signIn", count: 0 }, "Sign in to sync"]]) {
+// state: [look, what is drawn beside the icon, the accessible name]
+const STATES = [
+  [{ kind: "saved", count: 0 }, "saved", "", "Saved ✓"],
+  [{ kind: "device", count: 0 }, "calm", "", "Saved on this device"],
+  [{ kind: "syncing", count: 0 }, "calm", "", "Syncing…"],
+  [{ kind: "waiting", count: 3 }, "amber", "(3)", "Waiting to sync (3)"],
+  [{ kind: "notSent", count: 2 }, "amber", "(2)", "Not sent (2)"],
+  [{ kind: "signIn", count: 0 }, "amber", "Sign in", "Sign in to sync"]
+];
+
+test("phone header: every state is its own icon; only the amber ones add the number or Sign in; the name is the full wording", () => {
+  for (const [sync, look, shown, name] of STATES) {
     const { tree } = header(sync);
-    const chip = chipOf(tree);
-    assert.equal(textOf(chip), label);
-    // layout_v2 point 3: one line, 28px (h-7) or less, full width, ellipsis; a shape in the header (never colour alone).
-    assert.match(chip.props.className, /\bh-7\b/);
-    assert.match(chip.props.className, /\bw-full\b/);
-    assert.ok(hasRole(chip, "border-status-amber"), chip.props.className);
-    assert.doesNotMatch(chip.props.className, /rose|red|status-error/);
-    assert.ok([...walk(tree.tree)].some((node) => node.props?.["data-sync-shape"] === sync.kind), "the header keeps the shape");
-    assert.ok(![...walk(shopOf(tree))].some((node) => textOf(node) === label), "no words beside the shop name");
-    assert.match(shopOf(tree).props.className, /min-w-12/);
-    assert.match(shopOf(tree).props.className, /truncate/);
+    const pill = pillOf(tree);
+    assert.equal(markOf(pill), sync.kind, `${sync.kind}: its icon`);
+    assert.equal(pill.props["data-chip-look"], look, sync.kind);
+    assert.equal(textOf(pill), shown, `${sync.kind}: beside the icon`);
+    assert.match(pill.props.className, /\bh-10\b.*whitespace-nowrap/, `${sync.kind}: 40px, one line`);
+    assert.doesNotMatch(pill.props.className, /rose|red|status-error/, "a notice, never red");
+    assert.equal(/green/.test(pill.props.className), sync.kind === "saved", `${sync.kind}: green only when saved`);
+    assert.equal(hasRole(pill, "border-status-amber"), look === "amber", sync.kind);
+    if (sync.kind === "syncing") {
+      const line = having(tree, "data-syncing");
+      assert.equal(textOf(line), name);
+      assert.equal(line.props.role, "status");
+    } else {
+      assert.equal(chipOf(tree).props["aria-label"], name);
+      assert.match(chipOf(tree).props.className, /\bh-12\b.*\bshrink-0\b/, "a 48px target that the shop name gives way to");
+    }
+    assert.equal(having(tree, "data-sync-strip"), undefined, `${sync.kind}: no strip`);
+    assert.match(having(tree, "data-header-shop").props.className, /min-w-12.*truncate/);
   }
 });
 
-test("phone header: Not sent opens 79 and Sign in to sync opens 74; Waiting shows its explanation", () => {
-  const notSent = header({ kind: "notSent", count: 1 });
-  chipOf(notSent.tree).props.onClick();
-  assert.deepEqual(notSent.opened, ["notSent"]);
-  const signIn = header({ kind: "signIn", count: 0 });
-  chipOf(signIn.tree).props.onClick();
-  assert.deepEqual(signIn.opened, ["signIn"]);
-  const waiting = header({ kind: "waiting", count: 3 });
-  chipOf(waiting.tree).props.onClick();
-  waiting.tree.rerender();
-  assert.deepEqual(waiting.opened, []);
-  assert.match(textOf(waiting.tree.tree), /These records are saved on this phone\. They are sent when the connection is back\./);
-});
-
-test("phone header: today’s two wordings stay (grey dot Saved on this device, green Saved ✓) and Syncing… is neutral", () => {
-  // layout_v2 point 3 (17 Dec 2026): On this device is a calm state, so no strip; the grey square shape is a button
-  // whose accessible name holds the words, and a tap shows the full status.
-  const device = header({ kind: "device", count: 0 });
-  const deviceDot = [...walk(device.tree.tree)].find((node) => node.props?.["data-sync-dot"] === "device");
-  assert.ok(deviceDot, "the device shape is a button");
-  assert.equal(deviceDot.props["aria-label"], "Saved on this device");
-  assert.ok([...walk(deviceDot)].some((node) => node.props?.["data-status-dot"] === "device"), "the grey square shape");
-  assert.equal(textOf(deviceDot), "", "no visible words beside the shape");
-  const saved = header({ kind: "saved", count: 0 });
-  // layout_v2 point 3: all fine is the dot alone; "Saved ✓" is its accessible name, never colour alone for a reader.
-  const dot = [...walk(saved.tree.tree)].find((node) => node.props?.["data-sync-dot"] === "saved");
-  assert.ok(dot, "the dot");
-  assert.equal(textOf(dot), "");
-  assert.match(dot.props["aria-label"], /Online/);
-  assert.doesNotMatch(textOf(saved.tree.tree), /Saved ✓/);
-  const syncing = header({ kind: "syncing", count: 0 });
-  const line = [...walk(syncing.tree.tree)].find((node) => node.props?.["data-syncing"] !== undefined);
-  assert.equal(textOf(line), "Syncing…");
-  assert.match(line.props.className, /text-slate-700/);
-});
-
-// layout_v2 point 3 (17 Dec 2026): the calm states get NO strip: all fine, syncing and On this device show only
-// the header shape, whose accessible name holds the words. The attention states keep the strip.
-const stripOf = (tree) => [...walk(tree.tree)].find((node) => node.props?.["data-sync-strip"] !== undefined);
-const nameOf = (node) => node.props?.["aria-label"] || textOf(node);
-test("phone header: the calm states (all fine, syncing, On this device) have no strip, a shape and its words as the name", () => {
-  const calm = [
-    [{ kind: "saved", count: 0 }, (node) => node.props?.["data-sync-dot"] === "saved", /Online/],
-    [{ kind: "syncing", count: 0 }, (node) => node.props?.["data-syncing"] !== undefined, /Syncing…/],
-    [{ kind: "device", count: 0 }, (node) => node.props?.["data-sync-dot"] === "device", /Saved on this device/]
-  ];
-  for (const [sync, isShape, words] of calm) {
-    const { tree } = header(sync);
-    assert.equal(stripOf(tree), undefined, `${sync.kind}: no strip`);
-    const shape = [...walk(tree.tree)].find(isShape);
-    assert.ok(shape, `${sync.kind}: the header shape`);
-    assert.match(nameOf(shape), words, `${sync.kind}: the accessible name holds the words`);
-    assert.ok(![...walk(shopOf(tree))].some((node) => words.test(textOf(node))), `${sync.kind}: nothing beside the shop name`);
+test("green is never drawn while records are unsent, whatever the state says", () => {
+  const states = ["idle", "syncing", "waiting", "offline", "signedOut", undefined];
+  for (const state of states) for (const online of [true, false]) for (const syncingLong of [true, false]) for (const connected of [true, false]) for (const [pending, rejected] of [[1, 0], [0, 1], [4, 2]]) {
+    const sync = view.headerSyncKind({ status: { state, pending, rejected }, connected, online, syncingLong });
+    const pill = pillOf(header(sync).tree);
+    assert.notEqual(pill?.props["data-chip-look"], "saved", JSON.stringify({ state, online, syncingLong, connected, pending, rejected }));
   }
-  for (const sync of [{ kind: "notSent", count: 1 }, { kind: "waiting", count: 2 }, { kind: "signIn", count: 0 }]) {
-    assert.ok(stripOf(header(sync).tree), `${sync.kind}: needs attention, so the strip shows`);
+  for (const sync of [null, { kind: "offline", count: 0 }]) assert.equal(pillOf(header(sync).tree).props["data-chip-look"], "calm", "an unknown state is grey");
+});
+
+test("phone header: Not sent opens 79 and Sign in to sync opens 74; Waiting and the calm states show their explanation", () => {
+  for (const target of ["notSent", "signIn"]) {
+    const { tree, opened } = header({ kind: target, count: 1 });
+    chipOf(tree).props.onClick();
+    assert.deepEqual(opened, [target]);
+  }
+  for (const [target, words] of [["waiting", /These records are saved on this phone\. They are sent when the connection is back\./], ["saved", /Everything is saved online\./], ["device", /You are online\. Everything is saved on this phone\./]]) {
+    const { tree, opened } = header({ kind: target, count: 3 });
+    chipOf(tree).props.onClick();
+    tree.rerender();
+    assert.deepEqual(opened, []);
+    assert.match(textOf(tree.tree), words);
   }
 });
 
-test("sidebar and rail: the chip sits in the status spot; the rail keeps its words as the name", () => {
+test("sidebar and rail: the full words with the same icon; the rail keeps them as the name", () => {
   const opened = [];
-  const sidebar = render({ type: PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate() {}, sync: { kind: "notSent", count: 2 }, onSyncChip: (target) => opened.push(target) } });
-  const chip = chipOf(sidebar);
-  assert.equal(textOf(chip), "Not sent (2)");
-  chip.props.onClick();
+  const sideNav = (mode, sync) => render({ type: PosSideNav, props: { mode, current: "Home", onNavigate() {}, sync, onSyncChip: (target) => opened.push(target) } });
+  for (const [sync, look, , name] of STATES) {
+    const sidebar = sideNav("sidebar", sync);
+    const rail = sideNav("rail", sync);
+    if (look === "amber") {
+      assert.equal(textOf(chipOf(sidebar)), name);
+      assert.equal(chipOf(rail).props["aria-label"], name);
+      assert.match(chipOf(rail).props.className, /h-12 w-12/);
+      for (const tree of [sidebar, rail]) assert.equal(markOf(chipOf(tree)), sync.kind);
+    } else if (sync.kind === "syncing") {
+      for (const tree of [sidebar, rail]) {
+        assert.equal(textOf(having(tree, "data-syncing")), name);
+        assert.equal(markOf(having(tree, "data-syncing")), "syncing");
+      }
+    } else {
+      for (const tree of [sidebar, rail]) {
+        const line = [...walk(tree.tree)].find((node) => node.props?.["aria-label"] === `Online · ${name}`);
+        assert.ok(line, `${sync.kind}: the words are the name`);
+        assert.equal(markOf(line), sync.kind);
+        assert.equal(/green/.test(JSON.stringify([...walk(line)].map((node) => [node.props?.className]))), sync.kind === "saved");
+      }
+    }
+  }
+  chipOf(sideNav("sidebar", { kind: "notSent", count: 2 })).props.onClick();
   assert.deepEqual(opened, ["notSent"]);
-  const rail = render({ type: PosSideNav, props: { mode: "rail", current: "Home", onNavigate() {}, sync: { kind: "signIn", count: 0 } } });
-  const square = chipOf(rail);
-  assert.equal(square.props["aria-label"], "Sign in to sync");
-  assert.match(square.props.className, /h-12 w-12/);
-  const synced = render({ type: PosSideNav, props: { mode: "sidebar", current: "Home", onNavigate() {}, sync: { kind: "saved", count: 0 } } });
-  assert.match(textOf(synced.tree), /Saved ✓/);
 });
