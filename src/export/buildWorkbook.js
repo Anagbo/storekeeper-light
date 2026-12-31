@@ -16,6 +16,7 @@ const BY_SHOP_COLUMNS = [
   { key: "share", heading: "Share of sales", type: "part" },
   { key: "credit", heading: "Given on credit", type: "money", from: "credit" },
   { key: "debtsPaid", heading: "Debts paid", type: "money", from: "debtsPaid" },
+  { key: "returned", heading: "Returned", type: "money", from: "returned" },
   { key: "spent", heading: "Money spent", type: "money", from: "spent" },
   { key: "profit", heading: "Estimated profit", type: "money", from: "profit", profit: true },
   { key: "best", heading: "Best day (sales)", type: "money" },

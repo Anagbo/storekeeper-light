@@ -1,8 +1,13 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { db } from "../src/db/db.js";
 import { buildCsv } from "../src/export/buildCsv.js";
 import { buildWorkbook } from "../src/export/buildWorkbook.js";
+import { dailySummary } from "../src/export/dailySummary.js";
+import { getFinancialTransactions } from "../src/lib/money.js";
+import { returnRecord } from "../src/pos/returns/returnRecord.js";
+import { productIdFor, sale, saleLine } from "./helpers/builders.js";
 import { allTexts, calculate, columnOf, headingsOf, readBook, sampleReport, shownIn } from "./helpers/exportSample.js";
 
 // The numbers and the words of the two files (docs/handoff/export-standard.md); how each look is drawn is in
@@ -66,7 +71,7 @@ for (const look of ["green", "plain"]) {
       const row = header + 1 + index;
       const rows = report.rows.filter(({ shop }) => shop === name);
       assert.equal(at(row, "Shop"), name);
-      for (const heading of ["Sales", "Given on credit", "Debts paid", "Money spent", "Estimated profit"]) near(at(row, heading), total(rows, money[heading]) / 100, `${name} ${heading}`);
+      for (const heading of ["Sales", "Given on credit", "Debts paid", "Returned", "Money spent", "Estimated profit"]) near(at(row, heading), total(rows, money[heading]) / 100, `${name} ${heading}`);
       near(at(row, "Best day (sales)"), Math.max(...rows.map(({ sales }) => sales)) / 100, `${name} best day`);
       near(at(row, "Profit per 100 of sales"), (total(rows, "profit") / total(rows, "sales")) * 100, `${name} per 100`);
       if (look === "plain") near(at(row, "Share of sales"), total(rows, "sales") / total(report.rows, "sales"), `${name} share`);
@@ -98,6 +103,53 @@ for (const look of ["green", "plain"]) {
     assert.equal(sheet.getCell("A1").value, look === "plain" ? "Daily summary, Adum shop" : "Daily summary: Adum shop");
     assert.equal(sheet.getCell("A2").value, "8 Dec 2026 to 21 Dec 2026  ·  1 shop  ·  one row per shop per day");
     assert.doesNotMatch(allTexts(book).join("\n"), /one shop|all shops|By shop/i);
+  });
+}
+
+// Two shops sold six breads of 12.00 (cost 9.00) on Tuesday; on Wednesday two came back for cash, and three off a debt.
+const when = (day) => new Date(2026, 11, day, 9).getTime();
+const breads = (more) => sale({ amountPesewas: 7_200, createdAt: when(8), items: [saleLine({ quantity: 6, unitPricePesewas: 1_200, cost: 900 }, { saved: true })], ...more });
+const giveBack = (id, sold, quantity, offDebtPesewas) => ({
+  id, ...returnRecord({
+    sale: sold, offDebtPesewas, paidBackPesewas: quantity * 1_200 - offDebtPesewas, paidBackMethod: "cash", now: when(9),
+    lines: [{ lineIndex: 0, productId: productIdFor(1), quantityMilli: quantity * 1_000, refundPesewas: quantity * 1_200, destination: "shelf" }]
+  })
+});
+
+for (const look of ["green", "plain"]) {
+  test(`${look}: Returned is in the Daily summary and in By shop, and adds up`, async () => {
+    const [cash, credit] = [breads(), breads({ type: "credit_sale", paymentType: "credit", customerId: "ama", debtId: "debt", creditExtendedPesewas: 7_200, signedAmountPesewas: 7_200 })];
+    const recordsOf = async (...records) => {
+      await db.transactions.clear();
+      await db.transactions.bulkPut(records);
+      return getFinancialTransactions({ start: when(8), end: when(10) }, db);
+    };
+    const report = dailySummary({
+      shops: [
+        { name: "My shop", currency: "GHS", transactions: await recordsOf(cash, giveBack("r-1", cash, 2, 0)) },
+        { name: "Ama’s Shop", currency: "GHS", transactions: await recordsOf(credit, giveBack("r-2", credit, 3, 3_600)) }
+      ],
+      period: { from: "2026-12-08", to: "2026-12-09" }, profit: true
+    });
+    const book = await readBook(await buildWorkbook(report, look));
+    const daily = book.getWorksheet("Daily summary");
+    const tableOf = (sheet, header, rows) => rows.map((row) => headingsOf(sheet, header).slice(2).map((_, index) => shownIn(sheet.getCell(row, index + 3))));
+    assert.deepEqual(headingsOf(daily, 4).slice(2), ["Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Returned", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"]);
+    assert.deepEqual(tableOf(daily, 4, [5, 6, 7, 8]), [
+      ["My shop", 72, 72, 0, 0, 0, 0, 0, 18, 1, 1, "GHS"],
+      ["Ama’s Shop", 72, 0, 0, 72, 0, 0, 0, 18, 1, 1, "GHS"],
+      ["My shop", 0, 0, 0, 0, 0, 24, 24, -6, "–", 0, "GHS"],
+      ["Ama’s Shop", 0, 0, 0, 0, 0, 36, 0, -9, "–", 0, "GHS"]
+    ]);
+    assert.equal(shownIn(daily.getCell(look === "plain" ? 9 : 10, columnOf(daily, 4, "Returned"))), 60);
+
+    const byShop = book.getWorksheet("By shop");
+    const header = look === "plain" ? 4 : 3;
+    const headings = headingsOf(byShop, header);
+    assert.equal(headings[headings.indexOf("Returned") - 1], "Debts paid", "in the place it has in the Daily summary");
+    const returned = [1, 2, 3].map((row) => byShop.getCell(header + row, columnOf(byShop, header, "Returned")));
+    assert.deepEqual(returned.map(shownIn), [24, 36, 60], "each shop, and All shops");
+    for (const cell of returned) near(calculate(book, byShop, cell.formula), cell.result, cell.formula);
   });
 }
 

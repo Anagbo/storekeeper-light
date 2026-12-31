@@ -193,8 +193,8 @@ test("plain: only its greys, its lines, and the date in grey on the later rows o
 
 test("plain: every formula names the column it is about, with and without profit", async () => {
   for (const [profit, last, sums] of [
-    [true, "N", { B: "D", D: "G", E: "H", F: "J", G: "K" }],
-    [false, "L", { B: "D", D: "G", E: "H", F: "J" }]
+    [true, "N", { B: "D", D: "G", E: "H", F: "I", G: "J", H: "K" }],
+    [false, "L", { B: "D", D: "G", E: "H", F: "I", G: "J" }]
   ]) {
     const [daily, byShop] = (await open("plain", { profit })).worksheets;
     assert.equal(daily.autoFilter, `A4:${last}${LAST}`);
