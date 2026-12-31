@@ -889,6 +889,8 @@ addTexts({
   "money.stockOther": "Stock {stock} · Other {other}",
   "money.estimatedProfit": "Estimated profit",
   "money.noProfitYet": "No profit yet. Add what you paid for your stock to see it.",
+  // The owner who may only look can add nothing: he reads the first words of the line alone (31 Dec 2026).
+  "money.noProfitYetViewer": "No profit yet",
   "money.profitSum": "Sales {sales} − stock {stock} − other costs {other}",
   "money.profitSumCorrected": "Sales {sales} − stock {stock} − other costs {other} − corrected {corrected}",
   // Returns (2.5.0): the same two sums for a period with something returned.

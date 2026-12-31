@@ -341,7 +341,7 @@ export default function MyMoney({
                 <CardTitle as="p">{t("money.estimatedProfit")}</CardTitle>
                 {/* No profit yet (noProfitYet in blendedProfit.js): no amount and none of the lines under it. */}
                 {noProfit
-                  ? <p data-no-profit-yet="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.noProfitYet")}</p>
+                  ? <p data-no-profit-yet="" className="text-[17px] font-body leading-snug text-[#475569]">{t(viewer ? "money.noProfitYetViewer" : "money.noProfitYet")}</p>
                   : <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>}
                 {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
                 {!noProfit && estimated.method === "cash" && (

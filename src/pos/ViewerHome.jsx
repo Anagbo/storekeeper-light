@@ -74,7 +74,7 @@ function Cards({ figures, wide, hidden }) {
       </FigureCard>
       {kinds.profit && (
         <FigureCard name="profit" icon={TrendingUp} label={profitWords(kinds)} wide={wide} figure={figures.noProfitYet ? null : <Pesewas value={figures.profit} hidden={hidden} />}>
-          {figures.noProfitYet && <CardLine data-no-profit-yet="">{t("money.noProfitYet")}</CardLine>}
+          {figures.noProfitYet && <CardLine data-no-profit-yet="">{t("money.noProfitYetViewer")}</CardLine>}
           {kinds.profit === "counted" && <CardLine>{counts}</CardLine>}
           {!figures.noProfitYet && kinds.profit === "estimated" && figures.estimatedMethod === "cash" && <CardLine data-profit-sum="">{profitSumText(figures.profitSummary, hidden)}</CardLine>}
         </FigureCard>

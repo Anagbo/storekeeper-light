@@ -1,8 +1,9 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, test } from "node:test";
 import { textOf, walk } from "./helpers/renderJsx.js";
-import { freshShop, openAs, reloadQueries } from "./helpers/roleApp.js";
+import { freshShop, goTo, openAs, reloadQueries } from "./helpers/roleApp.js";
 
 // The Home of the owner who may only look (src/pos/ViewerHome.jsx) opens with no items, with two shops and without a
 // network, on the phone, the rail and the sidebar, and nothing on it changes something. Its figures and its looks:
@@ -85,6 +86,67 @@ for (const width of [412, 1280]) {
     assert.equal(m.heldRecoveryCode(), "");
     assert.doesNotMatch(app.text(), /K7MQ/);
     assert.deepEqual(app.errors, []);
+  });
+}
+
+// Every sentence of the words files that tells a person to add, enter, set or change something.
+const INSTRUCTIONS = ["i18n", "startTexts", "viewerTexts", "ownerViewerTexts", "viewerLostTexts", "uploadWords", "returns/returnsWords"]
+  .flatMap((file) => [...readFileSync(`src/pos/${file}.js`, "utf8").matchAll(/": "((?:[^"\\]|\\.)*\b(?:Add|Enter|Set|Change) (?:[^"\\]|\\.)*)"/g)])
+  .map(([, words]) => words);
+const literally = (words) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const instructionsIn = (text) => INSTRUCTIONS.filter((words) => new RegExp(words.split(/\{\w+\}/).map(literally).join(".+?")).test(text));
+const ASKS_FOR_COSTS = "No profit yet. Add what you paid for your stock to see it.";
+
+// A shop that sold and has no cost of anything: No profit yet, on Home and on My money.
+async function costless(m, shopId, shops) {
+  await m.sales.recordCashSale({ amountPesewas: 5_000 });
+  if (shops === 1) return;
+  const other = await m.shops.createShop("Tema");
+  await m.shops.openShop(other.id);
+  await m.sales.recordCashSale({ amountPesewas: 700 });
+  await m.rememberShopAccounts([shopId, other.id], { userId: "u-1", role: "viewer" }, { replace: true });
+  await m.shops.openShop(shopId);
+}
+
+async function until(pattern) {
+  for (let tries = 0; tries < 20 && !pattern.test(app.text()); tries += 1) await app.settle(4, { tap: false });
+  assert.match(app.text(), pattern);
+}
+
+test("the list of instructions has the one about costs", () => {
+  assert.ok(INSTRUCTIONS.includes(ASKS_FOR_COSTS) && INSTRUCTIONS.length > 40, `${INSTRUCTIONS.length}`);
+  assert.ok(instructionsIn(`Estimated profit${ASKS_FOR_COSTS}`).includes(ASKS_FOR_COSTS));
+  assert.deepEqual(instructionsIn("Estimated profitNo profit yet"), []);
+});
+
+for (const width of [412, 1280]) {
+  for (const shops of [1, 2]) {
+    test(`no instruction for a viewer at ${width}, ${shops} shop(s) without costs: Home and My money say No profit yet`, async () => {
+      const { m, shopId } = await freshShop();
+      await costless(m, shopId, shops);
+      app = await openAs(m, shopId, "viewer", { width });
+      await until(/Estimated profitNo profit yet/);
+      if (shops === 2) assert.match(app.text(), /Your shops.*Tema/, "a row for each shop");
+      assert.deepEqual(instructionsIn(app.text()), [], "Home");
+      await goTo(app, "MyMoney");
+      await until(/Estimated profitNo profit yet/);
+      assert.deepEqual(instructionsIn(app.text()), [], "My money");
+      if (shops === 1) return;
+      const dropdown = [...walk(app.view.tree)].find((node) => node.type?.name === "ShopDropdown");
+      dropdown.props.onChoose("all");
+      await app.settle();
+      await until(/not exact profit\..*Estimated profitNo profit yet|All shops.*Estimated profitNo profit yet/);
+      assert.ok([...walk(app.view.tree)].some((node) => node.props?.["data-shop-rows"] !== undefined), "All shops and its rows");
+      assert.deepEqual(instructionsIn(app.text()), [], "My money, All shops");
+    });
+  }
+
+  test(`an owner at ${width} is still asked for what he paid`, async () => {
+    const { m, shopId } = await freshShop();
+    await costless(m, shopId, 1);
+    app = await openAs(m, shopId, "owner", { width });
+    await goTo(app, "MyMoney");
+    await until(/Estimated profitNo profit yet\. Add what you paid for your stock to see it\./);
   });
 }
 

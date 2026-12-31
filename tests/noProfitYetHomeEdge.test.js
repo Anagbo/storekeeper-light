@@ -11,7 +11,8 @@ const CASES = {
   mixed: { shops: 2, costless: [1] },
   none: { shops: 2 }
 };
-const WORDS = "No profit yet. Add what you paid for your stock to see it.";
+// He can add nothing, so he is not asked to (31 Dec 2026): the first words of the owner's line alone.
+const WORDS = "No profit yet";
 const LOOK = `(() => {
   const card = document.querySelector("[data-viewer-card=profit]");
   const boxes = [...document.querySelectorAll("[data-viewer-card]")].map((el) => el.getBoundingClientRect());
@@ -40,6 +41,7 @@ test("the viewer’s Home: the words in the card and a dash for such a shop, who
         const { figure, lines, rows, sameHeight } = await app.evaluate(LOOK);
         const wanted = EXPECTED[name];
         assert.deepEqual(rows, wanted.rows, where);
+        assert.doesNotMatch(await app.evaluate("document.body.innerText"), /Add what you paid/, where);
         if (name === "all") assert.deepEqual({ figure, lines }, { figure: wanted.figure, lines: wanted.lines }, where);
         // The amount in the card is the sum of the rows that have one.
         else assert.deepEqual([figure, lines.includes(WORDS)], [wanted.figure, false], `${where}: the amount in the card`);
