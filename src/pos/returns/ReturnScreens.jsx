@@ -147,8 +147,8 @@ export function ReturnScreens({ saleId, draft, onDraft, onBack }) {
     setBusy(true);
     setMessage("");
     // What the person chose, not what is left now: the save itself says when pieces are gone.
-    const content = { saleId, method, lines: Object.entries(chosen).filter(([, quantity]) => quantity > 0).map(([index, quantityMilli]) => ({
-      lineIndex: Number(index), quantityMilli, ...(entries[index]?.line.productId && { destination: damaged[index] ? "damaged" : "shelf" })
+    const content = { saleId, method, lines: entries.filter(({ lineIndex }) => chosen[lineIndex] > 0).map(({ line, lineIndex }) => ({
+      lineIndex, quantityMilli: chosen[lineIndex], ...(line.productId && { destination: damaged[lineIndex] ? "damaged" : "shelf" })
     })) };
     try {
       keep({ step: "recorded", saved: await saveAttempt.run(content, (attemptId) => recordReturn({ ...content, attemptId })) });

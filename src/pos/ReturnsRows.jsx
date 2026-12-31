@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { updateShopFields } from "../db/shops.js";
-import { cleanQuantityText } from "../lib/quantity.js";
+import { cleanQuantityText, parseQuantityMilli } from "../lib/quantity.js";
 import { useBackBlock, useBackHandler } from "./browserBack.js";
 import { QuantityInput } from "./fields.jsx";
 import { posText as t } from "./i18n.js";
@@ -17,7 +17,7 @@ export const MOST_RETURNS_DAYS = 365;
 
 // The typed days as a whole number from 1 to 365, else null.
 export function returnsDaysOf(text) {
-  const days = /^\d{1,3}$/.test(text) ? Number(text) : 0;
+  const days = (parseQuantityMilli(text) ?? 0) / 1000;
   return days >= 1 && days <= MOST_RETURNS_DAYS ? days : null;
 }
 

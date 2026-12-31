@@ -79,6 +79,9 @@ const allowed = {
   "SignatureAmountRow.jsx": [
     ["data-signature-amount-save=", "max-w-60", "Save of the wide Signature amount dialog (160 to 240px, as asked for it on 26 Dec 2026)"]
   ],
+  "ReturnsRows.jsx": [
+    ["data-returns-days-save=", "max-w-60", "Save of the wide Days to allow returns dialog (2.5.0), as that of Signature amount"]
+  ],
   "LimitedList.jsx": [
     // sweep_30b point 43: one shared size (listButtonSize), the same 240px.
     ["export const listButtonSize =", "max-w-[240px]", "wide Show more and Show less of every limited list"]
