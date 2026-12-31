@@ -48,7 +48,8 @@ test("summarizeMoney classifies cash, MoMo, debt payments, credit and spending",
     momoIn: 2000,
     moneySpent: 600,
     cashLeft: 8500,
-    sales: 15500
+    sales: 15500,
+    returned: 0
   });
 });
 
@@ -83,7 +84,8 @@ test("all POS money surfaces agree on one ledger", () => {
     momoIn: 1500,
     moneySpent: 1000,
     cashLeft: 12500,
-    sales: 15000
+    sales: 15000,
+    returned: 0
   });
   assert.equal(myMoneyTotals.moneyIn, homeTotals.moneyIn);
   assert.equal(myMoneyTotals.cashLeft, homeTotals.cashLeft);

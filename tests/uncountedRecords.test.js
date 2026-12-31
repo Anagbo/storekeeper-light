@@ -56,7 +56,7 @@ test("the safe summary leaves the bad sale out of the totals, names it, and warn
     assert.deepEqual(skipped.map((record) => record.id), [BAD_ID]);
     assert.match(skipped[0].message, /do not match the recorded sale amount/);
     const pos = summarizePosMoneySafely([normal("n1", 1), badCreditSale(2)]);
-    assert.deepEqual(pos.totals, { moneyIn: 5000, cashIn: 5000, momoIn: 0, moneySpent: 0, cashLeft: 5000, sales: 5000 });
+    assert.deepEqual(pos.totals, { moneyIn: 5000, cashIn: 5000, momoIn: 0, moneySpent: 0, cashLeft: 5000, sales: 5000, returned: 0 });
     assert.deepEqual(pos.skipped.map((record) => record.id), [BAD_ID]);
   } finally {
     warnings.restore();

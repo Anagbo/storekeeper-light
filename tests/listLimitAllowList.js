@@ -49,6 +49,7 @@ export const ALLOW = {
   "ViewerHome.jsx heads": "the column heads Sales, Profit and Stock",
   "ViewerChanges.jsx rows": "already limited by the page: 8 first, 20 more with each Show more",
   "ViewerChanges.jsx heads": "the column heads of the table",
+  "ViewerChanges.jsx amounts": "the two amounts of one return, Returned and Refunds",
   "AmountKeypad.jsx AMOUNT_KEYPAD_LAST_ROW": "keypad keys",
   "ExportButtons.jsx FORMATS": "the two file types, Excel and CSV",
   "AuthForm.jsx notes": "the lines of one error",
