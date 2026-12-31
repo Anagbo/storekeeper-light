@@ -88,7 +88,9 @@ const SETTINGS_ANSWERS = [
   [/function readSellChoice\d*\(/, { stored: null, shown: "items" }],
   [/function getShopLooks\d*\(/, { appPalette: null, exportLook: null }],
   // The Signature amount row: the build's default, as for a shop that never saved one.
-  [/signatureThresholdOf\d*\(/, 5000]
+  [/signatureThresholdOf\d*\(/, 5000],
+  // The two rows of returns (2.5.0): off, and the default days.
+  [/returnsSettingsOf\d*\(await/, { returnsSalespersonsAllowed: false, returnsDays: 14 }]
 ];
 export function setLiveQuery(handler) { shared.liveQuery = handler; }
 const React = { Component, lazy, Suspense, useState, useReducer, useRef, useEffect, useLayoutEffect, useInsertionEffect, useMemo, useCallback, useId, useTransition, useDeferredValue, useSyncExternalStore, createContext, useContext, memo, forwardRef, Fragment, StrictMode, createElement };

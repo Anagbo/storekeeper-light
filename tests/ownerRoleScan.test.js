@@ -47,6 +47,7 @@ const ALLOWED = [
   ["pos/SettingsScreens.jsx", "const requireItemsRow = owner && requireItems && (", "drawn only after the screen's change_shop_settings check"],
   ["pos/SettingsScreens.jsx", "seesProfit || owner", "drawn only after the screen's change_shop_settings check"],
   ["pos/SettingsScreens.jsx", "{owner && <SignatureAmountRow", "a shop setting for the owner, no figures of the books; drawn only after the screen's change_shop_settings check, which a locked phone fails"],
+  ["pos/SettingsScreens.jsx", "{owner && <ReturnsRows", "two shop settings for the owner (returns, 2.5.0), no figures of the books; drawn only after the screen's change_shop_settings check, which a locked phone fails"],
   ["pos/TodaysTransactions.jsx", "const owner = isOwner();", "refreshing the staff names, and which sales are the person's own"],
   ["pos/TodaysTransactions.jsx", "refreshStaffNamesIfDue({ owner, online })", "names for the Sold by tags"],
   ["pos/TodaysTransactions.jsx", "}, [owner, online]);", "the same"],
@@ -120,7 +121,7 @@ test("Settings: the rows reviewed as behind change_shop_settings are drawn after
   const source = readFileSync("src/pos/SettingsScreens.jsx", "utf8");
   const check = source.indexOf("if (!changesSettings) {");
   assert.ok(check > 0);
-  for (const row of ["{requireItemsRow}", "seesProfit || owner", "<ColoursRow", "<ExcelLookRow", "<SignatureAmountRow"]) {
+  for (const row of ["{requireItemsRow}", "seesProfit || owner", "<ColoursRow", "<ExcelLookRow", "<SignatureAmountRow", "<ReturnsRows"]) {
     assert.ok(source.indexOf(row) > check, row);
   }
 });

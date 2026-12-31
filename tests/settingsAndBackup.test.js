@@ -104,14 +104,14 @@ test("47: Shop name has Save beside it, disabled until the name changed and is n
   assert.deepEqual(calls.names, ["Ama Stores"], "the existing shop name save is unchanged");
 });
 
-test("47: the owner's switches are Show estimated profit and Salespersons must add items; no Sound and voice feedback switch", async () => {
+test("47: the owner's switches are Show estimated profit, Salespersons must add items and Salespersons can record returns; no Sound and voice feedback switch", async () => {
   // The second switch is drawn once the setting and the items are read; these render tests have no live database.
   setLiveQuery((deps, query) => (/hasItems/.test(String(query)) ? { on: false, hasItems: true } : undefined));
   const { view } = await mountSettings();
   await profitDrawn(view);
   setLiveQuery(null);
   const list = switches(view.tree);
-  assert.deepEqual(list.map((node) => node.props.id), ["settings-profit", "settings-require-items"], "the profit switch, then the sell_items_first switch");
+  assert.deepEqual(list.map((node) => node.props.id), ["settings-profit", "settings-require-items", "settings-returns-allowed"], "the profit switch, the sell_items_first switch, then the one of returns (2.5.0)");
   assert.deepEqual(list.map((node) => node.props["aria-label"] ?? null).filter(Boolean).length, 0, "named by its visible label");
   const text = textOf(view.tree);
   assert.doesNotMatch(text, /Sound and voice feedback/, "no switch that does nothing (decision 10 Nov 2026)");

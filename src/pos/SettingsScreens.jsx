@@ -31,6 +31,8 @@ import { StaffAndDevices } from "./StaffScreens.jsx";
 import { AddViewer, ViewerMember } from "./ViewerMember.jsx";
 import ColoursRow from "./ColoursRow.jsx";
 import ExcelLookRow from "./ExcelLookRow.jsx";
+import ReturnsRows from "./ReturnsRows.jsx";
+import { useReturnsSettings } from "./returns/useReturnsSettings.js";
 import SellChoiceRow from "./SellChoiceRow.jsx";
 import SignatureAmountRow from "./SignatureAmountRow.jsx";
 import { PricesRow } from "./PriceLevelScreens.jsx";
@@ -204,6 +206,7 @@ export function SettingsProfitTools({
   // What the rows show, read here and not in the rows: the page waits for all of it at once (see `ready`).
   const connection = useShopConnection();
   const requireItems = useRequireItemsSwitch();
+  const returnsSettings = useReturnsSettings();
   const sellChoice = useLiveQuery(readSellChoice, []);
   const paletteKey = useShopPaletteKey();
   const exportLook = useExportLook();
@@ -350,7 +353,7 @@ export function SettingsProfitTools({
   // sweep_30b point 25: one wait for the whole page. Its title is drawn at once and every row in one go when each
   // answer it shows is read, so no row comes late and moves the ones under it.
   const ready = connection.read && (!changesSettings || (storedRead && shopsRead && sellChoice
-    && (!owner || (requireItems && signatureAmount !== undefined && (!connection.shopId || (paletteKey && exportLook))))));
+    && (!owner || (requireItems && returnsSettings && signatureAmount !== undefined && (!connection.shopId || (paletteKey && exportLook))))));
 
   // The two optional fields and their helper, the same on phone and wide (labels and names kept).
   const labelClass = wide ? "block text-[17px] font-name" : "mb-1 block text-[17px] font-name";
@@ -475,6 +478,7 @@ export function SettingsProfitTools({
               <SellChoiceRow choice={sellChoice} wide onError={setError} />
               {seesProfit && showProfit !== null && <SwitchRow wide id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
               {requireItemsRow}
+              {owner && <ReturnsRows wide settings={returnsSettings} onError={setError} />}
               <ColoursRow shown={paletteKey} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
               <ExcelLookRow shown={exportLook} wide subscriptionEnabled={subscriptionEnabled} onOpenPlan={() => select("plan")} />
               {owner && <SignatureAmountRow wide amountPesewas={signatureAmount} />}
@@ -531,6 +535,7 @@ export function SettingsProfitTools({
           <SellChoiceRow choice={sellChoice} onError={setError} />
           {seesProfit && showProfit !== null && <SwitchRow id="settings-profit" label={t("settings.showEstimatedProfit")} helper={t("settings.showProfitHelper")} checked={showProfit} onChange={(event) => void changeShowProfit(event.target.checked)} />}
           {requireItemsRow}
+          {owner && <ReturnsRows settings={returnsSettings} onError={setError} />}
           <ColoursRow shown={paletteKey} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
           <ExcelLookRow shown={exportLook} subscriptionEnabled={subscriptionEnabled} onOpenPlan={onOpenPlan} />
           {owner && <SignatureAmountRow amountPesewas={signatureAmount} />}
