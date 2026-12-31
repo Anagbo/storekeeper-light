@@ -13,7 +13,7 @@ const [OWNER_SET, OWN] = contract.vectors;
 const WRONG = "1590";
 const PINS = [OWNER_SET.pin, OWN.pin, WRONG];
 const FILES = [
-  "src/lib/sellerPinHash.js", "src/sync/sellerList.js", "src/sync/sellingAs.js", "src/pos/sellingAsHooks.js",
+  "src/lib/sellerPinHash.js", "src/lib/pbkdf2Js.js", "src/sync/sellerList.js", "src/sync/sellingAs.js", "src/pos/sellingAsHooks.js",
   "src/pos/SellerPin.jsx", "src/pos/SellerPinOwnerSets.jsx", "src/pos/WhoIsSelling.jsx", "src/pos/PinField.jsx"
 ];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
