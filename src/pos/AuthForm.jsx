@@ -4,7 +4,7 @@ import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries.js";
 import { currentShopCountry } from "../db/shopState.js";
 import { openWhatsApp } from "../lib/openWhatsApp.js";
 import { supportWhatsAppNumber } from "../lib/supportContact.js";
-import { posText as t } from "./startTexts.js";
+import { posText as t } from "./i18n.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
 import { PosPage, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";

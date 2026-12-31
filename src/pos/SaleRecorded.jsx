@@ -12,7 +12,7 @@ import { PosActionBar, PosCard, PosPage, PosPrimaryButton, PosResultBar, PosSeco
 import { enterMeansNewSale } from "./resultKeys.js";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
-import { posText as t } from "./startTexts.js";
+import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
 import InvoiceButton from "./invoice/InvoiceButton.jsx";
 import { getSaleReceiptDetails } from "./saleReceipt.js";

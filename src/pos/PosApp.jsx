@@ -76,7 +76,6 @@ import LeaveDraftDialog from "./LeaveDraftDialog.jsx";
 import { guardAsks, LeaveGuardContext, useLeaveGuards } from "./leaveGuard.js";
 import Home from "./Home.jsx";
 import AccountSheet from "./AccountSheet.jsx";
-import SignOutDialog from "./SignOutDialog.jsx";
 import WhatsAppOfflineSheet from "./WhatsAppOfflineSheet.jsx";
 import { posText as t } from "./startTexts.js";
 import { spentSavedNotice, stockSavedNotice } from "./expenseNotice.js";
@@ -86,12 +85,10 @@ import LateOverlay from "./LateOverlay.jsx";
 import PosErrorBoundary from "./PosErrorBoundary.jsx";
 import Sell from "./Sell.jsx";
 import { hasLockPin, isLocked, lock, useIsLocked } from "../sync/ownerLock.js";
-import { LockFailedLine, SetLockPin, UnlockPhone } from "./OwnerLock.jsx";
 import { useLockRow } from "./useLockRow.js";
 import { useItemsRequired } from "./useRequireItems.js";
 import { sellOpensOnItems } from "./sellOpening.js";
 import WhoIsSelling from "./WhoIsSelling.jsx";
-import SellerPin from "./SellerPin.jsx";
 import { useSellerList, useSellingAs } from "./sellingAsHooks.js";
 import { askSellerFirst, backToWhoIsSelling, chooseSeller, closeWhoIsSelling, noteActivity, openSellerPin } from "../sync/sellingAs.js";
 import { POS_THEME } from "./theme.js";
@@ -101,12 +98,9 @@ import { useOtherSellerChosen } from "./otherSeller.js";
 import SellWithItems from "./SellWithItems.jsx";
 import SellWithItemsWide from "./SellWithItemsWide.jsx";
 import WideDialog from "./WideDialog.jsx";
-import SaleRecorded, { SaleRecordedView } from "./SaleRecorded.jsx";
-import SaleSplitPayment from "./SaleSplitPayment.jsx";
 import ReviewAndPay from "./ReviewAndPay.jsx";
 import { HowManyItem, HowMuchIsItem, quantityTitleKey } from "./SetupScreens.jsx";
 import { PHONE_REQUEST_ENABLED, getMerchantMomoSettings } from "./momoConfig.js";
-import { MoMoChoice, MoMoDirect } from "./MoMoScreens.jsx";
 import { nameWithQuantity } from "../lib/quantity.js";
 import { lazyScreen, useLazyPart } from "./lazyScreens.jsx";
 import SetupChecklistSlot from "./SetupChecklistSlot.jsx";
@@ -114,7 +108,16 @@ import { TimedLoading } from "./TimedLoading.jsx";
 import { firstScreenShown } from "../firstScreen.js";
 import { useKeepExportFile } from "../export/keepExportFile.js";
 
-// The screens that are not in the first load (lazyScreens.jsx).
+// The screens that are not in the first load (lazyScreens.jsx). Those of `sale` are asked for right after it (below).
+const MoMoChoice = lazyScreen("sale", "MoMoChoice");
+const MoMoDirect = lazyScreen("sale", "MoMoDirect");
+const SaleRecorded = lazyScreen("sale", "SaleRecorded");
+const SaleRecordedView = lazyScreen("sale", "SaleRecordedView");
+const SaleSplitPayment = lazyScreen("sale", "SaleSplitPayment");
+const SellerPin = lazyScreen("sale", "SellerPin");
+const SetLockPin = lazyScreen("sale", "SetLockPin");
+const SignOutDialog = lazyScreen("sale", "SignOutDialog");
+const UnlockPhone = lazyScreen("sale", "UnlockPhone");
 const MoreDetails = lazyScreen("analysis", "MoreDetails");
 const WhatSells = lazyScreen("analysis", "WhatSells");
 const HowMyStockFared = lazyScreen("analysis", "HowMyStockFared");
@@ -374,6 +377,8 @@ export default function PosApp() {
   const [setupCategories, setSetupCategories] = useState([]);
   const [setupReady, setSetupReady] = useState(false);
   useEffect(() => { if (setupReady) firstScreenShown(); }, [setupReady]);
+  // What comes after Sell is asked for now, so it is here before anyone taps their way to it: nothing flashes.
+  useLazyPart("sale", "SaleRecorded", setupReady);
   useKeepExportFile(useCan("view_reports"));
   const [notice, setNotice] = useState("");
   // The header follows the shop record: read again on mount, and after a save or a restore.
@@ -498,6 +503,7 @@ export default function PosApp() {
   const lockRow = useLockRow();
   const [lockSheet, setLockSheet] = useState(null);
   const [lockFailed, setLockFailed] = useState(false);
+  const LockFailedLine = useLazyPart("sale", "LockFailedLine", lockFailed);
   useBackHandler(lockSheet !== null, () => setLockSheet(null));
   // Unlocked in another tab: nothing to type here.
   useEffect(() => { if (lockSheet === "unlock" && lockRow !== "unlock") setLockSheet(null); }, [lockSheet, lockRow]);
@@ -1569,7 +1575,7 @@ export default function PosApp() {
           <div className="sticky top-0 z-20 h-0 w-full shrink-0">
             <div className="relative mx-auto w-full" style={layout.wide ? { maxWidth: WIDE_CONTENT_MAX_PX } : undefined}>
               <SignedInLine wide={layout.wide} ready={setupReady} onSignInScreen={AUTH_FLOW_ROUTES.has(route)} />
-              {lockFailed && <LockFailedLine wide={layout.wide} />}
+              {LockFailedLine && <LockFailedLine wide={layout.wide} />}
             </div>
           </div>
           {layout.wide ? (
@@ -1585,9 +1591,9 @@ export default function PosApp() {
       {/* layout_v2 point 7 KEYBOARD: hidden while a text field on Sell has focus (typingOnSell.js). */}
       {!layout.wide && showsBottomBar(route, routeState.params) && !typingOnSell && <PosBottomNav current={route} onNavigate={switchTab} badge={saleDraftProgress(saleDraft)} />}
       {!layout.wide && menuOpen && <AccountSheet current={route} shopName={shownName} rows={viewerParts?.menuRows} ownerAlone={ownerAlone} onOpenShops={openShops} covered={shopsOpen || signOutAsk || lockSheet !== null || leaveAsk !== null} lockRow={lockRow} onLock={tapLockRow} onSignOut={askSignOut} onClose={closeMenu} onChoose={chooseFromMenu} />}
-      {signOutAsk && lockRow !== "unlock" && <SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} />}
-      {lockSheet === "set" && <SetLockPin onCancel={() => setLockSheet(null)} />}
-      {lockSheet === "unlock" && <UnlockPhone onCancel={() => setLockSheet(null)} onUnlocked={unlocked} onForgot={forgotLockPin} />}
+      {signOutAsk && lockRow !== "unlock" && <LateOverlay onBack={() => setSignOutAsk(false)}><SignOutDialog onStay={() => setSignOutAsk(false)} onSignedOut={() => { setSignOutAsk(false); setMenuOpen(false); }} /></LateOverlay>}
+      {lockSheet === "set" && <LateOverlay onBack={() => setLockSheet(null)}><SetLockPin onCancel={() => setLockSheet(null)} /></LateOverlay>}
+      {lockSheet === "unlock" && <LateOverlay onBack={() => setLockSheet(null)}><UnlockPhone onCancel={() => setLockSheet(null)} onUnlocked={unlocked} onForgot={forgotLockPin} /></LateOverlay>}
       {shopsOpen && ownerShops.canSwitch && (
         <LateOverlay onBack={() => setShopsOpen(false)}>
           <ShopSwitcher shops={ownerShops.shops} currentId={currentShopId()} onChoose={chooseShop} onAdd={addAnotherShop} onClose={() => setShopsOpen(false)} />
@@ -1602,7 +1608,7 @@ export default function PosApp() {
       )}
       {/* Wiring 88 USE and CHANGE, over 87 for the person chosen there. */}
       {sellerList.shared && sellingAs.asking && pinSeller && (
-        <SellerPin key={pinSeller.userId} seller={pinSeller} list={sellerList} onBack={backToWhoIsSelling} onChosen={(seller) => chooseSeller(seller)} />
+        <LateOverlay key={pinSeller.userId} onBack={backToWhoIsSelling}><SellerPin seller={pinSeller} list={sellerList} onBack={backToWhoIsSelling} onChosen={(seller) => chooseSeller(seller)} /></LateOverlay>
       )}
       {leaveAsk && (
         <LeaveDraftDialog

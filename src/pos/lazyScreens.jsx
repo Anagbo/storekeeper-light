@@ -1,5 +1,5 @@
 // The screens that are not in the first load: each group is one file of its own (a chunk), asked for when one of its
-// screens is opened and never ahead of time (the file is already on the phone, in the offline cache). PosApp draws a
+// screens is opened and, but for `sale`, never ahead of time (it is already on the phone, in the offline cache). PosApp draws a
 // screen only after its lock and permission check, so a person who may not open it never asks for its file.
 // While the file arrives, the Suspense of PosApp shows "Loading this screen…" in the page area; if it does not arrive
 // (asked for twice, or nothing within the time limit), PosErrorBoundary shows the amber "Could not reach the server."
@@ -9,6 +9,8 @@ import { askTwice, withLimit } from "../lib/loadingLimit.js";
 
 // Group → its file. The one list of them.
 export const screenLoaders = {
+  // The one group of screens asked for ahead of time: PosApp does, right after the first screen.
+  sale: () => import("./saleGroup.js"),
   analysis: () => import("./analysisScreens.js"),
   money: () => import("./MyMoney.jsx"),
   settings: () => import("./settingsGroup.js"),

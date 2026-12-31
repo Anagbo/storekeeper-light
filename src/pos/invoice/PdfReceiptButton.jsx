@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { posText as t } from "../startTexts.js";
+import { posText as t } from "../i18n.js";
 import { PosSecondaryButton } from "../PosComponents.jsx";
 import { loadReceiptSheet } from "./loadInvoice.js";
 

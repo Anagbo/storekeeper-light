@@ -37,9 +37,11 @@ const code = files.filter((file) => !TEXT_FILES.includes(pathOf(file))).map((fil
 const made = [...new Set([...code.matchAll(/`([a-zA-Z]+(?:\.[a-zA-Z]+)*\.[a-zA-Z]*)\$\{/g)].map(([, start]) => start))];
 const usedAtStart = (key) => code.includes(`"${key}"`) || code.includes(`\`${key}\``) || made.some((start) => key.startsWith(start));
 
-test("the first load is followed as far as Sell, Home and the lock", () => {
+test("the first load is followed as far as Sell, its strip and Home, and stops before what is asked for after it", () => {
   const paths = files.map(pathOf);
-  for (const path of ["src/App.jsx", "src/pos/SellWithItems.jsx", "src/pos/Home.jsx", "src/pos/OwnerLock.jsx", "src/pos/SaleRecorded.jsx"]) assert.ok(paths.includes(path), path);
+  for (const path of ["src/App.jsx", "src/pos/SellWithItems.jsx", "src/pos/ReviewAndPay.jsx", "src/pos/SaleStrip.jsx", "src/pos/Home.jsx", "src/pos/WhoIsSelling.jsx"]) assert.ok(paths.includes(path), path);
+  // saleGroup.js: weight run of 31 Dec 2026.
+  for (const path of ["src/pos/OwnerLock.jsx", "src/pos/SaleRecorded.jsx", "src/pos/SplitPayment.jsx", "src/pos/MoMoScreens.jsx", "src/pos/SellerPin.jsx"]) assert.ok(!paths.includes(path), path);
 });
 
 test("no file of the first load brings the texts of the other screens", () => {

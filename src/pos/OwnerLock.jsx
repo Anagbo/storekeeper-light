@@ -3,7 +3,7 @@ import { lockWaitSeconds, setLockPin, unlock } from "../sync/ownerLock.js";
 import { AuthErrorLine, FieldHint, TextLink } from "./AuthForm.jsx";
 import { useBackBlock } from "./browserBack.js";
 import { FOCUSABLE, trapTabTarget } from "./dialogFocus.js";
-import { posText as t } from "./startTexts.js";
+import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton } from "./PosComponents.jsx";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";

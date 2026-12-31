@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { displayName } from "../lib/displayName.js";
 import { getAuthState, logout } from "../sync/auth.js";
 import { useBackHandler } from "./browserBack.js";
-import { posText as t } from "./startTexts.js";
+import { posText as t } from "./i18n.js";
 import { PosPrimaryButton, PosSecondaryButton } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
 import { QUESTION_EDGE } from "./softTile.js";

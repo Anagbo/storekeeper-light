@@ -1,7 +1,7 @@
 import { UserRound } from "lucide-react";
 import { displayName } from "../lib/displayName.js";
 import { formatGhs } from "../lib/money.js";
-import { posText as t } from "./startTexts.js";
+import { posText as t } from "./i18n.js";
 
 // The quiet "Still owed · {Name}" line (wiring 19 "Owe in the draft panel" and "Still owed row,
 // all flows"): the customer's balance after this sale and today's payment. Shown on 19 under "Total

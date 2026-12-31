@@ -4,7 +4,7 @@ import { makeSellerHash, verifySellerPin } from "../lib/sellerPinHash.js";
 import { activeSyncEngine } from "../sync/engine.js";
 import { clearResetNotice, clearTries, keepOwnPin, needsOwnPin, noteWrongTry, readTries } from "../sync/sellerList.js";
 import { AuthErrorLine, FieldHint } from "./AuthForm.jsx";
-import { posText as t } from "./startTexts.js";
+import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, SELLER_PIN_LENGTH } from "./PinField.jsx";
 import { PosPrimaryButton } from "./PosComponents.jsx";
 import { SheetHandle, SheetHeader } from "./ScreenHeader.jsx";

@@ -3,7 +3,7 @@ import { formatMoneySymbol } from "../lib/formatGhs.js";
 import { getShopState } from "../db/shopState.js";
 import AmountTextInput from "./AmountTextInput.jsx";
 import { fieldPlaceholder } from "./fieldPlaceholder.js";
-import { posText as t } from "./startTexts.js";
+import { posText as t } from "./i18n.js";
 
 // rules_global.money_fields (decided 1 Dec 2026, mock currency-field-mock.png "Proposed"): every field
 // that takes an amount of money. The shop's currency symbol sits inside the field directly in front of

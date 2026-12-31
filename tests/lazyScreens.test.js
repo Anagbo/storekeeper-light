@@ -17,6 +17,8 @@ function watchFiles(m) {
   for (const [group, load] of Object.entries(m.screenLoaders)) {
     // No screen: fetched once for everybody, after the first screen (rules_global.new_version_message).
     if (group === "newVersion") continue;
+    // What comes after Sell: also fetched for everybody, right after the first screen (saleGroup.js); the last test.
+    if (group === "sale") continue;
     m.screenLoaders[group] = () => {
       watch.asked.push(group);
       if (watch.stall === group) return new Promise(() => {});
@@ -36,7 +38,26 @@ async function opened(role, start) {
   return { m, app, watch, close: () => { watch.stop(originals); app.unmount(); app.restoreConsole(); } };
 }
 
-test("the start asks for no lazy file, and neither does a person who may not open the screen", async () => {
+// First, while the file is not here yet: the module keeps it for every later test.
+test("what comes after Sell is asked for once, right after the first screen, so no tap waits for it", async () => {
+  const { m, shopId } = await freshShop();
+  const load = m.screenLoaders.sale;
+  let asked = 0;
+  m.screenLoaders.sale = () => { asked += 1; return load(); };
+  const app = await openAs(m, shopId, "salesperson");
+  try {
+    assert.equal(asked, 1, "asked for with nothing tapped");
+    await app.toSell();
+    await app.goHome();
+    assert.equal(asked, 1, "not again");
+  } finally {
+    m.screenLoaders.sale = load;
+    app.unmount();
+    app.restoreConsole();
+  }
+});
+
+test("the start asks for no other lazy file, and neither does a person who may not open the screen", async () => {
   const { app, watch, close } = await opened("salesperson");
   try {
     assert.deepEqual(watch.asked, [], "nothing ahead of time");
