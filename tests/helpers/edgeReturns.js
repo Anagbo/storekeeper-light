@@ -37,7 +37,14 @@ export const press = (app, selector, index = 0) => waitFor(() => app.evaluate(`(
   return true;
 })()`), `${selector} ${index}`);
 
-// 30 of the newest sale, from Today's transactions; only on the phone (the wide table opens nothing).
+// Undo this return, and the answer to its question.
+export async function undoReturn(app) {
+  await press(app, "[data-return-undo]");
+  await waitFor(async () => (await textOf(app, "#leave-draft-question")) === "Undo this return?", "the question");
+  await press(app, "[role=alertdialog] [data-look=leave]");
+}
+
+// 30 of the newest sale, from Today's transactions: a row of the phone's list or of the wide table.
 export async function openCashSale(app) {
   await app.menuRow("Today");
   await press(app, "[data-row-open]");

@@ -115,7 +115,7 @@ function UncountedTransactions({ uncounted }) {
   );
 }
 
-function WideTransactions({ onBack, seesSpent, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
+function WideTransactions({ onBack, onOpenSale, restoreShown, seesSpent, data, filter, setFilter, visibleRows, date, layout, onRetry }) {
   const rail = layout.mode === "rail";
   return (
     <PosPage wide rail={rail} className="flex flex-col gap-5 tabular-nums">
@@ -148,7 +148,7 @@ function WideTransactions({ onBack, seesSpent, data, filter, setFilter, visibleR
             ))}
           </div>
           {visibleRows.length ? (
-            <LimitedList rows={visibleRows} resetKey={filter} rowSelector="tbody tr">{(shownRows) => <TransactionTable showSpent={seesSpent} rows={shownRows} totals={sumWideRows(data.transactions)} layout={layout} />}</LimitedList>
+            <LimitedList rows={visibleRows} resetKey={filter} start={restoreShown} rowSelector="tbody tr">{(shownRows, shown) => <TransactionTable onOpen={onOpenSale && ((saleId) => onOpenSale(saleId, shown))} showSpent={seesSpent} rows={shownRows} totals={sumWideRows(data.transactions)} layout={layout} />}</LimitedList>
           ) : (
             <p data-empty="" className="py-2 text-[17px] font-body text-slate-700">{t("transactions.empty")}</p>
           )}
@@ -158,7 +158,7 @@ function WideTransactions({ onBack, seesSpent, data, filter, setFilter, visibleR
   );
 }
 
-// onOpenSale(id): a tappable row (phone only) opens 30 in view mode; restoreScroll: the page's scroll when 24 was
+// onOpenSale(id): a tappable row (on wide a row of the table) opens 30 in view mode; restoreScroll: the page's scroll when 24 was
 // left for it, given back on return (Back from 30 shows 24 where it was). fromTab: opened by its own tab
 // (bottom_bar_today), which exists only without view_reports; then there is no Back button.
 export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOpenSale, restoreScroll, restoreShown, fromTab = false }) {
@@ -238,7 +238,7 @@ export default function TodaysTransactions({ onBack, layout = PHONE_LAYOUT, onOp
   }, [data.status, restoreScroll]);
 
   if (layout.wide) {
-    return <WideTransactions onBack={onBack} seesSpent={seesSpent} data={data} filter={filter} setFilter={pick} visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
+    return <WideTransactions onBack={onBack} onOpenSale={onOpenSale} restoreShown={restoreShown} seesSpent={seesSpent} data={data} filter={filter} setFilter={pick} visibleRows={visibleRows} date={formatDate(range.start)} layout={layout} onRetry={() => setReloadKey((key) => key + 1)} />;
   }
 
   return (

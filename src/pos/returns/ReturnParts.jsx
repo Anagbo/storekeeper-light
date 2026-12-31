@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { Undo2 } from "lucide-react";
+import { undoReturn } from "../../db/returns.js";
 import { displayName } from "../../lib/displayName.js";
 import { formatQuantity } from "../../lib/quantity.js";
+import { askSellerFirst } from "../../sync/sellingAs.js";
+import { useBackHandler } from "../browserBack.js";
+import LeaveDraftDialog from "../LeaveDraftDialog.jsx";
 import { LimitedList, LIST_STEP } from "../LimitedList.jsx";
-import { PosCard, PosPrimaryButton, PosResultBar, useTaskColumn } from "../PosComponents.jsx";
+import { PosCard, PosPrimaryButton, PosResultBar, PosSecondaryButton, useTaskColumn } from "../PosComponents.jsx";
 import { posText as t } from "./returnsWords.js";
-import { REFUSAL_WORDS, useSaleReturns } from "./useSaleReturns.js";
+import { REFUSAL_WORDS, undoableReturn, useSaleReturns } from "./useSaleReturns.js";
 
 // The column of the return screens and of a credit sale on wide screens.
 export const RETURNS_WIDTH_PX = 760;
@@ -14,19 +18,63 @@ export function Alert({ children, ...props }) {
   return children ? <p role="alert" {...props} className="text-center text-[17px] font-name text-[#0F172A]">{children}</p> : null;
 }
 
-// Return items on a sale. children(button) draws the buttons of the screen: button is null for a person who may not
-// return anything of this sale. A reason the person can act on is said when the button is pressed.
+// Undo this return, with its question: nothing is undone before the answer. returned: the return this person can undo now
+// (undoableReturn), or null. button goes with the buttons of the screen; question is drawn outside their bar, which would
+// keep it under what lies over the page.
+export function useUndoReturn(returned, onUndone) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const stay = () => setAsking(false);
+  useBackHandler(asking, stay);
+
+  async function undo() {
+    if (busy) return;
+    setAsking(false);
+    if (askSellerFirst(() => void undo())) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await undoReturn(returned.id);
+      onUndone?.();
+    } catch (error) {
+      console.error(`Could not undo the return ${returned.id}.`, error);
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return {
+    busy,
+    failed: failed && t("upload.saveFailed"),
+    button: returned && <PosSecondaryButton type="button" tone="danger" data-return-undo="" disabled={busy} onClick={() => setAsking(true)}>{t("returns.undo")}</PosSecondaryButton>,
+    question: asking && returned && <LeaveDraftDialog question={t("returns.undoQuestion")} stayLabel={t("sell.cancel")} leaveLabel={t("returns.undo")} onStay={stay} onLeave={() => void undo()} />
+  };
+}
+
+// Return items on a sale, and before it Undo this return for the owner while the newest return of the sale stands.
+// children(buttons) draws the buttons of the screen: null for a person who may not return anything of this sale. A reason
+// the person can act on is said when the button is pressed.
 export function ReturnGate({ saleId, onReturn, children }) {
   const data = useSaleReturns(saleId);
   const [asked, setAsked] = useState(false);
+  const undo = useUndoReturn(data ? undoableReturn(data) : null, () => setAsked(false));
   const words = REFUSAL_WORDS[data?.refusal];
   if (!data || (data.refusal && !words)) return children(null);
-  return children(
+  return (
     <>
-      <PosPrimaryButton type="button" data-return-items="" onClick={() => (words ? setAsked(true) : onReturn())}>
-        <Undo2 size={22} aria-hidden="true" />{t("returns.title")}
-      </PosPrimaryButton>
-      {asked && words && <Alert data-return-refused="">{t(words)}</Alert>}
+      {children(
+        <>
+          {undo.button}
+          <PosPrimaryButton type="button" data-return-items="" disabled={undo.busy} onClick={() => (words ? setAsked(true) : onReturn())}>
+            <Undo2 size={22} aria-hidden="true" />{t("returns.title")}
+          </PosPrimaryButton>
+          {undo.failed && <Alert>{undo.failed}</Alert>}
+          {asked && words && <Alert data-return-refused="">{t(words)}</Alert>}
+        </>
+      )}
+      {undo.question}
     </>
   );
 }

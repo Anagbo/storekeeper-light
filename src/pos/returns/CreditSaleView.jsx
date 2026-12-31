@@ -9,8 +9,9 @@ import { CopyReceiptButton, ReceiptFailedLine, ReceiptOfflineLine, SendReceiptBu
 import { getSaleReceiptText, isReceiptTemplatesEnabled } from "../receiptTemplates.js";
 import { ScreenHeader, SectionHeading } from "../ScreenHeader.jsx";
 import { lineLabel, ReturnGate, RETURNS_WIDTH_PX, RowsCard } from "./ReturnParts.jsx";
+import { saleFigures } from "./returnRules.js";
 import { posText as t } from "./returnsWords.js";
-import { creditFigures, useSaleReturns } from "./useSaleReturns.js";
+import { useSaleReturns } from "./useSaleReturns.js";
 
 // The receipt of the sale as it was made; a record that cannot give one has no receipt buttons.
 function receiptOf(sale, shopName) {
@@ -35,7 +36,7 @@ export function CreditSaleView({ saleId, shopName, onBack, onReturn }) {
   if (!data) return <PosPage taskWidth={RETURNS_WIDTH_PX} className="flex flex-col gap-3">{header}<p role="status">{t(data === undefined ? "app.loadingScreen" : "credit.screenNotLoaded")}</p></PosPage>;
 
   const when = new Date(sale.createdAt);
-  const figures = creditFigures(data);
+  const figures = saleFigures(sale, data.records);
   const lines = jsonLines(sale.items_json);
   const send = receiptText && <SendReceiptButton look="other" onClick={() => void actions.send()} />;
   const copy = receiptText && <CopyReceiptButton look="other" className="h-14!" onClick={() => void actions.copy()} copied={actions.copied} />;
@@ -57,10 +58,12 @@ export function CreditSaleView({ saleId, shopName, onBack, onReturn }) {
           key: `line-${index}`, label: lineLabel(line, soldMilliOf(line)), value: formatGhs(line.total_amount ?? 0), amount: true
         }))}
         last={[
-          { key: "total", label: t("review.total"), value: formatGhs(figures.totalPesewas), amount: true },
-          { key: "paid", label: t("collect.paid"), value: formatGhs(figures.paidPesewas), amount: true },
-          { key: "owed", label: t("saleRecorded.owedLabel"), value: formatGhs(figures.owedPesewas), amount: true }
-        ]}
+          ["total", "review.total", figures.totalPesewas],
+          ...(figures.returnedPesewas > 0 ? [["returned", "money.returned", figures.returnedPesewas]] : []),
+          ["paid", "collect.paid", figures.paidPesewas],
+          ...(figures.correctedPesewas > 0 ? [["corrected", "transactions.corrected", figures.correctedPesewas]] : []),
+          ["owed", "saleRecorded.owedLabel", figures.owedPesewas]
+        ].map(([key, label, pesewas]) => ({ key, label: t(label), value: formatGhs(pesewas), amount: true }))}
       />
       <ReturnGate saleId={saleId} onReturn={onReturn}>{(button) => (wide
         ? (receiptText || button) && <PosActionBar grid secondary={<>{send}{copy}</>} reason={notes}>{button}</PosActionBar>

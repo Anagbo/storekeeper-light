@@ -938,6 +938,8 @@ addTexts({
   "transactions.spent": "Spent",
   "transactions.givenOnCredit": "Given on credit",
   "transactions.corrected": "Corrected",
+  // Returns (2.5.0, confirmed by the owner, 31 Dec 2026): goods that came back, at what was paid for them.
+  "money.returned": "Returned",
   "transactions.filters": "Filter transactions",
   "transactions.filter.all": "All",
   "transactions.filter.sold": "Sold",

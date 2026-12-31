@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { recordReturn, undoReturn } from "../../db/returns.js";
+import { recordReturn } from "../../db/returns.js";
 import { displayName } from "../../lib/displayName.js";
 import { formatGhs } from "../../lib/money.js";
 import { formatQuantity } from "../../lib/quantity.js";
@@ -9,15 +9,15 @@ import { askSellerFirst } from "../../sync/sellingAs.js";
 import { jsonLines } from "../../utils/returnsCounted.js";
 import { useBackBlock, useBackHandler } from "../browserBack.js";
 import { LimitedList } from "../LimitedList.jsx";
-import { ChoiceChip, PosCard, PosPage, PosPrimaryButton, PosSecondaryButton, PosStatusTag, RESULT_BAR_PAGE, useTaskColumn } from "../PosComponents.jsx";
+import { ChoiceChip, PosCard, PosPage, PosPrimaryButton, PosStatusTag, RESULT_BAR_PAGE, useTaskColumn } from "../PosComponents.jsx";
 import SaveAttemptNotice from "../SaveAttemptNotice.jsx";
 import { CardTitle, ScreenHeader, SectionHeading } from "../ScreenHeader.jsx";
 import { SECONDARY_DISABLED, SECONDARY_TINT } from "../softTile.js";
 import { useSaveAttempt } from "../useSaveAttempt.js";
-import { Alert, lineLabel, ReturnFoot, RETURNS_WIDTH_PX, RowsCard, SaleLine } from "./ReturnParts.jsx";
-import { canUndoReturn, lineRefund, planReturn, RETURN_REFUSAL } from "./returnRules.js";
+import { Alert, lineLabel, ReturnFoot, RETURNS_WIDTH_PX, RowsCard, SaleLine, useUndoReturn } from "./ReturnParts.jsx";
+import { lineRefund, planReturn, RETURN_REFUSAL } from "./returnRules.js";
 import { posText as t } from "./returnsWords.js";
-import { REFUSAL_WORDS, returnLines, stepMilli, useSaleReturns } from "./useSaleReturns.js";
+import { REFUSAL_WORDS, returnLines, stepMilli, undoableReturn, useSaleReturns } from "./useSaleReturns.js";
 
 const STEP = `grid h-12 w-12 shrink-0 place-items-center rounded-[14px] ${SECONDARY_TINT} text-xl font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring ${SECONDARY_DISABLED}`;
 const PAGE = `${RESULT_BAR_PAGE} flex flex-col gap-3`;
@@ -29,7 +29,7 @@ const GONE = new Set([RETURN_REFUSAL.tooMany, RETURN_REFUSAL.allReturned]);
 const NEW_DRAFT = Object.freeze({ step: "items", chosen: {}, damaged: {}, method: "cash", saved: null });
 
 // (a) One line of the sale: how many of it come back.
-function LineCard({ entry: { line, sold, returned, left }, quantity, onChange }) {
+function LineCard({ entry: { line, sold, returned, left, gone }, quantity, onChange }) {
   const n = formatQuantity(left, line.unit);
   return (
     <PosCard data-return-line="" className="flex min-w-0 flex-col gap-2">
@@ -43,8 +43,9 @@ function LineCard({ entry: { line, sold, returned, left }, quantity, onChange })
         <button type="button" data-return-less="" aria-label={t("sellItems.less", { name: line.name })} disabled={quantity <= 0} onClick={() => onChange(stepMilli(quantity, -1, left))} className={STEP}>−</button>
         <output data-return-quantity="" aria-label={t("sellItems.quantity", { name: line.name })} className="min-w-12 text-center text-[22px] font-amount tabular-nums text-[#0F172A]">{formatQuantity(quantity)}</output>
         <button type="button" data-return-more="" aria-label={t("sellItems.more", { name: line.name })} disabled={quantity >= left} onClick={() => onChange(stepMilli(quantity, 1, left))} className={STEP}>+</button>
-        <span className="ml-1 min-w-0 text-[17px] font-body text-[#475569]">{returned > 0 ? t("returns.toReturnUpTo", { n }) : t("returns.toReturn")}</span>
+        <span className="ml-1 min-w-0 text-[17px] font-body text-[#475569]">{returned > 0 && !gone ? t("returns.toReturnUpTo", { n }) : t("returns.toReturn")}</span>
       </div>
+      {gone && <p data-return-gone="" className="text-[17px] font-body text-[#475569]">{t("returns.itemGone")}</p>}
     </PosCard>
   );
 }
@@ -197,26 +198,9 @@ export function ReturnScreens({ saleId, draft, onDraft, onBack }) {
 
 // (c) What was recorded, from the saved record. Undo this return: the owner, while it is the newest of the sale.
 function Recorded({ data, saved, name, wide, onBack }) {
-  const { sale, who, records } = data;
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { sale } = data;
   const sold = jsonLines(sale.items_json);
-  const mayUndo = canUndoReturn({ returned: saved, who, records });
-
-  async function undo() {
-    if (busy) return;
-    if (askSellerFirst(() => void undo())) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await undoReturn(saved.id);
-      onBack();
-    } catch (error) {
-      console.error(`Could not undo the return ${saved.id}.`, error);
-      setFailed(true);
-      setBusy(false);
-    }
-  }
+  const undo = useUndoReturn(undoableReturn(data)?.id === saved.id ? saved : null, onBack);
 
   return (
     <PosPage key="recorded" taskWidth={RETURNS_WIDTH_PX} className={PAGE}>
@@ -236,11 +220,12 @@ function Recorded({ data, saved, name, wide, onBack }) {
           ...(sale.debtId ? [{ key: "now-owes", label: t("returns.nowOwes", { name }), value: formatGhs(data.nowOwesPesewas), amount: true }] : [])
         ]}
       />
-      <Alert>{failed && t("upload.saveFailed")}</Alert>
+      <Alert>{undo.failed}</Alert>
       <ReturnFoot>
-        {mayUndo && <PosSecondaryButton type="button" tone="danger" data-return-undo="" disabled={busy} onClick={() => void undo()}>{t("returns.undo")}</PosSecondaryButton>}
-        <PosPrimaryButton type="button" data-return-done="" disabled={busy} onClick={onBack}>{t("saleRecorded.done")}</PosPrimaryButton>
+        {undo.button}
+        <PosPrimaryButton type="button" data-return-done="" disabled={undo.busy} onClick={onBack}>{t("saleRecorded.done")}</PosPrimaryButton>
       </ReturnFoot>
+      {undo.question}
     </PosPage>
   );
 }

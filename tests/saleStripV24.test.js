@@ -348,11 +348,24 @@ test("24 on the phone: only cash, merchant-confirmed MoMo and Cash + MoMo rows a
   assert.equal(app.route, "TodaysTransactions");
 });
 
-test("24 on wide: the table has no tappable rows", async () => {
-  await seedDay();
+// Returns 2.5.0 (31 Dec 2026): a laptop reaches the sale to return as the phone does.
+test("24 on wide: the same rows of the table are buttons; Done returns to 24 with as many rows as before", async () => {
+  const { viewable } = await seedDay();
   const app = await open({ width: 1280 });
   await app.side("TodaysTransactions");
-  assert.equal(rowButtons(app).length, 0);
+  await app.tap(/^Show more$/);
+  const wideRows = () => nodes(app).filter((node) => node.type === "tr" && node.props["data-wide-row"] !== undefined);
+  assert.equal(wideRows().length, 6);
+  const open30 = rowButtons(app);
+  assert.equal(open30.length, 3, "cash, MoMo and split; not the credit sales and not the phone-request MoMo");
+  for (const button of open30) assert.match(button.props["aria-label"], /^Sale.*\. \d\d:\d\d$/, "the title and the time");
+  await open30[0].props.onClick();
+  await app.settle();
+  assert.equal(app.route, "SaleRecorded");
+  assert.ok(viewable.includes(app.state.params.viewSaleId));
+  await app.tap("Done");
+  assert.equal(app.route, "TodaysTransactions");
+  assert.equal(wideRows().length, 6, "Show more is still open");
 });
 
 // Last in the file: another env loads another bundle of the app, and the test hook (globalThis.__posSaleDraft) then

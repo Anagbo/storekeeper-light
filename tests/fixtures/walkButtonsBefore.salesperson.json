@@ -15,7 +15,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Home": [
    "Saved on this device",
@@ -34,7 +34,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Items": [
    "Saved on this device",
@@ -48,7 +48,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Owed": [
    "Saved on this device",
@@ -67,7 +67,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "A debtor": [
    "Saved on this device",
@@ -77,6 +77,7 @@
    "WhatsApp reminder for Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah",
    "Call",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature",
    "Done"
   ],
@@ -93,7 +94,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Settings": [
    "Saved on this device",
@@ -120,7 +121,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Home": [
    "Saved on this device",
@@ -139,7 +140,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Items": [
    "Saved on this device",
@@ -153,7 +154,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Owed": [
    "Saved on this device",
@@ -172,7 +173,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "A debtor": [
    "Saved on this device",
@@ -182,6 +183,7 @@
    "WhatsApp reminder for Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah",
    "Call",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature",
    "Done"
   ],
@@ -198,7 +200,7 @@
    "Items",
    "Sell",
    "Today’s transactions",
-   "Owed"
+   "Debtors"
   ],
   "Settings": [
    "Saved on this device",
@@ -213,7 +215,7 @@
   "Start": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -236,7 +238,7 @@
   "Home": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -259,7 +261,7 @@
   "Items": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -274,7 +276,7 @@
   "Owed": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -290,12 +292,13 @@
    "Call",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "Edit contact",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -311,12 +314,13 @@
    "Call",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "Edit contact",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "Today’s transactions": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -325,12 +329,13 @@
    "All",
    "Sold",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -344,7 +349,7 @@
   "Start": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -367,7 +372,7 @@
   "Home": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -390,7 +395,7 @@
   "Items": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -405,7 +410,7 @@
   "Owed": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -421,12 +426,13 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -442,12 +448,13 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "Today’s transactions": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -456,12 +463,13 @@
    "All",
    "Sold",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -476,7 +484,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -500,7 +508,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -524,7 +532,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -540,7 +548,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -556,13 +564,14 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -578,13 +587,14 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "Today’s transactions": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -593,13 +603,14 @@
    "All",
    "Sold",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -614,7 +625,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -638,7 +649,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -662,7 +673,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -678,7 +689,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -694,13 +705,14 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -716,13 +728,14 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "Today’s transactions": [
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -731,13 +744,14 @@
    "All",
    "Sold",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -752,7 +766,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -776,7 +790,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -800,7 +814,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -816,7 +830,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -832,13 +846,14 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -854,13 +869,14 @@
    "Call",
    "Edit contact",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "Today’s transactions": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",
@@ -869,13 +885,14 @@
    "All",
    "Sold",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "Items",
    "Customers",

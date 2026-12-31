@@ -15,7 +15,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "Home": [
@@ -37,7 +37,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "Items": [
@@ -60,7 +60,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "An item": [
@@ -95,7 +95,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "A debtor": [
@@ -108,6 +108,7 @@
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "Correct balance",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature",
    "Done"
   ],
@@ -125,7 +126,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "More details": [
@@ -149,7 +150,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "Settings": [
@@ -163,6 +164,8 @@
    "With items",
    "checkbox",
    "checkbox",
+   "checkbox",
+   "Days to allow returnsAfter this, only you can record a return.14",
    "Signature amountWhen a customer must sign for credit.₵50.00",
    "PricesSell at retail, wholesale or other prices.",
    "MoMo paymentsNot set up",
@@ -188,7 +191,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "Home": [
@@ -210,7 +213,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "Items": [
@@ -233,7 +236,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "An item": [
@@ -268,7 +271,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "A debtor": [
@@ -281,6 +284,7 @@
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "Correct balance",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature",
    "Done"
   ],
@@ -298,7 +302,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "More details": [
@@ -322,7 +326,7 @@
    "Home",
    "Items",
    "Sell",
-   "Owed",
+   "Debtors",
    "Money"
   ],
   "Settings": [
@@ -336,6 +340,8 @@
    "With items",
    "checkbox",
    "checkbox",
+   "checkbox",
+   "Days to allow returnsAfter this, only you can record a return.14",
    "Signature amountWhen a customer must sign for credit.₵50.00",
    "PricesSell at retail, wholesale or other prices.",
    "MoMo paymentsNot set up",
@@ -349,7 +355,7 @@
   "Start": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -375,7 +381,7 @@
   "Home": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -403,7 +409,7 @@
   "Items": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -441,7 +447,7 @@
   "An item": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -479,7 +485,7 @@
   "Owed": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -500,12 +506,13 @@
    "Edit contact",
    "Correct balance",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -526,12 +533,13 @@
    "Edit contact",
    "Correct balance",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "My money": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -551,7 +559,7 @@
   "More details": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -566,7 +574,7 @@
   "Today’s transactions": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -578,12 +586,13 @@
    "Sold",
    "Spent",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -603,6 +612,8 @@
    "With items",
    "checkbox",
    "checkbox",
+   "checkbox",
+   "Days to allow returnsAfter this, only you can record a return.14",
    "Signature amountWhen a customer must sign for credit.₵50.00",
    "PricesSell at retail, wholesale or other prices."
   ]
@@ -611,7 +622,7 @@
   "Start": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -637,7 +648,7 @@
   "Home": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -665,7 +676,7 @@
   "Items": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -708,7 +719,7 @@
   "An item": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -751,7 +762,7 @@
   "Owed": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -772,12 +783,13 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -798,12 +810,13 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "My money": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -823,7 +836,7 @@
   "More details": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -838,7 +851,7 @@
   "Today’s transactions": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -850,12 +863,13 @@
    "Sold",
    "Spent",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -875,6 +889,8 @@
    "With items",
    "checkbox",
    "checkbox",
+   "checkbox",
+   "Days to allow returnsAfter this, only you can record a return.14",
    "Signature amountWhen a customer must sign for credit.₵50.00",
    "PricesSell at retail, wholesale or other prices."
   ]
@@ -884,7 +900,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -911,7 +927,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -940,7 +956,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -978,7 +994,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1016,7 +1032,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1037,13 +1053,14 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1064,13 +1081,14 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "My money": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1091,7 +1109,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1107,7 +1125,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1119,13 +1137,14 @@
    "Sold",
    "Spent",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1145,6 +1164,8 @@
    "With items",
    "checkbox",
    "checkbox",
+   "checkbox",
+   "Days to allow returnsAfter this, only you can record a return.14",
    "Signature amountWhen a customer must sign for credit.₵50.00",
    "PricesSell at retail, wholesale or other prices."
   ]
@@ -1154,7 +1175,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1181,7 +1202,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1211,7 +1232,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1249,7 +1270,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1287,7 +1308,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1308,13 +1329,14 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1335,13 +1357,14 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "My money": [
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1362,7 +1385,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1378,7 +1401,7 @@
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1390,13 +1413,14 @@
    "Sold",
    "Spent",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Expand menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1416,6 +1440,8 @@
    "With items",
    "checkbox",
    "checkbox",
+   "checkbox",
+   "Days to allow returnsAfter this, only you can record a return.14",
    "Signature amountWhen a customer must sign for credit.₵50.00",
    "PricesSell at retail, wholesale or other prices."
   ]
@@ -1425,7 +1451,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1452,7 +1478,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1482,7 +1508,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1520,7 +1546,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1558,7 +1584,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1579,13 +1605,14 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "A debtor": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1606,13 +1633,14 @@
    "Correct balance",
    "Show Nana Akosua Agyeiwaa Boatemaa Owusu-Ansah the record",
    "+ Add to debt",
+   "Added to debt₵123,456.00TimeToday TIMEReasonNo reason writtenSignatureNot signed",
    "Get signature"
   ],
   "My money": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1633,7 +1661,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1649,7 +1677,7 @@
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1661,13 +1689,14 @@
    "Sold",
    "Spent",
    "Credit",
-   "Mine"
+   "Mine",
+   "Sale. TIME"
   ],
   "Settings": [
    "Collapse menu",
    "Home",
    "Sell",
-   "Owed",
+   "Debtors",
    "Today’s transactions",
    "My money",
    "More details",
@@ -1687,6 +1716,8 @@
    "With items",
    "checkbox",
    "checkbox",
+   "checkbox",
+   "Days to allow returnsAfter this, only you can record a return.14",
    "Signature amountWhen a customer must sign for credit.₵50.00",
    "PricesSell at retail, wholesale or other prices."
   ]

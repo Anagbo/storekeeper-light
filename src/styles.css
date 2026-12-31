@@ -511,6 +511,14 @@ button:active:not(:disabled) > [data-sell-circle] {
 [data-receipt-pair] > [data-button-row]:has(> button:nth-of-type(4)) > button {
   flex-basis: calc((100% - 12px) / 2);
 }
+/* A sale whose return can be undone has four too: two by two at the right end, Undo this return beside Return items. */
+[data-action-bar] > [data-button-row]:has(> [data-return-undo]) {
+  width: calc(2 * clamp(160px, calc((100% - 24px) / 3), 240px) + 12px);
+  margin-left: auto;
+}
+[data-action-bar] > [data-button-row]:has(> [data-return-undo]) > button {
+  flex-basis: calc((100% - 12px) / 2);
+}
 [data-button-row] > p {
   flex-basis: 100%;
   text-align: center;

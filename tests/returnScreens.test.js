@@ -1,7 +1,8 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { creditFigures, returnLines, stepMilli } from "../src/pos/returns/useSaleReturns.js";
+import { saleFigures } from "../src/pos/returns/returnRules.js";
+import { returnLines, stepMilli } from "../src/pos/returns/useSaleReturns.js";
 import { saleLine } from "./helpers/builders.js";
 import { loadJsx, textOf, walk } from "./helpers/renderJsx.js";
 import { becomeRole, freshShop, goTo, has, openAs, reloadQueries } from "./helpers/roleApp.js";
@@ -37,6 +38,8 @@ const nodes = () => [...walk(app.view.tree)].filter((node) => node.props);
 const by = (mark, value = "") => nodes().find((node) => typeof node.type === "string" && node.props[mark] === value) ?? null;
 const all = (mark, value = "") => nodes().filter((node) => typeof node.type === "string" && node.props[mark] === value);
 const press = async (node) => { assert.ok(node, "the control is there"); assert.ok(!node.props.disabled, "and is not off"); node.props.onClick({ preventDefault() {} }); await app.settle(); };
+const question = () => nodes().find((node) => node.props.role === "alertdialog" && typeof node.type === "string") ?? null;
+const answer = (words) => [...walk(question())].find((node) => node.type === "button" && textOf(node).trim() === words);
 const again = async () => { reloadQueries(); await app.settle(); };
 const returns = () => m.db.transactions.where("type").equals("return").toArray();
 const view = (id, params = {}) => goTo(app, "SaleRecorded", { viewSaleId: id, ...params });
@@ -160,14 +163,56 @@ test("Undo this return: on Return recorded, the owner only; then the sale can be
   await record("salesperson");
   assert.equal(by("data-return-undo"), null, "a salesperson cannot");
   await record("owner");
+  const undos = () => m.db.transactions.where("type").equals("return_undo").count();
   await press(by("data-return-undo"));
-  assert.equal(await m.db.transactions.where("type").equals("return_undo").count(), 1);
+  assert.match(textOf(question()), /^Undo this return\?/);
+  assert.equal(await undos(), 0, "nothing before the answer");
+  await press(answer("Cancel"));
+  assert.equal(question(), null);
+  assert.equal(await undos(), 0, "Cancel changes nothing");
+  assert.match(app.text(), /Return recorded/);
+  await press(by("data-return-undo"));
+  await press(answer("Undo this return"));
+  assert.equal(await undos(), 1);
   // The salesperson's return still stands: it is the newest now, and undone too.
   const { undoReturn } = m.returns;
   const [first] = (await returns()).sort((left, right) => left.createdAt - right.createdAt);
   await undoReturn(first.id);
   await openSale("owner", sold.id);
   assert.ok(nodes().some((node) => node.props["data-sale-undo"] !== undefined), "Undo this sale is back");
+});
+
+test("a return is undone later from 30: the owner only, the newest first, and Undo this sale is back at the end", async () => {
+  await shop();
+  await allow(true);
+  const sold = await sell();
+  const { recordReturn } = m.returns;
+  for (const quantityMilli of [1000, 2000]) await recordReturn({ saleId: sold.id, lines: [{ lineIndex: 0, quantityMilli, destination: "shelf" }], method: "cash" });
+  await openSale("salesperson", sold.id);
+  assert.ok(by("data-return-items"));
+  assert.equal(by("data-return-undo"), null, "a salesperson cannot");
+  await openSale("owner", sold.id);
+  const buttons = nodes().filter(({ type }) => type === "button").map((node) => textOf(node).trim());
+  assert.deepEqual(buttons.slice(-2), ["Undo this return", "Return items"], "Return items stays the last");
+  for (const left of [1, 0]) {
+    await press(by("data-return-undo"));
+    await press(answer("Undo this return"));
+    await again();
+    assert.equal(Boolean(by("data-return-undo")), left > 0, `${left} left`);
+  }
+  assert.ok(nodes().some((node) => node.props["data-sale-undo"] !== undefined), "Undo this sale is back");
+});
+
+test("an item that was deleted: its line says so and its + stays off; the other line can be returned", async () => {
+  await shop();
+  const sold = await sell();
+  await m.products.removeProduct(items.Tyre.id);
+  await openSale("owner", sold.id, { returning: true });
+  const [tyre, bread] = all("data-return-line");
+  assert.match(textOf(tyre), /This item is no longer in your shop\.$/);
+  assert.equal(all("data-return-gone").length, 1);
+  assert.doesNotMatch(textOf(bread), /no longer/);
+  assert.deepEqual(all("data-return-more").map(({ props }) => Boolean(props.disabled)), [true, false]);
 });
 
 test("Back: from Where do they go? to Return items with the numbers kept, then to the sale; nothing is saved", async () => {
@@ -224,6 +269,16 @@ test("a part-paid credit sale: its card on the customer’s page opens the credi
   await press(by("data-return-done"));
   await again();
   assert.match(rows("owed"), /₵0\.00/, "back on the credit view");
+  assert.deepEqual([rows("total"), rows("returned"), rows("paid")], ["Total₵294.00", "Returned₵40.00", "Paid₵254.00"], "Paid is what was paid, not the money given back");
+  // Later, from the sale: the same question, and the sale is as it was.
+  await press(by("data-return-undo"));
+  assert.match(textOf(question()), /^Undo this return\?/);
+  await press(answer("Undo this return"));
+  await again();
+  assert.equal(by("data-return-row", "returned"), null);
+  assert.match(rows("owed"), /₵40\.00/);
+  assert.equal(by("data-return-undo"), null, "nothing left to undo");
+  assert.ok(by("data-return-items"));
   await app.phoneBack();
   assert.ok(by("data-credit-open"), "and back to the customer’s page");
 });
@@ -284,5 +339,26 @@ test("pure: a deleted item cannot be chosen; a line without an item can", () => 
   const sale = { id: "s", type: "sale", items_json: JSON.stringify([saleLine({ productId: "gone", name: "A", quantity: 2 }), { ...saleLine({ name: "B", quantity: 1 }), productId: null }]) };
   const records = { transactions: [], payments: [] };
   assert.deepEqual(returnLines({ sale, records, products: [] }).map(({ left }) => left), [0, 1000]);
-  assert.deepEqual(creditFigures({ sale: { ...sale, amountPesewas: 500 }, records }), { totalPesewas: 500, paidPesewas: 500, owedPesewas: 0 });
+  assert.deepEqual(saleFigures({ ...sale, amountPesewas: 500 }, records), { totalPesewas: 500, returnedPesewas: 0, paidPesewas: 500, correctedPesewas: 0, owedPesewas: 0 });
+});
+
+test("pure: Total less Returned less Paid less Corrected is Owed, for each sale of a debt, oldest first", () => {
+  const credit = (id, createdAt, amountPesewas, paidNow = 0) => ({ id, type: "sale", debtId: "d", customerId: "c", createdAt, amountPesewas, signedAmountPesewas: amountPesewas - paidNow, items_json: JSON.stringify([{ ...saleLine({ productId: "p", name: "A", quantity: 10, unitPricePesewas: amountPesewas / 10 }) }]) });
+  const first = credit("s1", 1, 10_000, 1000);
+  const second = credit("s2", 2, 5000);
+  const records = {
+    transactions: [
+      first, second,
+      { id: "r1", type: "return", saleId: "s1", debtId: "d", createdAt: 3, offDebtPesewas: 2000, lines_json: JSON.stringify([{ lineIndex: 0, quantityMilli: 2000, refundPesewas: 2000 }]) },
+      { id: "c1", type: "debt_adjustment", debtId: "d", createdAt: 5, signedAmountPesewas: -5000 },
+      { id: "x1", type: "income_reversal", debtId: "d", createdAt: 7, reversalOf: "p2", signedAmountPesewas: 700 }
+    ],
+    payments: [
+      { id: "p1", debtId: "d", createdAt: 4, signedAmountPesewas: -3000 },
+      { id: "p2", debtId: "d", createdAt: 6, signedAmountPesewas: -700 }
+    ]
+  };
+  // s1 owed 9000, 2000 came back: 7000 to clear, by the payment of 3000 and 4000 of the correction. The rest of it goes to s2.
+  assert.deepEqual(saleFigures(first, records), { totalPesewas: 10_000, returnedPesewas: 2000, paidPesewas: 4000, correctedPesewas: 4000, owedPesewas: 0 });
+  assert.deepEqual(saleFigures(second, records), { totalPesewas: 5000, returnedPesewas: 0, paidPesewas: 0, correctedPesewas: 1000, owedPesewas: 4000 });
 });

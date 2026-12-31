@@ -1353,8 +1353,8 @@ export default function PosApp() {
   ) : route === POS_ROUTES.MyMoney ? (
     <MyMoney onNavigate={navigate} onTopName={setTopName} layout={layout} params={routeState.params} />
   ) : route === POS_ROUTES.TodaysTransactions ? (
-    // layout_v2 point 11: a tappable row opens 30 in view mode, pushed on 24; 24 keeps its scroll. Phone only: the
-    // wide table (WideTransactions) never draws the row and is not given onOpenSale.
+    // layout_v2 point 11: a tappable row opens 30 in view mode, pushed on 24; 24 keeps its scroll. On wide a row
+    // of the table does the same (returns 2.5.0: a laptop reaches the sale to return).
     <TodaysTransactions
       onBack={navigateBack}
       layout={layout}

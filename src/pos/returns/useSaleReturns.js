@@ -4,9 +4,9 @@ import { productIdsOfLines } from "../../db/onHand.js";
 import { recordsOfSale, returnAsker } from "../../db/returns.js";
 import { getShopRecord } from "../../db/shops.js";
 import { useCan } from "../../sync/role.js";
-import { countedReturns, jsonLines, soldMilliOf } from "../../utils/returnsCounted.js";
+import { jsonLines, liveReturnsBySale, soldMilliOf } from "../../utils/returnsCounted.js";
 import { useOtherSellerChosen } from "../otherSeller.js";
-import { owedOnSale, returnedBefore, returnRefusal, returnsSettingsOf, RETURN_REFUSAL } from "./returnRules.js";
+import { canUndoReturn, returnedBefore, returnRefusal, returnsSettingsOf, RETURN_REFUSAL } from "./returnRules.js";
 
 // What the return screens know of one sale. The rules are in returnRules.js; here they are only asked.
 
@@ -24,7 +24,7 @@ export function returnLines({ sale, records, products }) {
     const sold = soldMilliOf(line);
     const returned = before.get(lineIndex) ?? 0;
     const gone = Boolean(line.productId) && !inShop.has(line.productId);
-    return { line, lineIndex, sold, returned, left: gone ? 0 : Math.max(0, sold - returned) };
+    return { line, lineIndex, sold, returned, gone, left: gone ? 0 : Math.max(0, sold - returned) };
   });
 }
 
@@ -33,13 +33,10 @@ export function stepMilli(quantityMilli, by, left) {
   return by > 0 ? Math.min(left, quantityMilli + 1000) : Math.max(0, (Math.ceil(quantityMilli / 1000) - 1) * 1000);
 }
 
-// Total, Paid and Owed of a credit sale as they are now: owed is what is left of this sale, and paid the rest of it
-// without what returns took off the debt.
-export function creditFigures({ sale, records }) {
-  const owedPesewas = owedOnSale(sale, records);
-  const offPesewas = countedReturns(records.transactions).filter(({ record }) => record.saleId === sale.id)
-    .reduce((sum, { offDebtPesewas }) => sum + offDebtPesewas, 0);
-  return { totalPesewas: sale.amountPesewas, paidPesewas: Math.max(0, sale.amountPesewas - owedPesewas - offPesewas), owedPesewas };
+// The return of the sale that this person can undo now, or null.
+export function undoableReturn({ sale, who, records }) {
+  const newest = liveReturnsBySale(records.transactions).get(sale.id)?.at(-1);
+  return newest && canUndoReturn({ returned: newest, who, records }) ? newest : null;
 }
 
 export async function loadSaleReturns(saleId) {

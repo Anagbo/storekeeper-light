@@ -63,15 +63,54 @@ const newestFirst = (left, right) => dayOf(right).localeCompare(dayOf(left)) || 
 // each credit is counted without what was returned of it.
 export function owedOnSale(sale, { transactions = [], payments = [] }) {
   if (!sale.debtId || !isAddition(sale)) return 0;
-  const offSale = new Map();
-  for (const { record, offDebtPesewas } of countedReturns(transactions)) offSale.set(record.saleId, (offSale.get(record.saleId) ?? 0) + offDebtPesewas);
   let left = deriveBalances({ transactions, payments }).byDebt.get(sale.debtId) ?? 0;
-  for (const credit of transactions.filter((record) => record.debtId === sale.debtId && isAddition(record)).sort(newestFirst)) {
-    const owed = Math.min(left, Math.max(0, credit.signedAmountPesewas - (offSale.get(credit.id) ?? 0)));
-    if (credit.id === sale.id) return owed;
+  for (const { id, pesewas } of creditsOf(sale.debtId, transactions)) {
+    const owed = Math.min(left, pesewas);
+    if (id === sale.id) return owed;
     left -= owed;
   }
   return 0;
+}
+
+// What returns took off the debt of each sale: a Map saleId -> pesewas.
+function offBySale(transactions) {
+  const off = new Map();
+  for (const { record, offDebtPesewas } of countedReturns(transactions)) off.set(record.saleId, (off.get(record.saleId) ?? 0) + offDebtPesewas);
+  return off;
+}
+
+// Every credit of a debt without what was returned of it, newest first.
+function creditsOf(debtId, transactions) {
+  const off = offBySale(transactions);
+  return transactions.filter((record) => record.debtId === debtId && isAddition(record)).sort(newestFirst)
+    .map(({ id, signedAmountPesewas }) => ({ id, pesewas: Math.max(0, signedAmountPesewas - (off.get(id) ?? 0)) }));
+}
+
+// Total less returned less paid less corrected is owed, of ONE credit sale as it is now. What cleared the debt (payments
+// that stand, and corrections down, forgiven amounts too) is poured in the order it came over the credits, oldest first:
+// corrected is the part of this sale that corrections filled. The rest that is gone was paid, at the sale or later.
+export function saleFigures(sale, { transactions = [], payments = [] }) {
+  const totalPesewas = sale.amountPesewas;
+  const owedPesewas = owedOnSale(sale, { transactions, payments });
+  const returnedPesewas = offBySale(transactions).get(sale.id) ?? 0;
+  const undone = new Set(transactions.map(({ reversalOf }) => reversalOf).filter(Boolean));
+  const clearing = [...payments.filter(({ id }) => !undone.has(id)), ...transactions.filter(({ type }) => type === "debt_adjustment")]
+    .filter((record) => record.debtId === sale.debtId && record.signedAmountPesewas < 0)
+    .sort((left, right) => left.createdAt - right.createdAt || (left.id < right.id ? -1 : 1));
+  const credits = sale.debtId ? creditsOf(sale.debtId, transactions).reverse() : [];
+  const at = credits.findIndex(({ id }) => id === sale.id);
+  let correctedPesewas = 0;
+  if (at >= 0) {
+    const from = credits.slice(0, at).reduce((sum, { pesewas }) => sum + pesewas, 0);
+    const to = from + credits[at].pesewas - owedPesewas;
+    let start = 0;
+    for (const { type, signedAmountPesewas } of clearing) {
+      const end = start - signedAmountPesewas;
+      if (type === "debt_adjustment") correctedPesewas += Math.max(0, Math.min(end, to) - Math.max(start, from));
+      start = end;
+    }
+  }
+  return { totalPesewas, returnedPesewas, paidPesewas: Math.max(0, totalPesewas - returnedPesewas - correctedPesewas - owedPesewas), correctedPesewas, owedPesewas };
 }
 
 // Undo this sale is refused while a return of it stands: the return is undone first (src/db/sales.js asks it too).

@@ -22,7 +22,7 @@ const AMOUNT_TONES = {
 // merchant-confirmed MoMo sale or a Cash + MoMo split (row.viewable) is ONE button, the whole row (56px or more), with
 // the tappable look of a row (white, the 1px #94A3B8 line of the secondary look, no chevron), that opens 30 in
 // view mode. Every other row (credit sales, part payments, payments, money spent, debts, corrections) looks as today
-// and is not a button: no chevron, no hover, not focusable. Wide (the table) has no tappable rows.
+// and is not a button: no chevron, no hover, not focusable. On wide the same rows of the table open it (TransactionTable.jsx).
 // An undone cash sale (rules_global.undo_cash_sale point 7) is the same button with every word muted (#475569), the
 // Undone chip and its amount with no sign; it still opens Details.
 // hidden (Home's Latest card, rules_global.home_layout point 5, with Hide amounts on): every amount of the row (the

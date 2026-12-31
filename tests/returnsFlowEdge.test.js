@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
-import { CASH, choose, credit, has, openCashSale, openCreditSale, press, record, sees, shopWith, textOf } from "./helpers/edgeReturns.js";
+import { CASH, choose, credit, has, openCashSale, openCreditSale, press, record, sees, shopWith, textOf, undoReturn } from "./helpers/edgeReturns.js";
 import { ENV } from "./helpers/lookChecks.js";
 
 // Returning goods of a sale (2.5.0) in real Edge at 412px, with real clicks and the real database.
@@ -34,7 +34,7 @@ test("the owner returns two of six of a cash sale and undoes it: stock, Home and
     assert.match(await textOf(app, '[data-return-row="paid-back"]'), /₵90\.00$/);
     await record(app);
     assert.equal(await onHand(app), 6000, "back on the shelf");
-    await press(app, "[data-return-undo]");
+    await undoReturn(app);
     await sees(app, "[data-return-items]");
     assert.equal(await count(app, "return_undo"), 1);
     assert.equal(await onHand(app), stock);
@@ -88,6 +88,35 @@ test("a salesperson: no button with the switch off, the button with it on", { sk
     await choose(app, 1);
     await record(app);
     assert.equal(await has(app, "[data-return-undo]"), false, "the undo is the owner’s");
+  });
+});
+
+test("a laptop: a row of Today’s transactions opens the sale by keyboard, Return items works, and the return is undone from the sale", { skip, timeout: 120_000 }, async () => {
+  await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    await app.open("cash", 1280, 800);
+    await app.menuRow("Today");
+    await sees(app, "[data-wide-row] [data-row-open]");
+    const row = await app.evaluate(`(() => {
+      const button = document.querySelector("[data-row-open]");
+      const box = button.closest("tr").getBoundingClientRect();
+      // Every part of the row is the button's: also the amount at the far right.
+      const hit = document.elementFromPoint(box.right - 20, box.top + box.height / 2);
+      button.focus();
+      return { height: box.height, hit: hit === button, focused: document.activeElement === button, tab: button.tabIndex };
+    })()`);
+    assert.ok(row.height >= 48, `a row of 48px or more (${row.height})`);
+    assert.deepEqual([row.hit, row.focused, row.tab], [true, true, 0]);
+    for (const type of ["keyDown", "keyUp"]) await app.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" && { text: "\r" }) });
+    await sees(app, "[data-return-items]");
+    await choose(app, 2);
+    await record(app);
+    await press(app, "[data-return-done]");
+    await sees(app, "[data-return-undo]");
+    assert.equal(await onHand(app), 6000);
+    await undoReturn(app);
+    await waitFor(async () => !(await has(app, "[data-return-undo]")), "nothing left to undo");
+    assert.equal(await onHand(app), 4000);
+    await sees(app, "[data-sale-undo]");
   });
 });
 

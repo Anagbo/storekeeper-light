@@ -23,6 +23,8 @@ addTexts({
   "returns.refunded.momo": "Refunded (MoMo)",
   "returns.nowOwes": "{name} now owes",
   "returns.undo": "Undo this return",
+  "returns.undoQuestion": "Undo this return?",
+  "returns.itemGone": "This item is no longer in your shop.",
   "returns.tooOld": "This sale is too old for you to return. Ask the owner.",
   "returns.allReturned": "Everything on this sale was already returned.",
   "returns.otherPhone": "This item was already returned on another phone."
