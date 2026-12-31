@@ -47,6 +47,26 @@ test("the hint above the phone number: iPhone and iPad in the browser only, whol
     assert.deepEqual(await as("iPad", 768, 1024), SHOWN, "iPad");
     assert.deepEqual(await as("Android", 412, 915), ABSENT, "Android");
     assert.deepEqual(await as("Windows", 1280, 800), ABSENT, "Windows");
+    // The Sign in button is in view on the first screen of a phone, scrolled or not, with the hint and without it; it
+    // stands on nothing: each field comes whole above it.
+    for (const [device, hint] of [["iPhone", true], ["Android", false]]) for (const [width, height] of [[340, 667], [412, 915]]) {
+      const where = `${device} ${width}x${height}`;
+      assert.equal((await as(device, width, height)).hint, hint, where);
+      const seen = await app.evaluate(`(() => {
+        const area = document.querySelector("[data-page-area]"), button = document.querySelector("main form [type=submit]"), bar = document.querySelector("[data-pos-bottom-row]");
+        const inView = () => { const r = button.getBoundingClientRect(); return r.height >= 56 && r.top >= area.getBoundingClientRect().top && r.bottom <= innerHeight && button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+        const reason = document.querySelector("#sign-in-reason").getBoundingClientRect();
+        const first = inView() && reason.bottom <= innerHeight;
+        const fields = [...document.querySelectorAll("main form input")].map((field) => { field.scrollIntoView({ block: "center" }); return field.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top; });
+        area.scrollTop = 99999;
+        const last = [...document.querySelectorAll("[data-auth-helper]")].at(-1).getBoundingClientRect().bottom <= bar.getBoundingClientRect().top;
+        const end = inView();
+        area.scrollTop = 0;
+        return { first, fields: fields.every(Boolean) && fields.length > 0, end, last };
+      })()`);
+      assert.deepEqual(seen, { first: true, fields: true, end: true, last: true }, where);
+      if (!hint) await picture(app, `sign-in-no-hint-${width}x${height}`);
+    }
     // From the Home Screen.
     await app.send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(navigator, "standalone", { value: true });` });
     assert.deepEqual(await as("iPhone", 412, 915), ABSENT, "iPhone, Home Screen");

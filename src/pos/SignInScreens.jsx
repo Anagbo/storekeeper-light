@@ -15,7 +15,7 @@ import IphoneHint from "./IphoneHint.jsx";
 import RecoveryCodeField, { formatRecoveryCode, isFullRecoveryCode } from "./RecoveryCodeField.jsx";
 import { posText as t } from "./i18n.js";
 import PinField, { isFullPin, pinsDiffer } from "./PinField.jsx";
-import { PosActionBar, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
+import { PosActionBar, PosBottomRow, PosPrimaryButton, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
 import { CardTitle } from "./ScreenHeader.jsx";
 
 // Sign-in screens 74, 77 and 78 (sign-in mock, 30 Nov 2026), wired to src/sync/auth.js. One solid
@@ -116,7 +116,8 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
   const wrong = failure?.kind === "wrong";
   const owner = wrong ? failure.reconnect : null;
   const disabledReason = busy ? "auth.signingIn" : !ready ? "auth.signInRequired" : null;
-  // Wide: the rest of the page is above the action bar, which ends the form at the bottom of the panel.
+  // The rest of the page is above the main button, which ends the form: in the action bar at the bottom of the panel on
+  // wide, in the row pinned to the bottom of the screen on the phone (with the iPhone hint it was below the first screen).
   const wide = Boolean(useTaskColumn());
   const reasonLine = disabledReason && <FieldHint id="sign-in-reason">{t(disabledReason)}</FieldHint>;
   const rest = (
@@ -136,22 +137,20 @@ export function SignIn({ params = {}, onBack, onNavigate, onSignedIn }) {
       </div>
     </>
   );
+  const signInButton = <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>;
   return (
-    <AuthPage title={t("auth.signInTitle")} onBack={onBack}>
+    <AuthPage title={t("auth.signInTitle")} onBack={onBack} pinned>
       <IphoneHint />
       <IntroTile strong={t("auth.signInIntroStrong")} after={t("auth.signInIntroAfter")} />
-      <form onSubmit={submit} className="flex flex-col gap-4 max-[359px]:gap-3" autoComplete="off">
+      <form onSubmit={submit} className="flex flex-1 flex-col gap-4 max-[359px]:gap-3" autoComplete="off">
         <AuthPhoneField label={t("auth.yourPhone")} value={phone} onChange={change(setPhone)} check={phoneCheck} errorId={refusedField(failure, "phone") ? "sign-in-error" : undefined} />
         <PinField label={t("auth.yourPin")} value={pin} onChange={change(setPin)} invalid={wrong} ariaInvalid={wrong || refusedField(failure, "pin")} describedBy={wrong || refusedField(failure, "pin") ? "sign-in-error" : undefined} />
         {again && <FieldHint>{t("auth.signInAgainTemporary")}</FieldHint>}
         {/* B1: someone removed from the shop gets the same wrong-PIN answer, so the line says what to do. */}
         <AuthFailureLine failure={failure} id="sign-in-error" refused="auth.refused.signIn" wrongNote="auth.removedAskOwner" wrongExtraNote={owner ? undefined : "auth.resetAskOwner"} />
-        {wide ? rest : reasonLine}
-        <PosActionBar reason={wide ? reasonLine : null}>
-          <PosPrimaryButton type="submit" disabled={Boolean(disabledReason)} aria-describedby={disabledReason ? "sign-in-reason" : undefined}>{t("auth.signIn")}</PosPrimaryButton>
-        </PosActionBar>
+        {rest}
+        {wide ? <PosActionBar reason={reasonLine}>{signInButton}</PosActionBar> : <PosBottomRow noBack reason={reasonLine}>{signInButton}</PosBottomRow>}
       </form>
-      {!wide && rest}
     </AuthPage>
   );
 }

@@ -7,7 +7,7 @@ import { supportWhatsAppNumber } from "../lib/supportContact.js";
 import { posText as t } from "./i18n.js";
 import { PhoneInput, TextInput } from "./fields.jsx";
 import { PhoneFieldMessage, nationalPhoneDigits, phoneInputProps, usePhoneCheck } from "./PhoneField.jsx";
-import { PosPage, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
+import { BOTTOM_ROW_PAGE, PosPage, PosSecondaryButton, useTaskColumn } from "./PosComponents.jsx";
 import { ScreenHeader } from "./ScreenHeader.jsx";
 import { fieldErrorProps } from "./formErrors.js";
 import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
@@ -18,11 +18,12 @@ import { AMBER_NOTICE, AMBER_NOTICE_TEXT, SOFT_TILE } from "./softTile.js";
 const AUTH_COLUMN_MAX_PX = 480;
 
 // The optional header action stays compact beside the title when there is no Back button.
-export function AuthPage({ title, onBack, action = null, children }) {
+// pinned: the form ends in a PosBottomRow, so on the phone its main button stays in view at the bottom of the screen.
+export function AuthPage({ title, onBack, action = null, pinned = false, children }) {
   const taskColumn = useTaskColumn();
   return (
-    <PosPage className="flex flex-col">
-      <div data-auth-column="" className="mx-auto flex w-full min-w-0 flex-col gap-4" style={taskColumn ? undefined : { maxWidth: AUTH_COLUMN_MAX_PX }}>
+    <PosPage className={`flex flex-col ${pinned ? BOTTOM_ROW_PAGE : ""}`}>
+      <div data-auth-column="" className={`mx-auto flex w-full min-w-0 flex-col gap-4 ${pinned && !taskColumn ? "flex-1" : ""}`} style={taskColumn ? undefined : { maxWidth: AUTH_COLUMN_MAX_PX }}>
         <ScreenHeader title={title} onBack={onBack} right={action} className="min-h-[52px]" />
         {children}
       </div>
