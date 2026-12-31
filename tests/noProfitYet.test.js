@@ -138,6 +138,6 @@ test("the viewer’s Home: no amount in the card and an empty place in the row o
   const two = await home([bare, bought]);
   assert.equal(two.noProfitYet, false);
   assert.deepEqual(two.rows.map(({ profit }) => profit), [null, 1850]);
-  assert.equal(two.profit, 2750 + 1850, "the sum is the one of before");
+  assert.equal(two.profit, 1850, "the total leaves out the shop that has no profit yet (31 Dec 2026)");
   assert.equal((await home([bare], false)).kinds.profit, null, "without the switch: no profit card at all");
 });

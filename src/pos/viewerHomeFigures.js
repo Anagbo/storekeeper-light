@@ -53,6 +53,9 @@ export function viewerHomeFigures({ entries, openCurrency, seesProfit, values = 
     if (figures.noProfitYet) return null;
     return kinds.profit === "counted" ? figures.itemProfit.profitPesewas : figures.estimated.amount;
   };
+  // A shop with No profit yet is not in the profit: the total is the sum of the amounts in the rows, all of one kind, and
+  // the sum under it (profitSummary) is that of the same shops.
+  const withProfit = counted.filter(({ figures }) => !figures.noProfitYet);
   return withStockValues({
     kinds,
     rows: rows.map((row) => (row.reason ? row : {
@@ -60,8 +63,9 @@ export function viewerHomeFigures({ entries, openCurrency, seesProfit, values = 
     })),
     sales: combined.summary.sales,
     salesCount: sum(counted, ({ figures }) => figures.salesCount),
-    profit: kinds.profit && (kinds.profit === "counted" ? combined.itemProfit?.profitPesewas ?? 0 : combined.estimated.amount),
-    estimated: combined.estimated,
+    profit: kinds.profit && sum(withProfit, profitOf),
+    estimatedMethod: withProfit.every(({ figures }) => figures.estimated.method === "cash") ? "cash" : "blended",
+    profitSummary: Object.fromEntries(["sales", "returned", "stockBought", "otherCosts", "corrected"].map((field) => [field, sum(withProfit, ({ figures }) => figures.summary[field])])),
     noProfitYet: combined.noProfitYet,
     // For the line under the profit: how many sales lines are counted, or what the estimate is made of.
     lines: combined.itemProfit,

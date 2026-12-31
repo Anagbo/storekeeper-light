@@ -60,7 +60,7 @@ function FigureCard({ name, icon: Icon, label, figure, solid = false, wide, chil
 const CardLine = ({ solid = false, ...props }) => <p {...props} className={`text-[17px] font-body leading-snug ${solid ? "" : "text-[#475569]"}`} />;
 
 function Cards({ figures, wide, hidden }) {
-  const { kinds, lines, estimated, summary, stock } = figures;
+  const { kinds, lines, summary, stock } = figures;
   // The words of My money under each of its two profits.
   const counts = lines && (lines.countedLines < lines.totalLines
     ? t("money.profitCounts", { counted: lines.countedLines, total: lines.totalLines })
@@ -76,7 +76,7 @@ function Cards({ figures, wide, hidden }) {
         <FigureCard name="profit" icon={TrendingUp} label={profitWords(kinds)} wide={wide} figure={figures.noProfitYet ? null : <Pesewas value={figures.profit} hidden={hidden} />}>
           {figures.noProfitYet && <CardLine data-no-profit-yet="">{t("money.noProfitYet")}</CardLine>}
           {kinds.profit === "counted" && <CardLine>{counts}</CardLine>}
-          {!figures.noProfitYet && kinds.profit === "estimated" && estimated.method === "cash" && <CardLine data-profit-sum="">{profitSumText(summary, hidden)}</CardLine>}
+          {!figures.noProfitYet && kinds.profit === "estimated" && figures.estimatedMethod === "cash" && <CardLine data-profit-sum="">{profitSumText(figures.profitSummary, hidden)}</CardLine>}
         </FigureCard>
       )}
       <FigureCard name="stock" icon={Package} label={t("details.stock")} wide={wide} figure={<StockFigure kind={kinds.stock} stock={stock} hidden={hidden} />}>

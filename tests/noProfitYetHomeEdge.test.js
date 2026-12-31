@@ -26,8 +26,8 @@ const LOOK = `(() => {
 const EXPECTED = {
   all: { figure: null, lines: [WORDS], rows: ["–", "–"] },
   // Estimated: the profit of its items, 246,925.00, less 25.00 for transport.
-  mixed: { rows: ["₵246,900.00", "–"] },
-  none: { rows: ["₵246,925.00", "₵2,232.00"] }
+  mixed: { figure: "₵246,900.00", rows: ["₵246,900.00", "–"] },
+  none: { figure: "₵249,157.00", rows:["₵246,925.00", "₵2,232.00"] }
 };
 
 test("the viewer’s Home: the words in the card and a dash for such a shop, whole at every size", { skip: !browser, timeout: 300_000 }, async () => {
@@ -41,7 +41,8 @@ test("the viewer’s Home: the words in the card and a dash for such a shop, who
         const wanted = EXPECTED[name];
         assert.deepEqual(rows, wanted.rows, where);
         if (name === "all") assert.deepEqual({ figure, lines }, { figure: wanted.figure, lines: wanted.lines }, where);
-        else assert.ok(/₵\d/.test(figure) && !lines.includes(WORDS), `${where}: an amount in the card`);
+        // The amount in the card is the sum of the rows that have one.
+        else assert.deepEqual([figure, lines.includes(WORDS)], [wanted.figure, false], `${where}: the amount in the card`);
         if (size[0] >= 768) assert.ok(sameHeight, `${where}: cards of one height`);
         assert.deepEqual(await layoutOf(app), GOOD_LAYOUT, where);
         if (name !== "none") await picture(app, `viewer-home-no-profit-${name}-${sizeName(size).replace(" ", "-")}`);

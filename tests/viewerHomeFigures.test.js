@@ -142,10 +142,39 @@ test("one shop without costs: every shop shows the estimate of its My money, and
   assert.deepEqual(figures.kinds, { profit: "estimated", stock: "number" });
   // Osu has no cost and bought no stock: No profit yet, an empty place (noProfitYet.test.js).
   assert.deepEqual(figures.rows.map(({ profit }) => profit), [own[0].estimatedProfit.amount, null]);
-  assert.equal(figures.profit, own[0].estimatedProfit.amount + own[1].estimatedProfit.amount);
+  // The total leaves Osu out: its estimate would be its sales less the transport. Madina's is the same kind, an estimate.
+  assert.ok(own[1].estimatedProfit.amount > 0, "control: Osu's old estimate is an amount");
+  assert.equal(figures.profit, own[0].estimatedProfit.amount);
+  assert.equal(figures.profit, figures.rows.reduce((total, { profit }) => total + (profit ?? 0), 0), "the total is the sum of the rows");
+  assert.equal(figures.noProfitYet, false);
+  assert.equal(figures.estimatedMethod, "blended");
+  assert.equal(figures.sales, own[0].summary.sales + own[1].summary.sales, "the sales keep every shop");
   assert.equal(figures.stock.value, undefined);
   assert.equal(figures.stock.items, 2);
   assert.deepEqual((await home(shops, { only: shops[0].id })).kinds, { profit: "counted", stock: "amount" }, "the good shop alone");
+});
+
+test("a shop that bought stock, one without costs, and only the second alone: the sum under the profit is of the shops in it", async () => {
+  const [, osu] = await twoShops({ osuCost: null });
+  const accra = await createShop("Accra");
+  const milk = product({ name: "Milk" });
+  await fill(accra.id, {
+    products: [milk],
+    transactions: [
+      sold("a1", milk, 9),
+      { id: "a2", type: "expense", category: "stock", amountPesewas: 6000, paidAmountPesewas: 6000, payment_method: "cash", createdAt: at("2026-11-16T08:00:00") }
+    ]
+  });
+  await openShop(accra.id);
+  const shops = [{ id: accra.id, name: "Accra", whole: true }, osu];
+  const figures = await home(shops);
+  assert.deepEqual(figures.rows.map(({ profit }) => profit), [3000, null]);
+  assert.deepEqual([figures.profit, figures.estimatedMethod], [3000, "cash"]);
+  const { sales, stockBought, otherCosts, returned, corrected } = figures.profitSummary;
+  assert.deepEqual([sales, stockBought, otherCosts], [9000, 6000, 0], "Osu's sales and transport are not in it");
+  assert.equal(sales - returned - stockBought - otherCosts - corrected, figures.profit);
+  assert.equal(figures.sales, 13000);
+  assert.equal((await home(shops, { only: osu.id })).noProfitYet, true, "alone it has the words and no amount");
 });
 
 test("the amount of the stock is Money on your shelf; with nothing that has a value it is the number of items", async () => {
