@@ -1,7 +1,7 @@
 // What each screen needs (capabilities, src/sync/role.js can()). PosApp sends a person without it Home
 // instead, and the Menu and sidebar leave its row out. The pilot owner has every capability; a
 // salesperson has none of the OWNER_ONLY_ROUTES ones.
-import { createRouteState, POS_ROUTES, startRouteState } from "./routes.js";
+import { createRouteState, POS_ROUTES, startRouteState } from "./routeNames.js";
 
 export const OWNER_ONLY_ROUTES = Object.freeze({
   // Items: changing items and prices (a salesperson views My items and records Stock arrived).

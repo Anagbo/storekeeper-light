@@ -4,88 +4,9 @@ import { isLockedMomoRow } from "./splitTender.js";
 import { normalizeSaleItems, saleLineCount, totalSaleItemsPesewas } from "../lib/saleItems.js";
 import { QUANTITY_SCALE } from "../lib/quantity.js";
 import { DEFAULT_UNIT } from "../lib/units.js";
+import { createRouteState, POS_ROUTES, START_ROOT, startRouteState } from "./routeNames.js";
 
-export const POS_ROUTES = Object.freeze({
-  Sell: "Sell",
-  SplitPayment: "SplitPayment",
-  WhoOwesYou: "WhoOwesYou",
-  WhenWillTheyPay: "WhenWillTheyPay",
-  ALittleAtATime: "ALittleAtATime",
-  SellWithItems: "SellWithItems",
-  ReviewAndPay: "ReviewAndPay",
-  HowDoYouWantToSell: "HowDoYouWantToSell",
-  Home: "Home",
-  TodaysTransactions: "TodaysTransactions",
-  CollectPayment: "CollectPayment",
-  CollectPayPart: "CollectPayPart",
-  PaymentReceived: "PaymentReceived",
-  DebtorDetail: "DebtorDetail",
-  ManualDebtAmount: "ManualDebtAmount",
-  ManualDebtSaved: "ManualDebtSaved",
-  SaleRecorded: "SaleRecorded",
-  CreditSaved: "CreditSaved",
-  PeopleWhoOweYou: "PeopleWhoOweYou",
-  MyMoney: "MyMoney",
-  NewPerson: "NewPerson",
-  WhatDoYouSell: "WhatDoYouSell",
-  YourStarterList: "YourStarterList",
-  YourStarterListGrouped: "YourStarterListGrouped",
-  MoreCategories: "MoreCategories",
-  HowMuchIsItem: "HowMuchIsItem",
-  HowManyItem: "HowManyItem",
-  MyItems: "MyItems",
-  EditItem: "EditItem",
-  NewItem: "NewItem",
-  DeleteItem: "DeleteItem",
-  SpentMoney: "SpentMoney",
-  StockOnCredit: "StockOnCredit",
-  YouOweSuppliers: "YouOweSuppliers",
-  SettingsProfitTools: "SettingsProfitTools"
-  ,MoMoChoice: "MoMoChoice"
-  ,MoMoDirect: "MoMoDirect"
-  ,PaymentSettings: "PaymentSettings"
-  ,MoMoSetup: "MoMoSetup"
-  ,MoMoPayment: "MoMoPayment"
-  ,MoMoWaiting: "MoMoWaiting"
-  ,MoMoCode: "MoMoCode"
-  ,MoMoNotCompleted: "MoMoNotCompleted"
-  ,BackupRestore: "BackupRestore"
-  ,MyPlan: "MyPlan"
-  ,PlanPayMethod: "PlanPayMethod"
-  ,PlanPayCash: "PlanPayCash"
-  ,PlanPayMoMo: "PlanPayMoMo"
-  ,PlanPayPhone: "PlanPayPhone"
-  ,PlanPaymentResult: "PlanPaymentResult"
-  ,CustomerSignature: "CustomerSignature"
-  ,CustomerRecordView: "CustomerRecordView"
-  ,SignIn: "SignIn"
-  ,ReconnectShop: "ReconnectShop"
-  ,ForgotPin: "ForgotPin"
-  ,ChoosePin: "ChoosePin"
-  ,ConnectShop: "ConnectShop"
-  ,RecoveryCode: "RecoveryCode"
-  ,NotSent: "NotSent"
-  ,StockArrived: "StockArrived"
-  ,CountStock: "CountStock"
-  ,UploadItems: "UploadItems"
-  ,UploadStock: "UploadStock"
-  ,ItemDeliveries: "ItemDeliveries"
-  ,MoreDetails: "MoreDetails"
-  ,WhatSells: "WhatSells"
-  ,HowMyStockFared: "HowMyStockFared"
-  ,CustomersAndSellers: "CustomersAndSellers"
-  ,UndoneAndChanged: "UndoneAndChanged"
-  ,StaffAndDevices: "StaffAndDevices"
-  ,AddSalesperson: "AddSalesperson"
-  ,StaffMember: "StaffMember"
-  ,StaffPhone: "StaffPhone"
-  ,AddViewer: "AddViewer"
-  ,ViewerMember: "ViewerMember"
-  ,AddShop: "AddShop"
-  ,PriceLevels: "PriceLevels"
-  ,PriceLevel: "PriceLevel"
-  ,Customers: "Customers"
-});
+export { createRouteState, POS_ROUTES, START_ROOT, startRouteState };
 
 export const POS_LINKS = Object.freeze([
   { from: "HowDoYouWantToSell", action: "continue", to: "Home" },
@@ -396,19 +317,6 @@ export function backToSignInState(state, params = {}) {
 // said why). Always given, so an older line kept in the history entry never comes back.
 export function recoveryDoneParams({ phone, failure = null }) {
   return { phone, failure, notice: null };
-}
-
-export function createRouteState(route = POS_ROUTES.Home, params = {}) {
-  return { current: route, params, history: [] };
-}
-
-// layout_v2 point 2: the app opens on Sell, and every place that went "to the start" goes there: 20 when
-// the shop has a sellable item, otherwise 15. Which one is not known here (it is a database read), so the
-// start is Sell with startRoot: PosApp reads the shop and replaces it with 20 or 15 (resolveStart).
-export const START_ROOT = "startRoot";
-
-export function startRouteState(params = {}) {
-  return createRouteState(POS_ROUTES.Sell, { ...params, [START_ROOT]: true });
 }
 
 export function pushRoute(state, route, params = {}) {
