@@ -50,7 +50,7 @@ test("the owner returns two of six of a cash sale and undoes it: stock, Home and
     await press(app, "[data-return-done]");
     await sees(app, "[data-return-items]");
     await waitFor(async () => !(await has(app, "[data-sale-undo]")), "Undo this sale to go");
-    // Home and My money have no line for a return yet (returns-design.md, REPORTS and S2): only the stock tells.
+    // What Home and My money say of it: returnsFiguresEdge.
     assert.equal(await onHand(app), 6000);
   });
 });

@@ -1,6 +1,7 @@
 // A server inside the page for the owner who may only look (Edge tests): it signs him in, lists his shops and gives their
 // records page by page, so his shops load as they do on a phone. What it does can be changed while the app runs
 // (window.__server.set) and is kept over a reload (localStorage).
+import { returnRecord, returnUndoRecord } from "../../src/pos/returns/returnRecord.js";
 import { toWire } from "../../src/sync/wire.js";
 import { refresh, setApiUrl, setAuthFetch } from "../../src/sync/auth.js";
 import { debt, openingCredit, person, product, sale, saleLine, saleReversal, stockEvent } from "./builders.js";
@@ -67,6 +68,18 @@ function recordsOf(shop, { at, items, big, costless, empty, cost: costOfOne, man
     // One of every row Undone and changed makes from records, and a stock expense whose lines have no price.
     const money = (n, type, fields, minutes) => ["transactions", kept({ id: idOf(shop, 8, n), type, customerId: who.id, customer_name: LONG_PERSON, payment_method: "cash", items_json: "[]", note: "", ...fields }, minutes)];
     const stock = (n, productIndex, quantity, fields, minutes) => ["stockEvents", kept({ ...stockEvent({ id: idOf(shop, 9, n), productId: products[productIndex].id, quantity }), ...fields }, minutes)];
+    // Two of one sale came back, one after the other; the second return was undone.
+    const sold = kept(sale({
+      id: idOf(shop, 8, 10), amountPesewas: 246_913_400, customerId: who.id, customer_name: LONG_PERSON, receipt_no: "2612-00042",
+      items_json: JSON.stringify([saleLine({ productId: products[3].id, name: LONG_ITEM, quantity: 2, unitPricePesewas: 123_456_700, cost }, { saved: true })])
+    }), 31);
+    const back = (n, minutes) => kept({
+      id: idOf(shop, 8, n),
+      ...returnRecord({ sale: sold, paidBackPesewas: 123_456_700, paidBackMethod: "cash", lines: [{ lineIndex: 0, productId: products[3].id, quantityMilli: 1_000, refundPesewas: 123_456_700, destination: "shelf" }] })
+    }, minutes);
+    const undone = back(12, 12);
+    events.push(["transactions", sold], ["transactions", back(11, 12.5)], ["transactions", undone],
+      ["transactions", kept({ id: idOf(shop, 8, 13), ...returnUndoRecord({ returned: undone }) }, 1)]);
     events.push(
       money(0, "income_reversal", { collectionType: "debt_collection_reversal", reversalOfCollectionId: idOf(shop, 8, 90), amountPesewas: 123_456_700, total_amount: 123_456_700 }, 3),
       money(1, "debt_adjustment", { debtId: owed.id, previousBalancePesewas: 123_456_700, newBalancePesewas: 123_400_000, deltaPesewas: 0, signedAmountPesewas: 0, amountPesewas: 0, total_amount: 0, reasonCode: "wrong_amount", reasonNote: "" }, 6),

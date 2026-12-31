@@ -19,7 +19,7 @@ const CASES = {
   sixty: { shops: 1, empty: true, changeRows: 60 }
 };
 const COSTS = ["deliveryCorrected-cost", "cost"];
-const EACH = ["profitOn", "paymentUndone", "profitOff", "saleUndone", "saleUndone", "debtCorrected", "deliveryCorrected", "deliveryRemoved", "deliveryCorrected-cost", "stockCounted", "restored", "customerDeleted", "itemDeleted", "cost", "price", "price", "price"];
+const EACH = ["returnUndone", "profitOn", "paymentUndone", "profitOff", "saleUndone", "saleUndone", "debtCorrected", "deliveryCorrected", "deliveryRemoved", "deliveryCorrected-cost", "stockCounted", "itemsReturned", "itemsReturned", "restored", "customerDeleted", "itemDeleted", "cost", "price", "price", "price"];
 export const expectedKinds = (profit) => EACH.filter((kind) => profit || !COSTS.includes(kind)).map((kind) => kind.replace("-cost", ""));
 
 export const PAGE = `(() => {
@@ -98,6 +98,12 @@ export async function changesAtSizes(sizes) {
           const all = await app.evaluate(PAGE);
           assert.deepEqual(all.kinds, kinds, where);
           assert.deepEqual([all.outside, all.over, all.small, await layoutOf(app)], [[], [], [], GOOD_LAYOUT], `${where}, all`);
+          if (each) {
+            const returns = await app.evaluate(`[...document.querySelectorAll('[data-change-row="itemsReturned"], [data-change-row="returnUndone"]')].map((row) => row.innerText.replace(/\\s+/g, " "))`);
+            assert.equal(returns.length, 3, where);
+            for (const text of returns) for (const part of [/Items returned|Return undone/, /1 × Bridgestone/,/Receipt no\. 2612-00042 · Nana Akosua/, /Returned ₵1,234,567\.00/, /Refunds ₵1,234,567\.00/, /Kofi Asante/]) assert.match(text, part, where);
+            assert.equal(await app.evaluate(`!!document.querySelector("[data-return-items], [data-return-undo]")`), false, `${where}: no button of returns`);
+          }
           if (each && !profit) assert.doesNotMatch(all.text, /₵98[78]\.00|Cost changed/, `${where}: no cost`);
           if (each && profit) assert.match(all.text, /₵987\.00 →₵988\.00/, `${where}: the cost before and after`);
           await picture(app, `${file}-end`, { end: true });
