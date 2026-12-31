@@ -40,9 +40,8 @@ test("a return goes out as the contract's, with the amount every other record ha
   assert.equal(wire.type, "transaction");
   assert.equal(wire.createdAt, RETURN.createdAt);
   assert.equal(wire.reversalOf, null);
-  const { amountPesewas, ...rest } = wire.payload;
-  assert.deepEqual(rest, payload);
-  assert.equal(amountPesewas, 1200, "off the debt and paid back together");
+  assert.deepEqual(wire.payload, payload);
+  assert.equal(wire.payload.amountPesewas, 1200, "off the debt and paid back together");
 });
 
 test("an undo carries the return and the sale, nothing else", async () => {
