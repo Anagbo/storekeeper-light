@@ -14,6 +14,8 @@ import { ScreenHeader } from "./ScreenHeader.jsx";
 import { StripCard, StripTable } from "./Strips.jsx";
 import { posText as t } from "./i18n.js";
 import { displayName } from "../lib/displayName.js";
+import { useCan } from "../sync/role.js";
+import { useLazyPart } from "./lazyScreens.jsx";
 import InvoiceButton from "./invoice/InvoiceButton.jsx";
 import { getSaleReceiptDetails } from "./saleReceipt.js";
 import PdfReceiptButton from "./invoice/PdfReceiptButton.jsx";
@@ -65,7 +67,8 @@ function SaleSaved({ onDone }) {
 // uses the current shop name, as today. Only a cash sale, a merchant-confirmed MoMo sale or a Cash + MoMo split
 // (isViewableSale): everything 30 shows for them is in the record. Send receipt and Copy as on 30; no New sale;
 // Done returns to where it was opened (onDone: Back). An undone cash sale is read as undone before anything shows.
-export function SaleRecordedView({ saleId, shopName, onDone }) {
+// onReturn: Return items (2.5.0), for a person who may record returns; the button and its rules are in the returns group.
+export function SaleRecordedView({ saleId, shopName, onDone, onReturn }) {
   const [state, setState] = useState({ status: "loading", transaction: null, undone: false });
   useEffect(() => {
     let live = true;
@@ -84,7 +87,7 @@ export function SaleRecordedView({ saleId, shopName, onDone }) {
   }, [saleId]);
   if (state.status === "loading") return <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>;
   if (!state.transaction) return <SaleSaved onDone={onDone} />;
-  return <SaleRecorded viewMode knownUndone={state.undone} transaction={state.transaction} shopName={shopName} onDone={onDone} />;
+  return <SaleRecorded viewMode knownUndone={state.undone} transaction={state.transaction} shopName={shopName} onDone={onDone} onReturn={onReturn} />;
 }
 
 // rules_global.undo_cash_sale points 3, 6 and 7: Undo of a cash sale on 30, the owner only. Straight after the sale
@@ -116,8 +119,9 @@ function UndoSale({ undo, viewMode, wide }) {
   );
 }
 
-export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale, viewMode = false, knownUndone = false }) {
+export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale, onReturn, viewMode = false, knownUndone = false }) {
   const undo = useSaleUndo(transaction, viewMode ? "details" : "strip", knownUndone);
+  const ReturnGate = useLazyPart("returns", "ReturnGate", useCan("record_returns") && Boolean(onReturn) && !undo.undone);
   const receipt = useMemo(() => readReceipt(transaction, shopName, creditResult?.totalDebtPesewas), [transaction, shopName, creditResult?.totalDebtPesewas]);
   // A customer with a valid saved number (a sale with a part owed) is messaged directly; else the share sheet.
   const actions = useReceiptActions(receipt?.receiptText ?? "", toInternationalPhone(creditResult?.phone ?? transaction?.customer_phone) ?? "");
@@ -159,6 +163,30 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
   const invoice = <InvoiceButton saleId={transaction.id} invoiceNo={transaction.invoice_no} fullWidth={!wide} className="self-center" />;
   // rules_global.pdf_receipt: with Send receipt and Copy receipt, after them.
   const pdf = receiptsOn && <PdfReceiptButton sale={receipt.pdfFields} />;
+
+  // Return items is the main button of an earlier sale: last on the phone; on wide the last of the footer's one row, after
+  // Send receipt and Copy receipt, with the others in a row above it.
+  const wideWithReturn = (returnItems) => (
+    <>
+      <div data-button-row="" className="justify-end!">
+        {pdf}
+        {invoice}
+        <PosSecondaryButton type="button" onClick={onDone}>{t("saleRecorded.done")}</PosSecondaryButton>
+      </div>
+      <PosActionBar
+        grid
+        secondary={receiptsOn && <>
+          <SendReceiptButton look="other" onClick={() => void actions.send()} />
+          <CopyReceiptButton look="other" onClick={() => void actions.copy()} copied={actions.copied} />
+        </>}
+        reason={receiptsOn && <><ReceiptOfflineLine online={actions.online} /><ReceiptFailedLine failed={actions.failed} /></>}
+      >
+        {returnItems}
+      </PosActionBar>
+    </>
+  );
+  // The buttons with Return items, or without it (null).
+  const withReturn = (draw) => (ReturnGate ? <ReturnGate saleId={transaction.id} onReturn={onReturn}>{draw}</ReturnGate> : draw(null));
 
   return (
     // Phone, a sale just made: New sale is pinned (PosResultBar). The Details view of an earlier sale has none.
@@ -248,7 +276,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
       {/* Wide D11 on the WIDE BUTTON GRID: Send, Copy and Invoice in one row with the offline line under it, then the
           action bar with Done and New sale (main), centred in the same columns; the same buttons as the phone. Without
           the receipts flag Invoice stands in the footer's row, never alone. */}
-      {wide ? (
+      {withReturn((returnItems) => (wide ? (returnItems ? wideWithReturn(returnItems) :
         <>
           {receiptsOn && (
             <ReceiptPair
@@ -287,6 +315,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
         <PosSecondaryButton type="button" className="h-14! w-full" onClick={onDone}>
           {t("saleRecorded.done")}
         </PosSecondaryButton>
+        {returnItems}
       </div>
       {/* View mode (V2-4): no New sale, the next sale is already open on Sell. */}
       {!viewMode && (
@@ -296,7 +325,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
           </PosPrimaryButton>
         </PosResultBar>
       )}
-      </>}
+      </>))}
     </PosPage>
   );
 }

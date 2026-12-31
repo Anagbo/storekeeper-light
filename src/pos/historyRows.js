@@ -41,6 +41,8 @@ export function formatHistoryRowTimestamp(timestamp) {
 }
 
 export const CREDIT_ROW_TYPES = new Set(["credit", "addon", "manual_debt"]);
+// Those that are a sale, wholly or partly on credit: a debt added by hand is none.
+export const SALE_ROW_TYPES = new Set(["credit", "addon"]);
 
 // The "Time" value on a What happened card (wiring "What happened cards", decision (1), 16 Nov 2026):
 // "Today HH:mm" for today, otherwise "dd/mm/yyyy HH:mm" (formatDate then formatTime). A debt entered

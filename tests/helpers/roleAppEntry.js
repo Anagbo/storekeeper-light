@@ -19,6 +19,7 @@ export * as stock from "../../src/db/stock.js";
 export * as stockBatches from "../../src/db/stockBatches.js";
 export * as suppliers from "../../src/db/suppliers.js";
 export * as sales from "../../src/db/sales.js";
+export * as returns from "../../src/db/returns.js";
 export * as debts from "../../src/db/debts.js";
 export * as debtLedger from "../../src/db/debtLedger.js";
 export * as customers from "../../src/db/customers.js";

@@ -3,7 +3,7 @@ import { CREDIT_ROW_TYPES, correctionReason, paidPartLines, rowReason, rowTime }
 import { posText as t } from "./i18n.js";
 import { EventDetail, KeyValueRows } from "./KeyValueRows.jsx";
 import SignedTag from "./SignedTag.jsx";
-import { SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
+import { SECONDARY_FILL, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
 
 export { EventDetail, KeyValueRows };
 
@@ -17,13 +17,14 @@ export { EventDetail, KeyValueRows };
 
 // 16b b: on the grey page the card has the soft tile's 1px #E2E8F0 hairline; on a white card (the wide
 // detail pane, onWhite) and as the dashed corrected card it keeps only the fill.
-function Card({ kind, dashed = false, onWhite = false, rowProps, children }) {
+// tappable: the button inside it has the look and the padding.
+function Card({ kind, dashed = false, onWhite = false, tappable = false, rowProps, children }) {
   const look = dashed ? `${SOFT_TILE_FILL} border-2 border-dashed border-edge-strong` : onWhite ? SOFT_TILE_FILL : SOFT_TILE;
   return (
     <li
       data-record-row={kind}
       {...rowProps}
-      className={`flex min-w-0 flex-col gap-1.5 ${look} px-3.5 py-2.5`}
+      className={`flex min-w-0 flex-col gap-1.5 ${tappable ? "" : `${look} px-3.5 py-2.5`}`}
     >
       {children}
     </li>
@@ -49,7 +50,9 @@ function Details({ children }) {
 // `invoiceAction`: 29/43 "Invoice" of a credit sale (rules_global.invoice), last on the card. None on 73, which
 // the customer looks at.
 // The Paid amount has no "+" on any screen (decision (4), 16 Nov 2026: the title says Paid).
-export default function EventRows({ event, creditTitle, signatureAction = null, invoiceAction = null, onWhite = false }) {
+// `onOpen`: 29/43, a sale on credit opens 30 in its credit view (2.5.0): the lines of the card are one button with the
+// tappable look of a row of 24; Get signature and Invoice stay under it, buttons of their own. None on 73.
+export default function EventRows({ event, creditTitle, signatureAction = null, invoiceAction = null, onWhite = false, onOpen = null }) {
   if (event.type === "payment") {
     return (
       <Card kind="paid" onWhite={onWhite}>
@@ -77,8 +80,8 @@ export default function EventRows({ event, creditTitle, signatureAction = null, 
     );
   }
   if (CREDIT_ROW_TYPES.has(event.type)) {
-    return (
-      <Card kind="credit" onWhite={onWhite} rowProps={{ "data-credit-row": "" }}>
+    const lines = (
+      <>
         <TitleRow title={creditTitle} amount={formatGhs(event.amountPesewas)} amountClass="text-[#0F172A]" />
         <Details>
           <EventDetail label={t("event.time")} name="time" valueProps={{ "data-when": "" }}>{rowTime(event)}</EventDetail>
@@ -92,6 +95,16 @@ export default function EventRows({ event, creditTitle, signatureAction = null, 
             </EventDetail>
           )}
         </Details>
+      </>
+    );
+    return (
+      <Card kind="credit" onWhite={onWhite} tappable={Boolean(onOpen)} rowProps={{ "data-credit-row": "" }}>
+        {onOpen
+          ? <button type="button" data-credit-open="" onClick={onOpen} className={`flex min-h-14 w-full min-w-0 rounded-[18px] ${SECONDARY_FILL} px-[13px] py-[9px] text-left text-[#0F172A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
+              {/* A box of its own inside the button, as on 24 (TransactionRow.jsx). */}
+              <div className="flex w-full min-w-0 flex-col gap-1.5">{lines}</div>
+            </button>
+          : lines}
         {signatureAction && <div data-signature-action="" className="pt-1">{signatureAction}</div>}
         {invoiceAction}
       </Card>

@@ -169,6 +169,8 @@ const CustomerSignature = lazyScreen("credit", "CustomerSignature");
 const InstallmentSplitPayment = lazyScreen("credit", "InstallmentSplitPayment");
 const TodaysTransactions = lazyScreen("records", "TodaysTransactions");
 const NotSent = lazyScreen("records", "NotSent");
+const CreditSaleView = lazyScreen("returns", "CreditSaleView");
+const ReturnScreens = lazyScreen("returns", "ReturnScreens");
 const SignIn = lazyScreen("signIn", "SignIn");
 const ForgotPin = lazyScreen("signIn", "ForgotPin");
 const ChoosePin = lazyScreen("signIn", "ChoosePin");
@@ -707,6 +709,11 @@ export default function PosApp() {
 
   function navigateBack() {
     backFromScreen(backRoute);
+  }
+
+  // Return items on the sale that is showing (30 in view mode, or its credit view).
+  function openReturn() {
+    navigate(POS_ROUTES.SaleRecorded, { viewSaleId: routeRef.current.params.viewSaleId, returning: true });
   }
 
   // Signed in (74, 78) or Done on 76: back to the screen that opened the sign-in screens, or Home.
@@ -1322,9 +1329,15 @@ export default function PosApp() {
         onSaveSale={saveSplitSale}
       />
     </>
+  ) : route === POS_ROUTES.SaleRecorded && routeState.params.returning ? (
+    // Return items (2.5.0), pushed on the sale it returns: Back and Done go back to that sale.
+    <ReturnScreens key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} onBack={navigateBack} />
   ) : route === POS_ROUTES.SaleRecorded && routeState.params.viewSaleId ? (
     // layout_v2 points 9 and 11: 30 in view mode, pushed on Sell (the strip's Details) or 24 (a row); Done is Back.
-    <SaleRecordedView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} onDone={navigateBack} />
+    // viewCredit: a credit sale, pushed on the customer's page (29/43).
+    routeState.params.viewCredit
+      ? <CreditSaleView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} onBack={navigateBack} onReturn={openReturn} />
+      : <SaleRecordedView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} onDone={navigateBack} onReturn={openReturn} />
   ) : route === POS_ROUTES.SaleRecorded ? (
     <SaleRecorded
       creditResult={routeState.params.creditResult}

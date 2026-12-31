@@ -56,7 +56,7 @@ test("every script and style of the build is in the offline list of every phone;
   const files = await theBuild();
   const everyPhone = new Set(workerList(files.get("/sw.js").toString("utf8")).filter(({ onDemand }) => !onDemand).map(({ url }) => `/${url}`));
   const code = [...files.keys()].filter((path) => /^\/assets\/.+\.(js|css)$/.test(path));
-  for (const chunk of ["peopleGroup", "CreditScreens", "settingsGroup", "creditGroup", "saleGroup", "pbkdf2Js", "MoMoRequestScreens", "AccessLost", "ShopSwitcher", "LocalRecordsQuestion", "PlannedScreen", "i18n"]) assert.ok(code.some((path) => basename(path).startsWith(`${chunk}-`)), `${chunk} is a file of its own`);
+  for (const chunk of ["peopleGroup", "CreditScreens", "settingsGroup", "creditGroup", "saleGroup", "pbkdf2Js", "MoMoRequestScreens", "AccessLost", "ShopSwitcher", "LocalRecordsQuestion", "PlannedScreen", "returnsGroup", "i18n"]) assert.ok(code.some((path) => basename(path).startsWith(`${chunk}-`)), `${chunk} is a file of its own`);
   assert.deepEqual(code.filter((path) => !everyPhone.has(path) && !LIBRARY.test(basename(path))), [], "not kept on the phone");
 });
 

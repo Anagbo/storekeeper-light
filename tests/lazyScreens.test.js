@@ -149,7 +149,7 @@ test("one list of lazy files: PosApp imports none of their screens, and names no
   const groups = [...read("lazyScreens.jsx").matchAll(/import\("\.\/(\w+\.jsx?)"\)/g)].map(([, file]) => file);
   assert.ok(groups.length > 0);
   for (const file of groups) {
-    const screens = file.endsWith(".js") ? [...read(file).matchAll(/from "\.\/(\w+)\.jsx"/g)].map(([, name]) => name) : [file.replace(".jsx", "")];
+    const screens = file.endsWith(".js") ? [...read(file).matchAll(/from "\.\/([\w/]+)\.jsx"/g)].map(([, name]) => name) : [file.replace(".jsx", "")];
     assert.ok(screens.length > 0, file);
     for (const name of screens) assert.doesNotMatch(app, new RegExp(`from "\\./${name}\\.jsx"`), `${name} comes with the first load`);
   }

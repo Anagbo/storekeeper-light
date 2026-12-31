@@ -20,6 +20,8 @@ export const screenLoaders = {
   people: () => import("./peopleGroup.js"),
   credit: () => import("./creditGroup.js"),
   records: () => import("./recordsGroup.js"),
+  // Returning goods of a sale (2.5.0): the button on 30, a credit sale opened from the customer's page, the three screens.
+  returns: () => import("./returnsGroup.js"),
   // The owner who may only look: his Home, the shop dropdown of his other pages, and the loading of his shops.
   viewer: () => import("./viewerGroup.js"),
   signIn: () => import("./signInGroup.js"),

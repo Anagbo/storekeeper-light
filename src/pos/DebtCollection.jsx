@@ -47,7 +47,7 @@ import { DueTag } from "./PartyCard.jsx";
 import { fieldErrorProps, useFormErrors } from "./formErrors.js";
 import { useCan } from "../sync/role.js";
 import MoneyField from "./MoneyField.jsx";
-import { formatHistoryRowTimestamp, groupCollectionHistory } from "./historyRows.js";
+import { formatHistoryRowTimestamp, groupCollectionHistory, SALE_ROW_TYPES } from "./historyRows.js";
 import { fittedAmountSize, SECONDARY_DISABLED, SECONDARY_TINT, SHEET_EDGE, SOFT_TILE, SOFT_TILE_DIVIDERS, SOFT_TILE_FILL } from "./softTile.js";
 
 // rules_global.visual_system (run 3): the action buttons keep their 2px frame, transparent, so every button keeps
@@ -1284,6 +1284,7 @@ export function DebtorDetail({ params, onBack, onNavigate, onCollect, onSaveCust
                     <EventRows
                       key={event.id}
                       event={event}
+                      onOpen={SALE_ROW_TYPES.has(event.type) && event.transactionId ? () => onNavigate("SaleRecorded", { viewSaleId: event.transactionId, viewCredit: true }) : null}
                       onWhite={embedded}
                       creditTitle={event.type === "addon" ? t("collect.creditAdded") : t("collect.creditTaken")}
                       signatureAction={grid ? null : signature}
