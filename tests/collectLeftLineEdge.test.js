@@ -25,7 +25,7 @@ test("25 Due now line reads '41 payments left after this' on one line at 340, 36
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     for (const width of [340, 360, 393]) {
       await app.open("plan", width, 800);
-      await app.click("Owed|owe");
+      await app.tab("Owed");
       await app.click("^Collect from Amos");
       const line = await waitFor(() => app.evaluate(LINE), `${width}: the Due now line`);
       assert.match(line.text, /^\d+ payments left after this$/, `${width}: wording`);

@@ -81,7 +81,7 @@ test("(a) the sidebar in its worst state: every row and the status are inside th
       const at = `${width}x${height}`;
       const frame = await app.evaluate(FRAME);
       const names = frame.controls.map(({ name }) => name).join(" | ");
-      for (const row of [/Home/, /Sell/, /Owed/, /Today’s transactions/, /My money/, /More details/, /Items/, /Customers/, /Settings/, /Lock/, /Not sent/, /Sign out/]) assert.match(names, row, `${at}: the row is there`);
+      for (const row of [/Home/, /Sell/, /Debtors/, /Today’s transactions/, /My money/, /More details/, /Items/, /Customers/, /Settings/, /Lock/, /Not sent/, /Sign out/]) assert.match(names, row, `${at}: the row is there`);
       assert.ok(frame.status.length > 0, `${at}: the status is there`);
       for (const part of [...frame.controls, ...frame.status]) {
         assert.ok(part.top >= -0.5 && part.bottom <= frame.window + 0.5, `${at}: ${part.name} is inside the window (${part.top} to ${part.bottom} of ${frame.window})`);

@@ -752,7 +752,7 @@ const RECORDS_AND_MONEY = [
   { n: "40", name: "edit-item", shops: DATA, go: async (on) => { await items(on); await on.tap("^Bread"); } },
   { n: "41", name: "new-item", shops: BOTH, go: async (on) => { await items(on); await on.tap("New item$"); } },
   { n: "42", name: "delete-item", shops: DATA, go: async (on) => { await items(on); await on.steps(["^Bread", "^Delete item$"]); } },
-  { n: "00", name: "leave-question", shops: DATA, go: async (on) => { await items(on); await on.tap("^Bread"); await on.type("Bread 2", "main input[maxlength='80'], main form input"); if (on.phone) await on.app.evaluate("history.back(), true"); else await on.tap("^Owed$"); on.path.push("leave"); }, see: `document.querySelector("[aria-labelledby=leave-draft-question]")` },
+  { n: "00", name: "leave-question", shops: DATA, go: async (on) => { await items(on); await on.tap("^Bread"); await on.type("Bread 2", "main input[maxlength='80'], main form input"); if (on.phone) await on.app.evaluate("history.back(), true"); else await on.tap("^Debtors$"); on.path.push("leave"); }, see: `document.querySelector("[aria-labelledby=leave-draft-question]")` },
   { n: "36", name: "starter-list-from-items", shops: BOTH, go: async (on) => { await items(on); await on.tap("starter list$"); } },
   { n: "80", name: "stock-arrived", shops: DATA, go: async (on) => { await items(on); await on.tap("^Stock arrived$"); }, see: title("/Stock arrived/") },
   { n: "80", name: "stock-arrived-one-line", shops: DATA, go: async (on) => { await items(on); await on.steps(["^Stock arrived$", "^Sugar"]); }, see: `document.querySelector("[data-stock-line]")` },

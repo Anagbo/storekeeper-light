@@ -341,7 +341,8 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
           await sleep(150);
         }
         if (!(await evaluate(`!!document.querySelector("[data-tab-bar]")`))) {
-          await app.click(`^${name === "Money" ? "My money" : name}$`);
+          // The place is Owed for the tests; its row says Debtors (renamed by the owner, 31 Dec 2026).
+          await app.click(`^${{ Money: "My money", Owed: "Debtors" }[name] ?? name}$`);
           await sleep(150);
           return;
         }
@@ -381,6 +382,8 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
         if (step === "sell:amount") await app.sellByAmount();
         else if (step === "menu:open") await app.openMenu();
         else if (step.startsWith("tab:")) await app.tab(step.slice(4));
+        // The steps of the tests written before the tab was renamed Debtors: the same place, by its slot or its row.
+        else if (step === "^Owed$" || step === "Owed|owe") await app.tab("Owed");
         else if (OLD_SELL_TILES[step] && await onKeypad()) {
           await app.click("^Next · ");
           await sleep(150);

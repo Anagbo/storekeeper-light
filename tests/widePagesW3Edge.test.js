@@ -231,7 +231,7 @@ test("an empty shop at 1280 and 1024: Items, Owed, Today’s transactions and Yo
   await withEdgeApp({ seeds, startUp: true }, async (app) => {
     for (const width of [1280, 1024]) {
       await open(app, "empty", width);
-      for (const [row, ready] of [["^Items$", "[data-items-none]"], ["^Owed$", "[data-owed-columns]"], ["^Today’s transactions$", "[data-today-date]"]]) {
+      for (const [row, ready] of [["^Items$", "[data-items-none]"], ["^Debtors$", "[data-owed-columns]"], ["^Today’s transactions$", "[data-today-date]"]]) {
         await app.click(row);
         await waitFor(() => app.evaluate(`!!document.querySelector(${JSON.stringify(ready)}) && ${HINT_LINES}.length > 0`), `${width}: ${row}`);
         await settle(app);

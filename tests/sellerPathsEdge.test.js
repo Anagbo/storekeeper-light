@@ -132,7 +132,7 @@ test("shared phone: MoMo, Owe and a debt payment each ask who is selling, at 360
       await click("^Sell$");
       await nobody();
       const beforeCollect = await records(app);
-      await click("^(Owed|People who owe you)");
+      await click("^Debtors$");
       await click("Ama Mensah");
       await click("^(Collect|Receive)");
       await see(/Collect from Ama Mensah/i, "25");

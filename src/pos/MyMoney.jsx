@@ -439,7 +439,7 @@ export default function MyMoney({
               <MoneySection heading={t("nav.money")}>{heroEl}{shopRowsEl}{uncountedEl}{moneySpentCard}{wentEl}{shouldCard}</MoneySection>
               <MoneySection heading={t("money.sectionSales")}>{moneyInCard}{soldEl}{sellersEl}</MoneySection>
               <MoneySection heading={t("money.sectionProfit")}>{profitEl}</MoneySection>
-              <MoneySection heading={t("nav.owed")}>{tilesEl}</MoneySection>
+              <MoneySection heading={t("credit.owed")}>{tilesEl}</MoneySection>
               {allShopsChartsEl}
               {detailsSheet}
             </>

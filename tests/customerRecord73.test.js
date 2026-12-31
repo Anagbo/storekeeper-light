@@ -128,7 +128,7 @@ test("Hide amounts never hides 73: it is about one person", async () => {
 test("29 opens 73 with Show {Name} the record; Back returns to 29 and Back to shop goes to Sell (layout_v2 point 12)", async () => {
   const app = await openPosApp();
   after(() => app.restoreConsole());
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/^Kofi/);
   assert.equal(app.route, "DebtorDetail");
   const show = app.button("Show Kofi the record");
@@ -140,7 +140,7 @@ test("29 opens 73 with Show {Name} the record; Back returns to 29 and Back to sh
   assert.equal([...walk(app.view.tree)].some((node) => node.props?.["aria-label"] === "Open menu"), false, "no Menu on 73");
   await app.tap("Back to shop");
   app.expectAtStart("Back to shop on 73 goes to Sell");
-  await app.tap(/^Owed$/);
+  await app.tab("Owed");
   await app.tap(/^Kofi/);
   await app.tap("Show Kofi the record");
   await app.tap("Back");

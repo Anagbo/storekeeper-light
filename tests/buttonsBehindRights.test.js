@@ -134,10 +134,11 @@ test("the person who may only look: Call stays on a debtor and in Owed, and noth
   // His own Home (ViewerHome.jsx) names nobody who owes: Owed by its tab.
   await app.toHome();
   assert.equal(shows(/^Call|Collect|WhatsApp|remind|Sell/i), false, names().join(" | "));
-  for (const go of [() => app.tap("Owed"), () => goTo(app, "DebtorDetail", debtorAma)]) {
+  for (const go of [() => app.tap("Debtors"), () => goTo(app, "DebtorDetail", debtorAma)]) {
     await go();
     assert.ok(shows(/^Call/), names().join(" | "));
-    assert.equal(shows(/Collect|WhatsApp|remind|contact|signature|Sell/i), false, names().join(" | "));
+    // The card of a sale opens the sale (returns, run 2) and says "Signature, Not signed": a fact, not the button.
+    assert.equal(shows(/Collect|WhatsApp|remind|contact|Get signature|Sell/i), false, names().join(" | "));
     assert.deepEqual([...walk(app.view.tree)].filter((node) => node.type === "button" && node.props.disabled).map(textOf), []);
   }
   await goTo(app, "MyItems");

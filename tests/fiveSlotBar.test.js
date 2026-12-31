@@ -68,7 +68,7 @@ test("five slots in this order: Home, Items, Sell, Owed, Money; Home and Items l
   assert.deepEqual(slots(app), ["Home", "MyItems", "Sell", "PeopleWhoOweYou", "MyMoney"]);
   assert.deepEqual(sides(app), { left: ["Home", "MyItems"], right: ["PeopleWhoOweYou", "MyMoney"] });
   const words = [...walk(app.tabBar())].filter((node) => node.type === "button").map((node) => textOf(node).trim());
-  assert.deepEqual(words, ["Home", "Items", "Sell", "Owed", "Money"], "each slot's word is always there");
+  assert.deepEqual(words, ["Home", "Items", "Sell", "Debtors", "Money"], "each slot's word is always there");
 });
 
 test("a slot shows only if can() allows its root: Money needs view_reports, Items view_items, Owed view_owed; Home and Sell always", async () => {

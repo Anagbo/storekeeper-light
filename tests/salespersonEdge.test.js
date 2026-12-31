@@ -37,7 +37,7 @@ test("salesperson in the browser: the Menu and Home", { skip: !browser && "no br
         await waitFor(() => app.evaluate("!!document.querySelector('[data-account-sheet] button[data-account-row]')"), "the account sheet");
         assert.deepEqual(await app.evaluate(`[...document.querySelectorAll("[data-account-sheet] button[data-account-row]")].map((b) => b.getAttribute("data-account-row"))`), ["Customers", "SettingsProfitTools", "sign-in"], `${width}: the account sheet`);
       } else {
-        assert.deepEqual(await rows(app, "[data-side-row]"), ["Home", "Sell", "Owed", "Today’s transactions", "Items", "Customers", "Settings"]);
+        assert.deepEqual(await rows(app, "[data-side-row]"), ["Home", "Sell", "Debtors", "Today’s transactions", "Items", "Customers", "Settings"]);
       }
     }
     for (const [width, height] of [[360, 740], [1280, 800]]) {

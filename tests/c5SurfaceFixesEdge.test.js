@@ -64,7 +64,7 @@ test("D3, 73 Show the record at 360 and 1280", { skip, timeout: 300_000 }, async
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
     for (const [width, height] of [[360, 780], [1280, 800]]) {
       await app.open("record", width, height);
-      await app.click("^Owed");
+      await app.tab("Owed");
       if (width < 768) await app.click("^Open Amoto’s details$");
       await app.click("^Show Amoto the record$");
       const m = await waitFor(() => app.evaluate(MEASURE("[data-record-notice]")), `${width}: 73 opens`, 30_000);
@@ -78,7 +78,7 @@ test("73 Back to shop has its 3px border and rounded corners at 360 and 1280", {
   await withEdgeApp({ seeds: SEEDS, env: {} }, async (app) => {
     for (const [width, height] of [[360, 780], [1280, 800]]) {
       await app.open("record", width, height);
-      await app.click("^Owed");
+      await app.tab("Owed");
       if (width < 768) await app.click("^Open Amoto’s details$");
       await app.click("^Show Amoto the record$");
       await waitFor(() => app.evaluate(MEASURE("[data-record-notice]")), `${width}: 73 opens`, 30_000);
