@@ -38,7 +38,10 @@ export function returnRecord({ sale, lines, offDebtPesewas = 0, paidBackPesewas 
     offDebtPesewas,
     paidBackPesewas,
     ...(paidBackPesewas > 0 && { paidBackMethod }),
-    ...(offDebtPesewas > 0 && { customerId: sale.customerId, debtId: sale.debtId }),
+    // The person of the sale always, also when all of it is paid back: their balance needs every return of the sale
+    // to know how much of a later one still counts. The debt only when something comes off it.
+    ...(sale.customerId && { customerId: sale.customerId }),
+    ...(offDebtPesewas > 0 && { debtId: sale.debtId }),
     signedAmountPesewas: offDebtPesewas ? -offDebtPesewas : 0,
     createdAt: now
   };

@@ -18,15 +18,15 @@ const dayNumber = (day) => {
 const bandOf = (day, today) => (BANDS.find(({ from }) => dayNumber(today) - dayNumber(day) >= from) ?? BANDS.at(-1)).id;
 
 // The day a credit was taken: Taken on, else the day it was saved. "" when the record has neither.
-function dayOf(record) {
+export function dayOf(record) {
   if (isValidDateString(record.takenOn)) return record.takenOn;
   const saved = new Date(record.createdAt ?? NaN);
   return Number.isFinite(saved.getTime()) ? localDateString(saved) : "";
 }
 
 // What adds to a debt. An undone payment raises the balance too, but it is no new credit: the old credit is
-// owed again.
-const isAddition = (record) => hasSignedAmount(record) && record.signedAmountPesewas > 0 && record.type !== "income_reversal";
+// owed again. (With dayOf also what a return asks: src/pos/returns/returnRules.js.)
+export const isAddition = (record) => hasSignedAmount(record) && record.signedAmountPesewas > 0 && record.type !== "income_reversal";
 
 function add(total, pesewas) {
   const sum = total + pesewas;

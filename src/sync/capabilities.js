@@ -16,7 +16,7 @@ export const CAPABILITIES = Object.freeze([
 
 // What a salesperson could do before capabilities, and the invoice of a credit sale: also what an older
 // reply's role means. record_returns (2.5.0) too, but the app offers it only while the shop's switch is on
-// (pos/useReturnsSettings.js); undoing a return is the owner's.
+// (pos/returns/useReturnsSettings.js); undoing a return is the owner's.
 export const SALESPERSON_CAPABILITIES = Object.freeze([
   "sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices",
   "record_returns"
