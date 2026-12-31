@@ -81,7 +81,8 @@ test("hide_amounts: only Home, My money and its More details screens use the hid
     "src/pos/ViewerChanges.jsx", // rules_global.view_only_owner: Undone and changed, opened from his Home
     "src/pos/ViewerHome.jsx", // rules_global.view_only_owner: his Home, with the eye button
     "src/pos/WhatSells.jsx", // rules_global.what_sells: a screen of More details
-    "src/pos/WhatSellsMoney.jsx" // its two money cards (rules_global.analysis_5_6)
+    "src/pos/WhatSellsMoney.jsx", // its two money cards (rules_global.analysis_5_6)
+    "src/pos/profitSumText.js" // the sum under the profit, of My money and of the viewer's Home
   ]);
   const readsSetting = files.filter((file) => /HIDE_AMOUNTS_PREFERENCE|loadHideAmounts|saveHideAmounts|hideAmounts/.test(readFileSync(join(root, file), "utf8")));
   assert.deepEqual(readsSetting.sort(), [
