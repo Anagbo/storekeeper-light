@@ -64,7 +64,7 @@ test("batch 13 at 800 and 1280: Owed and Today’s transactions use the shared h
       await app.open("c2a", width, height);
       await app.steps(["^Owed$"]);
       await waitFor(() => visible(app, "[data-owed-top]"), `${width}px: Owed`);
-      await header(app, `${width}px Owed`, /^Owed$/, { back: false });
+      await header(app, `${width}px Owed`, /^Debtors$/, { back: false });
       // owed_redesign 1 (20 Dec 2026): Add debt moved from the row under the header into the summary card.
       const add = await app.evaluate(`(() => { const bar = document.querySelector("[data-owed-top] [data-header-bar]").getBoundingClientRect(); return [...document.querySelectorAll("[data-owed-summary] button")].map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, under: r.top >= bar.bottom - 0.5 }; }); })()`);
       assert.ok(add.length === 1 && add[0].under && add[0].h >= 48 && add[0].w <= 240, `${width}px Owed: Add debt under the header, 48px+, 240px at most (${JSON.stringify(add)})`);

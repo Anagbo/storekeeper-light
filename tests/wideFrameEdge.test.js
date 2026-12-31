@@ -133,7 +133,7 @@ test("(b) Back only on a page opened from another page, and the sidebar marks th
       // 20's title is the sidebar's name of the page (wide_v2 E, W3).
       await pageIs(app, at("20 as the first page"), { title: "^Sell$", back: false, marked: "Sell" });
 
-      for (const [route, title] of [["PeopleWhoOweYou", "^Owed$"], ["TodaysTransactions", "ransactions"], ["MyMoney", "^My money$"], ["MoreDetails", "^More details$"], ["MyItems", "^Items$"], ["SettingsProfitTools", "^Settings$"], ["Home", ""], ["Sell", "^Sell$"]]) {
+      for (const [route, title] of [["PeopleWhoOweYou", "^Debtors$"], ["TodaysTransactions", "ransactions"], ["MyMoney", "^My money$"], ["MoreDetails", "^More details$"], ["MyItems", "^Items$"], ["SettingsProfitTools", "^Settings$"], ["Home", ""], ["Sell", "^Sell$"]]) {
         await row(app, route);
         await pageIs(app, at(`${route} from the sidebar`), { title, back: false, marked: route });
       }
@@ -145,7 +145,7 @@ test("(b) Back only on a page opened from another page, and the sidebar marks th
       await onPage(app, "Add debt$");
       await pageIs(app, at("17 from Owed"), { title: "^Who owes you\\?$", back: true, marked: "PeopleWhoOweYou" });
       await onPage(app, "^Back$");
-      await pageIs(app, at("Owed after Back"), { title: "^Owed$", back: false, marked: "PeopleWhoOweYou" });
+      await pageIs(app, at("Owed after Back"), { title: "^Debtors$", back: false, marked: "PeopleWhoOweYou" });
       for (const [group, title] of [["WhatSells", "^What sells$"], ["HowMyStockFared", "^Stock$"], ["CustomersAndSellers", "^Customers and sellers$"]]) {
         await row(app, "MoreDetails");
         await waitFor(() => app.evaluate(`(() => { const el = document.querySelector('[data-details-group="${group}"]'); if (!el) return false; el.click(); return true; })()`), group);
@@ -183,7 +183,7 @@ test("(c) Collect keeps Owed behind it, as it was, and closing goes back to it",
         await onPage(app, "^Collect");
         await waitFor(() => app.evaluate(`!!document.querySelector("#collect-title")`), `${width}: Collect`);
         const behind = await app.evaluate(PAGE);
-        assert.equal(behind.title, "Owed", `${width}: Owed is behind`);
+        assert.equal(behind.title, "Debtors", `${width}: Debtors is behind`);
         assert.equal(await app.evaluate(`!!document.querySelector("[data-home-row-1]")`), false, `${width}: Home is not`);
         assert.equal(await app.evaluate(`document.querySelector("main input").value`), "Yaw", `${width}: Owed is as it was`);
         assert.deepEqual(behind.marked, ["PeopleWhoOweYou"], `${width}: the marked row`);
@@ -193,7 +193,7 @@ test("(c) Collect keeps Owed behind it, as it was, and closing goes back to it",
         }
         await waitFor(() => app.evaluate(`!document.querySelector("#collect-title")`), `${width}: closed by ${close}`);
         await sleep(200);
-        assert.equal((await app.evaluate(PAGE)).title, "Owed", `${width}: back on Owed`);
+        assert.equal((await app.evaluate(PAGE)).title, "Debtors", `${width}: back on Debtors`);
         assert.equal(await app.evaluate(`document.querySelector("main input").value`), "Yaw", `${width}: still as it was`);
       }
     }

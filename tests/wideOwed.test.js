@@ -121,7 +121,7 @@ for (const width of [768, 1024, 1280, 1440]) {
     const top = byData(app.view.tree, "data-owed-top")[0];
     // Batch 13: the shared header (title centred) is on top with the count under it; owed_redesign 1 moved Add
     // debt from this row into the summary card.
-    assert.match(textOf(top), /^Owed/);
+    assert.match(textOf(top), /^Debtors/);
     assert.equal(byData(top, "data-header-bar").length, 1, "the shared ScreenHeader");
     assert.equal(byData(top, "data-owed-count").length, 1, "the count line under the title");
     assert.equal(controlNames(top).includes("Back"), false, "no Back on the wide page");

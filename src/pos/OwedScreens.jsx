@@ -272,7 +272,7 @@ function WideOwed({ layout, onBack, addDebtButton, filter, setFilter, counts, qu
   return (
     <PosPage wide rail={layout.mode !== "sidebar"} className="flex flex-col gap-5 tabular-nums">
       <div data-owed-top="" className="flex min-w-0 flex-col gap-3">
-        <ScreenHeader wide title="Owed" onBack={onBack} />
+        <ScreenHeader wide title={posText("nav.owed")} onBack={onBack} />
         {/* Everybody who owes and everybody who is late, whichever filter is on: the counts of the chips. */}
         {counts && <p data-owed-count="" className="text-helper text-slate-600">{counts.all} {counts.all === 1 ? "person" : "people"} · {counts.late} late</p>}
       </div>

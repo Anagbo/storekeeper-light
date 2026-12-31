@@ -39,6 +39,6 @@ test("the source: the wide parts draw no own Back, heading or title text", () =>
   assert.match(code("pos/ItemScreens.jsx"), /<ScreenHeader wide title=\{t\("items\.title"\)\} onBack=\{onBack\} \/>/);
   assert.match(code("pos/ItemScreens.jsx"), /<ItemsWide [^>]*onBack=\{onBack\}/);
   assert.match(code("pos/ItemScreens.jsx"), /<CardTitle as="h2" id="item-pane-title"/);
-  assert.match(code("pos/OwedScreens.jsx"), /<ScreenHeader wide title="Owed" onBack=\{onBack\} \/>/);
+  assert.match(code("pos/OwedScreens.jsx"), /<ScreenHeader wide title=\{posText\("nav\.owed"\)\} onBack=\{onBack\} \/>/);
   assert.match(code("pos/TodaysTransactions.jsx"), /<ScreenHeader wide title=\{t\("transactions\.title"\)\} onBack=\{onBack\} \/>/);
 });
