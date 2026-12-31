@@ -8,7 +8,7 @@ import { shopLabel } from "./MyMoneyShops.jsx";
 import { PosCard, PosPage } from "./PosComponents.jsx";
 import { POS_ROUTES } from "./routes.js";
 import { ScreenHeader } from "./ScreenHeader.jsx";
-import { useUndoneAndChanged, useViewerChoice } from "./viewerChoice.jsx";
+import { useChangesPage, useViewerChoice } from "./viewerChoice.jsx";
 import { posText as t } from "./viewerTexts.js";
 
 // Undone and changed (rules_global.view_only_owner point 7; pictures owner-2 and owner-6): what was undone, corrected or
@@ -148,8 +148,10 @@ function ChangeTable({ rows, days, hidden }) {
 export function ViewerChanges({ layout, onTopName, onBack }) {
   const { wide } = layout;
   const choice = useViewerChoice({ route: POS_ROUTES.UndoneAndChanged, titleId: "viewer-changes-title", wide, onTopName });
-  const rows = useUndoneAndChanged(choice, useCan("view_changes"));
-  const { kind, view, shops, hidden, controls } = choice;
+  // The last list stays while a shop is read or loaded again; Loading… is only for the first one.
+  const list = useChangesPage(choice, useCan("view_changes"));
+  const rows = list?.rows;
+  const { kind, view, hidden, controls } = choice;
   const limit = useLimit(rows?.length ?? 0, { first: FIRST_ROWS, step: MORE_ROWS, resetKey: `${kind}|${view}`, rowSelector: "[data-change-row]" });
   const top = useRef(null);
   // The list begins again where it can be seen.
@@ -159,17 +161,15 @@ export function ViewerChanges({ layout, onTopName, onBack }) {
     top.current?.scrollIntoView?.({ block: "start" });
   };
   const List = layout.mode === "sidebar" ? ChangeTable : ChangeList;
-  // Nothing found is only said when every shop shown is on this phone.
-  const loading = !rows || (!rows.length && shops?.some(({ whole }) => !whole));
   return (
     <PosPage wide={wide} rail={layout.mode === "rail"} className={`flex flex-col ${wide ? "gap-4" : "gap-2.5"}`}>
       <ScreenHeader title={t("viewerHome.changes")} titleProps={{ id: "viewer-changes-title" }} wide={wide} onBack={onBack} />
       {controls}
-      {loading ? <PosCard><p role="status" className="text-[17px] font-body">{t("viewerHome.loading")}</p></PosCard>
+      {!list ? <PosCard><p role="status" className="text-[17px] font-body">{t("viewerHome.loading")}</p></PosCard>
         : !rows.length ? <PosCard><p data-changes="none" className="text-[17px] font-body">{t("changes.none")}</p></PosCard>
           : (
-            <section ref={top} tabIndex={-1} aria-labelledby="viewer-changes-title" className="min-w-0 scroll-mt-3 outline-none">
-              <List rows={rows.slice(0, limit.shown)} days={kind !== "day"} hidden={hidden} />
+            <section ref={top} tabIndex={-1} aria-labelledby="viewer-changes-title" aria-busy={list.kept || undefined} className="min-w-0 scroll-mt-3 outline-none">
+              <List rows={rows.slice(0, limit.shown)} days={list.kind !== "day"} hidden={hidden} />
               <MoreLess limit={{ ...limit, showLess }} buttonsRef={limit.listRef} />
             </section>
           )}

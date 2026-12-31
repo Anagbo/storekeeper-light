@@ -3,13 +3,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { appDb } from "../db/appDb.js";
 import { db } from "../db/db.js";
 import { HIDE_AMOUNTS_PREFERENCE } from "../db/preferences.js";
+import { getAuthState } from "../sync/auth.js";
 import { SYNC_STATE_KEY } from "../sync/push.js";
 import { useCan } from "../sync/role.js";
 import { MY_MONEY_PERIODS, PeriodChoice } from "./MyMoneyDates.jsx";
 import { buildMyMoneyPeriod } from "./myMoneyPeriod.js";
 import { ShopDropdown, useSetTopName } from "./MyMoneyShops.jsx";
 import { openShopOn, shopOptions, useViewerShops } from "./ShopChoice.jsx";
-import { readUndoneAndChanged } from "./undoneAndChanged.js";
+import { newestFirst, readUndoneAndChanged } from "./undoneAndChanged.js";
 import { posText as t } from "./viewerTexts.js";
 
 // The period and the shop the owner who may only look has chosen: one choice for his Home and for Undone and changed, with
@@ -87,4 +88,39 @@ export function useUndoneAndChanged(choice, wanted) {
     return () => { live = false; };
   }, [read, key, version]);
   return found?.key === key ? found.rows : null;
+}
+
+// The last list the page Undone and changed showed: { userId, kind, view, ids, rows }. Kept while the app runs, never written.
+let lastList = null;
+
+const saysCost = ({ kind, as }) => kind === "cost" || (kind === "deliveryCorrected" && as === "money");
+const ofShops = (rows, ids) => rows.filter(({ key }) => ids.some((id) => key.startsWith(`${id}-`)));
+
+/**
+ * Pure. What the page shows: { rows, kind, kept } (kind: the period the rows are of; kept: they are of before), or null:
+ * Loading…. rows: the new ones, null while they are read. While a shop is read or loaded again the last list stays: whole
+ * until there are new rows, then the rows of a shop that is still loading. It is only for the person it was made for, and
+ * without the right to see profit no row of it says a cost.
+ */
+export function changesToShow({ rows, shops, kind, view, seesProfit, userId, last }) {
+  const before = last && last.userId === userId ? { ...last, rows: seesProfit ? last.rows : last.rows.filter((row) => !saysCost(row)) } : null;
+  if (!rows) return before && { rows: before.rows, kind: before.kind, kept: true };
+  const loading = (shops ?? []).filter(({ whole }) => !whole).map(({ id }) => id);
+  if (!loading.length) return { rows, kind, kept: false };
+  const known = before?.kind === kind && loading.some((id) => before.ids.includes(id));
+  const all = known ? newestFirst([...rows, ...ofShops(before.rows, loading)]) : rows;
+  // Nothing found is only said when every shop shown was on this phone.
+  return all.length || (known && before.view === view) ? { rows: all, kind, kept: true } : null;
+}
+
+// Undone and changed as its page shows it: changesToShow.
+export function useChangesPage(choice, wanted) {
+  const { shops, kind, view, seesProfit } = choice;
+  const rows = useUndoneAndChanged(choice, wanted);
+  const { userId } = getAuthState();
+  const shown = wanted ? changesToShow({ rows, shops, kind, view, seesProfit, userId, last: lastList }) : null;
+  useEffect(() => {
+    if (rows && shops?.every(({ whole }) => whole)) lastList = { userId, kind, view, ids: shops.map(({ id }) => id), rows };
+  }, [rows, shops, kind, view, userId]);
+  return shown;
 }
