@@ -39,18 +39,24 @@ function permutations(list) {
 // --- The fake server against the fixtures ---
 
 test("fake server: every event and thing fixture is accepted, and a repeat is harmless", () => {
-  const server = createFakeServer({ now: () => FIXTURE_NOW, shops: [SHOP] });
-  const events = readdirSync(`${DIR}/events`).map((name) => read(`events/${name}`));
-  const things = readdirSync(`${DIR}/things`).map((name) => read(`things/${name}`));
-  const batch = { deviceId: "d", batchId: "b", shopId: SHOP, events, things };
-  const first = server.push(structuredClone(batch));
-  assert.deepEqual(first.rejected, []);
-  assert.equal(first.acceptedIds.length, events.length + things.length);
-  const cursor = server.cursor(SHOP);
-  const again = server.push(structuredClone(batch));
-  assert.deepEqual(again.rejected, []);
-  assert.equal(server.cursor(SHOP), cursor, "a repeated batch adds no seq");
-  assert.equal(server.eventCount(), events.length);
+  const names = readdirSync(`${DIR}/events`);
+  // The backend's two return fixtures have the ids of its two price level sales: they go to a server of their own.
+  const returns = names.filter((name) => name.startsWith("transaction-return"));
+  assert.equal(returns.length, 2);
+  const allThings = readdirSync(`${DIR}/things`).map((name) => read(`things/${name}`));
+  for (const [files, things] of [[names.filter((name) => !returns.includes(name)), allThings], [returns, []]]) {
+    const server = createFakeServer({ now: () => FIXTURE_NOW, shops: [SHOP] });
+    const events = files.map((name) => read(`events/${name}`));
+    const batch = { deviceId: "d", batchId: "b", shopId: SHOP, events, things };
+    const first = server.push(structuredClone(batch));
+    assert.deepEqual(first.rejected, []);
+    assert.equal(first.acceptedIds.length, events.length + things.length);
+    const cursor = server.cursor(SHOP);
+    const again = server.push(structuredClone(batch));
+    assert.deepEqual(again.rejected, []);
+    assert.equal(server.cursor(SHOP), cursor, "a repeated batch adds no seq");
+    assert.equal(server.eventCount(), events.length);
+  }
 });
 
 test("fake server: merge of two devices gives the fixture's result in every push order", () => {

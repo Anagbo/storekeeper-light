@@ -37,7 +37,7 @@ const OWNER = "u-1";
 const PIN = "4821";
 const OTHER_PIN = "1357";
 // Written out by hand, not read from the app: what a salesperson may do.
-const SALESPERSON = ["sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices"];
+const SALESPERSON = ["sell", "take_debt_payment", "view_today", "view_owed", "manage_customers", "view_items", "receive_stock", "invoices", "record_returns"];
 const CONTRACT_CAPABILITIES = JSON.parse(readFileSync("tests/fixtures/contract/capabilities.json", "utf8")).capabilities;
 const OK = { status: "ok" };
 const WRONG = { status: "wrong" };
@@ -95,11 +95,11 @@ test("every capability: the owner's answer unlocked, the salesperson's locked, t
   await signInAs("owner");
   const answers = () => CAPABILITIES.filter((name) => can(name));
   assert.deepEqual([...CAPABILITIES], CONTRACT_CAPABILITIES);
-  assert.equal(CONTRACT_CAPABILITIES.length, 31);
+  assert.equal(CONTRACT_CAPABILITIES.length, 33);
   for (const name of CAPABILITIES) assert.equal(can(name), true, `unlocked: ${name}`);
   await setLockPin(PIN);
   for (const name of CAPABILITIES) assert.equal(can(name), SALESPERSON.includes(name), `locked: ${name}`);
-  assert.equal(answers().length, 8);
+  assert.equal(answers().length, 9);
   assert.equal(can("something_new"), false);
   assert.deepEqual(await unlock(PIN), OK);
   for (const name of CAPABILITIES) assert.equal(can(name), true, `after Unlock: ${name}`);
@@ -108,7 +108,7 @@ test("every capability: the owner's answer unlocked, the salesperson's locked, t
 test("locked is the plan AND the salesperson's: a plan without view_owed stays without it, and the limits stay", async () => {
   await signInAs("owner", { capabilities: CAPABILITIES.filter((name) => name !== "view_owed"), limits: { max_shops: 2 }, planId: "basic" });
   await setLockPin(PIN);
-  assert.deepEqual(CAPABILITIES.filter((name) => can(name)), ["sell", "take_debt_payment", "view_today", "manage_customers", "view_items", "receive_stock", "invoices"]);
+  assert.deepEqual(CAPABILITIES.filter((name) => can(name)), ["sell", "take_debt_payment", "view_today", "manage_customers", "view_items", "receive_stock", "invoices", "record_returns"]);
   assert.equal(limit("max_shops"), 2);
 });
 
