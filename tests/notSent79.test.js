@@ -122,7 +122,7 @@ test("79: a card per refused record with type, amount, date and time and its rea
   assert.equal([...walk(view.tree)].some((node) => node.props?.["data-support-link"] !== undefined), false, "no support number: no button");
 });
 
-test("79: a refused return and its undo (2.5.0) are a Record, never a Sale, with the general line, and the text to support reads", async () => {
+test("79: a refused return and its undo (2.5.0) have words of their own, never Sale, with the general line, and the text to support reads", async () => {
   const { database } = await refused("invalid");
   await database.syncRejected.clear();
   const at = new Date(2026, 11, 31, 9, 5).getTime();
@@ -135,11 +135,11 @@ test("79: a refused return and its undo (2.5.0) are a Record, never a Sale, with
   const view = render({ type: app.NotSent, props: { onBack() {}, supportNumber: "+233598368442", share: (message) => { shared = message; } } });
   await settle(view);
   const [returned, undone] = cards(view).map(textOf);
-  assert.match(returned, /^Record\S*24\.0031\/12\/2026 09:05/);
-  assert.ok(undone.startsWith("Record31/12/2026 09:06"), undone);
+  assert.match(returned, /^Items returned\S*24\.0031\/12\/2026 09:05/);
+  assert.ok(undone.startsWith("Return undone31/12/2026 09:06"), undone);
   for (const text of [returned, undone]) assert.ok(text.includes("The server did not accept this record. Send this list to support."));
   [...walk(view.tree)].find((node) => node.props?.["data-support-link"] !== undefined).props.onClick();
-  assert.match(shared.text, /- Record, 31\/12\/2026, .*24\.00: .*\n- Record, 31\/12\/2026: /);
+  assert.match(shared.text, /- Items returned, 31\/12\/2026, .*24\.00: .*\n- Return undone, 31\/12\/2026: /);
 });
 
 test("79: Try again queues the record once more and runs a sync; Got it dismisses the conflict", async () => {

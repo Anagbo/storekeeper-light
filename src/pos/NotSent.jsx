@@ -58,12 +58,12 @@ export function notSentReason(row) {
   return "other";
 }
 
-// A return and its undo (2.5.0) are Record until the owner confirms a word for each: never Sale.
+// A return and its undo (2.5.0) have a word of their own: never Sale.
 const TRANSACTION_TYPE_KEYS = {
   sale: "notSent.type.sale",
   expense: "notSent.type.spent",
-  return: "notSent.type.record",
-  return_undo: "notSent.type.record"
+  return: "notSent.type.return",
+  return_undo: "notSent.type.returnUndo"
 };
 
 export function notSentTypeKey(row, record) {
