@@ -56,7 +56,7 @@ test("every script and style of the build is in the offline list of every phone;
   const files = await theBuild();
   const everyPhone = new Set(workerList(files.get("/sw.js").toString("utf8")).filter(({ onDemand }) => !onDemand).map(({ url }) => `/${url}`));
   const code = [...files.keys()].filter((path) => /^\/assets\/.+\.(js|css)$/.test(path));
-  for (const chunk of ["peopleGroup", "CreditScreens", "settingsGroup", "creditGroup", "MoMoRequestScreens", "AccessLost", "ShopSwitcher", "LocalRecordsQuestion", "PlannedScreen", "i18n"]) assert.ok(code.some((path) => basename(path).startsWith(`${chunk}-`)), `${chunk} is a file of its own`);
+  for (const chunk of ["peopleGroup", "CreditScreens", "settingsGroup", "creditGroup", "saleGroup", "pbkdf2Js", "MoMoRequestScreens", "AccessLost", "ShopSwitcher", "LocalRecordsQuestion", "PlannedScreen", "i18n"]) assert.ok(code.some((path) => basename(path).startsWith(`${chunk}-`)), `${chunk} is a file of its own`);
   assert.deepEqual(code.filter((path) => !everyPhone.has(path) && !LIBRARY.test(basename(path))), [], "not kept on the phone");
 });
 
@@ -265,6 +265,33 @@ test("no network after the first visit: access lost, Your shops, the records que
       assert.equal(await app.evaluate(SIDEWAYS), false, `${file}: nothing sideways`);
       assert.equal(await app.evaluate(`document.body.textContent.includes(${JSON.stringify(NOT_REACHED)})`), false, file);
     }
+  });
+});
+
+// Weight run before 2.5.0: what comes after Sell is asked for right after the first screen (saleGroup.js).
+test("no network after the first visit: what comes after Sell is here before a tap; Split payment and Sale recorded open", { skip, timeout: 300_000 }, async () => {
+  const site = createSite(await theBuild());
+  await withEdgeApp({ seeds: { shop: RICE_SHOP }, site }, async (app) => {
+    await app.open("shop", 340, 740);
+    await app.visit();
+    await app.evaluate(WORKER_READY);
+    site.offline = true;
+    await app.visit();
+    await waitFor(() => came(app, "saleGroup"), "the file, with nothing tapped");
+    await startSale(app);
+    await app.click("^Next · ");
+    await app.click("^Split payment$");
+    await app.click("^Next$");
+    await has(app, "main [data-split-row]", "Split payment");
+    assert.equal(await app.evaluate(SIDEWAYS), false, "Split payment: nothing sideways");
+    await app.evaluate("history.back(), true");
+    await app.click("^Cash$");
+    await app.click("^Done$");
+    await has(app, "[data-sale-strip]", "the sale is saved");
+    await app.click("^Details$");
+    await mainHas(app, "Sale recorded");
+    assert.equal(await app.evaluate(SIDEWAYS), false, "Sale recorded: nothing sideways");
+    assert.equal(await app.evaluate(`document.body.textContent.includes(${JSON.stringify(NOT_REACHED)})`), false);
   });
 });
 
