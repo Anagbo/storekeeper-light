@@ -3,7 +3,7 @@
 // reversal, a split sale or a part payment counts in a row exactly as it counts in the figure. The rows
 // must add up to that figure; if they ever do not, the screen shows the figure and the problem is logged
 // (tieToFigure), never a wrong Total.
-import { isSaleRecord, summarizePosMoney } from "../lib/money.js";
+import { isCountedReturn, isSaleRecord, summarizePosMoney } from "../lib/money.js";
 import { SUPPLIER_CATEGORIES } from "../utils/suppliers.js";
 import { localDayKey, parseLocalDay } from "./myMoneyPeriod.js";
 
@@ -11,7 +11,11 @@ const isReversal = (record) => record.type === "income_reversal";
 
 // The Money spent category of a record: the real list from the code (SUPPLIER_CATEGORIES). A supplier
 // payment pays for stock, so it is Stock; spending with no category, or one not on the list, is Other.
+// Refunds (REFUNDS) is what was paid back for returned goods; the category Refund is what the owner wrote down as spent.
+export const REFUNDS = "refunds";
+export const isSpending = (record) => record.type === "expense" || record.type === "supplier_payment" || isCountedReturn(record);
 export function spentCategoryOf(record) {
+  if (isCountedReturn(record)) return REFUNDS;
   if (record.type === "supplier_payment") return "stock";
   const category = String(record.category ?? "").trim().toLowerCase();
   return SUPPLIER_CATEGORIES.includes(category) ? category : "other";
@@ -23,12 +27,12 @@ export function spentByCategory(transactions) {
   const reversals = transactions.filter(isReversal);
   const groups = new Map();
   for (const record of transactions) {
-    if (record.type !== "expense" && record.type !== "supplier_payment") continue;
+    if (!isSpending(record)) continue;
     const category = spentCategoryOf(record);
     if (!groups.has(category)) groups.set(category, []);
     groups.get(category).push(record);
   }
-  return SUPPLIER_CATEGORIES
+  return [...SUPPLIER_CATEGORIES, REFUNDS]
     .filter((category) => groups.has(category))
     .map((category) => ({ category, pesewas: summarizePosMoney([...groups.get(category), ...reversals]).moneySpent }))
     .filter((row) => row.pesewas > 0);

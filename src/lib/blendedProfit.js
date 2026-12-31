@@ -35,7 +35,11 @@ export function roundHalfUpDiv(a, b) {
 // Build decision 5: the sales money the counted profit is scaled by.
 const scaleOf = (S, Sc) => (Sc > S ? S : Sc);
 
-export function blendedProfit({ sales, countedSales, countedProfit, otherCosts, stockBought, corrected = 0 }) {
+// - Returns (2.5.0): what was refunded comes off both figures, as Corrected does, and is never scaled. The cost of the
+//   goods that went back on the shelf (costBack) comes back in the BLENDED figure only: the cash-based one counted the
+//   stock when it was bought, and it is still in the shop.
+export function blendedProfit({ sales, countedSales, countedProfit, otherCosts, stockBought, corrected = 0, returned = 0, costBack = 0 }) {
+  const refunded = toBig(returned, "Returned");
   const S = toBig(sales, "Sales");
   const Sc = toBig(countedSales ?? 0, "Counted sales");
   const Pc = toBig(countedProfit ?? 0, "Counted profit");
@@ -46,10 +50,10 @@ export function blendedProfit({ sales, countedSales, countedProfit, otherCosts, 
   const coverage = sales > 0 ? (countedSales ?? 0) / sales : null;
   if (S > 0n && Sc > 0n && Sc * 2n >= S) {
     const scaleBy = scaleOf(S, Sc);
-    const amount = roundHalfUpDiv(Pc * S, scaleBy) - other - lowered;
+    const amount = roundHalfUpDiv(Pc * S, scaleBy) - other - lowered - refunded + toBig(costBack, "Cost back");
     return { amount: toSafeNumber(amount), method: "blended", coverage };
   }
-  return { amount: toSafeNumber(S - stock - other - lowered), method: "cash", coverage };
+  return { amount: toSafeNumber(S - stock - other - lowered - refunded), method: "cash", coverage };
 }
 
 // The Estimated profit of one shop and period: summary from summarizeMyMoneyChecked, itemProfit from
@@ -64,7 +68,9 @@ const inputsOf = (summary, itemProfit) => ({
   countedProfit: itemProfit?.profitPesewas ?? 0,
   otherCosts: summary.otherCosts,
   stockBought: summary.stockBought,
-  corrected: summary.corrected
+  corrected: summary.corrected,
+  returned: summary.returned ?? 0,
+  costBack: itemProfit?.returns?.costBack ?? 0
 });
 
 // No profit yet: the shop has sales in the period, no counted cost, and bought no stock in the period nor in the four
@@ -82,7 +88,7 @@ export const noProfitYet = ({ sales, countedLines, stockBought, stockBefore }) =
  */
 export function estimatedProfitByDay(days) {
   const inputs = days.map(({ summary, itemProfit }) => inputsOf(summary, itemProfit));
-  const period = { sales: 0, countedSales: 0, countedProfit: 0, otherCosts: 0, stockBought: 0, corrected: 0 };
+  const period = { sales: 0, countedSales: 0, countedProfit: 0, otherCosts: 0, stockBought: 0, corrected: 0, returned: 0, costBack: 0 };
   for (const day of inputs) for (const key of Object.keys(period)) period[key] += day[key];
   if (blendedProfit(period).method === "cash") return days.map(({ summary }) => summary.profit);
   const [S, Sc, Pc] = [BigInt(period.sales), BigInt(period.countedSales), BigInt(period.countedProfit)];
@@ -94,7 +100,7 @@ export function estimatedProfitByDay(days) {
     const withoutCost = Sc > S ? 0n : BigInt(day.sales) - BigInt(day.countedSales);
     exact += BigInt(day.countedProfit) * scaleBy + Pc * withoutCost;
     const upToHere = roundHalfUpDiv(exact, scaleBy);
-    const amount = upToHere - given - BigInt(day.otherCosts) - BigInt(day.corrected);
+    const amount = upToHere - given - BigInt(day.otherCosts) - BigInt(day.corrected) - BigInt(day.returned) + BigInt(day.costBack);
     given = upToHere;
     return toSafeNumber(amount);
   });

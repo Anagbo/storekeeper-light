@@ -35,7 +35,8 @@ const byMoneyThenName = (a, b) => b.soldPesewas - a.soldPesewas || a.name.locale
 
 // countable: the period's counted records (with their reversals). products: the shop's items, for the
 // current name and whether Add cost can open the item (it still exists).
-export function buildProfitDetails(countable, { sales, corrected = 0, products = [] } = {}) {
+// returned: what the returns of the period take off the counted profits (getItemProfit's returns.offCounted).
+export function buildProfitDetails(countable, { sales, corrected = 0, returned = 0, products = [] } = {}) {
   const items = new Map(products.filter((product) => isRecordId(product?.id)).map((product) => [product.id, product]));
   const costs = currentCosts(products);
   const reversed = new Set(countable
@@ -112,7 +113,7 @@ export function buildProfitDetails(countable, { sales, corrected = 0, products =
   const countedLines = countedRows.reduce((sum, row) => sum + row.lines, 0);
   const totalLines = countedLines + notCountedRows.reduce((sum, row) => sum + row.lines, 0) + typed.lines;
   const itemProfit = countedRows.reduce((sum, row) => sum + row.profitPesewas, 0);
-  const profitCountedPesewas = corrected > 0 ? itemProfit - corrected : itemProfit;
+  const profitCountedPesewas = itemProfit - Math.max(0, corrected) - returned;
   const moneyRows = [...countedRows, ...notCountedRows, ...(typed.lines ? [typed] : [])].map((row) => ({ pesewas: row.soldPesewas ?? row.pesewas }));
   if (![itemProfit, profitCountedPesewas, ...moneyRows.map((row) => row.pesewas)].every(Number.isSafeInteger)) {
     throw new RangeError("A profit details total exceeds the safe integer range.");
@@ -124,6 +125,7 @@ export function buildProfitDetails(countable, { sales, corrected = 0, products =
     notCounted: notCountedRows,
     typed: typed.lines ? { lines: typed.lines, pesewas: typed.pesewas } : null,
     corrected: corrected > 0 ? corrected : 0,
+    ...(returned !== 0 && { returned }),
     profitCountedPesewas,
     countedLines,
     totalLines,

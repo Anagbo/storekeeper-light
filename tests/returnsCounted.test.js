@@ -9,7 +9,8 @@ import { owedAtPesewas, splitCountableTransactions, summarizeFinancialTransactio
 import { countedReturns, liveReturnsBySale } from "../src/utils/returnsCounted.js";
 import { payment, productIdFor, sale, saleLine, saleReversal, stockEvent } from "./helpers/builders.js";
 
-// Returns (2.5.0): what a return does to stock and debt, and what it must not do to the money figures yet.
+// Returns (2.5.0): what a return does to stock and debt, and that a return as it is stored changes no money figure: only
+// one the period loader has read with its sale counts (tests/returnsFigures.test.js).
 const BREAD = productIdFor(1);
 const NOON = 1_796_000_000_000;
 

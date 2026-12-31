@@ -75,10 +75,10 @@ for (const width of [undefined, 1280]) {
     const bytes = new Uint8Array(await files[0].blob.arrayBuffer());
     assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF], "a UTF-8 BOM");
     assert.equal(new TextDecoder().decode(bytes), [
-      "Date,Shop,Sales,Cash,MoMo,Given on credit,Debts paid,Money spent,Estimated profit,Profit counted on,Number of sales,Currency",
+      "Date,Shop,Sales,Cash,MoMo,Given on credit,Debts paid,Returned,Money spent,Estimated profit,Profit counted on,Number of sales,Currency",
       // 20.00 of the 27.00 has a cost: the 7.00 takes the period's margin, 8.00 / 20.00.
-      "2026-12-17,'=Kejetia,7.00,3.00,4.00,0.00,0.00,0.00,2.80,0,1,GHS",
-      "2026-12-18,'=Kejetia,20.00,20.00,0.00,0.00,0.00,0.00,8.00,100,1,GHS",
+      "2026-12-17,'=Kejetia,7.00,3.00,4.00,0.00,0.00,0.00,0.00,2.80,0,1,GHS",
+      "2026-12-18,'=Kejetia,20.00,20.00,0.00,0.00,0.00,0.00,0.00,8.00,100,1,GHS",
       ""
     ].join("\r\n"));
     assert.deepEqual(released, [files[0].url], "the address of the file is given back");
@@ -137,7 +137,7 @@ for (const [why, without, showProfit] of [["without view_profit", ["view_profit"
     await save("csv");
     const book = await readBook(await files[0].blob.arrayBuffer());
     const sheet = book.getWorksheet("Daily summary");
-    const headings = ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Number of sales", "Currency"];
+    const headings = ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Returned", "Money spent", "Number of sales", "Currency"];
     assert.deepEqual(headingsOf(sheet, 4), headings);
     assert.equal(sheet.getCell("C5").value, "My shop");
     const csv = await files[1].blob.text();
@@ -152,7 +152,7 @@ test("Hide amounts does not change the file", async () => {
   await m.preferences.saveHideAmounts(true);
   await open();
   await save("csv");
-  assert.match(await files[0].blob.text(), /'=Kejetia,20\.00,20\.00,0\.00,0\.00,0\.00,0\.00,8\.00,100,1,GHS/);
+  assert.match(await files[0].blob.text(), /'=Kejetia,20\.00,20\.00,0\.00,0\.00,0\.00,0\.00,0\.00,8\.00,100,1,GHS/);
 });
 
 test("a file that cannot be made: the words, no file, and the next tap works", async () => {

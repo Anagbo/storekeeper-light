@@ -49,12 +49,12 @@ for (const look of LOOKS) {
 
     const [view] = daily.views;
     assert.deepEqual([view.state, view.xSplit, view.ySplit, view.topLeftCell], ["frozen", 3, 4, "D5"]);
-    assert.equal(daily.autoFilter, `A4:M${LAST}`);
-    assert.deepEqual(headingsOf(daily, 4), ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"]);
+    assert.equal(daily.autoFilter, `A4:N${LAST}`);
+    assert.deepEqual(headingsOf(daily, 4), ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Returned", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"]);
     assert.equal(headingsOf(byShop, headerRowOf(byShop, look)).includes("Share of sales"), plain);
 
     const totalRow = plain ? LAST + 1 : LAST + 2;
-    for (const heading of ["Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Estimated profit", "Number of sales"]) {
+    for (const heading of ["Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Returned", "Money spent", "Estimated profit", "Number of sales"]) {
       const cell = daily.getCell(totalRow, columnOf(daily, 4, heading));
       const letter = cell.address.replace(/\d+/, "");
       assert.equal(cell.formula, `SUBTOTAL(109,${letter}${FIRST}:${letter}${LAST})`, heading);
@@ -102,7 +102,7 @@ for (const look of LOOKS) {
     const flag = rules.at(-1);
     const counted = letter("Profit counted on");
     assert.equal(flag.ref, `${counted}${FIRST}:${counted}${LAST}`);
-    assert.equal(counted, "K");
+    assert.equal(counted, "L");
     assert.deepEqual(flag.formulae, [`AND(ISNUMBER(${counted}5),ROUND(${counted}5,2)<0.7)`]);
     assert.deepEqual([hexOf(flag.style.fill.bgColor), hexOf(flag.style.font.color), flag.style.font.bold], [...(EXPECTED[look]?.flag ?? ["D9D9D9", "262626"]), true]);
     if (plain) return;
@@ -193,14 +193,14 @@ test("plain: only its greys, its lines, and the date in grey on the later rows o
 
 test("plain: every formula names the column it is about, with and without profit", async () => {
   for (const [profit, last, sums] of [
-    [true, "M", { B: "D", D: "G", E: "H", F: "I", G: "J" }],
-    [false, "K", { B: "D", D: "G", E: "H", F: "I" }]
+    [true, "N", { B: "D", D: "G", E: "H", F: "J", G: "K" }],
+    [false, "L", { B: "D", D: "G", E: "H", F: "J" }]
   ]) {
     const [daily, byShop] = (await open("plain", { profit })).worksheets;
     assert.equal(daily.autoFilter, `A4:${last}${LAST}`);
     assert.equal(daily.getCell("D5").formula, "E5+F5+G5");
     const totals = headingsOf(daily, 4).map((_, index) => daily.getCell(LAST + 1, index + 1)).filter(({ formula }) => formula).map(({ address }) => address.replace(/\d+/, ""));
-    assert.deepEqual(totals, profit ? ["D", "E", "F", "G", "H", "I", "J", "L"] : ["D", "E", "F", "G", "H", "I", "J"]);
+    assert.deepEqual(totals, profit ? ["D", "E", "F", "G", "H", "I", "J", "K", "M"] : ["D", "E", "F", "G", "H", "I", "J", "K"]);
     const range = (letter) => `'Daily summary'!$${letter}$5:$${letter}$${LAST}`;
     for (const [column, source] of Object.entries(sums)) {
       assert.equal(byShop.getCell(`${column}5`).formula, `SUMIFS(${range(source)},${range("C")},$A5)`, column);

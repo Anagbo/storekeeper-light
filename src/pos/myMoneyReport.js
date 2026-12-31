@@ -69,7 +69,9 @@ export function summarizeMyMoneyChecked(allTransactions) {
   }
   // money_rules.estimated_profit: minus what was Corrected in the period (a lowered debt will not be paid).
   const corrected = core.corrected;
-  const profit = totals.sales - stockBought - otherCosts - corrected;
+  // Returns (2.5.0): what was refunded comes off it too, and no cost comes back (the stock is counted when it is bought).
+  const { returned, refundsCash, refundsMomo } = core;
+  const profit = totals.sales - stockBought - otherCosts - corrected - returned;
   // What you should have left (wiring 33): cash in minus cash spent, MoMo in minus MoMo spent, this
   // period only. With spending whose method was not recorded: cash + MoMo − that = Money left.
   const cashShouldHave = core.cashReceived - core.spentCash;
@@ -88,6 +90,11 @@ export function summarizeMyMoneyChecked(allTransactions) {
       givenOnCredit: core.creditGiven,
       // Downward corrections made in the period (money_rules.corrected): not money, lowers the profit.
       corrected,
+      // Returned: what came back, at what was paid for it. Refunds: the part of Money spent that was paid back for it.
+      returned,
+      refunds: refundsCash + refundsMomo,
+      refundsCash,
+      refundsMomo,
       moneySpent: totals.moneySpent,
       spentCash: core.spentCash,
       spentMomo: core.spentMomo,
@@ -115,8 +122,10 @@ export function spendingBreakdown(countable, moneySpent) {
 }
 
 // Exported for All shops (src/pos/combinedMoney.js): each shop's Profit card amount, the same rule.
+// What the returns of the period take off the counted lines (itemProfit.js) comes off with Corrected.
 export function withCorrections(itemProfit, corrected) {
-  return corrected > 0 ? { ...itemProfit, profitPesewas: itemProfit.profitPesewas - corrected } : itemProfit;
+  const off = corrected + (itemProfit.returns?.offCounted ?? 0);
+  return off !== 0 ? { ...itemProfit, profitPesewas: itemProfit.profitPesewas - off } : itemProfit;
 }
 
 // Wiring 33 SOLD EACH DAY: Sales per local day of the period; the days add up to the Sales figure
@@ -153,7 +162,7 @@ export function buildMyMoneyReport({ currentTransactions, debts, allTransactions
     // the counted lines cover at least half of the sales money, else the cash-based summary.profit.
     estimatedProfit: countedProfit ? estimatedProfitOf(summary, countedProfit) : null,
     // Wiring 33 PROFIT DETAILS: the rows behind N of M (the Settings switch hides them with the card).
-    profitDetails: showProfit !== false ? buildProfitDetails(countable, { sales: summary.sales, corrected: summary.corrected, products }) : null,
+    profitDetails: showProfit !== false ? buildProfitDetails(countable, { sales: summary.sales, corrected: summary.corrected, returned: countedProfit.returns?.offCounted, products }) : null,
     averageProfitPesewas,
     debtPesewas: getOutstandingDebtPesewas(debts),
     supplierBalancePesewas: getSupplierBalances(allTransactions, suppliers)
@@ -212,7 +221,8 @@ export async function loadMyMoneyReport({ period, now = new Date(), database = d
     period: periodObject,
     ...report,
     noProfitYet: noProfitYet({ ...report.summary, countedLines, stockBefore }),
-    // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + owedAtEnd.
+    // money_rules.period_identity: owedAtStart + givenOnCredit = collectedIn (Paid back) + corrected + returnedOffDebt
+    // (Returned) + owedAtEnd.
     ...owedOverPeriod({ transactions: allTransactions, payments: allPayments }, current),
     hideAmounts: hideSetting?.value === true,
     ownerId: ownerId ?? null,

@@ -34,6 +34,9 @@ test("aggregates cash sales, recovered debt, expenses, and new credit", () => {
     creditGiven: 7000,
     paidBack: 1500,
     corrected: 0,
+    returned: 0,
+    refundsCash: 0,
+    refundsMomo: 0,
     accruedProfit: 14000
   });
 });

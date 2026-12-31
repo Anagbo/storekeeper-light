@@ -56,6 +56,8 @@ const TEXTS = {
   "home.moneyIn": "Money in",
   "home.moneyInToday": "Money in today",
   "home.moneySpent": "Spent",
+  // Returns (2.5.0): what came back in a period (Home, My money, a sale and its credit).
+  "money.returned": "Returned",
   "home.spentMoneyAction": "Money spent",
   "home.unnamedCustomer": "Unnamed customer",
   "home.collectPayment": "Collect payment from {name}",

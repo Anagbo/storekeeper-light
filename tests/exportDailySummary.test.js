@@ -47,7 +47,7 @@ test("records the app saved: the days add up to the figures of What sells, and e
   const { rows } = dailySummary({ shops: [shop(transactions, { products: await db.products.toArray() })], period: WEEK, profit: true });
 
   assert.deepEqual(rows.map(({ date, day }) => [date, day]), [["2026-12-08", "Tue"], ["2026-12-09", "Wed"], ["2026-12-10", "Thu"], ["2026-12-11", "Fri"], ["2026-12-12", "Sat"], ["2026-12-13", "Sun"], ["2026-12-14", "Mon"]]);
-  const zero = { shop: "My shop", sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 0, spent: 0, salesCount: 0, profit: 0, countedOn: null, currency: "GHS" };
+  const zero = { shop: "My shop", sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 0, returned: 0, spent: 0, salesCount: 0, profit: 0, countedOn: null, currency: "GHS" };
   // 8 Dec: 30.00 of the 40.00 has a cost, but only 30.00 of the period's 90.00: cash-based, on every day.
   assert.deepEqual(rows[0], { ...zero, date: "2026-12-08", day: "Tue", sales: 4_000, cash: 3_400, momo: 600, salesCount: 2, profit: 4_000, countedOn: 0.75 });
   assert.deepEqual(rows[1], { ...zero, date: "2026-12-09", day: "Wed" }, "the undone sale is nowhere");
@@ -173,8 +173,8 @@ test("counted sales larger than the sales: the profit is not scaled, on the days
 test("without profit: no profit in the rows or the columns", () => {
   const report = dailySummary({ shops: [shop([sale({ createdAt: at(8) })])], period: WEEK });
   for (const row of report.rows) assert.deepEqual(Object.keys(row).filter((key) => /profit|counted/i.test(key)), []);
-  assert.deepEqual(dailyColumns(report).map(({ heading }) => heading), ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Number of sales", "Currency"]);
-  assert.deepEqual(dailyColumns({ profit: true, day: false }).map(({ heading }) => heading), ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"]);
+  assert.deepEqual(dailyColumns(report).map(({ heading }) => heading), ["Date", "Day", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Returned", "Money spent", "Number of sales", "Currency"]);
+  assert.deepEqual(dailyColumns({ profit: true, day: false }).map(({ heading }) => heading), ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Returned", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"]);
 });
 
 test("an item that was removed since: its sales stay in Sales, as on the screen", async () => {

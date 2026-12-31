@@ -4,7 +4,7 @@ import { getDebtAdjustmentReasonLabel } from "../utils/customerDebtHistory.js";
 import { posText as t } from "./startTexts.js";
 import { getTransactionTimestamp } from "./money.js";
 import { isUndoableCashSale, isViewableSale } from "./saleView.js";
-import { addedToDebtGivenPesewas, isDebtPaymentRecord, isKnownKind, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";
+import { addedToDebtGivenPesewas, isCountedReturn, isDebtPaymentRecord, isKnownKind, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";
 
 const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
 
@@ -73,9 +73,15 @@ function undoneSaleRow(transaction) {
 // supplierNames: a Map of supplier id to stored name, so a stock purchase on credit can say who
 // is owed ("You owe Kofi wholesale"). Every reversed record is left out, except that an undone cash sale
 // comes back as a row with undone: true.
-// A kind the money totals do not count (a return, its undo) has no row yet.
+// A kind the money totals do not count has no row. Money paid back for returned goods is a row of Money spent (the chip
+// Refund), so the rows add up to Spent; a return that only took off a debt moved no money and has none.
+const asSpending = (record) => {
+  if (!isCountedReturn(record)) return [record];
+  return record.paidBackPesewas > 0 ? [{ ...record, type: "expense", category: "refund", amountPesewas: record.paidBackPesewas }] : [];
+};
+
 export function createPosTransactionRows(records, supplierNames = new Map()) {
-  const transactions = records.filter(isKnownKind);
+  const transactions = records.filter(isKnownKind).flatMap(asSpending);
   const reversedTransactionIds = new Set(
     transactions
       .filter((transaction) => transaction.type === "income_reversal")
@@ -349,9 +355,9 @@ function categoryLabel(category) {
   return ["stock", "transport", "rent", "utilities", "refund", "other"].includes(text.toLowerCase()) ? t(key) : text;
 }
 
-// What a salesperson may see of the records: no money spent, stock on credit or paid to a supplier.
+// What a salesperson may see of the records: no money spent (nor paid back), stock on credit or paid to a supplier.
 export function withoutMoneySpent(transactions) {
-  return transactions.filter(({ type }) => type !== "expense" && type !== "supplier_payment");
+  return transactions.filter((record) => record.type !== "expense" && record.type !== "supplier_payment" && !isCountedReturn(record));
 }
 
 // 24 "Mine": the records of one person. On a shared phone only soldBy says who it was; on any other

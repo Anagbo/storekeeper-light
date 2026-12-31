@@ -8,6 +8,7 @@ export {
   owedAtPesewas,
   owedOverPeriod,
   getPreviousFinancialDateRange,
+  isCountedReturn,
   isSaleRecord,
   splitCountableTransactions,
   summarizeFinancialTransactions,

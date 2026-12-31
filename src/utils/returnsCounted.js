@@ -70,7 +70,8 @@ export function countSaleReturns(sale, returns = []) {
       returned.set(line.lineIndex, before + quantityMilli);
       const refund = Number.isSafeInteger(line.refundPesewas) ? shareOf(line.refundPesewas, quantityMilli, line.quantityMilli) : 0;
       refundPesewas += refund;
-      lines.push({ ...line, productId: from.productId ?? null, quantityMilli, refundPesewas: refund });
+      // sold, beforeMilli: the sale's line, and how much of it was back already (its cost comes back by the same shares).
+      lines.push({ ...line, productId: from.productId ?? null, quantityMilli, refundPesewas: refund, sold: from, beforeMilli: before });
     }
     return { record, lines, refundPesewas, offDebtPesewas: isWhole(record.offDebtPesewas) ? Math.min(record.offDebtPesewas, refundPesewas) : 0 };
   });

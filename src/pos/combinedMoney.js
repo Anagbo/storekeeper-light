@@ -73,6 +73,7 @@ export const NOT_IN_TOTAL = Object.freeze({ notOnPhone: "notOnPhone", parked: "p
 // The summary fields that are added up (every one an integer pesewa figure of summarizeMyMoneyChecked).
 export const SUMMED_FIELDS = Object.freeze([
   "moneyIn", "cashIn", "momoIn", "collectedIn", "givenOnCredit", "corrected",
+  "returned", "refunds", "refundsCash", "refundsMomo",
   "moneySpent", "spentCash", "spentMomo", "spentUnrecorded", "cashShouldHave", "momoShouldHave",
   "spentStock", "spentOther", "moneyLeft", "sales", "stockBought", "otherCosts", "profit"
 ]);

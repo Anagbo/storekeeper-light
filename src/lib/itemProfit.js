@@ -1,4 +1,5 @@
-import { isSaleRecord } from "../utils/financials.js";
+import { isCountedReturn, isSaleRecord } from "../utils/financials.js";
+import { shareOf } from "../utils/returnsCounted.js";
 import { isRecordId } from "./ids.js";
 import { isQuantityMilli, lineTotalPesewas } from "./quantity.js";
 
@@ -50,7 +51,34 @@ export function lineProfit(line, costs) {
   return lineTotalPesewas(price, quantityMilli) - lineTotalPesewas(cost, quantityMilli);
 }
 
+// The cost that comes back with one counted line of a return (returnsCounted.js): only of goods that went back on the
+// shelf, at the cost of the sale's own line, in the shares of its refund, so the parts of a line add up to its whole cost.
+// 0 for damaged goods (their cost stays a cost) and for a line without an item; null when the sale's line has no known cost.
+export function costBackPesewas({ sold, beforeMilli, quantityMilli, destination }, costs) {
+  if (!isRecordId(sold?.productId)) return 0;
+  if (lineProfit(sold, costs) === null) return null;
+  if (destination !== "shelf") return 0;
+  const cost = lineTotalPesewas(lineCostPesewas(sold, costs), sold.quantityMilli);
+  return shareOf(cost, beforeMilli + quantityMilli, sold.quantityMilli) - shareOf(cost, beforeMilli, sold.quantityMilli);
+}
+
+// What the returns of the period do to its profit. costBack: every cost that came back. offCounted: what comes off the
+// profit of the COUNTED lines, refund less cost back; a line whose sale is not counted was never in it.
+function returnsOf(transactions, costs) {
+  let costBack = 0;
+  let offCounted = 0;
+  for (const record of transactions) {
+    for (const line of (record && isCountedReturn(record) && record.counted.lines) || []) {
+      const back = costBackPesewas(line, costs);
+      costBack += back ?? 0;
+      if (back !== null && isRecordId(line.sold.productId)) offCounted += line.refundPesewas - back;
+    }
+  }
+  return { costBack, offCounted };
+}
+
 // products: the shop's items, for the current cost of a line that has none of its own.
+// profitPesewas is before what returns take off it (returns.offCounted), as it is before Corrected.
 export function getItemProfit(transactions = [], products = []) {
   const costs = currentCosts(products);
   const reversed = new Set(transactions
@@ -79,5 +107,6 @@ export function getItemProfit(transactions = [], products = []) {
     }
   }
   if (!Number.isSafeInteger(profitPesewas) || !Number.isSafeInteger(countedSalesPesewas)) throw new RangeError("The profit total is too large.");
-  return { profitPesewas, countedSalesPesewas, countedLines, totalLines };
+  const returns = returnsOf(transactions, costs);
+  return { profitPesewas, countedSalesPesewas, countedLines, totalLines, ...((returns.costBack || returns.offCounted) && { returns }) };
 }

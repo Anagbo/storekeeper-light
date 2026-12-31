@@ -276,12 +276,14 @@ export default function MyMoney({
           const moneyInCard = (
             <StripCard data-card="money-in" title={t("money.moneyIn")} titleProps={{ as: "p" }} figure={<Amount hidden={hidden} pesewas={summary.moneyIn} />}>
               <MoneyStrips hidden={hidden} rows={[["cash-in", "money.cash", summary.cashIn], ["momo-in", "money.momo", summary.momoIn]]} />
-              {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0) && (
+              {(summary.collectedIn > 0 || summary.givenOnCredit > 0 || summary.corrected > 0 || summary.returned > 0) && (
                 <div data-line="money-in-extras">
                   {summary.collectedIn > 0 && <StripTotal data-row="debts-paid" tone="text-status-green-900" label={t("money.debtsPaid")}><Amount hidden={hidden} pesewas={summary.collectedIn} /></StripTotal>}
                   {summary.givenOnCredit > 0 && <StripTotal data-row="on-credit" line={!summary.collectedIn} tone="text-[#475569]" label={t("money.onCredit")}><Amount hidden={hidden} pesewas={summary.givenOnCredit} /></StripTotal>}
                   {/* money_rules.corrected: debts lowered by a correction in the period; not money, never in the total. */}
                   {summary.corrected > 0 && <StripTotal data-row="corrected" line={!summary.collectedIn && !summary.givenOnCredit} tone="text-[#475569]" label={t("money.corrected")}><Amount hidden={hidden} pesewas={summary.corrected} /></StripTotal>}
+                  {/* Returns (2.5.0): what came back in the period, off a debt or paid back; Sales and Money in stay as sold. */}
+                  {summary.returned > 0 && <StripTotal data-row="returned" line={!summary.collectedIn && !summary.givenOnCredit && !summary.corrected} tone="text-[#475569]" label={t("money.returned")}><Amount hidden={hidden} pesewas={summary.returned} /></StripTotal>}
                 </div>
               )}
             </StripCard>);
@@ -290,6 +292,13 @@ export default function MyMoney({
           const moneySpentCard = (
             <StripCard data-card="money-spent" title={t("money.moneySpent")} titleProps={{ as: "p" }} figure={<Amount hidden={hidden} pesewas={summary.moneySpent} />}>
               <MoneyStrips hidden={hidden} rows={[["cash-spent", "money.paidInCash", summary.spentCash], ["momo-spent", "money.paidByMomo", summary.spentMomo], summary.spentUnrecorded > 0 && ["unrecorded-spent", "money.methodNotRecorded", summary.spentUnrecorded]]} />
+              {/* Returns (2.5.0): what was paid back for returned goods, already inside the rows above, and how. */}
+              {summary.refunds > 0 && (
+                <div data-line="money-spent-extras">
+                  <StripTotal data-row="refunds" tone="text-[#475569]" label={t("expense.category.refunds")}><Amount hidden={hidden} pesewas={summary.refunds} /></StripTotal>
+                  <MoneyStrips hidden={hidden} rows={[summary.refundsCash > 0 && ["refunds-cash", "money.cash", summary.refundsCash], summary.refundsMomo > 0 && ["refunds-momo", "money.momo", summary.refundsMomo]]} />
+                </div>
+              )}
             </StripCard>);
 
           // (4) Where your money should be, this period only.
@@ -333,8 +342,9 @@ export default function MyMoney({
                 {noProfit
                   ? <p data-no-profit-yet="" className="text-[17px] font-body leading-snug text-[#475569]">{t("money.noProfitYet")}</p>
                   : <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>}
-                {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
-                {!noProfit && estimated.method === "cash" && (
+                {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one).
+                    Nor with something returned in the period: the line has no word for it, so it would not add up. */}
+                {!noProfit && estimated.method === "cash" && !summary.returned && (
                   <p className={`break-words ${note("text-[17px] leading-snug")} text-slate-800`}>{summary.corrected > 0
                     ? amountText("money.profitSumCorrected", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts, corrected: summary.corrected }, hidden)
                     : amountText("money.profitSum", { sales: summary.sales, stock: summary.stockBought, other: summary.otherCosts }, hidden)}</p>

@@ -8,7 +8,7 @@ import { allTexts, calculate, columnOf, headingsOf, readBook, sampleReport, show
 // The numbers and the words of the two files (docs/handoff/export-standard.md); how each look is drawn is in
 // tests/exportWorkbook.test.js.
 const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 1e-6, `${what}: ${actual}, not ${expected}`);
-const WITH_PROFIT = ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"];
+const WITH_PROFIT = ["Date", "Shop", "Sales", "Cash", "MoMo", "Given on credit", "Debts paid", "Returned", "Money spent", "Estimated profit", "Profit counted on", "Number of sales", "Currency"];
 const PROFIT = ["Estimated profit", "Profit counted on"];
 const total = (rows, key) => rows.reduce((sum, row) => sum + row[key], 0);
 
@@ -16,14 +16,14 @@ test("CSV: a BOM, one line of headings, ISO dates, plain numbers with a dot, Cur
   const report = {
     profit: true,
     rows: [
-      { date: "2026-12-08", day: "Tue", shop: "My shop", sales: 151_349, cash: 82_210, momo: 51_552, credit: 17_587, debtsPaid: 0, spent: 5, profit: -1_250, countedOn: 0.896, salesCount: 83, currency: "GHS" },
-      { date: "2026-12-08", day: "Tue", shop: "Ama, \"Sons\"", sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 100, spent: 0, profit: 0, countedOn: null, salesCount: 0, currency: "NGN" }
+      { date: "2026-12-08", day: "Tue", shop: "My shop", sales: 151_349, cash: 82_210, momo: 51_552, credit: 17_587, debtsPaid: 0, returned: 1_205, spent: 5, profit: -1_250, countedOn: 0.896, salesCount: 83, currency: "GHS" },
+      { date: "2026-12-08", day: "Tue", shop: "Ama, \"Sons\"", sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 100, returned: 0, spent: 0, profit: 0, countedOn: null, salesCount: 0, currency: "NGN" }
     ]
   };
   assert.equal(buildCsv(report), [
     `\uFEFF${WITH_PROFIT.join(",")}`,
-    "2026-12-08,My shop,1513.49,822.10,515.52,175.87,0.00,0.05,-12.50,90,83,GHS",
-    "2026-12-08,\"Ama, \"\"Sons\"\"\",0.00,0.00,0.00,0.00,1.00,0.00,0.00,,0,NGN",
+    "2026-12-08,My shop,1513.49,822.10,515.52,175.87,0.00,12.05,0.05,-12.50,90,83,GHS",
+    "2026-12-08,\"Ama, \"\"Sons\"\"\",0.00,0.00,0.00,0.00,1.00,0.00,0.00,0.00,,0,NGN",
     ""
   ].join("\r\n"));
 });
@@ -33,7 +33,7 @@ test("CSV: the sample, with and without profit; a name that starts with = has a 
   const [headings, ...rows] = lines(sampleReport());
   assert.deepEqual(headings, WITH_PROFIT);
   assert.equal(rows.length, 3 * 14);
-  assert.ok(rows.every((row) => row.length === 12 && /^2026-12-\d\d$/.test(row[0]) && row[11] === "GHS"));
+  assert.ok(rows.every((row) => row.length === 13 && /^2026-12-\d\d$/.test(row[0]) && row[12] === "GHS"));
   assert.deepEqual(lines(sampleReport({ profit: false }))[0], WITH_PROFIT.filter((heading) => !PROFIT.includes(heading)));
   assert.equal(lines(sampleReport({ names: ["=1+1"] }))[1][1], "'=1+1");
 });
@@ -44,7 +44,7 @@ for (const look of ["green", "plain"]) {
     const book = await readBook(await buildWorkbook(report, look));
     const sheet = book.getWorksheet("Daily summary");
     const cell = (row, heading) => sheet.getCell(row, columnOf(sheet, 4, heading));
-    const money = { Sales: "sales", Cash: "cash", MoMo: "momo", "Given on credit": "credit", "Debts paid": "debtsPaid", "Money spent": "spent", "Estimated profit": "profit" };
+    const money = { Sales: "sales", Cash: "cash", MoMo: "momo", "Given on credit": "credit", "Debts paid": "debtsPaid", Returned: "returned", "Money spent": "spent", "Estimated profit": "profit" };
     report.rows.forEach((row, index) => {
       const number = 5 + index;
       assert.equal(cell(number, "Date").value.toISOString(), `${row.date}T00:00:00.000Z`);

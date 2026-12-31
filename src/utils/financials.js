@@ -1,5 +1,5 @@
 import { db as defaultDb } from "../db/db.js";
-import { countedReturns, isReturnRecord, returnsOffDebts } from "./returnsCounted.js";
+import { countedReturns, isReturnRecord, RETURN, RETURN_UNDO, returnsOffDebts } from "./returnsCounted.js";
 
 function startOfDay(date) {
   const day = new Date(date);
@@ -181,11 +181,14 @@ export function getOutstandingDebtPesewas(debts) {
 
 const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
 
-// The kinds the totals count. Any other is passed over before its amount is looked at: a return and its undo (their
-// money comes with the reports), and a kind of a later app, which must never make a report say it could not count
-// a record. An income_reversal counts only by what it names.
+// The kinds the totals count. Any other is passed over before its amount is looked at: a kind of a later app, which must
+// never make a report say it could not count a record, and a return as it is stored. What counts of a return is known only
+// with its sale and the returns before it, so only one that the period loader read counts (isCountedReturn).
+// An income_reversal counts only by what it names.
 const MONEY_TYPES = new Set([...SALE_TYPES, "income", "debt_payment", "expense", "supplier_payment", "manual_debt", "debt_adjustment"]);
-export const isKnownKind =({ type }) => MONEY_TYPES.has(type) || type === "income_reversal";
+export const isCountedReturn = ({ type, counted }) => type === RETURN && Boolean(counted);
+const hasMoney = (record) => MONEY_TYPES.has(record.type) || isCountedReturn(record);
+export const isKnownKind = (record) => hasMoney(record) || record.type === "income_reversal";
 
 function validateSaleParts(amount, cashReceived, creditExtended, description) {
   const total = cashReceived + creditExtended;
@@ -231,6 +234,9 @@ export function summarizeFinancialTransactions(transactions) {
     creditGiven: 0,
     paidBack: 0,
     corrected: 0,
+    returned: 0,
+    refundsCash: 0,
+    refundsMomo: 0,
     accruedProfit: 0
   };
   const paidWhenAdded = paidWhenAddedIds(transactions);
@@ -240,10 +246,20 @@ export function summarizeFinancialTransactions(transactions) {
     if (
       reversedTransactionIds.has(transaction.id) ||
       reversedCollectionIds.has(transaction.collectionId) ||
-      !MONEY_TYPES.has(transaction.type)
+      !hasMoney(transaction)
     ) continue;
     const amount = amountInPesewas(transaction);
-    if (transaction.type === "expense") {
+    if (transaction.type === RETURN) {
+      // Returns (2.5.0): Sales stay as sold. Returned is what the goods that came back were sold for; only what was paid
+      // back is money out (Refunds, inside Money spent). What came off a debt is not.
+      const paidBack = optionalAmount(transaction.paidBackPesewas, 0, "Paid back");
+      const method = transaction.paidBackMethod === "momo" ? "Momo" : "Cash";
+      addTotal(totals, "returned", transaction.counted.refundPesewas);
+      addTotal(totals, `refunds${method}`, paidBack);
+      addTotal(totals, `spent${method}`, paidBack);
+      addTotal(totals, "expenses", paidBack);
+    }
+    else if (transaction.type === "expense") {
       const paid = optionalAmount(transaction.paidAmountPesewas, amount, "Expense payment");
       addTotal(totals, "expenses", paid);
       addTotal(totals, spentField(transaction), paid);
@@ -344,7 +360,8 @@ function toPosMoney(totals) {
     momoIn: totals.momoReceived,
     moneySpent: totals.expenses,
     cashLeft: totals.realCashProfit,
-    sales: totals.totalSales
+    sales: totals.totalSales,
+    returned: totals.returned
   };
 }
 
@@ -429,19 +446,38 @@ export async function getFinancialTransactions(range, database = defaultDb) {
       .toArray(),
     database.transactions.where("type").equals("income_reversal").toArray()
   ]);
-  return [...new Map(
+  const records = [...new Map(
     [...periodTransactions, ...reversalTransactions].map((transaction) => [transaction.id, transaction])
   ).values()];
+  if (!records.some(isReturnRecord)) return records;
+  return [...records.filter((record) => !isReturnRecord(record)), ...await countedReturnsOf(records, reversalTransactions, database)];
+}
+
+// The returns recorded in the period (never the day of their sale), each with what counts of it (`counted`:
+// countSaleReturns), so that a summary of one record knows it whole. An undone or refused one is left out, and so is one
+// whose sale is undone or not on this phone. The sales, and the returns before, may be from any day.
+async function countedReturnsOf(records, reversals, database) {
+  const wanted = new Set(records.filter(({ type }) => type === RETURN).map(({ id }) => id));
+  if (!wanted.size) return [];
+  const [sales, returns] = await Promise.all([
+    database.transactions.bulkGet([...new Set(records.filter(({ id }) => wanted.has(id)).map(({ saleId }) => saleId))]),
+    database.transactions.where("type").anyOf(RETURN, RETURN_UNDO).toArray()
+  ]);
+  return countedReturns([...sales.filter(Boolean), ...reversals, ...returns])
+    .filter(({ record }) => wanted.has(record.id))
+    .map(({ record, ...counted }) => ({ ...record, counted }));
 }
 
 /**
  * What people owed at a moment (money_rules.period_identity), from the balances over time: the sum of
  * every record that changes what a person owes (signedAmountPesewas, data model 1D) saved before `at`.
  * A payment that was undone and its Undo count as never made, as they do in the period figures, so
- *   owed at start + given on credit = paid back + corrected + owed at end
- * holds for every period. All amounts are integer pesewas.
+ *   owed at start + given on credit = paid back + corrected + returned + owed at end
+ * holds for every period (returned: what returns took off debts in it, owedOverPeriod). All amounts are integer pesewas.
  */
-export function owedAtPesewas({ transactions = [], payments = [] }, at) {
+export const owedAtPesewas = (records, at) => owedAt(records, at).owed;
+
+function owedAt({ transactions = [], payments = [] }, at) {
   const reversals = transactions.filter((record) => record.type === "income_reversal");
   const undoneTransactions = new Set(reversals.map((record) => record.reversalOfTransactionId).filter(Boolean));
   const undonePayments = new Set(reversals.map((record) => record.reversalOf).filter(Boolean));
@@ -464,12 +500,15 @@ export function owedAtPesewas({ transactions = [], payments = [] }, at) {
     if (undonePayments.has(record.id) || (record.collectionId && undoneCollections.has(record.collectionId))) continue;
     add(record);
   }
-  for (const off of returnsOffDebts(returns, byDebt).values()) total -= off;
-  return total;
+  let returned = 0;
+  for (const off of returnsOffDebts(returns, byDebt).values()) returned += off;
+  return { owed: total - returned, returned };
 }
 
+// returnedOffDebt: what the returns of the period took off debts, by the rule of the two balances.
 export function owedOverPeriod(records, range) {
-  return { owedAtStart: owedAtPesewas(records, range.start), owedAtEnd: owedAtPesewas(records, range.end) };
+  const [start, end] = [owedAt(records, range.start), owedAt(records, range.end)];
+  return { owedAtStart: start.owed, owedAtEnd: end.owed, returnedOffDebt: end.returned - start.returned };
 }
 
 export async function getOwedOverPeriod(range, database = defaultDb) {

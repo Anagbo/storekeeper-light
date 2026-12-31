@@ -114,6 +114,13 @@ function MoneyLeftBlock({ data, hidden, onToggleHidden, wide, seesSpent, seesTod
           <p className={wide ? "block whitespace-nowrap text-[28px] font-amount-big leading-tight" : "amount-fit font-amount"}><Amount hidden={hidden} pesewas={data.totals.moneySpent} /></p>
         </div>
       </div>}
+      {/* Returns (2.5.0): what came back today, the same number as on My money and in the Daily summary. */}
+      {seesSpent && data.totals.returned > 0 && (
+        <p data-home-returned="" className={`flex min-w-0 flex-wrap items-baseline gap-x-2 text-[17px] ${SOFT_HERO_LABEL} ${wide ? "mt-2" : "mt-2.5"}`}>
+          <span className="font-name">{t("money.returned")}</span>
+          <span className="whitespace-nowrap font-amount text-[#0F172A]"><Amount hidden={hidden} pesewas={data.totals.returned} /></span>
+        </p>
+      )}
       {footer && <div data-home-today-footer="" className="-mx-[18px] -mb-[18px] mt-3 border-t border-edge px-[18px]">{footer}</div>}
     </section>
   );

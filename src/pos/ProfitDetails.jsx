@@ -124,6 +124,10 @@ export function ProfitDetailsSheet({ details, profitPesewas, period, hidden, wid
           {rows && details.corrected > 0 && (
             <DetailRow data-row="corrected" name={t("money.profitDetailsCorrected")} right={<strong className="shrink-0 whitespace-nowrap text-[17px] font-amount"><Signed hidden={hidden} pesewas={details.corrected} minus /></strong>} />
           )}
+          {/* Returns (2.5.0): what they take off this profit, the refund less the cost that came back with it. */}
+          {rows && Boolean(details.returned) && (
+            <DetailRow data-row="returned" name={t("money.returned")} right={amountRight(-details.returned)} />
+          )}
           <li data-row="profit-counted" className="flex min-h-12 min-w-0 items-center justify-between gap-3 py-2">
             <CardTitle as="span" className="break-words">{t("money.profitDetailsProfitCounted")}</CardTitle>
             <strong className="shrink-0 whitespace-nowrap text-[18px] font-amount text-[#0F172A]"><Signed hidden={hidden} pesewas={profitPesewas} /></strong>

@@ -1,6 +1,6 @@
 import { summarizeFinancialTransactions } from "../lib/money.js";
 import { posText as t } from "../pos/i18n.js";
-import { spentCategoryOf } from "../pos/myMoneyBreakdowns.js";
+import { isSpending, spentCategoryOf } from "../pos/myMoneyBreakdowns.js";
 import { CURRENCY_COLUMN, fileNames, nameCell, personOf, RECORD_COLUMNS, recordRows, textCell } from "./records.js";
 
 // The table Money spent (Customers and sellers, and My money with All shops): one row per spending or payment to a
@@ -24,8 +24,6 @@ export const MONEY_SPENT_TABLE = Object.freeze({
     CURRENCY_COLUMN
   ])
 });
-
-const isSpending = ({ type }) => type === "expense" || type === "supplier_payment";
 
 // shops: see records.js. period: { from, to }. Returns the report. uncounted: records left out because their amounts do
 // not match.

@@ -69,12 +69,14 @@ function Cards({ figures, wide, hidden }) {
     <div data-viewer-cards="" className={`grid min-w-0 ${wide ? `gap-4 ${kinds.profit ? "grid-cols-3" : "grid-cols-2"}` : "gap-2.5"}`}>
       <FigureCard name="sales" icon={ShoppingCart} label={t("money.sectionSales")} solid wide={wide} figure={<Pesewas value={figures.sales} hidden={hidden} />}>
         <CardLine solid>{salesWords(figures.salesCount)}</CardLine>
+        {/* Returns (2.5.0): money, not cost, so it does not depend on the profit switch. */}
+        {summary.returned > 0 && <CardLine solid data-home-returned="">{t("money.returned")} <span className="whitespace-nowrap font-amount"><Amount pesewas={summary.returned} hidden={hidden} /></span></CardLine>}
       </FigureCard>
       {kinds.profit && (
         <FigureCard name="profit" icon={TrendingUp} label={profitWords(kinds)} wide={wide} figure={figures.noProfitYet ? null : <Pesewas value={figures.profit} hidden={hidden} />}>
           {figures.noProfitYet && <CardLine data-no-profit-yet="">{t("money.noProfitYet")}</CardLine>}
           {kinds.profit === "counted" && <CardLine>{counts}</CardLine>}
-          {!figures.noProfitYet && kinds.profit === "estimated" && estimated.method === "cash" && (
+          {!figures.noProfitYet && kinds.profit === "estimated" && estimated.method === "cash" && !summary.returned && (
             <CardLine>{summary.corrected > 0 ? amountText("money.profitSumCorrected", { ...parts, corrected: summary.corrected }, hidden) : amountText("money.profitSum", parts, hidden)}</CardLine>
           )}
         </FigureCard>

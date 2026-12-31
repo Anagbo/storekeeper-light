@@ -31,6 +31,7 @@ export const DAILY_TABLE = Object.freeze({
     { key: "momo", heading: "MoMo", type: "money", total: true },
     { key: "credit", heading: "Given on credit", type: "money", total: true },
     { key: "debtsPaid", heading: "Debts paid", type: "money", total: true, note: "Money collected from customers that day for older debts. Not part of Sales." },
+    { key: "returned", heading: "Returned", type: "money", total: true },
     { key: "spent", heading: "Money spent", type: "money", total: true },
     { key: "profit", heading: "Estimated profit", type: "money", total: true, profit: true, scale: true, note: "A good guess, not exact. The days add up to Estimated profit on My money for the same days." },
     { key: "countedOn", heading: "Profit counted on", type: "share", profit: true, flagBelow: 0.7 },
@@ -62,7 +63,7 @@ function recordsByDay(records) {
   return days;
 }
 
-const NOTHING = Object.freeze({ sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 0, spent: 0, profit: 0, countedOn: null, salesCount: 0 });
+const NOTHING = Object.freeze({ sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 0, returned: 0, spent: 0, profit: 0, countedOn: null, salesCount: 0 });
 
 function moneyOf(records, products) {
   const { summary } = summarizeMyMoneyChecked(records);
@@ -79,6 +80,7 @@ function figuresOf({ records, summary, itemProfit }, profit) {
     momo: mix.momo,
     credit: mix.owe,
     debtsPaid: summary.collectedIn,
+    returned: summary.returned,
     spent: summary.moneySpent,
     profit,
     // The part of the day's own sales that has a cost: a fraction, null on a day with no sales.
