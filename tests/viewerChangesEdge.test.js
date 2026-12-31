@@ -33,9 +33,9 @@ test("the period and the shop are those of Home; another one starts at eight aga
     assert.match(text, /All shops · Kofi Asante/, "his switch is of all shops");
     assert.doesNotMatch(text, /renamed/);
 
-    // Another period: eight again.
+    // Another period: eight again. The list before stays, marked busy, until that of today is read.
     await app.click("^Today$");
-    await waitFor(async () => (await kinds(app)).length === 8, "eight rows of today");
+    await waitFor(async () => (await kinds(app)).length === 8 && await app.evaluate(`document.querySelector("main [aria-pressed=true], main [aria-checked=true]")?.textContent.trim() === "Today" && !document.querySelector("main [aria-busy=true]")`), "eight rows of today");
     assert.equal((await app.evaluate(PAGE)).days, 0, "one day has no headings");
 
     // The other shop: its own row and his switch, and Back goes to Home, which shows the same shop and period.
