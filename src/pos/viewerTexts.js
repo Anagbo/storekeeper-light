@@ -15,6 +15,8 @@ addTexts({
   // Undone and changed: the tags, the heads of its table, and the page with nothing on it.
   "changes.saleUndone": "Sale undone",
   "changes.paymentUndone": "Payment undone",
+  "changes.itemsReturned": "Items returned",
+  "changes.returnUndone": "Return undone",
   "changes.debtCorrected": "Debt corrected",
   "changes.deliveryCorrected": "Delivery corrected",
   "changes.deliveryRemoved": "Delivery removed",

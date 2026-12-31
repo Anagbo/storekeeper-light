@@ -22,7 +22,7 @@ const RED = "bg-status-red-100 text-status-red-950";
 const AMBER = "bg-status-amber-100 text-status-amber-950";
 const GREEN = "bg-status-green-100 text-status-green-950";
 const TONES = {
-  saleUndone: RED, paymentUndone: RED, deliveryRemoved: RED, itemDeleted: RED, customerDeleted: RED,
+  saleUndone: RED, paymentUndone: RED, returnUndone: RED,deliveryRemoved: RED, itemDeleted: RED, customerDeleted: RED,
   stockCounted: GREEN, restored: GREEN
 };
 
@@ -38,15 +38,31 @@ function whatOf({ lines, name, level }) {
 const REASONS = new Set(["damaged", "lost", "expired", "own_use", "other"]);
 
 // The line under it. table: who sold it and when has its room only there.
-function noteOf({ reason, soldBy, soldAt }, table) {
+// A return: the receipt and the customer of its sale.
+function noteOf({ reason, soldBy, soldAt, receiptNo, customer }, table) {
   if (REASONS.has(reason)) return t(`stock.reason.${reason}`);
+  if (receiptNo || customer) return [receiptNo && `${t("receipt.number")} ${receiptNo}`, customer].filter(Boolean).join(" · ");
   return table && soldBy ? `${t("transactions.row.soldBy", { name: soldBy })}, ${formatTime(soldAt)}` : "";
 }
 
 const placeOf = ({ allShops, shop }) => (allShops ? t("money.allShops") : shopLabel(shop));
 
 // Before → after; a value there was not is left out, its arrow stays. Too long for one line it breaks after the arrow.
+// A return has its own two amounts there: what came back, and what of it was paid back (the rest came off a debt).
 function BeforeAfter({ row, hidden }) {
+  if (Number.isSafeInteger(row.returned)) {
+    const amounts = [["returned", "money.returned", row.returned], ...(row.refunds ? [["refunds", "expense.category.refunds", row.refunds]] : [])];
+    return (
+      <span data-change-values="" className="flex min-w-0 flex-col text-[17px] tabular-nums">
+        {amounts.map(([mark, word, pesewas]) => (
+          <span key={mark} data-change-money={mark} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <span className="font-body text-[#475569]">{t(word)}</span>
+            <strong className="whitespace-nowrap font-amount text-[#0F172A]"><Amount pesewas={pesewas} hidden={hidden} /></strong>
+          </span>
+        ))}
+      </span>
+    );
+  }
   if (!row.as || (row.before === null && row.after === null)) return null;
   const value = (amount) => (row.as === "money" ? <Amount pesewas={amount} hidden={hidden} /> : formatQuantity(amount, row.unit));
   return (

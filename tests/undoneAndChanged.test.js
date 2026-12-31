@@ -7,6 +7,7 @@ import { correctDebtBalance } from "../src/db/debtLedger.js";
 import { createProduct } from "../src/db/products.js";
 import { recordCashSale, undoCashSale } from "../src/db/sales.js";
 import { correctDeliveryLine, recordStockArrived, recordStockCounts, setTrackStock } from "../src/db/stock.js";
+import { returnRecord, returnUndoRecord } from "../src/pos/returns/returnRecord.js";
 import { newestFirst, readShopChanges, shopChangeRows, viewerEventRows } from "../src/pos/undoneAndChanged.js";
 import { useTestShop } from "./helpers/backupShop.js";
 
@@ -62,6 +63,27 @@ test("a payment of two parts that was undone is one row; a corrected debt has th
     ["debtCorrected", "13:30", "Yaw Mensah", 60_000, 35_000],
     ["paymentUndone", "12:47", "Yaw Mensah", 20_000, 0]
   ]);
+});
+
+test("a return and its undo are two rows, each at its own time: items, receipt, customer and money, never a cost", async () => {
+  const tube = await item("Tyre tube");
+  const { id } = await recordCreditSale({ name: "yaw mensah", amountPesewas: 25_000, saleItems: [lineOf(tube, 2_000)], now: at("08:00", "2026-12-28") }).then(() => db.transactions.toCollection().first());
+  await db.transactions.update(id, { receipt_no: "2612-00007" });
+  const sale = await db.transactions.get(id);
+  const returned = { id: "return-1", actorId: "ama", ...returnRecord({ sale, offDebtPesewas: 8_500, paidBackPesewas: 4_000, paidBackMethod: "cash", now: at("10:00"),
+    lines: [{ lineIndex: 0, productId: tube.id, quantityMilli: 1_000, refundPesewas: 12_500, destination: "damaged" }] }) };
+  await db.transactions.bulkPut([returned, { id: "undo-1", actorId: "kofi", ...returnUndoRecord({ returned, now: at("11:30") }) }]);
+  const people = [{ id: "ama", name: "ama boateng" }, { id: "kofi", name: "Kofi" }];
+  const rows = await rowsOf({ people });
+  assert.deepEqual(rows.map((row) => [row.kind, new Date(row.at).toTimeString().slice(0, 5), row.who]), [["returnUndone", "11:30", "Kofi"], ["itemsReturned", "10:00", "Ama Boateng"]]);
+  for (const row of rows) {
+    assert.deepEqual([row.lines, row.receiptNo, row.customer, row.returned, row.refunds], [[{ name: "Tyre tube", quantityMilli: 1_000, unit: "piece" }], "2612-00007", "Yaw Mensah", 12_500, 4_000]);
+    assert.deepEqual(Object.keys(row).filter((key) => /cost|profit/i.test(key)), []);
+  }
+  assert.deepEqual(await rowsOf({ people, seesProfit: false }), rows, "the same with the switch off");
+  // The return of an earlier day: only its undo is in this period, still with everything it was about.
+  await db.transactions.update("return-1", { createdAt: at("10:00", "2026-12-29") });
+  assert.deepEqual((await rowsOf()).map(({ kind, returned: money, lines }) => [kind, money, lines.length]), [["returnUndone", 12_500, 1]]);
 });
 
 test("deliveries and counts: corrected, removed, counted with its reason; the first quantity and an equal count are no rows", async () => {

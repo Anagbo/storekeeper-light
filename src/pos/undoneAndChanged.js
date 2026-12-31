@@ -5,6 +5,7 @@ import { withCopy } from "../db/viewerCopies.js";
 import { displayName } from "../lib/displayName.js";
 import { saleLines } from "../lib/itemProfit.js";
 import { keptChanges, keptViewerEvents } from "../sync/viewerChanges.js";
+import { jsonLines, RETURN, RETURN_UNDO } from "../utils/returnsCounted.js";
 
 const DAY_MS = 86_400_000;
 
@@ -27,19 +28,22 @@ export function readShopChanges(database, { start, end }) {
   const tables = ["transactions", "stockEvents", "products", "customers", "syncState"].map((name) => database.table(name));
   return database.transaction("r", tables, async () => {
     const ofType = (type) => database.transactions.where("[type+createdAt]").between([type, start], [type, end], true, false).toArray();
-    const [reversals, corrections, stockEvents, { changes, people }] = await Promise.all([
-      ofType("income_reversal"), ofType("debt_adjustment"),
+    const [reversals, corrections, returns, returnUndos, stockEvents, { changes, people }] = await Promise.all([
+      ofType("income_reversal"), ofType("debt_adjustment"), ofType(RETURN), ofType(RETURN_UNDO),
       database.stockEvents.where("createdAt").between(start, end, true, false).toArray(),
       keptChanges(database)
     ]);
     const stock = stockEvents.filter(({ kind, reversalOf, correctionOf }) => kind === "count" || (kind === "in" && (reversalOf || correctionOf)));
-    const [sales, deliveries, products, customers] = await Promise.all([
-      byIds(database.transactions, idsOf(reversals, "reversalOfTransactionId")),
+    // The return that was undone may be of an earlier day, as the sale of a return.
+    const returned = await byIds(database.transactions, idsOf(returnUndos, "returnId"));
+    for (const record of returns) returned.set(record.id, record);
+    const sales = await byIds(database.transactions, [...idsOf(reversals, "reversalOfTransactionId"), ...idsOf([...returned.values()], "saleId")]);
+    const [deliveries, products, customers] = await Promise.all([
       byIds(database.stockEvents, idsOf(stock, "reversalOf")),
       byIds(database.products, idsOf(stock, "productId")),
-      byIds(database.customers, idsOf([...reversals, ...corrections], "customerId"))
+      byIds(database.customers, idsOf([...reversals, ...corrections, ...sales.values()], "customerId"))
     ]);
-    return { reversals, corrections, stock, sales, deliveries, products, customers, changes, people };
+    return { reversals, corrections, returns, returnUndos, returned, stock, sales, deliveries, products, customers, changes, people };
   });
 }
 
@@ -74,6 +78,21 @@ export function shopChangeRows(read, { start, end, seesProfit }) {
     });
   }
   rows.push(...payments.values());
+
+  // Returns (2.5.0): each as it was recorded, with the receipt and the customer of its sale; a return that was undone keeps
+  // its own row beside the row of its undo, as a payment does. Money only: no row says a cost.
+  const returnRow = (event, record, kind) => {
+    const sale = read.sales.get(record?.saleId);
+    const sold = sale ? saleLines(sale) : [];
+    return {
+      key: event.id, kind, at: event.createdAt, who: who(event.actorId),
+      lines: jsonLines(record?.lines_json).map(({ lineIndex, quantityMilli }) => ({ name: sold[lineIndex]?.name, quantityMilli, unit: sold[lineIndex]?.unit })).filter(({ name }) => name),
+      receiptNo: sale?.receipt_no ?? "", customer: sale ? customer(sale) : "",
+      returned: amountOf(record), refunds: record?.paidBackPesewas || null
+    };
+  };
+  for (const record of read.returns ?? []) rows.push(returnRow(record, record, "itemsReturned"));
+  for (const undo of read.returnUndos ?? []) rows.push(returnRow(undo, read.returned.get(undo.returnId), "returnUndone"));
 
   for (const record of read.corrections) {
     rows.push({ key: record.id, kind: "debtCorrected", at: record.createdAt, who: who(record.actorId), name: customer(record), before: record.previousBalancePesewas ?? null, after: record.newBalancePesewas ?? null, as: "money" });
