@@ -198,7 +198,9 @@ const SHOP_SETTING_CHECKS = Object.freeze({
   showEstimatedProfit: (value) => typeof value === "boolean",
   // 0 is a saved setting here: never ask (47, Signature amount).
   signatureThresholdPesewas: (value) => Number.isSafeInteger(value) && value >= 0,
-  largeAmountLimitPesewas: (value) => Number.isSafeInteger(value) && value > 0
+  largeAmountLimitPesewas: (value) => Number.isSafeInteger(value) && value > 0,
+  returnsSalespersonsAllowed: (value) => typeof value === "boolean",
+  returnsDays: (value) => Number.isSafeInteger(value) && value >= 0
 });
 
 function hasValidShopSettings(record) {
