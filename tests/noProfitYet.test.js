@@ -113,7 +113,7 @@ test("without the right to see profit, or with the switch off, there is no card 
   assert.equal(await drawn({}, { ...report, showProfit: false, noProfitYet: true }), undefined);
 });
 
-test("All shops: the words only when it is so for every shop in the sum; the sum is the one of before", async () => {
+test("All shops: the words only when it is so for every shop in the sum; the sum is of the shops that have a profit", async () => {
   const bare = await shopWith("Bare", CASES["nothing bought"][0]);
   const bare2 = await shopWith("Bare 2", CASES["bought a minute before the four weeks"][0]);
   const bought = await shopWith("Bought", CASES["bought just before the week"][0]);
@@ -124,8 +124,26 @@ test("All shops: the words only when it is so for every shop in the sum; the sum
   for (const others of [[bought], [quiet], [bare2, bought]]) {
     const combined = await sum([bare, ...others]);
     assert.equal(combined.noProfitYet, false, others.map(({ name }) => name).join());
-    assert.equal(combined.estimated.amount, [bare, ...others].reduce((total, { report }) => total + report.estimatedProfit.amount, 0));
+    assert.equal(combined.estimated.amount, others.filter(({ report }) => !report.noProfitYet).reduce((total, { report }) => total + report.estimatedProfit.amount, 0));
   }
+});
+
+test("All shops, one shop with costs and one without: the profit is the first one’s alone, of its kind; the money and the rows have both", async () => {
+  const bare = await shopWith("Bare", CASES["nothing bought"][0]); // its old estimate would be 27.50
+  const costed = await shopWith("Costed", CASES["a cost on every line"][0]);
+  const bought = await shopWith("Bought", CASES["bought in the week"][0]);
+  await openShop(bare.id);
+  const combined = await loadCombinedMoney(shopInfo([bare, costed]));
+  assert.deepEqual([combined.estimated, combined.estimatedProfit], [{ amount: 1550, method: "blended" }, 1550]);
+  assert.deepEqual(combined.itemProfit, { profitPesewas: 1800, countedLines: 1, totalLines: 2 }, "counted lines of both, the profit of one");
+  assert.deepEqual([combined.summary.sales, combined.summary.moneyLeft], [6000, 5500], "the money figures have every shop");
+  assert.deepEqual(combined.rows.map(({ name, moneyLeft }) => [name, moneyLeft]), [["Bare", 2750], ["Costed", 2750]]);
+  // Cash-based: the sum under the figure is made of the same shops, so it adds up to it.
+  const cash = await loadCombinedMoney(shopInfo([bare, bought]));
+  assert.deepEqual(cash.estimated, { amount: 1850, method: "cash" });
+  assert.deepEqual(cash.profitSummary, { sales: 3000, returned: 0, stockBought: 900, otherCosts: 250, corrected: 0 });
+  const home = viewerHomeFigures({ ...(await readViewerShops({ ...shopInfo([bare, costed]), shops: [bare, costed] })), seesProfit: true });
+  assert.deepEqual([home.kinds.profit, home.profit, home.rows.map(({ profit }) => profit)], ["estimated", combined.estimated.amount, [null, 1550]], "Home of the view-only owner says the same");
 });
 
 test("the viewer’s Home: no amount in the card and an empty place in the row of such a shop; every other row as before", async () => {

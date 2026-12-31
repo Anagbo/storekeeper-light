@@ -78,6 +78,9 @@ export const SUMMED_FIELDS = Object.freeze([
   "spentStock", "spentOther", "moneyLeft", "sales", "stockBought", "otherCosts", "profit"
 ]);
 
+// What the sum under a cash-based profit is made of (Sales − stock − other costs).
+const PROFIT_SUM_FIELDS = Object.freeze(["sales", "returned", "stockBought", "otherCosts", "corrected"]);
+
 // One shop's figures, as its own My money works them out. period: the screen's period object, for the shop's
 // Sold each day (rules_global.all_shops_charts point 2), worked out from the same records; null without one.
 // countSales: also how many sales there are, as in the daily summary (src/export/dailySummary.js); only Home of the
@@ -120,7 +123,9 @@ function addSafely(total, value) {
  * Pure. entries: [{ id, name, open, parked, failed, read }] where `read` is readShopMoney's answer (or
  * null: parked, or a session shop not on this phone). openCurrency: the open shop's currency. period: the one
  * period object of the screen, the same for every shop.
- * Returns { rows, summary, dailySales, salesByShop, itemProfit, estimatedProfit, estimated, uncounted, includedCount }.
+ * Returns { rows, summary, dailySales, salesByShop, itemProfit, estimatedProfit, estimated, profitSummary, noProfitYet,
+ * uncounted, includedCount }. PROFIT (itemProfit's amount, estimated and profitSummary) leaves out a shop with No profit
+ * yet (rules_global.view_only_owner, 31 Dec 2026); the money figures and the count of sales lines have every shop.
  * itemProfit is null when no line is counted in any included shop (the card is never shown as 0.00 then).
  * dailySales is the included shops' days added up, null without a period or with no shop included.
  * salesByShop: the Sales of each included shop, biggest first, and their Total; null with no shop included.
@@ -130,10 +135,12 @@ export function combineShopMoney(entries, { openCurrency, period = null, countSa
   const summary = Object.fromEntries(SUMMED_FIELDS.map((field) => [field, 0]));
   const lines = { profitPesewas: 0, countedLines: 0, totalLines: 0 };
   const uncounted = { sales: 0, other: 0 };
-  // Estimated profit: the sum of each included shop's own figure (blended or cash-based per shop), never
-  // an average margin across shops. "cash" only while every included shop's figure is cash-based (the
-  // sum line under the card is right only then).
+  // Estimated profit: the sum of each shop's own figure (blended or cash-based per shop), never an average
+  // margin across shops; a shop with No profit yet has none (its cash-based figure would be its sales, as
+  // profit). "cash" only while every figure in the sum is cash-based (the sum line under the card is right
+  // only then).
   const estimated = { amount: 0, method: "cash" };
+  const profitSummary = Object.fromEntries(PROFIT_SUM_FIELDS.map((field) => [field, 0]));
   // No profit yet: only when it is so for every shop in the sum.
   let noProfit = true;
   let includedCount = 0;
@@ -149,12 +156,15 @@ export function combineShopMoney(entries, { openCurrency, period = null, countSa
     };
     if (reason) return row;
     const figures = shopMoneyFigures(entry.read.transactions, entry.read.products, period, countSales, entry.read.stockBefore);
-    if (!figures.noProfitYet) noProfit = false;
     for (const field of SUMMED_FIELDS) summary[field] = addSafely(summary[field], figures.summary[field]);
     for (const { day, pesewas } of figures.dailySales?.days ?? []) salesOfDay.set(day, addSafely(salesOfDay.get(day) ?? 0, pesewas));
-    estimated.amount = addSafely(estimated.amount, figures.estimated.amount);
-    if (figures.estimated.method !== "cash") estimated.method = "blended";
-    lines.profitPesewas = addSafely(lines.profitPesewas, figures.itemProfit.profitPesewas);
+    if (!figures.noProfitYet) {
+      noProfit = false;
+      estimated.amount = addSafely(estimated.amount, figures.estimated.amount);
+      if (figures.estimated.method !== "cash") estimated.method = "blended";
+      lines.profitPesewas = addSafely(lines.profitPesewas, figures.itemProfit.profitPesewas);
+      for (const field of PROFIT_SUM_FIELDS) profitSummary[field] = addSafely(profitSummary[field], figures.summary[field]);
+    }
     lines.countedLines += figures.itemProfit.countedLines;
     lines.totalLines += figures.itemProfit.totalLines;
     uncounted.sales += figures.uncounted.sales;
@@ -172,6 +182,7 @@ export function combineShopMoney(entries, { openCurrency, period = null, countSa
     itemProfit: lines.countedLines >= 1 ? lines : null,
     estimatedProfit: estimated.amount,
     estimated,
+    profitSummary,
     noProfitYet: includedCount > 0 && noProfit,
     uncounted,
     includedCount

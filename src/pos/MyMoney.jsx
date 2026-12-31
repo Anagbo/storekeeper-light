@@ -345,7 +345,7 @@ export default function MyMoney({
                   : <p className={wide ? WIDE_AMOUNT : "amount-fit font-amount-big leading-tight text-[#0F172A]"}><ProfitAmount hidden={hidden} pesewas={estimated.amount} /></p>}
                 {/* Build decision 3: the sum line only under the cash-based figure (it would be wrong under a blended one). */}
                 {!noProfit && estimated.method === "cash" && (
-                  <p data-profit-sum="" className={`break-words ${note("text-[17px] leading-snug")} text-slate-800`}>{profitSumText(summary, hidden)}</p>
+                  <p data-profit-sum="" className={`break-words ${note("text-[17px] leading-snug")} text-slate-800`}>{profitSumText(allShops ? shownCombined.profitSummary : summary, hidden)}</p>
                 )}
                 {/* The four-week average (one shop, This week) is a cash-based figure: only beside one. */}
                 {!allShops && !noProfit && estimated.method === "cash" && report.averageProfitPesewas !== null && period === "week" && (
