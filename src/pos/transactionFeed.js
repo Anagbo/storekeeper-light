@@ -4,7 +4,7 @@ import { getDebtAdjustmentReasonLabel } from "../utils/customerDebtHistory.js";
 import { posText as t } from "./startTexts.js";
 import { getTransactionTimestamp } from "./money.js";
 import { isUndoableCashSale, isViewableSale } from "./saleView.js";
-import { addedToDebtGivenPesewas, isDebtPaymentRecord, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";
+import { addedToDebtGivenPesewas, isDebtPaymentRecord, isKnownKind, paidWhenAddedByEvent, paidWhenAddedIds } from "../utils/financials.js";
 
 const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
 
@@ -73,7 +73,9 @@ function undoneSaleRow(transaction) {
 // supplierNames: a Map of supplier id to stored name, so a stock purchase on credit can say who
 // is owed ("You owe Kofi wholesale"). Every reversed record is left out, except that an undone cash sale
 // comes back as a row with undone: true.
-export function createPosTransactionRows(transactions, supplierNames = new Map()) {
+// A kind the money totals do not count (a return, its undo) has no row yet.
+export function createPosTransactionRows(records, supplierNames = new Map()) {
+  const transactions = records.filter(isKnownKind);
   const reversedTransactionIds = new Set(
     transactions
       .filter((transaction) => transaction.type === "income_reversal")

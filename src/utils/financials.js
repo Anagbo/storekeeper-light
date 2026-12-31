@@ -1,4 +1,5 @@
 import { db as defaultDb } from "../db/db.js";
+import { countedReturns, isReturnRecord, returnsOffDebts } from "./returnsCounted.js";
 
 function startOfDay(date) {
   const day = new Date(date);
@@ -178,6 +179,14 @@ export function getOutstandingDebtPesewas(debts) {
   }, 0);
 }
 
+const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
+
+// The kinds the totals count. Any other is passed over before its amount is looked at: a return and its undo (their
+// money comes with the reports), and a kind of a later app, which must never make a report say it could not count
+// a record. An income_reversal counts only by what it names.
+const MONEY_TYPES = new Set([...SALE_TYPES, "income", "debt_payment", "expense", "supplier_payment", "manual_debt", "debt_adjustment"]);
+export const isKnownKind =({ type }) => MONEY_TYPES.has(type) || type === "income_reversal";
+
 function validateSaleParts(amount, cashReceived, creditExtended, description) {
   const total = cashReceived + creditExtended;
   if (!Number.isSafeInteger(total) || total !== amount) {
@@ -231,7 +240,7 @@ export function summarizeFinancialTransactions(transactions) {
     if (
       reversedTransactionIds.has(transaction.id) ||
       reversedCollectionIds.has(transaction.collectionId) ||
-      transaction.type === "income_reversal"
+      !MONEY_TYPES.has(transaction.type)
     ) continue;
     const amount = amountInPesewas(transaction);
     if (transaction.type === "expense") {
@@ -343,8 +352,6 @@ export function summarizePosMoney(transactions) {
   return toPosMoney(summarizeFinancialTransactions(transactions));
 }
 
-const SALE_TYPES = new Set(["sale", "cash_sale", "credit_sale", "installment_sale", "installment_addon"]);
-
 export function isSaleRecord(record) {
   return SALE_TYPES.has(record?.type);
 }
@@ -357,7 +364,9 @@ export function isSaleRecord(record) {
  * (id, type and the message) and logged to the console with its id, so the screen can say so.
  * Problems that are not about one record (a total out of range) are still thrown.
  */
-export function splitCountableTransactions(transactions, { warn = true } = {}) {
+export function splitCountableTransactions(records, { warn = true } = {}) {
+  // A kind the totals do not count is neither: a screen that lists what was counted would read money from it.
+  const transactions = records.every(isKnownKind) ? records : records.filter(isKnownKind);
   try {
     summarizeFinancialTransactions(transactions);
     return { countable: transactions, skipped: [] };
@@ -437,20 +446,25 @@ export function owedAtPesewas({ transactions = [], payments = [] }, at) {
   const undoneTransactions = new Set(reversals.map((record) => record.reversalOfTransactionId).filter(Boolean));
   const undonePayments = new Set(reversals.map((record) => record.reversalOf).filter(Boolean));
   const undoneCollections = new Set(reversals.map((record) => record.reversalOfCollectionId).filter(Boolean));
+  // Returns come off last, as in deriveBalances: only what counts of them, and never more than was owed.
+  const returns = countedReturns(transactions).filter(({ record }) => record.createdAt < at);
+  const byDebt = new Map();
   let total = 0;
   const add = (record) => {
     if (!Number.isSafeInteger(record.signedAmountPesewas) || !(record.createdAt < at)) return;
     total += record.signedAmountPesewas;
     if (!Number.isSafeInteger(total)) throw new RangeError("The owed total exceeds the safe integer range.");
+    if (returns.length) byDebt.set(record.debtId, (byDebt.get(record.debtId) ?? 0) + record.signedAmountPesewas);
   };
   for (const record of transactions) {
-    if (record.type === "income_reversal" || undoneTransactions.has(record.id)) continue;
+    if (record.type === "income_reversal" || isReturnRecord(record) || undoneTransactions.has(record.id)) continue;
     add(record);
   }
   for (const record of payments) {
     if (undonePayments.has(record.id) || (record.collectionId && undoneCollections.has(record.collectionId))) continue;
     add(record);
   }
+  for (const off of returnsOffDebts(returns, byDebt).values()) total -= off;
   return total;
 }
 
