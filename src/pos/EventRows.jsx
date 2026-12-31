@@ -65,6 +65,16 @@ export default function EventRows({ event, creditTitle, signatureAction = null, 
       </Card>
     );
   }
+  if (event.type === "returned") {
+    return (
+      <Card kind="returned" onWhite={onWhite}>
+        <TitleRow title={t("money.returned")} amount={formatGhs(event.amountPesewas)} amountClass="text-[#0F172A]" />
+        <Details>
+          <EventDetail label={t("event.time")} name="time" valueProps={{ "data-when": "" }}>{rowTime(event)}</EventDetail>
+        </Details>
+      </Card>
+    );
+  }
   if (event.type === "adjustment") {
     const reason = correctionReason(event);
     return (

@@ -12,6 +12,7 @@ import { buildMyMoneyPeriod } from "../src/pos/myMoneyPeriod.js";
 import { loadMyMoneyReport, summarizeMyMoneyChecked } from "../src/pos/myMoneyReport.js";
 import { returnRecord, returnUndoRecord } from "../src/pos/returns/returnRecord.js";
 import { createPosTransactionRows, withoutMoneySpent } from "../src/pos/transactionFeed.js";
+import { loadCustomerHistory } from "../src/utils/loadCustomerDebtHistory.js";
 import { payment, productIdFor, sale, saleLine, saleReversal } from "./helpers/builders.js";
 
 // Returns (2.5.0), the figures: a return counts on the day it was recorded, Sales stay as sold, and Home, My money and
@@ -156,6 +157,17 @@ test("Home, My money, All shops and the Daily summary say the same Returned", as
   assert.equal(report.profitDetails.profitCountedPesewas, report.itemProfit.profitPesewas);
   assert.deepEqual([report.spending.matches, report.spending.rows.map(({ name, pesewas }) => [name, pesewas])], [true, [["Refunds", 4800]]]);
   assert.equal(report.owedAtStart + report.summary.givenOnCredit, report.summary.collectedIn + report.summary.corrected + report.returnedOffDebt + report.owedAtEnd);
+});
+
+test("a customer’s history: a row Returned with what came off the debt; none for money paid back, an undone return or someone else’s", async () => {
+  const [ama, kofi] = [onCredit(), onCredit({ customerId: "kofi", debtId: "kofis" })];
+  const undone = giveBack(ama, { offDebt: 1200, when: at(9) });
+  await db.debts.bulkPut([{ id: "debt", customerId: "ama", status: "unpaid", amountPesewas: 4800, transactionId: ama.id }]);
+  await db.transactions.bulkPut([ama, kofi, undone, undoOf(undone), giveBack(ama, { quantity: 3, offDebt: 2400, when: at(10) }),
+    giveBack(ama, { when: at(11) }), giveBack(kofi, { offDebt: 1200 })]);
+  const history = await loadCustomerHistory("ama");
+  assert.deepEqual(history.events.map(({ type, amountPesewas, timestamp }) => [type, amountPesewas, timestamp]), [["returned", 2400, at(10)], ["credit", 7200, at(8)]]);
+  assert.deepEqual([history.currentBalancePesewas, history.unaccountedCreditPesewas], [4800, 0], "the rows explain the balance");
 });
 
 test("without the right to profit: Returned and Money spent are there, and no profit or cost", async () => {

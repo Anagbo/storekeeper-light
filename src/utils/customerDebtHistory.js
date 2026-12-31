@@ -52,7 +52,8 @@ export function summarizeCustomerHistory(events, currentBalancePesewas) {
   const totalCreditPesewas = events.reduce((sum, event) => (
     ["credit", "addon", "manual_debt"].includes(event.type)
       ? sum + event.amountPesewas
-      : event.type === "adjustment" ? sum + event.deltaPesewas : sum
+      : event.type === "adjustment" ? sum + event.deltaPesewas
+        : event.type === "returned" ? sum - event.amountPesewas : sum
   ), 0);
   const totalPaidPesewas = events.reduce((sum, event) => (
     event.type === "payment" ? sum + event.amountPesewas : sum

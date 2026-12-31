@@ -3,6 +3,7 @@ import { isValidDateString, localDateString } from "./installments.js";
 import { matchSaleTimePayments } from "./debtLedgerMath.js";
 import { getCreditReason } from "../lib/creditReason.js";
 import { findSignature, signaturesByTarget } from "../lib/signature.js";
+import { countedReturns } from "./returnsCounted.js";
 import {
   getDebtAdjustmentReasonLabel,
   getHistoryCreditAmount,
@@ -201,6 +202,12 @@ export async function loadCustomerHistory(customerId) {
         });
       }
     }
+  }
+
+  // Returns (2.5.0): what each return that stands took off their debt; one that was all paid back in money has no row.
+  for (const { record, offDebtPesewas } of countedReturns(allTransactions)) {
+    if (record.customerId !== customerId || !offDebtPesewas) continue;
+    events.push({ id: `returned-${record.id}`, type: "returned", timestamp: getTransactionTimestamp(record), amountPesewas: offDebtPesewas });
   }
 
   const currentBalancePesewas = [...debts.values()].reduce((sum, debt) => (
