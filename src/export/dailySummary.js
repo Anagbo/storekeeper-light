@@ -1,4 +1,4 @@
-import { estimatedProfitByDay, estimatedProfitOf } from "../lib/blendedProfit.js";
+import { estimatedProfitByDay, estimatedProfitOf, noProfitYet } from "../lib/blendedProfit.js";
 import { formatWeekdayShort } from "../lib/formatDate.js";
 import { getItemProfit } from "../lib/itemProfit.js";
 import { isSaleRecord } from "../lib/money.js";
@@ -33,7 +33,7 @@ export const DAILY_TABLE = Object.freeze({
     { key: "debtsPaid", heading: "Debts paid", type: "money", total: true, note: "Money collected from customers that day for older debts. Not part of Sales." },
     { key: "returned", heading: "Returned", type: "money", total: true },
     { key: "spent", heading: "Money spent", type: "money", total: true },
-    { key: "profit", heading: "Estimated profit", type: "money", total: true, profit: true, scale: true, note: "A good guess, not exact. The days add up to Estimated profit on My money for the same days." },
+    { key: "profit", heading: "Estimated profit", type: "money", total: true, profit: true, scale: true, emptyCell: true, note: "A good guess, not exact. The days add up to Estimated profit on My money for the same days." },
     { key: "countedOn", heading: "Profit counted on", type: "share", profit: true, flagBelow: 0.7 },
     { key: "salesCount", heading: "Number of sales", type: "count", total: true },
     { key: "currency", heading: "Currency", type: "code" }
@@ -64,6 +64,9 @@ function recordsByDay(records) {
 }
 
 const NOTHING = Object.freeze({ sales: 0, cash: 0, momo: 0, credit: 0, debtsPaid: 0, returned: 0, spent: 0, profit: 0, countedOn: null, salesCount: 0 });
+// The rows of a shop with No profit yet over the period (noProfitYet in blendedProfit.js, as its card on My money): the
+// Estimated profit is empty (emptyCell: not even the dash), and the total passes over it.
+const NO_PROFIT = Object.freeze({ profit: null });
 
 function moneyOf(records, products) {
   const { summary } = summarizeMyMoneyChecked(records);
@@ -93,6 +96,7 @@ function figuresOf({ records, summary, itemProfit }, profit) {
  * shops: [{ name, currency, transactions, products }], the records of the period with every undo, as
  * getFinancialTransactions gives them. period: { from, to } ("yyyy-mm-dd", the local days). profit: may the person
  * see profit (can("view_profit")); without it the rows have no profit in them.
+ * A shop's stockBefore (readStockBefore): with it a shop with No profit yet has empty profit cells.
  * leftOut: [{ name, why }], shops of the person that are not in the file, with the reason in words.
  * Returns the report { table, from, to, profit, shops: [name in the file], leftOut, uncounted, rows }: every day in
  * order, and in it every shop. uncounted: { sales, other }, how many records are left out because their amounts do not match.
@@ -101,16 +105,18 @@ export function dailySummary({ shops, period, profit = false, leftOut = [] }) {
   const names = fileNames(shops);
   const days = daysOf(period);
   const uncounted = { sales: 0, other: 0 };
-  const perShop = shops.map(({ transactions, products = [] }) => {
+  const perShop = shops.map(({ transactions, products = [], stockBefore }) => {
     // Over the whole period first, so a record that cannot be counted is left out (and logged) once, as on the screen.
-    const { countable, skipped } = summarizeMyMoneyChecked(transactions);
+    const { summary, countable, skipped } = summarizeMyMoneyChecked(transactions);
     for (const record of skipped) uncounted[isSaleRecord(record) ? "sales" : "other"] += 1;
+    const { countedLines } = getItemProfit(countable, products);
+    const without = profit && noProfitYet({ ...summary, countedLines, stockBefore }) ? NO_PROFIT : null;
     const byDay = recordsByDay(countable);
     const busy = days.filter((day) => byDay.has(day));
     const money = busy.map((day) => moneyOf([...byDay.get(day)], products));
     const profits = estimatedProfitByDay(money);
     const figures = new Map(busy.map((day, index) => [day, figuresOf(money[index], profits[index])]));
-    return days.map((day) => figures.get(day) ?? NOTHING);
+    return days.map((day) => ({ ...(figures.get(day) ?? NOTHING), ...without }));
   });
   const rows = days.flatMap((date, at) => shops.map(({ currency }, index) => {
     const { profit: estimated, countedOn, ...figures } = perShop[index][at];

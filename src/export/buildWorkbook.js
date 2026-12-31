@@ -4,7 +4,7 @@ import { loadExcel } from "./loadExcel.js";
 import { EXPORT_LOOKS, PLAIN_LOOK } from "./looks.js";
 import { readMeSheet } from "./readMeSheet.js";
 import { stylesOf } from "./sheetStyles.js";
-import { addSheet, cedis, FIRST_ROW, headings, letterOf, lettersOf, manyShops, sideBySide, styleFor, sumOf, tableSheet, textAcross, widthOf, writeCell, writeEntry } from "./tableSheet.js";
+import { addSheet, cedis, FIRST_ROW, hasValue, headings, letterOf, lettersOf, manyShops, sideBySide, styleFor, sumOf, tableSheet, textAcross, widthOf, writeCell, writeEntry } from "./tableSheet.js";
 
 // The Excel file of a screen (docs/handoff/export-standard.md; the colours and Plain's own layout: export-looks.md): one
 // sheet for each table (tableSheet.js), By shop after the Daily summary when there is more than one shop, and Read me.
@@ -44,11 +44,16 @@ function byShopSheet(book, report, styles, { at: daily, last: lastDaily }) {
 
   const money = report.shops.map((name) => {
     const rows = report.rows.filter((row) => row.shop === name);
-    return { ...Object.fromEntries(columns.filter(({ from }) => from).map(({ key, from }) => [key, sumOf(rows, from)])), best: Math.max(0, ...rows.map((row) => row.sales)) };
+    return { ...Object.fromEntries(columns.filter(({ from }) => from).map(({ key, from }) => [key, sumOf(rows, from)])), best: Math.max(0, ...rows.map((row) => row.sales)), without: report.profit && !hasValue(rows, "profit") };
   });
+  // A shop with No profit yet has empty profit cells here too, and its sales are not in the total's Profit per 100.
+  const withProfit = money.filter(({ without }) => !without);
+  const isEmpty = (key, without) => without && ["profit", "per100"].includes(key);
   const all = { ...Object.fromEntries(columns.filter(({ from }) => from).map(({ key }) => [key, sumOf(money, key)])), best: Math.max(...money.map(({ best }) => best)) };
   const per100 = ({ sales, profit }) => (sales === 0 ? 0 : (profit / sales) * 100);
-  const per100Formula = (row) => `IF(${at.sales}${row}=0,0,${at.profit}${row}/${at.sales}${row}*100)`;
+  const per100Formula = (row, sales = `${at.sales}${row}`) => `IF(${sales}=0,0,${at.profit}${row}/${sales}*100)`;
+  const shopCells = (key) => `${at[key]}${first}:${at[key]}${totalRow - 1}`;
+  const salesWithProfit = withProfit.length < money.length ? `SUMIFS(${shopCells("sales")},${shopCells("profit")},"<>")` : undefined;
   const shareOf = ({ sales }) => (all.sales === 0 ? 0 : sales / all.sales);
 
   report.shops.forEach((name, index) => {
@@ -64,7 +69,8 @@ function byShopSheet(book, report, styles, { at: daily, last: lastDaily }) {
     if (rowHeight) sheet.getRow(row).height = rowHeight;
     columns.forEach((column, position) => {
       const value = column.from ? { formula: `SUMIFS(${range(column.from)},${range("shop")},${rule})`, result: cedis(figures[column.key]) } : values[column.key];
-      writeEntry(sheet.getCell(row, position + 1), value, styleFor(styles.body(column, { shop: index }), column));
+      const empty = isEmpty(column.key, figures.without);
+      (empty ? writeCell : writeEntry)(sheet.getCell(row, position + 1), empty ? null : value, styleFor(styles.body(column, { shop: index }), column));
     });
   });
 
@@ -76,9 +82,9 @@ function byShopSheet(book, report, styles, { at: daily, last: lastDaily }) {
       shop: "All shops",
       share: { formula: `SUM(${cells})`, result: all.sales === 0 ? 0 : 1 },
       best: { formula: `MAX(${cells})`, result: cedis(all.best) },
-      per100: { formula: per100Formula(totalRow), result: per100(all) }
+      per100: { formula: per100Formula(totalRow, salesWithProfit), result: per100({ ...all, sales: sumOf(withProfit, "sales") }) }
     }[key] ?? { formula: `SUM(${cells})`, result: cedis(all[key]) };
-    writeCell(sheet.getCell(totalRow, position + 1), value, styleFor(styles.total, column));
+    writeCell(sheet.getCell(totalRow, position + 1), isEmpty(key, withProfit.length === 0) ? null : value, styleFor(styles.total, column));
   });
   if (report.profit) writeCell(sheet.getCell(totalRow + 2, 1), "Profit counted on is the part of the sales that has a cost.", styles.note);
   columns.forEach(({ key, heading, type }, position) => {

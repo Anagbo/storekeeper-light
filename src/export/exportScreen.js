@@ -4,10 +4,11 @@ import { assertCan } from "../db/ownerOnly.js";
 import { readShopMoney, shopNameAndCurrency } from "../db/shopMoneyReader.js";
 import { getShopState } from "../db/shopState.js";
 import { canSeeBatchCosts, loadStockNow } from "../db/stockBatches.js";
+import { getItemProfit } from "../lib/itemProfit.js";
 import { NOT_IN_TOTAL, readShopEntries, reasonFor, showsProfit } from "../pos/combinedMoney.js";
 import { reasonLine, rowLine, shopLabel } from "../pos/MyMoneyShops.jsx";
 import { upToToday } from "../pos/myMoneyPeriod.js";
-import { keptSellerNames } from "../pos/myMoneyReport.js";
+import { keptSellerNames, readStockBefore } from "../pos/myMoneyReport.js";
 import { rememberedStaffNames } from "../pos/staffNames.js";
 import { can } from "../sync/role.js";
 import { buildCsv } from "./buildCsv.js";
@@ -65,10 +66,20 @@ const namesAndStock = (stockOptions) => ({
 // it the open shop alone. Each shop is read once, one after the other, with the read-only reader of My money, and the
 // shops in the file are the ones in its total (reasonFor); the others are named in the file with their reason.
 // withStock: also each shop's stock, in the same read, so a shop whose stock cannot be read is left out of every sheet.
-async function readShops(period, combined, withStock) {
+// daily: also what No profit yet needs of each shop (readStockBefore), for the Daily summary.
+async function readShops(period, combined, { withStock, daily }) {
   const now = Date.now();
-  const more = withStock ? namesAndStock({ withCost: await canSeeBatchCosts(), now }) : NAMES;
-  const read = (shopId, range, options) => readShopMoney(shopId, range, { ...options, more });
+  const { tables, read: readMore } = withStock ? namesAndStock({ withCost: await canSeeBatchCosts(), now }) : NAMES;
+  const read = (shopId, range, options) => readShopMoney(shopId, range, {
+    ...options,
+    more: {
+      tables,
+      read: async (database, { transactions, products }) => ({
+        ...await readMore(database),
+        ...(daily && can("view_profit") && await readStockBefore(range.start, getItemProfit(transactions, products), database))
+      })
+    }
+  });
   const { shops, openId, listedIds, sessionShops } = combined ?? openShopOnly();
   const { entries, openRead, openCurrency } = await readShopEntries({ period, shops, openId, listedIds, sessionShops, read });
   const all = entries.map((entry) => {
@@ -90,7 +101,8 @@ async function readShops(period, combined, withStock) {
 
 const overPeriod = (name, reports, { stock = false } = {}) => async ({ period: shown, combined, tables }) => {
   const period = upToToday(shown);
-  return { name: `${name} ${period.from} to ${period.to}`, reports: reports(await readShops(period, combined, stock && tables === "all"), tables) };
+  const read = await readShops(period, combined, { withStock: stock && tables === "all", daily: name === "Daily summary" });
+  return { name: `${name} ${period.from} to ${period.to}`, reports: reports(read, tables) };
 };
 
 const stockOfShops = ({ shops, now, profit }) => stockNowReport({

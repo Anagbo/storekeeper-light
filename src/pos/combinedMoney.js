@@ -178,7 +178,7 @@ export function combineShopMoney(entries, { openCurrency, period = null, countSa
   };
 }
 
-// readShopMoney with what No profit yet needs, for the screens that show an Estimated profit (not for the files).
+// readShopMoney with what No profit yet needs, for the screens that show an Estimated profit (the files: exportScreen.js).
 export const readWithStockBefore = (shopId, range, options) => readShopMoney(shopId, range, {
   ...options,
   more: { read: (database, { transactions, products }) => readStockBefore(range.start, getItemProfit(transactions, products), database) }

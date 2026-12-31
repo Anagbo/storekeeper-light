@@ -7,7 +7,7 @@ import { flagRule, scaleRule } from "./sheetStyles.js";
 //   under the title is not the period.
 // - columns: { key, heading, type }, and when it applies: profit (only for a person who may see costs and profit), total
 //   (its money or count is added up under the table), sumOf (the keys it is the sum of: a formula), scale and flagBelow
-//   (colours, Daily summary only), csv: false (not in the CSV).
+//   (colours, Daily summary only), csv: false (not in the CSV), emptyCell (no value is an empty cell, not the dash).
 // A report is a table with its rows: { table, rows, shops, profit, from, to }. A row has a value for each key: money in
 // whole pesewas, a quantity in thousandths, a day as "yyyy-mm-dd", null where there is no value (writeEntry). Every total is a formula
 // written WITH its result, so a preview that does not calculate still shows the numbers.
@@ -32,6 +32,7 @@ export const letterOf = (index) => String.fromCharCode(65 + index);
 export const lettersOf = (columns) => Object.fromEntries(columns.map(({ key }, index) => [key, letterOf(index)]));
 export const cedis = (pesewas) => pesewas / 100;
 export const sumOf = (rows, key) => rows.reduce((sum, row) => sum + (row[key] ?? 0), 0);
+export const hasValue = (rows, key) => rows.some((row) => (row[key] ?? null) !== null);
 export const manyShops = (report) => report.shops.length > 1;
 
 // --- Headings and widths (rule 4). A heading is one line; its column has room for it and the filter arrow. ---
@@ -193,7 +194,7 @@ export function tableSheet(book, report, look, styles) {
     columns.forEach((column, position) => {
       const plain = valueOf(column, data);
       const value = column.sumOf && rows.length ? { formula: column.sumOf.map((key) => `${at[key]}${number}`).join("+"), result: plain } : plain;
-      writeEntry(row.getCell(position + 1), value, cellStyles[position]);
+      (column.emptyCell && value === null ? writeCell : writeEntry)(row.getCell(position + 1), value, cellStyles[position]);
     });
   });
 
@@ -215,7 +216,7 @@ function totalRowUnder(sheet, report, columns, look, styles, last) {
   columns.forEach((column, position) => {
     const letter = letterOf(position);
     const value = position === 0 ? (manyShops(report) && !look.plain ? "Total, all shops" : "Total")
-      : !column.total ? null
+      : !column.total || (column.emptyCell && !hasValue(report.rows, column.key)) ? null
         : { formula: `SUBTOTAL(109,${letter}${FIRST_ROW}:${letter}${last})`, result: valueOf(column, { [column.key]: sumOf(report.rows, column.key) }) };
     writeCell(sheet.getCell(totalRow, position + 1), value, styleFor(styles.total, column));
   });
