@@ -26,7 +26,7 @@ function receiptOf(sale, shopName) {
 
 // 30 in the credit view (returns-design.md S1 b): a credit or part-paid sale, opened from its card on the customer's
 // page. Never a cost. Back returns to that page.
-export function CreditSaleView({ saleId, shopName, onBack, onReturn }) {
+export function CreditSaleView({ saleId, shopName, undoAsk, onBack, onReturn }) {
   const wide = Boolean(useTaskColumn());
   const data = useSaleReturns(saleId);
   const sale = data?.sale;
@@ -65,7 +65,7 @@ export function CreditSaleView({ saleId, shopName, onBack, onReturn }) {
           ["owed", "saleRecorded.owedLabel", figures.owedPesewas]
         ].map(([key, label, pesewas]) => ({ key, label: t(label), value: formatGhs(pesewas), amount: true }))}
       />
-      <ReturnGate saleId={saleId} onReturn={onReturn}>{(button) => (wide
+      <ReturnGate saleId={saleId} undoAsk={undoAsk} onReturn={onReturn}>{(button) => (wide
         ? (receiptText || button) && <PosActionBar grid secondary={<>{send}{copy}</>} reason={notes}>{button}</PosActionBar>
         : <div className="flex flex-col gap-2">{send}{copy}{notes}{button}</div>
       )}</ReturnGate>

@@ -68,7 +68,8 @@ function SaleSaved({ onDone }) {
 // (isViewableSale): everything 30 shows for them is in the record. Send receipt and Copy as on 30; no New sale;
 // Done returns to where it was opened (onDone: Back). An undone cash sale is read as undone before anything shows.
 // onReturn: Return items (2.5.0), for a person who may record returns; the button and its rules are in the returns group.
-export function SaleRecordedView({ saleId, shopName, onDone, onReturn }) {
+// undoAsk: its question Undo this return?, kept by PosApp (ReturnParts.jsx).
+export function SaleRecordedView({ saleId, shopName, undoAsk, onDone, onReturn }) {
   const [state, setState] = useState({ status: "loading", transaction: null, undone: false });
   useEffect(() => {
     let live = true;
@@ -87,7 +88,7 @@ export function SaleRecordedView({ saleId, shopName, onDone, onReturn }) {
   }, [saleId]);
   if (state.status === "loading") return <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>;
   if (!state.transaction) return <SaleSaved onDone={onDone} />;
-  return <SaleRecorded viewMode knownUndone={state.undone} transaction={state.transaction} shopName={shopName} onDone={onDone} onReturn={onReturn} />;
+  return <SaleRecorded viewMode knownUndone={state.undone} transaction={state.transaction} shopName={shopName} undoAsk={undoAsk} onDone={onDone} onReturn={onReturn} />;
 }
 
 // rules_global.undo_cash_sale points 3, 6 and 7: Undo of a cash sale on 30, the owner only. Straight after the sale
@@ -119,7 +120,7 @@ function UndoSale({ undo, viewMode, wide }) {
   );
 }
 
-export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale, onReturn, viewMode = false, knownUndone = false }) {
+export default function SaleRecorded({ transaction, creditResult, shopName, onDone, onNewSale, undoAsk, onReturn, viewMode = false, knownUndone = false }) {
   const undo = useSaleUndo(transaction, viewMode ? "details" : "strip", knownUndone);
   const ReturnGate = useLazyPart("returns", "ReturnGate", useCan("record_returns") && Boolean(onReturn) && !undo.undone);
   const receipt = useMemo(() => readReceipt(transaction, shopName, creditResult?.totalDebtPesewas), [transaction, shopName, creditResult?.totalDebtPesewas]);
@@ -186,7 +187,7 @@ export default function SaleRecorded({ transaction, creditResult, shopName, onDo
     </>
   );
   // The buttons with Return items, or without it (null).
-  const withReturn = (draw) => (ReturnGate ? <ReturnGate saleId={transaction.id} onReturn={onReturn}>{draw}</ReturnGate> : draw(null));
+  const withReturn = (draw) => (ReturnGate ? <ReturnGate saleId={transaction.id} undoAsk={undoAsk} onReturn={onReturn}>{draw}</ReturnGate> : draw(null));
 
   return (
     // Phone, a sale just made: New sale is pinned (PosResultBar). The Details view of an earlier sale has none.

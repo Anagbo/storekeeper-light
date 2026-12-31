@@ -719,6 +719,11 @@ export default function PosApp() {
   function keepReturnDraft(returnDraft) {
     if (routeRef.current.params.returning) updateCurrentParams({ returnDraft });
   }
+  // Undo this return?: the return it is asked for, kept with the page of its sale in the same way.
+  const undoAsk = {
+    id: routeState.params.undoAsked ?? null,
+    keep: (undoAsked) => { if (routeRef.current.params.viewSaleId) updateCurrentParams({ undoAsked }); }
+  };
 
   // Signed in (74, 78) or Done on 76: back to the screen that opened the sign-in screens, or Home.
   function leaveAuthFlow() {
@@ -1335,13 +1340,13 @@ export default function PosApp() {
     </>
   ) : route === POS_ROUTES.SaleRecorded && routeState.params.returning ? (
     // Return items (2.5.0), pushed on the sale it returns: Back and Done go back to that sale.
-    <ReturnScreens key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} draft={routeState.params.returnDraft} onDraft={keepReturnDraft} onBack={navigateBack} />
+    <ReturnScreens key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} draft={routeState.params.returnDraft} onDraft={keepReturnDraft} undoAsk={undoAsk} onBack={navigateBack} />
   ) : route === POS_ROUTES.SaleRecorded && routeState.params.viewSaleId ? (
     // layout_v2 points 9 and 11: 30 in view mode, pushed on Sell (the strip's Details) or 24 (a row); Done is Back.
     // viewCredit: a credit sale, pushed on the customer's page (29/43).
     routeState.params.viewCredit
-      ? <CreditSaleView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} onBack={navigateBack} onReturn={openReturn} />
-      : <SaleRecordedView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} onDone={navigateBack} onReturn={openReturn} />
+      ? <CreditSaleView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} undoAsk={undoAsk} onBack={navigateBack} onReturn={openReturn} />
+      : <SaleRecordedView key={routeState.params.viewSaleId} saleId={routeState.params.viewSaleId} shopName={shopName} undoAsk={undoAsk} onDone={navigateBack} onReturn={openReturn} />
   ) : route === POS_ROUTES.SaleRecorded ? (
     <SaleRecorded
       creditResult={routeState.params.creditResult}

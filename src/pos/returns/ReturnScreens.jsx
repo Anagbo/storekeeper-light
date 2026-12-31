@@ -76,7 +76,7 @@ function moneyRows({ offDebtPesewas, paidBackPesewas }, name, paidLabel) {
 // decision is planReturn's; the save makes the plan again from what is on the phone. Never a cost.
 // draft, onDraft: what was chosen so far, kept with the page (its params), so that a turned tablet or a window made
 // wider, which draws the page anew, loses nothing.
-export function ReturnScreens({ saleId, draft, onDraft, onBack }) {
+export function ReturnScreens({ saleId, draft, onDraft, undoAsk, onBack }) {
   const wide = Boolean(useTaskColumn());
   const data = useSaleReturns(saleId);
   const { step, chosen, damaged, method, saved } = { ...NEW_DRAFT, ...draft };
@@ -99,7 +99,7 @@ export function ReturnScreens({ saleId, draft, onDraft, onBack }) {
   const { sale, who, settings, records, products } = data;
   const name = displayName(data.customerName);
 
-  if (step === "recorded") return <Recorded data={data} saved={saved} name={name} wide={wide} onBack={onBack} />;
+  if (step === "recorded") return <Recorded data={data} saved={saved} name={name} wide={wide} undoAsk={undoAsk} onBack={onBack} />;
 
   const entries = returnLines(data);
   // Never more than what is left now, also when another phone's return arrived meanwhile.
@@ -197,10 +197,10 @@ export function ReturnScreens({ saleId, draft, onDraft, onBack }) {
 }
 
 // (c) What was recorded, from the saved record. Undo this return: the owner, while it is the newest of the sale.
-function Recorded({ data, saved, name, wide, onBack }) {
+function Recorded({ data, saved, name, wide, undoAsk, onBack }) {
   const { sale } = data;
   const sold = jsonLines(sale.items_json);
-  const undo = useUndoReturn(undoableReturn(data)?.id === saved.id ? saved : null, onBack);
+  const undo = useUndoReturn(undoableReturn(data)?.id === saved.id ? saved : null, undoAsk, onBack);
 
   return (
     <PosPage key="recorded" taskWidth={RETURNS_WIDTH_PX} className={PAGE}>

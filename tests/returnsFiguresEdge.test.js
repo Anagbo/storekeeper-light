@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
+import { screensAtEverySize } from "./helpers/edgeEverySize.js";
 import { CASH, choose, credit, has, LONG_CUSTOMER, openCashSale, openCreditSale, press, record, sees, shopWith, textOf, undoReturn } from "./helpers/edgeReturns.js";
 import { ENV } from "./helpers/lookChecks.js";
-import { atEverySize, LAYOUT } from "./helpers/uploadSizes.js";
 import { openChanges } from "./helpers/viewerChangesWalk.js";
 import { homeStands, withViewerApp } from "./helpers/viewerShopsApp.js";
 
@@ -12,6 +12,7 @@ import { homeStands, withViewerApp } from "./helpers/viewerShopsApp.js";
 // only look. With $env:RETURN_PICTURES = "1" every screen is kept in agent-handoff/pictures/returns-3 at every size.
 const skip = browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)";
 const PICTURES = process.env.RETURN_PICTURES ? "agent-handoff/pictures/returns-3" : "";
+const { everySize, sheets } = screensAtEverySize(PICTURES);
 
 // Each piece cost 30.00 and was sold for 45.00.
 const COSTS = `
@@ -83,49 +84,6 @@ test("two of six come back in cash: Home and My money change by exactly that, an
   });
 });
 
-// The sizes of each screen on two sheets, drawn by the same browser: the phones and tablets, and the laptops.
-async function sheets(app) {
-  if (!PICTURES) return;
-  await app.send("Page.navigate", { url: "about:blank" });
-  await sleep(200);
-  for (const screen of new Set(taken.map(([name]) => name))) {
-    for (const [part, width, height] of [["small", 2300, 940], ["wide", 2400, 1560]]) {
-      await app.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-      await app.evaluate(`(document.body.innerHTML = "", document.body.style.cssText = "margin:0;display:flex;flex-wrap:wrap;gap:12px;background:#777;font:16px sans-serif;color:#fff", true)`);
-      for (const [, size, data] of taken.filter(([name, size]) => name === screen && /^1[24]/.test(size) === (part === "wide"))) {
-        await app.evaluate(`new Promise((resolve) => { const box = document.createElement("div"); box.textContent = ${JSON.stringify(size)}; const image = new Image(); image.style.cssText = "display:block;height:${part === "wide" ? 735 : 910}px"; image.onload = () => resolve(true); image.src = "data:image/png;base64,${data}"; box.append(image); document.body.append(box); })`);
-      }
-      const { data } = await app.send("Page.captureScreenshot", { format: "png" });
-      writeFileSync(`${PICTURES}/sheet-${screen}-${part}.png`, Buffer.from(data, "base64"));
-    }
-  }
-  taken.length = 0;
-}
-const taken = [];
-
-// Nothing runs over and no word is cut, at every size; the picture of it.
-async function everySize(app, screen, selector, { open = null } = {}) {
-  await atEverySize(app, async (size) => {
-    const where = `${screen} ${size}`;
-    if (open && !(await has(app, selector))) await open();
-    await sees(app, selector);
-    const layout = await app.evaluate(LAYOUT);
-    assert.ok(layout.pageWide <= layout.innerWidth && layout.areaOver <= 0, `${where}: runs over`);
-    assert.deepEqual(layout.cut, [], `${where}: words that are cut`);
-    // What it is about is wholly in view once it is scrolled to.
-    const part = await app.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, width: innerWidth }; })()`);
-    assert.ok(part.left >= 0 && part.right <= part.width + 0.5, `${where}: ${JSON.stringify(part)}`);
-    if (!PICTURES) return;
-    await sleep(200);
-    const { data } = await app.send("Page.captureScreenshot", { format: "png" });
-    mkdirSync(PICTURES, { recursive: true });
-    writeFileSync(`${PICTURES}/${screen}-${size}.png`, Buffer.from(data, "base64"));
-    taken.push([screen, size, data]);
-  });
-  await app.send("Emulation.setDeviceMetricsOverride", { width: 412, height: 915, deviceScaleFactor: 2, mobile: true });
-  await waitFor(() => app.evaluate(`document.querySelector(".pos-app").dataset.layout === "phone"`), "the phone again");
-}
-
 test("a credit sale: the customer’s history and the Owed sum know the return, and every screen of it fits at every size", { skip, timeout: 300_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
     await app.open("credit", 412, 915);
@@ -183,8 +141,13 @@ test("the sale with Undo this return, its question, and an item that is no longe
     await press(app, "[data-return-done]");
     await sees(app, "[data-return-undo]");
     await everySize(app, "sale-undo", "[data-return-undo]");
-    // The question closes when the window turns into another layout (nothing is undone): asked again at each size.
-    await everySize(app, "undo-question", "[role=alertdialog]", { open: () => press(app, "[data-return-undo]") });
+    // Asked once: the question stays open through every size.
+    await press(app, "[data-return-undo]");
+    await everySize(app, "undo-question", "[role=alertdialog]");
+    await press(app, "[data-question-pair] button:last-child");
+    await waitFor(async () => !(await has(app, "[role=alertdialog]")), "Cancel closes it");
+    // Its entry for the phone's back is taken off the browser's history before the page is loaded anew.
+    await sleep(300);
     assert.equal(await app.evaluate(`window.__db.transactions.where("type").equals("return_undo").count()`), 0, "asked, never answered");
     await app.open("gone", 412, 915);
     await openCashSale(app);
