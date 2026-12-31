@@ -136,7 +136,8 @@ export function compactLine(row, amount) {
 // inside one. Cell padding is the normal 8px.
 // showSpent false (a salesperson): no Spent column.
 // onOpen(id) (24, returns 2.5.0): a row that opens its sale on the phone (row.viewable, TransactionRow.jsx) opens it here
-// too: its title is the button and the whole row its target (as in Strips.jsx). Home's table has none.
+// too: one button lies over the whole row (48px or more), as the phone's row is one button; its cells are drawn as in
+// any other row. Home's table has none.
 export function TransactionTable({ onOpen = null, showSpent = true, rows, totals = null, amount = formatGhs, compact = false, layout = PHONE_LAYOUT, maskedAmount = null }) {
   // Sidebar layout (1280px and up): a Person column. Rail: the person is a grey line under the title.
   const personColumn = layout.mode === "sidebar";
@@ -175,9 +176,8 @@ export function TransactionTable({ onOpen = null, showSpent = true, rows, totals
               <tr key={row.id} data-wide-row="" {...(compact ? { "data-home-row": "" } : {})} data-row-kind={row.kind} data-row-id={row.id} data-undone={row.undone ? "" : undefined} className={`border-b border-edge-soft align-top ${onOpen && row.viewable ? "relative h-12 hover:bg-light-press" : ""} ${row.undone ? "text-[#475569]" : ""}`}>
                 <td className="whitespace-nowrap p-2 font-body text-slate-600"><time dateTime={new Date(row.timestamp).toISOString()}>{formatTime(row.timestamp)}</time></td>
                 <td data-cell="what" className="min-w-0 p-2 font-name leading-snug [overflow-wrap:break-word]">
-                  {onOpen && row.viewable
-                    ? <button type="button" data-row-open="" aria-label={`${view.title}. ${formatTime(row.timestamp)}`} onClick={() => onOpen(row.id)} className="block w-full min-w-0 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-ring"><WhatText text={view.title} masked={maskedAmount} /></button>
-                    : <WhatText text={view.title} masked={maskedAmount} />}
+                  {onOpen && row.viewable && <button type="button" data-row-open="" data-thin-ring="inset" aria-label={`${view.title}. ${formatTime(row.timestamp)}`} onClick={() => onOpen(row.id)} className="absolute inset-0 h-full w-full" />}
+                  <WhatText text={view.title} masked={maskedAmount} />
                   {!personColumn && view.person && !supplierNamedBelow && <span data-cell="person" className="block font-name text-slate-600 [overflow-wrap:anywhere]">{view.person}</span>}
                   {compact && compactLine(row, amount) && <span data-cell="what-line2" className="block text-helper font-body text-slate-600">{compactLine(row, amount)}</span>}
                   {!compact && (view.details.length > 0 || hasSoldByTag(row)) && (
