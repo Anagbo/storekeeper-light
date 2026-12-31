@@ -17,13 +17,13 @@ const LOOK = `(() => {
   const texts = [...hint.querySelectorAll("p, p > span[aria-hidden]")];
   return {
     hint: true, phone: phone.width > 0, above: box.bottom <= phone.top, inside: box.left >= 0 && box.right <= innerWidth,
-    bold: Number(getComputedStyle(texts[0]).fontWeight) > Number(getComputedStyle(texts[1]).fontWeight), small: texts.some((el) => parseFloat(getComputedStyle(el).fontSize) < 17),
+    bold: texts.map((el) => Number(getComputedStyle(el).fontWeight) >= 700), small: texts.some((el) => parseFloat(getComputedStyle(el).fontSize) < 17),
     icon: hint.querySelectorAll("[aria-hidden] svg").length,
     spoken: [...hint.querySelectorAll("p")].map((p) => [...p.childNodes].filter((node) => node.nodeType === 3 || !node.hasAttribute("aria-hidden")).map((node) => node.textContent).join("").trim())
   };
 })()`;
 const SHOWN = {
-  hint: true, phone: true, above: true, inside: true, bold: true, small: false, icon: 1,
+  hint: true, phone: true, above: true, inside: true, bold: [true, false, false], small: false, icon: 1,
   spoken: ["Put StoreKeeper on your Home Screen first.", "Tap Share, then Add to Home Screen. Open StoreKeeper from there and sign in. If you don’t see Share, tap ••• first."]
 };
 const ABSENT = { hint: false, phone: true };

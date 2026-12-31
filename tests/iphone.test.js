@@ -4,7 +4,7 @@ import { before, test } from "node:test";
 import { giveFile } from "../src/export/giveFile.js";
 import { fromHomeScreen, isIphone } from "../src/lib/iphone.js";
 import { DEVICES } from "./helpers/devices.js";
-import { loadJsx, render, textOf } from "./helpers/renderJsx.js";
+import { loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // rules_global.iphone_home_screen_hint, and Excel and CSV on an iPhone. The real page is in iphoneHintEdge.test.js.
 let Hint;
@@ -45,6 +45,12 @@ test("the hint: only on an iPhone or iPad, and only in the browser", () => {
       if (wanted) assert.ok(words.includes(SPOKEN), "one sentence for a screen reader");
     }
   }
+});
+
+test("the hint: its first sentence is bold, and only that one", () => {
+  const { tree } = onDevice("iPhone", false, () => render({ type: Hint, props: {} }));
+  const lines = [...walk(tree)].filter((node) => node.type === "p");
+  assert.deepEqual(lines.map((line) => [textOf(line).startsWith(HINT), /\bfont-title\b/.test(line.props.className)]), [[true, true], [false, false]]);
 });
 
 test("Excel and CSV: the share sheet only from the Home Screen of an iPhone that can share files", async (context) => {
