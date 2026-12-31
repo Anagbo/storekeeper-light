@@ -104,6 +104,10 @@ function excelFile() {
   return excelLibrary;
 }
 
+// How often a page is asked to leave for the empty one, and how long each time.
+const EMPTY_PAGE_TRIES = 8;
+const EMPTY_PAGE_WAIT_MS = 2_500;
+
 // The page the browser gets on the test server before the first open: empty, so nothing of the app runs yet.
 const START_PATH = "/__start";
 const START_PAGE = `<!doctype html><html><head><link rel="icon" href="data:,"></head><body></body></html>`;
@@ -193,8 +197,19 @@ export async function withEdgeApp({ seeds, env = {}, startUp = false, eachLoad =
     // Leaves the page for the empty one and forgets the tab's history. The browser keeps 50 entries a tab; in a
     // full list it drops entries of the page now showing, so the app's next walk back (history.go) went past its
     // own start to about:blank. With nothing behind the empty page, a walk still on its way goes nowhere either.
+    // A walk back that the app starts just after the request (Save on Stock arrived) cancels it, and the page stays. It is
+    // then asked again, at most EMPTY_PAGE_TRIES times in all; each one more is written in the log. A page that never
+    // leaves is still a failure, after the same 20 s as before.
     const emptyPage = async () => {
-      await load([["Page.navigate", { url: "about:blank" }]], (peek) => peek("location.href === 'about:blank' && document.readyState === 'complete'").catch(() => false), "the empty page", 20_000);
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          await load([["Page.navigate", { url: "about:blank" }]], (peek) => peek("location.href === 'about:blank' && document.readyState === 'complete'").catch(() => false), "the empty page", EMPTY_PAGE_WAIT_MS);
+          break;
+        } catch (error) {
+          if (attempt >= EMPTY_PAGE_TRIES) throw new Error(`the page did not leave for the empty page, asked ${attempt} times: ${error.message}`);
+          console.warn(`the page did not leave for the empty page (asked ${attempt} times), asking again`);
+        }
+      }
       await send("Page.resetNavigationHistory");
     };
     const app = {
