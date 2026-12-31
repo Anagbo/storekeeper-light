@@ -14,6 +14,7 @@ import { returnsSettingsOf } from "../src/pos/returns/returnRules.js";
 import { resetAuthMemory } from "../src/sync/auth.js";
 import { resetSellerListMemory, writeStoredSellers } from "../src/sync/sellerList.js";
 import { chooseSeller, resetSellingAs } from "../src/sync/sellingAs.js";
+import { toWire } from "../src/sync/wire.js";
 import { buildBackup, importDatabaseFromJson, validateBackupData } from "../src/utils/backup.js";
 import { checkLedgerConsistency } from "../src/utils/consistency.js";
 import { saleLine } from "./helpers/builders.js";
@@ -99,6 +100,58 @@ test("a shared phone: somebody else chosen on it is not the owner", async () => 
   const returned = await recordReturn({ saleId: sold.id, lines: lines(1), method: "cash" });
   assert.equal(returned.soldBy, "c3");
   await assert.rejects(undoReturn(returned.id), { name: "OwnerOnlyError" });
+  resetSellingAs();
+});
+
+// As it leaves the phone: through JSON, where a number that is none becomes null.
+const sent = (record) => JSON.parse(JSON.stringify(toWire("transactions", record)[0]));
+
+test("every return that is saved goes out with amountPesewas: whole pesewas, off the debt and paid back together", async () => {
+  const cash = await soldForCash();
+  await recordReturn({ saleId: cash.id, lines: lines(2), method: "cash" });
+  await recordReturn({ saleId: cash.id, lines: lines(1, "damaged"), method: "momo" });
+  const { transactionId, debtId } = await recordCreditSale({ amountPesewas: 7200, name: "Ama", saleItems: sixBreads() });
+  await recordReturn({ saleId: transactionId, lines: lines(1) }); // all off the debt
+  await recordDebtCollection({ debtId, parts: [{ paymentMethod: "cash", amountPesewas: 5000 }] });
+  await recordReturn({ saleId: transactionId, lines: lines(1), method: "cash" }); // part off the debt, part paid back
+  await recordReturn({ saleId: transactionId, lines: lines(1), method: "cash" }); // all paid back
+  // Refunds that have to be rounded, and a line without an item.
+  const rice = await createProduct({ name: "Rice", pricePesewas: 333, stock: { trackStock: true, unit: "kg", countedQuantityMilli: 0 } });
+  const mixed = await recordCashSale({ amountPesewas: 800, saleItems: [
+    saleLine({ productId: rice.id, name: "Rice", unit: "kg", quantityMilli: 1500, unitPricePesewas: 333 }),
+    saleLine({ productId: null, name: "Other amount", unitPricePesewas: 300 })
+  ] });
+  await recordReturn({ saleId: mixed.id, lines: [{ lineIndex: 0, quantityMilli: 700, destination: "shelf" }], method: "cash" });
+  await recordReturn({ saleId: mixed.id, lines: [{ lineIndex: 0, quantityMilli: 800, destination: "damaged" }, { lineIndex: 1, quantityMilli: 1000 }], method: "cash" });
+
+  const payloads = (await database.transactions.where("type").equals("return").toArray()).map((record) => sent(record).payload);
+  assert.equal(payloads.length, 7);
+  for (const payload of payloads) {
+    assert.ok(Number.isSafeInteger(payload.amountPesewas), `amountPesewas is ${JSON.stringify(payload.amountPesewas)}`);
+    assert.equal(payload.amountPesewas, payload.offDebtPesewas + payload.paidBackPesewas);
+  }
+  const split = payloads.map(({ offDebtPesewas, paidBackPesewas }) => `${offDebtPesewas > 0}/${paidBackPesewas > 0}`);
+  assert.deepEqual([...new Set(split)].sort(), ["false/true", "true/false", "true/true"]);
+});
+
+test("an undo goes out with type, returnId and saleId only, and soldBy beside them on a shared phone", async () => {
+  const sold = await soldForCash();
+  const undone = async () => {
+    const returned = await recordReturn({ saleId: sold.id, lines: lines(1), method: "cash" });
+    return { returned, wire: sent(await undoReturn(returned.id)) };
+  };
+  const envelope = ["actorId", "createdAt", "deviceId", "id", "payload", "reversalOf", "shopId", "type", "v"];
+  const alone = await undone();
+  assert.deepEqual(alone.wire.payload, { type: "return_undo", returnId: alone.returned.id, saleId: sold.id });
+  assert.deepEqual(Object.keys(alone.wire).sort(), envelope);
+  // A shared phone with its owner chosen on it.
+  const ama = { userId: alone.returned.actorId, name: "Ama", pinSet: true, pinVersion: 1 };
+  await writeStoredSellers(database, { shared: true, sellers: [ama] });
+  chooseSeller(ama, currentShopId());
+  const shared = await undone();
+  assert.deepEqual(shared.wire.payload, { type: "return_undo", returnId: shared.returned.id, saleId: sold.id });
+  assert.deepEqual(Object.keys(shared.wire).sort(), [...envelope, "soldBy"].sort());
+  assert.equal(shared.wire.soldBy, ama.userId);
   resetSellingAs();
 });
 
