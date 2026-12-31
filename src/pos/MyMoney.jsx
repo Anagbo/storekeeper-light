@@ -296,9 +296,9 @@ export default function MyMoney({
               {summary.refunds > 0 && (
                 <div data-line="money-spent-extras">
                   <StripTotal data-row="refunds" tone="text-[#475569]" label={t("expense.category.refunds")}><Amount hidden={hidden} pesewas={summary.refunds} /></StripTotal>
-                  <MoneyStrips hidden={hidden} rows={[summary.refundsCash > 0 && ["refunds-cash", "money.cash", summary.refundsCash], summary.refundsMomo > 0 && ["refunds-momo", "money.momo", summary.refundsMomo]]} />
                 </div>
               )}
+              {summary.refunds > 0 && <MoneyStrips hidden={hidden} rows={[summary.refundsCash > 0 && ["refunds-cash", "money.cash", summary.refundsCash], summary.refundsMomo > 0 && ["refunds-momo", "money.momo", summary.refundsMomo]]} />}
             </StripCard>);
 
           // (4) Where your money should be, this period only.

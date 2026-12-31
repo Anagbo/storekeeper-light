@@ -49,7 +49,7 @@ export function useUndoReturn(returned, onUndone) {
     busy,
     failed: failed && t("upload.saveFailed"),
     button: returned && <PosSecondaryButton type="button" tone="danger" data-return-undo="" disabled={busy} onClick={() => setAsking(true)}>{t("returns.undo")}</PosSecondaryButton>,
-    question: asking && returned && <LeaveDraftDialog question={t("returns.undoQuestion")} stayLabel={t("sell.cancel")} leaveLabel={t("returns.undo")} onStay={stay} onLeave={() => void undo()} />
+    question: asking && returned && <LeaveDraftDialog pair question={t("returns.undoQuestion")} stayLabel={t("sell.cancel")} leaveLabel={t("returns.undo")} onStay={stay} onLeave={() => void undo()} />
   };
 }
 
