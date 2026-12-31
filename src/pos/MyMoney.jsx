@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan, useIsViewer } from "../sync/role.js";
-import { Amount, amountText, HideAmountsButton, profitSumText } from "./HiddenAmount.jsx";
+import { Amount, amountText, HideAmountsButton } from "./HiddenAmount.jsx";
+import { profitSumText } from "./profitSumText.js";
 
 // rules_global.profit_amount_colour: a profit is neutral #0F172A like every amount; a loss uses a real
 // minus sign (U+2212), not a hyphen. Hidden amounts stay hidden.

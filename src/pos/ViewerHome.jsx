@@ -3,7 +3,8 @@ import { ChevronRight, History, Package, ShoppingCart, TrendingUp } from "lucide
 import { saveHideAmounts } from "../db/preferences.js";
 import { useCan } from "../sync/role.js";
 import { runViewerShops } from "../sync/viewerShops.js";
-import { Amount, HideAmountsButton, profitSumText } from "./HiddenAmount.jsx";
+import { Amount, HideAmountsButton } from "./HiddenAmount.jsx";
+import { profitSumText } from "./profitSumText.js";
 import { LimitedList } from "./LimitedList.jsx";
 import { rowLine, shopLabel } from "./MyMoneyShops.jsx";
 import { PosCard, PosPage } from "./PosComponents.jsx";

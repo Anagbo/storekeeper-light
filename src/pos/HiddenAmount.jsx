@@ -34,13 +34,6 @@ export function amountText(key, amounts, hidden) {
   ));
 }
 
-// The sum under the cash-based Estimated profit (My money and the viewer's Home): Sales − returned − stock − other
-// costs − corrected = that profit. Returned and corrected are named only when there are any.
-export function profitSumText({ sales, returned, stockBought, otherCosts, corrected }, hidden) {
-  const amounts = { sales, stock: stockBought, other: otherCosts, ...(returned > 0 && { returned }), ...(corrected > 0 && { corrected }) };
-  return amountText(`money.profitSum${returned > 0 ? "Returned" : ""}${corrected > 0 ? "Corrected" : ""}`, amounts, hidden);
-}
-
 // The eye button on the title row of 22 and 33: 48px, icon eye / eye-off, the accessible name says
 // what a tap does ("Hide amounts" while shown, "Show amounts" while hidden). No navigation. Disabled
 // while the setting is still loading.
