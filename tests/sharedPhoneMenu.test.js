@@ -129,6 +129,27 @@ for (const [place, menu] of Object.entries(MENUS)) {
   });
 }
 
+// The phone header's Menu button (31 Dec 2026): the icon alone; a shared phone keeps the short name beside it.
+const menuButton = () => nodes(render({ type: app.PosHeader, props: { shopName: "My shop", onMenu() {}, sync: { kind: "saved", count: 0 } } })).find((node) => node.props?.["data-account-button"] !== undefined);
+
+test("the header's Menu button is the icon alone, named after the person; nobody signed in, Menu", async () => {
+  assert.equal(menuButton().props["aria-label"], "Menu");
+  assert.equal(textOf(menuButton()), "");
+  await signedIn();
+  assert.equal(menuButton().props["aria-label"], "Ama Mensah");
+  assert.equal(textOf(menuButton()), "", "no name beside the icon");
+  assert.match(menuButton().props.className, /\bh-12\b.*\bmin-w-12\b/);
+  await share([]);
+  assert.equal(textOf(menuButton()), "", "the switch on with nobody on the list is not shared");
+});
+
+test("on a shared phone the header's Menu button keeps the short name beside the icon", async () => {
+  await signedIn();
+  await share();
+  assert.equal(textOf(menuButton()), "Ama");
+  assert.equal(menuButton().props["aria-label"], "Ama Mensah");
+});
+
 // The account sheet (layout_v2 point 4) is the phone's place for the same block.
 const sheetOf = (view) => {
   const marked = (name) => nodes(view).filter((node) => node.props?.[name] !== undefined && typeof node.type === "string");

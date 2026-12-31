@@ -145,11 +145,10 @@ export function PosPage({ children, className = "", style, wide = false, rail = 
 // SYNC: the chip (HeaderChip): an icon for every state, never colour alone; only the amber states add a number
 // or Sign in. Offline and the server not reached keep their words on a thin strip under the header. The status is
 // always in words for a screen reader; a tap opens the full status (Not sent opens 79, Sign in 74).
-// The account button: the three-lines icon and the signed-in person's first name (sweep_30b point 7; the full name
-// is its accessible name and on the account sheet); with nobody signed in only the icon, named Menu. 48px or more.
+// The account button: the three-lines icon alone, 48px; the signed-in person's full name is its accessible name (Menu
+// with nobody signed in) and is on the account sheet. On a shared phone the first name stands beside the icon.
 // It opens the account sheet (AccountSheet.jsx), which replaces the drawer 23.
-// Its side padding is 1px less than 8/12px because the secondary look's 1px hairline (16b a) sits inside the
-// width: the button stays exactly as wide as before, so the shop name keeps every pixel.
+// With a name its side padding is 1px less than 8/12px: the secondary look's 1px hairline (16b a) is inside the width.
 export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, menuButtonRef, hideMenu = false, sync = null, onSyncChip }) {
   const online = useOnline();
   const unreachable = useServerUnreachable();
@@ -157,7 +156,10 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
   const owner = useIsOwner();
   const locked = useIsLocked();
   const accountLabel = accountName(auth, owner, locked);
-  // Below 400px (layout.js narrow) the grey and amber waiting chips use their short wording.
+  // The name beside the Menu icon, only on a phone that several people sell on: who is selling now matters there.
+  // Below 400px (layout.js narrow) it is shorter, so "My shop" stays whole beside the widest chip.
+  const { shared } = useSellerList();
+  const menuName = shared && accountLabel ? accountFirstName(accountLabel) : "";
   const { narrow } = useLayoutContext();
   const [explained, setExplained] = useState(false);
   useEffect(() => {
@@ -196,9 +198,9 @@ export function PosHeader({ shopName, statusLabel, onMenu, menuOpen = false, men
           <HeaderChip sync={sync} onClick={openChip} closed={locked && chipKind === "notSent"} />
         )}
         {!hideMenu && (
-          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`pointer-events-auto flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
+          <button ref={menuButtonRef} data-account-button="" type="button" onClick={onMenu} aria-label={accountLabel || t("nav.menu")} aria-haspopup="dialog" aria-expanded={menuOpen} className={`pointer-events-auto flex h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-[14px] ${SECONDARY_TINT} ${!menuName ? "" : narrow ? "px-[7px]" : "px-[11px]"} text-[17px] font-button focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-ring`}>
             <MenuIcon size={26} strokeWidth={2.2} aria-hidden="true" />
-            {accountLabel && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[84px]" : "max-w-[132px]"}`}>{accountFirstName(accountLabel)}</span>}
+            {menuName && <span data-account-name="" className={`min-w-0 truncate ${narrow ? "max-w-[68px]" : "max-w-[132px]"}`}>{menuName}</span>}
           </button>
         )}
       </div>

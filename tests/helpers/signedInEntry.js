@@ -7,6 +7,6 @@ export { loadAuth, logout } from "../../src/sync/auth.js";
 export { switchShop } from "../../src/sync/shopSwitch.js";
 export { default as SignOutDialog } from "../../src/pos/SignOutDialog.jsx";
 export { default as AccountSheet } from "../../src/pos/AccountSheet.jsx";
-export { PosSideNav } from "../../src/pos/PosComponents.jsx";
+export { PosHeader, PosSideNav } from "../../src/pos/PosComponents.jsx";
 export { currentShopDatabase } from "../../src/db/db.js";
 export { resetSellerListMemory, writeStoredSellers } from "../../src/sync/sellerList.js";
