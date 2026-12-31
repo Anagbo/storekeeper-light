@@ -105,7 +105,8 @@ export function useSaleUndo(sale, from, knownUndone = false) {
   const open = from === "strip" ? seconds > 0 : Boolean(state) && !refusal;
   return {
     undone,
-    shown: undoable && mayUndo && !undone,
+    // Not while a return of the sale stands (R10); it is back when that return is undone.
+    shown: undoable && mayUndo && !undone && !state?.returned,
     disabled: busy || !open,
     seconds,
     message: undone ? "" : refusal ? undoSaleMessage(refusal) : failure,

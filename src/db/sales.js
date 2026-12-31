@@ -5,6 +5,7 @@ import { isInUndoWindow, UNDO_WINDOW_MS } from "../lib/undoWindow.js";
 import { getMomoConfirmedPesewas, getMomoDetails, getMomoVerification, MOMO_VERIFICATION } from "../pos/momoMapping.js";
 import { isUndoableCashSale } from "../pos/saleView.js";
 import { getFinancialDateRange } from "../utils/financials.js";
+import { hasLiveReturn, RETURN, RETURN_UNDO } from "../utils/returnsCounted.js";
 import { runIdempotentSave } from "./saveAttempts.js";
 import { db } from "./db.js";
 import { addEvent, isOtherSellerChosen } from "./envelope.js";
@@ -26,6 +27,7 @@ export const UNDO_SALE_ERROR = Object.freeze({
   expired: "expired",
   otherDay: "otherDay",
   countedSince: "countedSince",
+  returned: "returned",
   notAllowed: "notAllowed"
 });
 
@@ -124,7 +126,13 @@ async function detailsRefusal(sale, productIds, now) {
 // undoCashSale checks both again.
 export async function saleUndoState(sale, now = Date.now()) {
   if (await findSaleReversal(sale.id)) return { undone: true, refusal: null };
+  if (await isReturned(sale.id)) return { undone: false, returned: true, refusal: null };
   return { undone: false, refusal: await detailsRefusal(sale, productIdsOfLines(saleLines(sale)), now) };
+}
+
+// A return of the sale that stands: it is undone first (returns-design.md R10).
+async function isReturned(saleId) {
+  return hasLiveReturn(saleId, { transactions: await db.transactions.where("type").anyOf(RETURN, RETURN_UNDO).toArray() });
 }
 
 // rules_global.undo_cash_sale points 1 to 4 and 9: the owner undoes a cash sale. One new record, an
@@ -143,6 +151,7 @@ export async function undoCashSale(saleId, { from, now = Date.now() } = {}) {
     if (!sale) throw new UndoSaleError(UNDO_SALE_ERROR.notFound);
     if (!isUndoableCashSale(sale)) throw new UndoSaleError(UNDO_SALE_ERROR.notCash);
     if (await findSaleReversal(sale.id)) throw new UndoSaleError(UNDO_SALE_ERROR.alreadyUndone);
+    if (await isReturned(sale.id)) throw new UndoSaleError(UNDO_SALE_ERROR.returned);
 
     const productIds = productIdsOfLines(saleLines(sale));
     if (from === "strip") {

@@ -1,7 +1,7 @@
 import { lineTotalPesewas } from "../../lib/quantity.js";
 import { deriveBalances } from "../../utils/derivedBalances.js";
 import { isSaleRecord } from "../../utils/financials.js";
-import { countedReturns, countSaleReturns, jsonLines, liveReturnsBySale, shareOf, soldMilliOf } from "../../utils/returnsCounted.js";
+import { countedReturns, countSaleReturns, hasLiveReturn, jsonLines, liveReturnsBySale, shareOf, soldMilliOf } from "../../utils/returnsCounted.js";
 import { dayOf, isAddition } from "../owedByAge.js";
 import { DESTINATIONS, RETURN_METHODS } from "./returnRecord.js";
 
@@ -74,8 +74,8 @@ export function owedOnSale(sale, { transactions = [], payments = [] }) {
   return 0;
 }
 
-// Undo this sale is refused while a return of it stands: the return is undone first.
-export const hasLiveReturn = (saleId, { transactions = [] }) => liveReturnsBySale(transactions).has(saleId);
+// Undo this sale is refused while a return of it stands: the return is undone first (src/db/sales.js asks it too).
+export { hasLiveReturn };
 
 const isUndone = (saleId, transactions) => transactions.some(({ reversalOfTransactionId }) => reversalOfTransactionId === saleId);
 

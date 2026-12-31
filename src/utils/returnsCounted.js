@@ -50,6 +50,9 @@ export function liveReturnsBySale(records) {
   return bySale;
 }
 
+// A return of this sale stands: the sale itself cannot be undone until that return is.
+export const hasLiveReturn = (saleId, { transactions = [] }) => liveReturnsBySale(transactions).has(saleId);
+
 // What counts of each return of a sale: { record, lines, refundPesewas, offDebtPesewas }. lines: the parts that
 // count, with the item of the sale's own line. The debt goes first, as when the return was made.
 export function countSaleReturns(sale, returns = []) {
