@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { CLOCK } from "./helpers/paletteScreens.js";
 
 // M2a item 2 in real Edge at 340 (phone) and 1280 (wide): the Other dates row, the sheet with Pick dates
 // open, and the chip of a picked range. Nothing overflows, every control is 48px or taller, Show these
@@ -65,6 +66,8 @@ function checkFits(m, at) {
 
 test("My money Other dates: row, date fields and range chip fit, with full-width action on the phone", { skip: browser ? false : "no Chrome or Edge found (set HEADER_TEST_BROWSER)", timeout: 600_000 }, async () => {
   await withEdgeApp({ seeds: SEEDS, env: ENV }, async (app) => {
+    // A range shows its year only when it is not in the current year, so the page's clock is fixed (20/12/2026).
+    await app.send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
     for (const [width, height] of [[340, 740], [1280, 800]]) {
       const at = `${width}px`;
       await app.open("money", width, height);
@@ -114,6 +117,20 @@ test("My money Other dates: row, date fields and range chip fit, with full-width
       assert.equal(await app.evaluate(`document.querySelectorAll('[data-periods] button[aria-pressed="true"]').length`), 0, `${at}: the three buttons stay unhighlighted`);
       await app.click("^Clear dates");
       await waitFor(() => app.evaluate(`!document.querySelector("[data-range-chip]") && document.querySelector("[data-block=money-left] p").textContent.trim() === "Money left today"`), `${at}: X returns to Today`);
+
+      // A range of an earlier year shows the year.
+      await app.click("^Other dates$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-other-dates-sheet]")`), `${at}: the sheet again`);
+      await app.click("^Pick dates$");
+      await waitFor(() => app.evaluate(`!!document.querySelector("[data-range-from]") && !!document.querySelector("[data-range-to]")`), `${at}: From and To again`);
+      await app.evaluate(SET_DATES("2025-11-01", "2025-11-14"));
+      await sleep(150);
+      await app.click("^Show these dates$");
+      await waitFor(() => app.evaluate(`!document.querySelector("[data-other-dates-sheet]") && !!document.querySelector("[data-range-chip]")`), `${at}: the earlier range applied`);
+      await sleep(300);
+      m = await app.evaluate(MEASURE);
+      checkFits(m, `${at} with a range of an earlier year`);
+      assert.match(m.hero, /^Money left, 1 Nov 2025 – 14 Nov 2025$/, `${at}: an earlier year is shown`);
     }
   });
 });
