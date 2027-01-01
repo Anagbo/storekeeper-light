@@ -27,7 +27,8 @@ const HOME = `(() => {
   const personRow = owed?.querySelector("[data-urgent-debtor]");
   const buttons = personRow ? [...personRow.querySelectorAll("button, a")].filter((b) => b.offsetParent && !b.hasAttribute("data-person-open")) : [];
   const status = document.querySelector("[data-side-nav] [role=status]");
-  const dot = status?.querySelector("span[aria-hidden]");
+  // The mark of the status is an icon since 31 Dec 2026 (sync-icons): the state's, or the crossed Wi-Fi offline.
+  const dot = status?.querySelector("[data-sync-icon], [data-status-icon]");
   const homeIcon = document.querySelector("[data-side-row=Sell] svg");
   return {
     scrollWidth: document.documentElement.scrollWidth, innerWidth,
