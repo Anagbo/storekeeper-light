@@ -4,6 +4,7 @@ import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
 import { screenMoney } from "./helpers/money.js";
 import { roleWeight } from "./helpers/weights.js";
+import { CARD_BUTTON } from "./helpers/cardButtons.js";
 
 // Owed (32 with 29/43, D3) in real Edge: phone 340, 360, 393 (unchanged phone layout) and wide 768x1024,
 // 1024x768, 1280x800, 1440x900 (list with detail). A 40-character late name with GH₵12,345.00 and a
@@ -21,7 +22,7 @@ const MEASURE = `(() => {
   const area = document.querySelector("[data-owed-columns]");
   const controls = [...document.querySelectorAll("main button, main a[href]")].filter((el) => el.getClientRects().length && !el.closest("[data-owed-row]") && !el.hasAttribute("data-owed-row") && !el.hasAttribute("data-person-open") && !el.hasAttribute("data-show-record"))
     // owed_redesign 2: a count tile has the count above its label; the label is what must stay on one line.
-    .map((el) => ({ label: el.getAttribute("aria-label") || el.textContent.replace(/\\s+/g, " ").trim(), lines: lines(el.querySelector("[data-owed-filter-label]") ?? el), overflow: el.scrollWidth > el.clientWidth + 0.5, ...box(el) }));
+    .map((el) => ({ card: el.matches("${CARD_BUTTON}"), label: el.getAttribute("aria-label") || el.textContent.replace(/\\s+/g, " ").trim(), lines: lines(el.querySelector("[data-owed-filter-label]") ?? el), overflow: el.scrollWidth > el.clientWidth + 0.5, ...box(el) }));
   const rows = [...document.querySelectorAll("main [data-owed-row]")].map((el) => ({ ...box(el), current: el.getAttribute("aria-current") }));
   const pane = document.querySelector("[data-owed-detail] .amount-fit"); const paneActions = document.querySelector("[data-owed-detail] [data-row=debtor-actions]"); const paneInfo = pane && { size: getComputedStyle(pane).fontSize, weight: getComputedStyle(pane).fontWeight, tabular: getComputedStyle(pane).fontVariantNumeric, gapToActions: paneActions ? Math.round(paneActions.getBoundingClientRect().top - pane.closest("section").getBoundingClientRect().bottom) : null };
   return { paneInfo, innerWidth, scrollWidth: document.documentElement.scrollWidth, wide: !!area, list: area && box(document.querySelector("[data-owed-list]")), detail: area && box(document.querySelector("[data-owed-detail]")), amounts, controls, rows, detailText: document.querySelector("[data-owed-detail]")?.textContent ?? "" };
@@ -54,7 +55,8 @@ test("Owed at phone and wide sizes: fits, amounts whole, labels on one line, foc
         assert.ok(!c.overflow && c.r <= m.innerWidth + 0.5, `${at}: "${c.label}" not clipped`);
         // WIDE PERSON GRID: in the pane's 200px column (from 1024) the long reminder label may take two lines.
         const most = width >= 1024 && c.label === "Send reminder on WhatsApp" ? 2 : 1;
-        assert.ok(c.lines <= most, `${at}: "${c.label}" label on one line (${c.lines})`);
+        // A credit-sale card is a button of several lines: it has no label to keep on one line.
+        assert.ok(c.card || c.lines <= most, `${at}: "${c.label}" label on one line (${c.lines})`);
         assert.ok(c.h >= 48, `${at}: "${c.label}" 48px or taller (${c.h})`);
       }
       if (width < 768) continue;
@@ -70,7 +72,7 @@ test("Owed at phone and wide sizes: fits, amounts whole, labels on one line, foc
       const y = await app.evaluate(MEASURE);
       assert.ok(y.scrollWidth <= y.innerWidth, `${at} Yaw: no sideways scroll`);
       assert.equal(y.rows.find((row) => row.current === "true") !== undefined, true);
-      for (const c of y.controls) assert.ok(c.lines <= 1 && !c.overflow && c.h >= 48, `${at} Yaw: "${c.label}" fits (${c.lines} lines, ${c.h}px)`);
+      for (const c of y.controls) assert.ok((c.card || c.lines <= 1) && !c.overflow && c.h >= 48, `${at} Yaw: "${c.label}" fits (${c.lines} lines, ${c.h}px)`);
       await app.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
       await app.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
       const rings = await app.evaluate(FOCUS);

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { CARD_BUTTON } from "./helpers/cardButtons.js";
 
 // WIDE BUTTON GRID (wiring 30, 31 and the 28 result), real Edge: on wide every button of the panel is one column wide
 // (160px to 240px), every row centred under the panel; on the phone the stack is as it was.
@@ -215,7 +216,7 @@ const PERSON = `(() => {
     left, right, centre: (left + right) / 2,
     overflow: document.documentElement.scrollWidth > innerWidth,
     buttons: [...root.querySelectorAll("button, a[href^='tel:']")]
-      .filter((b) => b.offsetParent && !b.closest("[role=dialog], [data-row=debtor-header]") && b.textContent.trim())
+      .filter((b) => b.offsetParent && !b.matches("${CARD_BUTTON}") && !b.closest("[role=dialog], [data-row=debtor-header]") && b.textContent.trim())
       .map((b) => {
         const r = b.getBoundingClientRect();
         return { text: b.textContent.trim(), left: r.left, right: r.right, top: Math.round(r.top), width: r.width, height: r.height,

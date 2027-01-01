@@ -11,6 +11,7 @@ import { openPosApp } from "./helpers/posAppHarness.js";
 import { setLiveQuery, textOf, walk } from "./helpers/renderJsx.js";
 import { productIdFor, saleLine } from "./helpers/builders.js";
 import { SCREEN_SYMBOL } from "./helpers/money.js";
+import { isActionButton } from "./helpers/cardButtons.js";
 
 // 29 and 43 (rules_global.customer_proof, 16 Nov 2026): a reason line under every credit row ("No
 // reason written" when empty), "Signed ✓" / "Not signed" tags, and Get signature on unsigned entries at
@@ -62,10 +63,13 @@ function creditRows(app) {
   return [...walk(app.view.tree)].filter((node) => node.props?.["data-credit-row"] !== undefined).map((node) => {
     const reason = [...walk(node)].find((child) => child.props?.["data-reason"] !== undefined);
     const tag = [...walk(node)].find((child) => child.props?.["data-signed"] !== undefined);
-    const button = [...walk(node)].find((child) => child.type === "button");
+    const button = actionButton(node);
     return { text: textOf(node), reason: textOf(reason), tag: textOf(tag), getSignature: button ? textOf(button) : null, node };
   });
 }
+
+// The button under the card's lines; the lines of a credit-sale card are a button of their own (it opens 30).
+const actionButton = (node) => [...walk(node)].find(isActionButton);
 
 test("every credit row: what for, Signed ✓ / Not signed (no Signature row on a small unsigned credit), and Get signature only on unsigned entries at or above GH₵50.00", async () => {
   const app = await openKofi();
@@ -94,7 +98,7 @@ test("every amount in What happened shows GH₵", async () => {
 test("Get signature opens 72 for that entry with its amount and reason; Skip and Back return to 29", async () => {
   const app = await openKofi();
   const row = creditRows(app)[0];
-  const button = [...walk(row.node)].find((child) => child.type === "button");
+  const button = actionButton(row.node);
   await button.props.onClick();
   await app.settle();
   assert.equal(app.route, "CustomerSignature");
@@ -106,12 +110,12 @@ test("Get signature opens 72 for that entry with its amount and reason; Skip and
   assert.match(text, /For ?No reason written/);
   await app.tap("Skip for now");
   assert.equal(app.route, "DebtorDetail");
-  const again = [...walk(creditRows(app)[0].node)].find((child) => child.type === "button");
+  const again = actionButton(creditRows(app)[0].node);
   await again.props.onClick();
   await app.settle();
   await app.tap("Back");
   assert.equal(app.route, "DebtorDetail");
-  await [...walk(creditRows(app)[0].node)].find((child) => child.type === "button").props.onClick();
+  await actionButton(creditRows(app)[0].node).props.onClick();
   await app.settle();
   await app.phoneBack();
   assert.equal(app.route, "DebtorDetail");
@@ -120,7 +124,7 @@ test("Get signature opens 72 for that entry with its amount and reason; Skip and
 
 test("Done on 72 from Get signature signs that entry and returns to 29, which then shows Signed ✓", async () => {
   const app = await openKofi();
-  await [...walk(creditRows(app)[2].node)].find((child) => child.type === "button").props.onClick();
+  await actionButton(creditRows(app)[2].node).props.onClick();
   await app.settle();
   assert.equal(app.params.transactionId, ids.keypad);
   const target = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }), setPointerCapture() {} };

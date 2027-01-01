@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { browser, sleep, waitFor, withEdgeApp } from "./helpers/edgeApp.js";
 import { ENV } from "./helpers/lookChecks.js";
+import { ACTION_BUTTON } from "./helpers/cardButtons.js";
 
 // Wide Owed detail pane (wiring WIDE PERSON GRID, 25 Dec 2026): from 1024 two columns of 200px, every row centred,
 // the icon beside the label; below that the phone's arrangement at the pane's width. Nothing clips, and
@@ -40,7 +41,7 @@ const SPEC = `(() => {
   return {
     left, right, inner: right - left,
     every: all("button, a[href]"),
-    person: all("[data-debtor-pane] :is(button, a[href])"),
+    person: all("[data-debtor-pane] :is(${ACTION_BUTTON}, a[href])"),
     offline: all("[data-receipt-offline]")[0]
   };
 })()`;

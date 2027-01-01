@@ -4,6 +4,7 @@ import { appCss, browser, measureInFrames } from "./helpers/browserLayout.js";
 import { PROOF_T, correctionRow, creditRow, proofPages } from "./helpers/proofPages.js";
 import { screenMoney } from "./helpers/money.js";
 import { roleWeight } from "./helpers/weights.js";
+import { ACTION_BUTTON, CARD_BUTTON } from "./helpers/cardButtons.js";
 
 // Wiring "What happened cards" (final, 16 Nov 2026) on 29, 43 and 73, real browser at 340, 360 and 393px:
 // every card has a title row (title left, amount right, the amount never drops under the title), then
@@ -26,18 +27,23 @@ const MEASURE = `(frame, win, doc) => {
   const textLines = (el) => { const tops = new Set(); const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (walker.nextNode()) { const node = walker.currentNode; if (!node.textContent.trim()) continue; const range = doc.createRange(); range.selectNodeContents(node); for (const r of range.getClientRects()) if (r.width > 0) tops.add(Math.round(r.top)); } return tops.size; };
   const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
   const cards = [...doc.querySelectorAll("[data-record-row]")].map((card) => {
-    const style = win.getComputedStyle(card);
+    // The face of a credit-sale card is its button (it opens 30): the lines sit in the button's padding, and
+    // Get signature stands under the face, as wide as it.
+    const face = card.querySelector("${CARD_BUTTON}") ?? card;
+    const style = win.getComputedStyle(face);
+    const inner = { left: box(face).left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth), right: box(face).right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) };
     const titleEl = card.querySelector("[data-event-title]") ?? card.querySelector("[data-correction-title]");
     const amountEl = card.querySelector("[data-event-amount]");
     return {
       kind: card.dataset.recordRow,
       dashed: style.borderTopStyle === "dashed",
-      cardLeft: box(card).left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth),
-      cardRight: box(card).right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth),
+      cardLeft: inner.left,
+      cardRight: inner.right,
+      actionEdges: face === card ? inner : box(face),
       title: { text: titleEl.textContent, lines: textLines(titleEl), ...box(titleEl) },
       amount: amountEl ? { text: amountEl.textContent, lines: textLines(amountEl), ...box(amountEl) } : null,
       action: (() => {
-        const button = card.querySelector("button");
+        const button = card.querySelector("${ACTION_BUTTON}");
         if (!button) return null;
         const bs = win.getComputedStyle(button);
         const rows = [...card.querySelectorAll("[data-event-detail]")];
@@ -113,7 +119,7 @@ test("What happened cards on 29, 43 and 73 at 340, 360 and 393px: title row, the
       assert.equal(action.border, "solid 1px", `${where}: a solid 1px hairline, never dashed`);
       assert.equal(action.background, "rgb(255, 255, 255)", `${where}: the secondary white`);
       assert.ok(action.top >= action.lastRowBottom - 0.5, `${where}: below the last row (${action.top} vs ${action.lastRowBottom})`);
-      assert.ok(Math.abs(action.left - longCredit.cardLeft) < 0.5 && Math.abs(action.right - longCredit.cardRight) < 0.5, `${where}: full width of the card`);
+      assert.ok(Math.abs(action.left - longCredit.actionEdges.left) < 0.5 && Math.abs(action.right - longCredit.actionEdges.right) < 0.5, `${where}: full width of the card`);
       assert.ok(Math.abs(action.height - 52) < 0.5, `${where}: 52px (${action.height})`);
       assert.equal(action.lines, 1, `${where}: one line`);
       assert.ok(!action.overflow, `${where}: no overflow`);
