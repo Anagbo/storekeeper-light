@@ -307,7 +307,8 @@ test("after the app was closed the card is there; another shop has none of its o
       await ready();
 
       const switchTo = async (name) => {
-        await press(app, "[data-side-shop-block]");
+        // After a reload the block comes only once the shops are read: wait until it shows, and click it in the same step.
+        await waitFor(() => app.evaluate(`(() => { const block = document.querySelector("[data-side-shop-block]"); if (!block?.getClientRects().length) return false; block.click(); return true; })()`), `the shop block in the sidebar to show, to switch to ${name}`, 15_000);
         await waitFor(() => app.evaluate(`(() => { const row = [...document.querySelectorAll("[data-shop-row]")].find((el) => el.textContent.includes(${JSON.stringify(name)})); if (!row) return false; (row.matches("button") ? row : row.querySelector("button")).click(); return true; })()`), `${name} in the list`);
         await waitFor(async () => (await text(app, "[data-side-shop-block]"))?.includes(name), name);
         await sleep(500);
