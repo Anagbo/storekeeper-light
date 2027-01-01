@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.5.0 (1 Jan 2027)
+
+Needs the backend with migration V31, live before this app. Every phone of a shop must be on 2.5.0 before its first return.
+
+- Returns: Return items on a sale, cash or credit, then Where do they go?, then Return recorded; what is returned comes off what is still owed on that sale first, and the rest is paid back.
+- Returns: Undo this return, for the owner and only for the newest return of a sale, asks first and can be done later from the sale.
+- Returns: Undo this sale is not offered, and is refused on save, while a return of the sale stands.
+- Returns: who may record or undo one goes by two new rights; Preferences (owner only) has Salespersons can record returns and Days to allow returns (1 to 365).
+- Returns: goods go back into stock only when they go back on the shelf.
+- Returns in the figures: Returned on Home, My money, All shops and the Daily summary, Refunds inside Money spent, and both profits, and the profit of a delivery, know what came back; the sum under the profit names it.
+- Returns: a customer’s history has a row Returned, and Who owes you, by how long takes a return off its own sale.
+- Returns: Undone and changed lists Items returned and Return undone, Not sent names both, and backups hold both kinds of record.
+- Excel: the sheet By shop has the column Returned.
+- On update: local database version 6 and one more pull from zero; returns an older app kept are counted again once.
+- Bottom bar, rail and sidebar: the tab Owed is called Debtors, and so is the title of its page; the amounts keep Owed.
+- Header: the sync chip is an icon on phones, and an icon with its full words from 768px.
+- Header, phone: the Menu button is the icon alone and is named Menu; a shared phone keeps the short name beside it.
+- Wide screens: a row of Today’s transactions that opens its sale is one button over the whole row, 48px or taller.
+- Owner (view only): No profit yet no longer asks them to add what was paid for the stock.
+- Fix, All shops, the Home of the Owner (view only) and the Daily summary files: a shop with No profit yet is left out of the profit, and its profit cells in the files are empty.
+- Fix, Home of the Owner (view only): it stays while a shop is loaded anew, and shows profit only from copies that have their costs.
+- Fix, Undone and changed: the last list stays until the new one is read.
+- Fix, Sign in on the phone: the main button stays in view at the bottom, also with the iPhone hint, and the first sentence of the hint is bold.
+- Home: when the card A new version is ready is scrolled away, one row under the header keeps it in view.
+- Start: the first load is smaller; what comes after Sell, the return screens and some texts load as their own files.
+
 ## 2.4.0 (30 Dec 2026)
 
 Needs the backend with migrations V27 to V30, live before this app.
