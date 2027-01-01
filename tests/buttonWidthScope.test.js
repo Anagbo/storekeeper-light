@@ -38,7 +38,8 @@ const allowed = {
     ['w("w-full max-w-[240px]", "w-full")', "max-w-[240px]", "wide My money Add costs"]
   ],
   "NewVersionMessage.jsx": [
-    ['wide ? "max-w-60 shrink-0"', "max-w-60", "wide Home Update now, beside A new version is ready (30 Dec 2026)"]
+    ['wide ? "max-w-60 shrink-0"', "max-w-60", "wide Home Update now, beside A new version is ready (30 Dec 2026)"],
+    ['wide ? "max-w-60" : "min-w-0 flex-1"', "max-w-60", "wide Home Update now in the row that stays in view (new_version_message point 5, 1 Jan 2027)"]
   ],
   "PartyCard.jsx": [
     ['wide ? "h-12 w-40 shrink-0"', "w-40", "wide Home Collect-first row"],

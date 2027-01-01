@@ -7,7 +7,7 @@ import { picture } from "./viewerShopsApp.js";
 // The message A new version is ready at every size, on Home of the owner and of the owner who may only look. The page has a
 // worker that waits and counts one window; with real workers and builds: newVersionEdge.test.js.
 export const MESSAGE_ENV = { PROD: true };
-const WORKER = `{
+export const WORKER = `{
   const worker = { postMessage: ({ type }, [port] = []) => { if (type === "COUNT_WINDOWS") port.postMessage(1); } };
   const registration = Object.assign(new EventTarget(), { waiting: worker, installing: null, update: async () => {} });
   Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: Object.assign(new EventTarget(), { controller: worker, ready: Promise.resolve(registration), register: async () => registration, getRegistration: async () => registration }) });

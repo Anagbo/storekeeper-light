@@ -1113,6 +1113,8 @@ export default function PosApp() {
   // rules_global.new_version_message: on Home only. Its file also looks for a new version, on every page.
   const NewVersionMessage = useLazyPart("newVersion", "NewVersionMessage", setupReady);
   const newVersion = NewVersionMessage && <NewVersionMessage state={routeState} wide={layout.wide} />;
+  // Point 5: its row once the card has scrolled away, over the top of the page area.
+  const NewVersionRow = useLazyPart("newVersion", "NewVersionRow", setupReady);
   const content = route === POS_ROUTES.Sell && routeState.params[START_ROOT] ? (
     // The start is being read (20 or 15): nothing of Sell is drawn until the shop is known.
     <PosPage><p role="status">{t("app.loadingScreen")}</p></PosPage>
@@ -1596,6 +1598,7 @@ export default function PosApp() {
               it lies over any screen, scrolled or not, and nothing moves. */}
           <div className="sticky top-0 z-20 h-0 w-full shrink-0">
             <div className="relative mx-auto w-full" style={layout.wide ? { maxWidth: WIDE_CONTENT_MAX_PX } : undefined}>
+              {NewVersionRow && <NewVersionRow wide={layout.wide} />}
               <SignedInLine wide={layout.wide} ready={setupReady} onSignInScreen={AUTH_FLOW_ROUTES.has(route)} />
               {LockFailedLine && <LockFailedLine wide={layout.wide} />}
             </div>
