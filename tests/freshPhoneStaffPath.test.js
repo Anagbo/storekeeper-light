@@ -3,7 +3,7 @@ import Dexie from "dexie";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { freshShop, openAs } from "./helpers/roleApp.js";
-import { flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
+import { findButton, flushEffects, loadJsx, render, textOf, walk } from "./helpers/renderJsx.js";
 
 // B1 Fresh-phone staff path (Option A, decided 5 Dec 2026): a salesperson an owner added opens StoreKeeper
 // on a fresh phone and finds Sign in at once; the server decides the flow. Through the real PosApp where
@@ -227,9 +227,9 @@ test("7: a signed-in salesperson's Menu shows the shop name and their name, no d
   const block = await menuBlock(app);
   assert.match(textOf(block), /Adum Stores/);
   assert.equal(textOf(byData(block, "data-account-person")), "Ama Owusu", "the name the session brought");
-  // sweep_30b point 7: "the account button shows the first name only"; its accessible name keeps the whole name.
-  assert.equal(textOf(app.accountButton()), "Ama", "the account button in the header shows the first name");
-  assert.equal(app.accountButton().props["aria-label"], "Ama Owusu", "its accessible name is the same whole name");
+  // rules_global.menu_drawer (31 Dec 2026): one salesperson on the phone, so the Menu icon alone, named Menu.
+  const button = findButton(app.view.tree, "Menu");
+  assert.deepEqual([button?.props["data-account-button"], textOf(button)], ["", ""], "the header's Menu button is its icon alone");
   assert.doesNotMatch(textOf(block), WEEKDAY_DATE, "no date");
   app.restoreConsole();
 });

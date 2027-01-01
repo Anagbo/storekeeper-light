@@ -129,14 +129,15 @@ for (const [place, menu] of Object.entries(MENUS)) {
   });
 }
 
-// The phone header's Menu button (31 Dec 2026): the icon alone; a shared phone keeps the short name beside it.
+// The phone header's Menu button (31 Dec 2026): the icon alone, named Menu; a shared phone keeps the short name beside
+// it, and there the person's full name is the button's name.
 const menuButton = () => nodes(render({ type: app.PosHeader, props: { shopName: "My shop", onMenu() {}, sync: { kind: "saved", count: 0 } } })).find((node) => node.props?.["data-account-button"] !== undefined);
 
-test("the header's Menu button is the icon alone, named after the person; nobody signed in, Menu", async () => {
+test("the header's Menu button is the icon alone, named Menu, signed in or not", async () => {
   assert.equal(menuButton().props["aria-label"], "Menu");
   assert.equal(textOf(menuButton()), "");
   await signedIn();
-  assert.equal(menuButton().props["aria-label"], "Ama Mensah");
+  assert.equal(menuButton().props["aria-label"], "Menu");
   assert.equal(textOf(menuButton()), "", "no name beside the icon");
   assert.match(menuButton().props.className, /\bh-12\b.*\bmin-w-12\b/);
   await share([]);

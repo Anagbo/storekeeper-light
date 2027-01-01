@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { textOf, walk } from "./helpers/renderJsx.js";
+import { findButton, textOf, walk } from "./helpers/renderJsx.js";
 import { freshShop, goTo, has, openAs, reloadQueries } from "./helpers/roleApp.js";
 
 // rules_global.owner_lock points 1, 4, 5 and 6 through the screens of the real PosApp, which remounts as App.jsx
@@ -365,9 +365,12 @@ for (const width of [undefined, WIDE]) {
 test("locked, an owner without a kept name: the number shows nowhere", async () => {
   await session("owner", { name: "" });
   await open();
-  assert.match(textOf(app.accountButton()), /024/);
+  // The number is known on the unlocked phone (Settings says it), and it is never the header button's name or text.
+  await goTo(app, "SettingsProfitTools");
+  assert.match(textOf(find("data-settings-account")), /024/);
+  assert.equal(textOf(findButton(app.view.tree, "Menu")), "");
   await lockPhone();
-  assert.equal(app.accountButton().props["aria-label"], "Menu");
+  assert.equal(textOf(findButton(app.view.tree, "Menu")), "");
   await app.openMenu();
   assert.doesNotMatch(app.text(), /024/);
   await tapRow("SettingsProfitTools");
@@ -394,7 +397,7 @@ test("locked: items are required as for a salesperson, when the owner's setting 
 const drawing = (node) => [...walk(node)].some((inner) => inner.props?.["aria-hidden"] === "true" || inner.props?.["aria-hidden"] === true);
 const headerLock = () => find("data-header-lock");
 
-test("phone: Owner becomes Locked with a lock, the name stays, and the header has a lock named Locked", async () => {
+test("phone: Owner becomes Locked with a lock; the header has a lock named Locked and Menu stays its icon alone", async () => {
   await openOwner();
   assert.equal(headerLock(), undefined);
   await app.openMenu();
@@ -403,7 +406,8 @@ test("phone: Owner becomes Locked with a lock, the name stays, and the header ha
   await setPin();
   assert.deepEqual([headerLock().props.role, headerLock().props["aria-label"]], ["img", "Locked"]);
   assert.ok(drawing(headerLock()));
-  assert.equal(textOf(app.accountButton()), "Ama");
+  // One person on the phone: no name beside the icon; the sheet keeps it.
+  assert.equal(textOf(findButton(app.view.tree, "Menu")), "");
   await app.openMenu();
   assert.deepEqual([textOf(find("data-account-person")), textOf(find("data-account-role"))], ["Ama", "Locked"]);
   assert.ok(drawing(find("data-account-role")), "a lock beside the word");

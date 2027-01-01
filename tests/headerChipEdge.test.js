@@ -102,7 +102,7 @@ function check(state, size, width, m) {
   assert.equal(m.strip, false, `${at}: no strip`);
   assert.ok(m.height <= 56, `${at}: the header is 56px`);
   assert.equal(m.menuShown, shared ? "Kennedy" : "", `${at}: what stands beside the Menu icon`);
-  if (shared || kind === "saved") assert.equal(m.menuName, "Kennedy Mensah", `${at}: Menu is named after the person`);
+  assert.equal(m.menuName, shared ? "Kennedy Mensah" : "Menu", `${at}: Menu's name (the person's only beside the shown name)`);
   assert.ok(m.short.whole, `${at}: My shop is whole (${m.short.shop.width}px)`);
   assert.equal(m.long.whole, false, `${at}: control: the long name is too long`);
   for (const [name_, now] of [["My shop", m.short], ["a long name", m.long]]) {
